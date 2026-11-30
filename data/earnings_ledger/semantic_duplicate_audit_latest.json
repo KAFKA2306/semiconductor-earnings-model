@@ -1,6 +1,6 @@
 {
   "schema_version": "earnings-semantic-duplicate-audit.v2",
-  "run_at": "2026-11-30T00:19:12.477833Z",
+  "run_at": "2026-11-30T11:37:45.552794Z",
   "events_total": 35,
   "sec_events_total": 29,
   "events_with_primary_period_key": 29,
