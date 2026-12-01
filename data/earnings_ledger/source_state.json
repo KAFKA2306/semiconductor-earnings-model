@@ -1,6 +1,6 @@
 {
   "schema_version": "earnings-source-state.v1",
-  "generated_from_run_at": "2026-11-30T11:37:45.441901Z",
+  "generated_from_run_at": "2026-12-01T02:07:51.326326Z",
   "sources": [
     {
       "source_id": "nvidia",
@@ -88,8 +88,8 @@
       "adapter": "sec_edgar",
       "enabled": true,
       "collection_status": "success",
-      "last_seen_id": "a926058d6b7fda14c585d5cd",
-      "last_seen_published_at": "2026-11-27T18:02:27Z",
+      "last_seen_id": "5a453f5ddf4fb452aaf02bed",
+      "last_seen_published_at": "2026-12-01T00:25:21Z",
       "last_seen_disposition": "rejected"
     },
     {
@@ -124,8 +124,8 @@
       "adapter": "sec_edgar",
       "enabled": true,
       "collection_status": "success",
-      "last_seen_id": "bd98bd88a4e6799f3a5f0f8e",
-      "last_seen_published_at": "2026-11-25T21:07:46Z",
+      "last_seen_id": "5a4e760f504ca1e719b257af",
+      "last_seen_published_at": "2026-11-30T21:20:51Z",
       "last_seen_disposition": "rejected"
     },
     {
@@ -142,8 +142,8 @@
       "adapter": "sec_edgar",
       "enabled": true,
       "collection_status": "success",
-      "last_seen_id": "43a1ffdc73e7f4c5ed0e107a",
-      "last_seen_published_at": "2026-11-24T21:49:44Z",
+      "last_seen_id": "1c4edaafbc69a23ccab3c046",
+      "last_seen_published_at": "2026-12-01T02:06:56Z",
       "last_seen_disposition": "rejected"
     },
     {
@@ -160,8 +160,8 @@
       "adapter": "sec_edgar",
       "enabled": true,
       "collection_status": "success",
-      "last_seen_id": "4ab80ce20a8f0526571ff98d",
-      "last_seen_published_at": "2026-11-25T23:46:13Z",
+      "last_seen_id": "64431cd91163a96063dcf634",
+      "last_seen_published_at": "2026-11-30T21:00:40Z",
       "last_seen_disposition": "rejected"
     },
     {
@@ -169,8 +169,8 @@
       "adapter": "sec_edgar",
       "enabled": true,
       "collection_status": "success",
-      "last_seen_id": "150241d82079b5291958e10f",
-      "last_seen_published_at": "2026-11-27T18:06:41Z",
+      "last_seen_id": "f3f3dc6a2c194ac661507cf4",
+      "last_seen_published_at": "2026-11-30T23:30:38Z",
       "last_seen_disposition": "rejected"
     },
     {
