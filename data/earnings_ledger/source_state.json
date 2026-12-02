@@ -1,6 +1,6 @@
 {
   "schema_version": "earnings-source-state.v1",
-  "generated_from_run_at": "2026-12-01T19:19:39.113836Z",
+  "generated_from_run_at": "2026-12-02T16:07:42.772043Z",
   "sources": [
     {
       "source_id": "nvidia",
@@ -88,8 +88,8 @@
       "adapter": "sec_edgar",
       "enabled": true,
       "collection_status": "success",
-      "last_seen_id": "5a453f5ddf4fb452aaf02bed",
-      "last_seen_published_at": "2026-12-01T00:25:21Z",
+      "last_seen_id": "98b70aca7cd1e8cbacaff49d",
+      "last_seen_published_at": "2026-12-02T00:44:20Z",
       "last_seen_disposition": "rejected"
     },
     {
@@ -97,8 +97,8 @@
       "adapter": "sec_edgar",
       "enabled": true,
       "collection_status": "success",
-      "last_seen_id": "c59641be4adc0a994e764bf2",
-      "last_seen_published_at": "2026-11-24T21:46:35Z",
+      "last_seen_id": "348eb75e5a0d26895722fafe",
+      "last_seen_published_at": "2026-12-01T21:33:14Z",
       "last_seen_disposition": "rejected"
     },
     {
@@ -133,8 +133,8 @@
       "adapter": "sec_edgar",
       "enabled": true,
       "collection_status": "success",
-      "last_seen_id": "dd2828cf1d8ad932b187a364",
-      "last_seen_published_at": "2026-11-25T20:15:05Z",
+      "last_seen_id": "1bf089aac3d6cc2708f247ab",
+      "last_seen_published_at": "2026-12-01T22:58:46Z",
       "last_seen_disposition": "rejected"
     },
     {
@@ -142,8 +142,8 @@
       "adapter": "sec_edgar",
       "enabled": true,
       "collection_status": "success",
-      "last_seen_id": "b640d1be64bbe56f43130a58",
-      "last_seen_published_at": "2026-12-01T02:07:42Z",
+      "last_seen_id": "ba95422d9ad8d89a6271e7c7",
+      "last_seen_published_at": "2026-12-01T21:01:06Z",
       "last_seen_disposition": "rejected"
     },
     {
