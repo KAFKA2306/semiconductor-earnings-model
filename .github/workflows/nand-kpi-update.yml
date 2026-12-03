@@ -61,6 +61,8 @@ jobs:
             tests/test_nand_source_registry.py \
             tests/test_financial_database.py \
             tests/test_star_schema.py \
+            tests/test_nand_kpi_workflow.py \
+            tests/test_earnings_push_recovery.py \
             -q
           uv run python scripts/check_readme_pages_link.py
       - name: Commit reviewed ledger changes
@@ -74,5 +76,15 @@ jobs:
             exit 0
           fi
           git commit -m "data: update NAND industry KPIs"
-          git pull --rebase origin main
-          git push origin HEAD:main
+          # Canonical rebuilders intentionally update other tracked/generated API outputs
+          # that pages.yml regenerates on deploy. Discard unrelated build outputs and verify
+          # a clean working tree on HEAD before guarded push/rebase.
+          git reset --hard HEAD
+          git clean -fd
+          if [ -n "$(git status --porcelain --untracked-files=all)" ]; then
+            echo "Working tree is not clean after discarding rebuild outputs" >&2
+            git status --porcelain --untracked-files=all >&2
+            exit 1
+          fi
+          PUSH_GUARD_PATHS="data/financial_db/nand_kpi_observations.json data/financial_db/nand_kpi_collection_state.json" \
+            bash scripts/push_earnings_commit_with_retry.sh
