@@ -11,7 +11,7 @@ clean-targets:
   - "dbt_packages"
 
 vars:
-  repo_root: "../.."
+  repo_root: ".."
 
 models:
   semiconductor_medallion:

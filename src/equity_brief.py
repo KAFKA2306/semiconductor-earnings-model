@@ -25,7 +25,7 @@ import duckdb
 from pypdf import PdfReader
 
 ROOT = Path(__file__).resolve().parents[1]
-DBT = ROOT / "analytics/dbt"
+DBT = ROOT / "dbt"
 
 
 def digest(content):

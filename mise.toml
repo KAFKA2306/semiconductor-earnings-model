@@ -7,7 +7,7 @@ node = "22.23.4"
 run = "uv sync"
 
 [tasks.dbt]
-dir = "analytics/dbt"
+dir = "dbt"
 run = 'uv run --no-project --with "dbt-duckdb==1.11.0" dbt build --profiles-dir .'
 
 [tasks.site]
@@ -16,6 +16,6 @@ run = "npm --prefix site ci && npm --prefix site run build"
 [tasks.docs]
 description = "Generate model specification and catalog from dbt"
 run = [
-  'cd analytics/dbt && uv run --no-project --with "dbt-duckdb==1.11.0" dbt parse --profiles-dir .',
+  'cd dbt && uv run --no-project --with "dbt-duckdb==1.11.0" dbt parse --profiles-dir .',
   'node --experimental-strip-types src/reference_catalog.ts',
 ]

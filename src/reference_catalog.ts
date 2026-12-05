@@ -12,7 +12,7 @@ type Model = {
   columns?: Record<string, Column>;
 };
 
-const manifest = JSON.parse(readFileSync("analytics/dbt/target/manifest.json", "utf8")) as {
+const manifest = JSON.parse(readFileSync("dbt/target/manifest.json", "utf8")) as {
   nodes: Record<string, Model>;
 };
 const models = Object.keys(manifest.nodes).sort().flatMap((id) => {

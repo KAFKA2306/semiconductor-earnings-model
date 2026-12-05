@@ -6,9 +6,9 @@ site/.astro/
 __pycache__/
 .pytest_cache/
 data/sec_bulk/
-analytics/dbt/target/
-analytics/dbt/logs/
-analytics/dbt/dbt_packages/
+dbt/target/
+dbt/logs/
+dbt/dbt_packages/
 uv.lock
 /docs/catalog.json
 /docs/specification.html

@@ -11,7 +11,7 @@ on:
       - "data/raw/google_sheets_import/**"
       - "data/raw/company_ir/**"
       - "data/conflicts/**"
-      - "analytics/dbt/**"
+      - "dbt/**"
       - "tests/test_semicon_canonical_ledger.py"
       - "tests/test_api_v2_publication.py"
       - "docs/semiconductor-infrastructure-ledger.md"
@@ -24,7 +24,7 @@ on:
       - "data/derived/**"
       - "data/raw/google_sheets_import/**"
       - "data/conflicts/**"
-      - "analytics/dbt/**"
+      - "dbt/**"
       - "tests/test_semicon_canonical_ledger.py"
       - "tests/test_api_v2_publication.py"
       - ".github/workflows/canonical-ledger.yml"
@@ -88,10 +88,10 @@ jobs:
       - name: Build canonical semantic diff
         run: uv run python -m src.semantic_diff
       - name: Gate Canonical to Derived/Mart with dbt
-        working-directory: analytics/dbt
+        working-directory: dbt
         run: uv run --with "dbt-duckdb==1.11.0" dbt build --profiles-dir .
       - name: Generate dbt lineage metadata
-        working-directory: analytics/dbt
+        working-directory: dbt
         run: uv run --with "dbt-duckdb==1.11.0" dbt docs generate --profiles-dir .
       - name: Apply Sheets projection after all gates pass
         if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && steps.live-source-state.outputs.cache-hit != 'true'
@@ -120,8 +120,8 @@ jobs:
             data/conflicts/
             data/audit/canonical-ledger-status.json
             data/audit/canonical-semantic-diff.json
-            analytics/dbt/target/manifest.json
-            analytics/dbt/target/catalog.json
-            analytics/dbt/target/run_results.json
+            dbt/target/manifest.json
+            dbt/target/catalog.json
+            dbt/target/run_results.json
           if-no-files-found: error
           retention-days: 30
