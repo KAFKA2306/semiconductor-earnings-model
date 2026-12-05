@@ -135,7 +135,7 @@ jobs:
           2 * * *"],"workflow_dispatch":true},"market-positioning-update":{"schedule":["30 22 * * 0-4","30 9 * * 1-5"],"workflow_dispatch":true,"pull_request":{"paths":["src/market_positioning_core.py","src/update_market_positioning.py","dbt/models/intermediate/int_market_positioning_indicators.sql","dbt/models/intermediate/int_market_positioning_publication.sql","tests/test_market_positioning_pipeline.py","data/market_positioning/**",".github/workflows/hf-bucket-smoke.yml"]},"push":{"branches":["main"],"paths":["src/market_positioning_core.py","src/update_market_positioning.py","dbt/models/intermediate/int_market_positioning_indicators.sql","dbt/models/intermediate/int_market_positioning_publication.sql","tests/test_market_positioning_pipeline.py","data/market_positioning/source_registry.json",".github/workflows/hf-bucket-smoke.yml"]}},"merged-branch-gc":{"pull_request":{"paths":["src/cleanup_merged_branches.py","tests/test_cleanup_merged_branches.py",".github/workflows/hf-bucket-smoke.yml"]},"push":{"branches":["main"],"paths":["src/cleanup_merged_branches.py","tests/test_cleanup_merged_branches.py",".github/workflows/hf-bucket-smoke.yml"]},"schedule":["35
           1 * * *"],"workflow_dispatch":true},"metric-accounting-basis-audit":{"workflow_dispatch":true,"push":{"branches":["main"],"paths":[".github/workflows/hf-bucket-smoke.yml","src/audit_verified_metric_accounting_basis.py","tests/test_verified_metric_accounting_basis_audit.py","data/earnings_ledger/verified_revenue_latest.json","data/earnings_ledger/verified_capex_latest.json","data/earnings_ledger/verified_inventory_latest.json","data/earnings_ledger/verified_fcf_latest.json","src/push_earnings_commit_with_retry.sh"]},"pull_request":{"paths":[".github/workflows/hf-bucket-smoke.yml","src/audit_verified_metric_accounting_basis.py","tests/test_verified_metric_accounting_basis_audit.py","data/earnings_ledger/verified_revenue_latest.json","data/earnings_ledger/verified_capex_latest.json","data/earnings_ledger/verified_inventory_latest.json","data/earnings_ledger/verified_fcf_latest.json"]}},"nand-kpi-update":{"schedule":["0
           22 * * 0-4","0 7 * * 1-5"],"workflow_dispatch":true},"ontology-runtime":{"pull_request":{"paths":["config/*.ontology.json","data/ontology/ontology-definition.schema.json","data/financial_db/micron_business_unit_operating_margin_fy2026.json","data/financial_db/micron_business_unit_revenue_fy2026.json","data/financial_db/ai_infrastructure_observations.json","data/financial_db/nand_kpi_observations.json","data/financial_db/manual_observations.json","data/financial_db/metric_catalog.json","data/earnings_ledger/source_registry.json","data/financial_db/industry_entities.json","data/primary/semiconductor_entities.json","data/primary/entities.json","src/ontology_runtime.py","src/ontology_projection.py","src/check_ontology_runtime.py","tests/test_ontology_runtime.py","docs/ontology-runtime.md",".github/workflows/hf-bucket-smoke.yml"]},"workflow_dispatch":true},"pages":{"pull_request":{"paths":["data/financial_db/ai_infrastructure_observations.json","src/collect_ai_infrastructure_sec.py","src/build_ai_infrastructure_view.py","site/**","tests/test_ai_infrastructure_observations.py","tests/test_demand_aggregation_contract.py","README.md",".github/workflows/hf-bucket-smoke.yml"]},"push":{"branches":["main"],"paths":["data/**","src/**","site/**","dbt/**","tests/**","docs/**","README.md","pyproject.toml",".github/workflows/hf-bucket-smoke.yml",".github/workflows/nand-kpi-update.yml"]},"schedule":["15
-          1 * * 1-5"],"workflow_dispatch":true},"repository-ratchet":{"pull_request":{},"push":{"branches":["main"]},"workflow_dispatch":true},"sec-bulk-acceptance":{"pull_request":{"paths":["src/sec_bulk.py","src/sec_api_subset.py","src/extract_verified_sec.py","tests/test_sec_bulk.py","tests/test_sec_bulk_revenue_integration.py","data/earnings_ledger/source_registry.json",".github/workflows/hf-bucket-smoke.yml"]},"push":{"branches":["main"],"paths":["src/sec_bulk.py","src/sec_api_subset.py","src/extract_verified_sec.py","tests/test_sec_bulk.py","tests/test_sec_bulk_revenue_integration.py","data/earnings_ledger/source_registry.json",".github/workflows/hf-bucket-smoke.yml"]},"workflow_dispatch":true},"secret-guard":{"pull_request":{},"push":{"branches":["main","master"]},"workflow_dispatch":true},"secret-scan-gitleaks":{"push":{},"pull_request":{},"workflow_dispatch":true},"unit-audit":{"pull_request":{"paths":["src/build_primary_api.py","src/build_semiconductor_profit_api.py","src/build_demand_api.py","site/src/lib/unit-audit.js","site/scripts/audit-units.ts","site/scripts/test-unit-audit.ts","site/package.json",".github/workflows/hf-bucket-smoke.yml"]},"push":{"branches":["main"],"paths":["src/build_primary_api.py","src/build_semiconductor_profit_api.py","src/build_demand_api.py","site/src/lib/unit-audit.js","site/scripts/audit-units.ts","site/scripts/test-unit-audit.ts","site/package.json",".github/workflows/hf-bucket-smoke.yml"]}},"verified-revenue-growth":{"workflow_dispatch":true,"push":{"branches":["main"],"paths":[".github/workflows/hf-bucket-smoke.yml","src/derive_revenue_growth.py","src/extract_verified_sec.py","src/build_verified_revenue_actuals_ledger.py","dbt/models/intermediate/int_sec_verified_revenue_durations.sql","dbt/models/intermediate/int_persisted_revenue_growth.sql","src/audit_verified_revenue_growth_duration.py","tests/test_verified_revenue_growth.py","tests/test_verified_revenue_qoq.py","tests/test_persisted_revenue_actuals_join.py","tests/test_verified_revenue_growth_duration_audit.py","data/earnings_ledger/verified_revenue_latest.json","data/earnings_ledger/verified_revenue_lineage_audit_latest.json"]},"pull_request":{"paths":[".github/workflows/hf-bucket-smoke.yml","src/derive_revenue_growth.py","src/extract_verified_sec.py","src/build_verified_revenue_actuals_ledger.py","dbt/models/intermediate/int_sec_verified_revenue_durations.sql","dbt/models/intermediate/int_persisted_revenue_growth.sql","src/audit_verified_revenue_growth_duration.py","tests/test_verified_revenue_growth.py","tests/test_verified_revenue_qoq.py","tests/test_persisted_revenue_actuals_join.py","tests/test_verified_revenue_growth_duration_audit.py","data/earnings_ledger/verified_revenue_latest.json","data/earnings_ledger/verified_revenue_lineage_audit_latest.json"]}},"verified-revenue-lineage":{"pull_request":{"paths":["src/audit_earnings_evidence.py","src/audit_verified_revenue_lineage.py","tests/test_earnings_evidence_audit.py","tests/test_verified_revenue_lineage.py","data/earnings_ledger/**",".github/workflows/hf-bucket-smoke.yml"]},"push":{"branches":["main"],"paths":["src/audit_earnings_evidence.py","src/audit_verified_revenue_lineage.py","tests/test_earnings_evidence_audit.py","tests/test_verified_revenue_lineage.py","data/earnings_ledger/**",".github/workflows/hf-bucket-smoke.yml"]},"workflow_dispatch":true},"verified-sec-capex":{"workflow_dispatch":true,"schedule":["47
+          1 * * 1-5"],"workflow_dispatch":true},"repository-ratchet":{"pull_request":{},"push":{"branches":["main"]},"workflow_dispatch":true},"sec-bulk-acceptance":{"pull_request":{"paths":["src/sec_bulk.py","src/sec_api_subset.py","src/extract_verified_sec.py","tests/test_sec_bulk.py","tests/test_sec_bulk_revenue_integration.py","data/earnings_ledger/source_registry.json",".github/workflows/hf-bucket-smoke.yml"]},"push":{"branches":["main"],"paths":["src/sec_bulk.py","src/sec_api_subset.py","src/extract_verified_sec.py","tests/test_sec_bulk.py","tests/test_sec_bulk_revenue_integration.py","data/earnings_ledger/source_registry.json",".github/workflows/hf-bucket-smoke.yml"]},"workflow_dispatch":true},"secret-guard":{"pull_request":{},"push":{"branches":["main","master"]},"workflow_dispatch":true},"secret-scan-gitleaks":{"push":{},"pull_request":{},"workflow_dispatch":true},"unit-audit":{"pull_request":{"paths":["src/build_sec_quarterly_apis.py","site/src/lib/unit-audit.js","site/scripts/audit-units.ts","site/scripts/test-unit-audit.ts","site/package.json",".github/workflows/hf-bucket-smoke.yml"]},"push":{"branches":["main"],"paths":["src/build_sec_quarterly_apis.py","site/src/lib/unit-audit.js","site/scripts/audit-units.ts","site/scripts/test-unit-audit.ts","site/package.json",".github/workflows/hf-bucket-smoke.yml"]}},"verified-revenue-growth":{"workflow_dispatch":true,"push":{"branches":["main"],"paths":[".github/workflows/hf-bucket-smoke.yml","src/derive_revenue_growth.py","src/extract_verified_sec.py","src/build_verified_revenue_actuals_ledger.py","dbt/models/intermediate/int_sec_verified_revenue_durations.sql","dbt/models/intermediate/int_persisted_revenue_growth.sql","src/audit_verified_revenue_growth_duration.py","tests/test_verified_revenue_growth.py","tests/test_verified_revenue_qoq.py","tests/test_persisted_revenue_actuals_join.py","tests/test_verified_revenue_growth_duration_audit.py","data/earnings_ledger/verified_revenue_latest.json","data/earnings_ledger/verified_revenue_lineage_audit_latest.json"]},"pull_request":{"paths":[".github/workflows/hf-bucket-smoke.yml","src/derive_revenue_growth.py","src/extract_verified_sec.py","src/build_verified_revenue_actuals_ledger.py","dbt/models/intermediate/int_sec_verified_revenue_durations.sql","dbt/models/intermediate/int_persisted_revenue_growth.sql","src/audit_verified_revenue_growth_duration.py","tests/test_verified_revenue_growth.py","tests/test_verified_revenue_qoq.py","tests/test_persisted_revenue_actuals_join.py","tests/test_verified_revenue_growth_duration_audit.py","data/earnings_ledger/verified_revenue_latest.json","data/earnings_ledger/verified_revenue_lineage_audit_latest.json"]}},"verified-revenue-lineage":{"pull_request":{"paths":["src/audit_earnings_evidence.py","src/audit_verified_revenue_lineage.py","tests/test_earnings_evidence_audit.py","tests/test_verified_revenue_lineage.py","data/earnings_ledger/**",".github/workflows/hf-bucket-smoke.yml"]},"push":{"branches":["main"],"paths":["src/audit_earnings_evidence.py","src/audit_verified_revenue_lineage.py","tests/test_earnings_evidence_audit.py","tests/test_verified_revenue_lineage.py","data/earnings_ledger/**",".github/workflows/hf-bucket-smoke.yml"]},"workflow_dispatch":true},"verified-sec-capex":{"workflow_dispatch":true,"schedule":["47
           */2 * * *"],"push":{"branches":["main"],"paths":[".github/workflows/hf-bucket-smoke.yml","src/extract_verified_sec.py","tests/test_verified_sec_capex.py","data/earnings_ledger/events.ndjson"]},"pull_request":{"paths":[".github/workflows/hf-bucket-smoke.yml","src/extract_verified_sec.py","tests/test_verified_sec_capex.py","data/earnings_ledger/events.ndjson"]}},"verified-sec-fcf":{"workflow_dispatch":true,"schedule":["57
           */2 * * *"],"push":{"branches":["main"],"paths":[".github/workflows/hf-bucket-smoke.yml","src/extract_verified_sec.py","dbt/models/marts/mart_verified_sec_fcf.sql","tests/test_verified_sec_fcf.py","src/push_earnings_commit_with_retry.sh","tests/test_earnings_push_recovery.py","data/earnings_ledger/events.ndjson"]},"pull_request":{"paths":[".github/workflows/hf-bucket-smoke.yml","src/extract_verified_sec.py","dbt/models/marts/mart_verified_sec_fcf.sql","tests/test_verified_sec_fcf.py","src/push_earnings_commit_with_retry.sh","tests/test_earnings_push_recovery.py","data/earnings_ledger/events.ndjson"]}},"verified-sec-inventory":{"workflow_dispatch":true,"schedule":["41
           */2 * * *"],"push":{"branches":["main"],"paths":[".github/workflows/hf-bucket-smoke.yml","src/extract_verified_sec.py","src/push_earnings_commit_with_retry.sh","tests/test_verified_sec_inventory.py","tests/test_earnings_push_recovery.py","data/earnings_ledger/events.ndjson"]},"pull_request":{"paths":[".github/workflows/hf-bucket-smoke.yml","src/extract_verified_sec.py","src/push_earnings_commit_with_retry.sh","tests/test_verified_sec_inventory.py","tests/test_earnings_push_recovery.py","data/earnings_ledger/events.ndjson"]}},"verified-sec-revenue":{"workflow_dispatch":true,"schedule":["23
@@ -533,15 +533,15 @@ jobs:
     - name: Fetch primary SEC facts
       env:
         SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}
-      run: uv run python src/build_primary_api.py
+      run: uv run python src/build_sec_quarterly_apis.py primary
     - name: Fetch direct quarterly semiconductor facts
       env:
         SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}
-      run: uv run python src/build_semiconductor_profit_api.py
+      run: uv run python src/build_sec_quarterly_apis.py profit
     - name: Fetch normalized demand-side facts
       env:
         SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}
-      run: uv run python src/build_demand_api.py
+      run: uv run python src/build_sec_quarterly_apis.py demand
     - name: Fetch annual resilience facts
       env:
         SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}
@@ -549,9 +549,7 @@ jobs:
     - name: Build ontology-backed research API
       run: uv run python src/build_semiconductor_research_api.py
     - name: Build Financial Database v3 with NAND operating KPIs
-      run: uv run python src/build_financial_database_with_nand.py
-    - name: Build analytical Star Schema projection
-      run: uv run python src/build_star_schema.py
+      run: uv run python src/build_financial_database_with_nand.py --with-star
     - name: Build canonical AI infrastructure projection
       env:
         SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}
@@ -1165,11 +1163,11 @@ jobs:
       run: |
         set -euo pipefail
         test -n "${SEC_USER_AGENT:-}"
-        uv run python src/build_primary_api.py
-        uv run python src/build_semiconductor_profit_api.py
+        uv run python src/build_sec_quarterly_apis.py primary
+        uv run python src/build_sec_quarterly_apis.py profit
         uv run python src/build_semiconductor_resilience_api.py
         uv run python src/build_semiconductor_research_api.py
-        uv run python src/build_demand_api.py
+        uv run python src/build_sec_quarterly_apis.py demand
         uv run python src/build_financial_database_with_nand.py
     - name: Build live Factor Lab
       run: |
@@ -2260,14 +2258,13 @@ jobs:
       env:
         SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}
       run: |
-        uv run python src/build_primary_api.py
-        uv run python src/build_semiconductor_profit_api.py
+        uv run python src/build_sec_quarterly_apis.py primary
+        uv run python src/build_sec_quarterly_apis.py profit
         uv run python src/build_semiconductor_resilience_api.py
         uv run python src/build_semiconductor_research_api.py
     - name: Build Financial Database v3 with NAND KPIs
       run: |
-        uv run python src/build_financial_database_with_nand.py
-        uv run python src/build_star_schema.py
+        uv run python src/build_financial_database_with_nand.py --with-star
     - name: Validate NAND collection priority, data contract, and source registry
       env:
         GITHUB_REPOSITORY: ${{ github.repository }}
@@ -2359,11 +2356,11 @@ jobs:
     - name: Fetch primary SEC facts and build static API
       env:
         SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}
-      run: uv run python src/build_primary_api.py
+      run: uv run python src/build_sec_quarterly_apis.py primary
     - name: Fetch direct semiconductor profit facts
       env:
         SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}
-      run: uv run python src/build_semiconductor_profit_api.py
+      run: uv run python src/build_sec_quarterly_apis.py profit
     - name: Build semiconductor downside resilience ledger
       env:
         SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}
@@ -2374,11 +2371,9 @@ jobs:
     - name: Fetch normalized demand-side facts
       env:
         SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}
-      run: uv run python src/build_demand_api.py
+      run: uv run python src/build_sec_quarterly_apis.py demand
     - name: Build Financial Database v3 with NAND operating KPIs
-      run: uv run python src/build_financial_database_with_nand.py
-    - name: Build analytical Star Schema projection
-      run: uv run python src/build_star_schema.py
+      run: uv run python src/build_financial_database_with_nand.py --with-star
     - name: Build and audit same-period model snapshot
       run: uv run python src/build_model_snapshot.py --audit-output site/public/data/quant-audit.json
     - name: Build live AI infrastructure canonical view
@@ -2785,7 +2780,7 @@ jobs:
       working-directory: site
       run: npm run test:unit-audit
     - name: Compile demand API generator
-      run: python -m py_compile src/build_demand_api.py
+      run: python -m py_compile src/build_sec_quarterly_apis.py
   verified-revenue-growth:
     name: derive-growth
     if: ${{ always() && !cancelled() && needs.route.result == 'success' && (needs.route.outputs.verified-revenue-growth == 'true') }}

@@ -117,14 +117,13 @@ npm --prefix site run test:unit-audit
 広い変更、merge前の総合確認、複数データ経路へまたがる変更では次を基準にします。
 
 ```bash
-uv run python src/build_primary_api.py
-uv run python src/build_semiconductor_profit_api.py
+uv run python src/build_sec_quarterly_apis.py primary
+uv run python src/build_sec_quarterly_apis.py profit
 uv run python src/build_semiconductor_resilience_api.py
 uv run python src/build_semiconductor_research_api.py
-uv run python src/build_demand_api.py
+uv run python src/build_sec_quarterly_apis.py demand
 uv run python src/update_nand_kpis.py --offline
-uv run python src/build_financial_database_with_nand.py
-uv run python src/build_star_schema.py
+uv run python src/build_financial_database_with_nand.py --with-star
 uv run python src/check_readme_pages_link.py
 uv run python src/build_model_snapshot.py --audit-output site/public/data/quant-audit.json
 uv run python src/check_data_platform_standard.py
