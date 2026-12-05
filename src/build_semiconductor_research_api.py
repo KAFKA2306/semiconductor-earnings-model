@@ -31,18 +31,6 @@ def safe_divide(numerator: float | int | None, denominator: float | int | None) 
     return float(numerator) / float(denominator)
 
 
-def cagr(latest: float | int | None, oldest: float | int | None, periods: int) -> float | None:
-    if latest is None or oldest is None or latest <= 0 or oldest <= 0 or periods <= 0:
-        return None
-    return (float(latest) / float(oldest)) ** (1 / periods) - 1
-
-
-def pct_change(latest: float | int | None, previous: float | int | None) -> float | None:
-    if latest is None or previous in (None, 0):
-        return None
-    return float(latest) / float(previous) - 1
-
-
 def fact_id(company_id: str, period_end: str, concept: str) -> str:
     return f"fact:{company_id}:{period_end}:{concept}"
 
@@ -51,113 +39,49 @@ def metric_id(company_id: str, metric: str) -> str:
     return f"metric:{company_id}:{metric}"
 
 
-def prior_year_quarter(company: dict[str, Any], latest: dict[str, Any]) -> dict[str, Any] | None:
-    fiscal_year = latest.get("fiscal_year")
-    fiscal_period = latest.get("fiscal_period")
-    if fiscal_year is None or fiscal_period is None:
-        return None
-    return next(
-        (
-            quarter
-            for quarter in company.get("quarters", [])
-            if quarter.get("fiscal_year") == fiscal_year - 1
-            and quarter.get("fiscal_period") == fiscal_period
-        ),
-        None,
-    )
-
-
 def build_company(company: dict[str, Any], profit_company: dict[str, Any] | None) -> dict[str, Any]:
     years = company["years"]
-    latest = years[0]
-    oldest = years[-1]
-    history_periods = max(len(years) - 1, 0)
-    annual_revenue = int(latest["revenue"]["reported_value"])
-    latest_fcf = int(latest["free_cash_flow"]["reported_value"])
-    liquid_reserve = int(latest["liquid_reserve"]["reported_value"])
-    total_debt = latest.get("total_debt", {}).get("reported_value") if latest.get("total_debt") else None
-    net_liquidity = latest.get("net_liquidity_usd")
-    retained_earnings = latest.get("retained_earnings", {}).get("reported_value") if latest.get("retained_earnings") else None
-    capex = abs(int(latest["capital_expenditures"]["reported_value"]))
-    annual_fcf_margins = [safe_divide(year["free_cash_flow"]["reported_value"], year["revenue"]["reported_value"]) for year in years]
-    annual_fcf_margins = [value for value in annual_fcf_margins if value is not None]
-    positive_fcf_years = sum(int(year["free_cash_flow"]["reported_value"]) >= 0 for year in years)
-    severe = next(item for item in company["scenarios"] if item["scenario_id"] == "severe")
-    self_funding = severe["annual_cash_burn_usd"] == 0
-
-    latest_quarter = profit_company["quarters"][0] if profit_company and profit_company.get("quarters") else None
-    prior_quarter = prior_year_quarter(profit_company, latest_quarter) if latest_quarter and profit_company else None
-    latest_q_revenue = int(latest_quarter["revenue"]["reported_value"]) if latest_quarter else None
-    latest_q_operating_income = int(latest_quarter["operating_income"]["reported_value"]) if latest_quarter else None
-    prior_q_revenue = int(prior_quarter["revenue"]["reported_value"]) if prior_quarter else None
-    prior_q_operating_income = int(prior_quarter["operating_income"]["reported_value"]) if prior_quarter else None
-    operating_margin = safe_divide(latest_q_operating_income, latest_q_revenue)
-    prior_operating_margin = safe_divide(prior_q_operating_income, prior_q_revenue)
-
-    required_checks = {
-        "annual_revenue": latest.get("revenue") is not None,
-        "annual_ocf": latest.get("operating_cash_flow") is not None,
-        "annual_capex": latest.get("capital_expenditures") is not None,
-        "cash": latest.get("cash") is not None,
-        "retained_earnings": latest.get("retained_earnings") is not None,
-        "total_debt": latest.get("total_debt") is not None,
-        "quarterly_profit": latest_quarter is not None,
-        "minimum_four_annual_periods": len(years) >= 4,
-    }
-    completeness = sum(required_checks.values()) / len(required_checks)
-    metrics = {
-        "free_cash_flow_usd": latest_fcf,
-        "free_cash_flow_margin": safe_divide(latest_fcf, annual_revenue),
-        "operating_margin": operating_margin,
-        "revenue_yoy": pct_change(latest_q_revenue, prior_q_revenue),
-        "operating_income_yoy": pct_change(latest_q_operating_income, prior_q_operating_income),
-        "operating_margin_delta_bps": None if operating_margin is None or prior_operating_margin is None else round((operating_margin - prior_operating_margin) * 10000),
-        "liquid_reserve_usd": liquid_reserve,
-        "retained_earnings_usd": retained_earnings,
-        "total_debt_usd": total_debt,
-        "net_liquidity_usd": net_liquidity,
-        "liquidity_to_revenue": safe_divide(liquid_reserve, annual_revenue),
-        "capex_intensity": safe_divide(capex, annual_revenue),
-        "positive_fcf_ratio": positive_fcf_years / len(years),
-        "revenue_cagr": cagr(annual_revenue, int(oldest["revenue"]["reported_value"]), history_periods),
-        "liquidity_cagr": cagr(liquid_reserve, int(oldest["liquid_reserve"]["reported_value"]), history_periods),
-        "fcf_margin_volatility": statistics.pstdev(annual_fcf_margins) if len(annual_fcf_margins) >= 2 else None,
-        "severe_stressed_fcf_usd": severe["stressed_free_cash_flow_usd"],
-        "severe_runway_years": severe["liquid_reserve_runway_years"],
-        "severe_runway_band": severe["runway_band"],
-        "data_completeness": completeness,
-    }
-    reasons = []
-    reasons.append("深い下振れ後もFCF黒字" if self_funding else f"深い下振れ耐久 {severe['liquid_reserve_runway_years']}年")
-    reasons.append(f"FCF黒字 {positive_fcf_years}/{len(years)}年")
-    reasons.append("純流動性は負債fact不足" if net_liquidity is None else "純流動性は非負" if net_liquidity >= 0 else "純流動性は負")
-    if operating_margin is not None:
-        reasons.append(f"直近営業利益率 {operating_margin:.1%}")
-    reasons.append(f"データ充足率 {completeness:.0%}")
-    quality_flags = []
-    if len(years) < 5:
-        quality_flags.append("annual_history_under_five_years")
-    if latest.get("short_term_investments") is None:
-        quality_flags.append("short_term_investments_not_separately_reported")
-    if total_debt is None:
-        quality_flags.append("debt_unavailable")
-    if company["selected_tags"]["capital_expenditures"] == "PaymentsToAcquireProductiveAssets":
-        quality_flags.append("alternative_capex_concept")
-    if latest_quarter is None:
-        quality_flags.append("quarterly_profit_unavailable")
-    if prior_quarter is None:
-        quality_flags.append("prior_year_comparable_quarter_unavailable")
+    margins = [safe_divide(year["free_cash_flow"]["reported_value"], year["revenue"]["reported_value"]) for year in years]
+    margins = [value for value in margins if value is not None]
+    quarters = profit_company.get("quarters", []) if profit_company else []
     return {
         "id": company["id"], "name": company["name"], "ticker": company["ticker"], "cik": str(company["cik"]),
-        "role": company["role"], "peer_group_id": company["role"],
-        "classification_reasons": reasons, "latest_annual_period": latest["period_end"],
-        "latest_quarter_period": latest_quarter["period_end"] if latest_quarter else None,
-        "history_years": len(years), "quarter_history": len(profit_company.get("quarters", [])) if profit_company else 0,
-        "metrics": metrics,
-        "quality": {"required_checks": required_checks, "flags": quality_flags, "selected_tags": company["selected_tags"]},
-        "annual_history": years, "quarterly_history": profit_company.get("quarters", []) if profit_company else [],
-        "scenarios": company["scenarios"],
+        "role": company["role"], "peer_group_id": company["role"], "latest_annual_period": years[0]["period_end"],
+        "history_years": len(years), "quarter_history": len(quarters),
+        "quality": {"selected_tags": company["selected_tags"]},
+        "annual_history": years, "quarterly_history": quarters, "scenarios": company["scenarios"],
+        "fcf_margin_volatility": statistics.pstdev(margins) if len(margins) >= 2 else None,
     }
+
+
+def company_comparison_record(company: dict[str, Any], results: dict[str, Any]) -> None:
+    metrics = results["metrics"]
+    company["classification"] = results["classification"]
+    company["metrics"] = metrics
+    company["latest_quarter_period"] = results["latest_quarter_period"]
+    quality = company["quality"]
+    checks = results["required_checks"]
+    quality["required_checks"] = checks
+    years, latest = company["history_years"], company["annual_history"][0]
+    operating_margin, net_liquidity = metrics["operating_margin"], metrics["net_liquidity_usd"]
+    reasons = [
+        "深い下振れ後もFCF黒字" if results["self_funding"] else f"深い下振れ耐久 {metrics['severe_runway_years']}年",
+        f"FCF黒字 {results['positive_years']}/{years}年",
+        "純流動性は負債fact不足" if net_liquidity is None else "純流動性は非負" if net_liquidity >= 0 else "純流動性は負",
+    ]
+    if operating_margin is not None:
+        reasons.append(f"直近営業利益率 {operating_margin:.1%}")
+    reasons.append(f"データ充足率 {metrics['data_completeness']:.0%}")
+    company["classification_reasons"] = reasons
+    quality["flags"] = [flag for flag, applicable in (
+        ("annual_history_under_five_years", years < 5),
+        ("short_term_investments_not_separately_reported", latest.get("short_term_investments") is None),
+        ("debt_unavailable", metrics["total_debt_usd"] is None),
+        ("alternative_capex_concept", quality["selected_tags"]["capital_expenditures"] == "PaymentsToAcquireProductiveAssets"),
+        ("quarterly_profit_unavailable", not checks["quarterly_profit"]),
+        ("prior_year_comparable_quarter_unavailable", not results["has_prior"]),
+    ) if applicable]
+    company.pop("fcf_margin_volatility")
 
 
 def attach_comparison(companies: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], dict[str, int]]:
@@ -170,7 +94,7 @@ def attach_comparison(companies: list[dict[str, Any]]) -> tuple[list[dict[str, A
         work = Path(temp)
         source, output = work / "input.json", work / "comparison.json"
         source.write_text(json.dumps([
-            {key: company[key] for key in ("id", "peer_group_id", "metrics", "scenarios")}
+            {key: company[key] for key in ("id", "peer_group_id", "annual_history", "quarterly_history", "scenarios", "fcf_margin_volatility")}
             for company in companies
         ], ensure_ascii=False), encoding="utf-8")
         subprocess.run(
@@ -189,7 +113,7 @@ def attach_comparison(companies: list[dict[str, Any]]) -> tuple[list[dict[str, A
             elif kind == "count":
                 counts[identifier] = record
             elif kind == "classification":
-                by_id[identifier]["classification"] = record
+                company_comparison_record(by_id[identifier], record)
             elif kind == "evaluation":
                 by_id[identifier]["evaluations"].append(record)
             elif kind == "peer":
