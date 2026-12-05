@@ -6,8 +6,8 @@ import json
 import sys
 from pathlib import Path
 
-MODULE_PATH = Path(__file__).resolve().parents[1] / "src" / "verify_earnings_lineage_manifest.py"
-SPEC = importlib.util.spec_from_file_location("verify_earnings_lineage_manifest", MODULE_PATH)
+MODULE_PATH = Path(__file__).resolve().parents[1] / "src" / "build_earnings_lineage_manifest.py"
+SPEC = importlib.util.spec_from_file_location("build_earnings_lineage_manifest", MODULE_PATH)
 assert SPEC and SPEC.loader
 verifier = importlib.util.module_from_spec(SPEC)
 sys.modules[SPEC.name] = verifier

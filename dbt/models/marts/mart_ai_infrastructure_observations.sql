@@ -1,4 +1,5 @@
-{% set input_path = var('ai_infrastructure_view_input', '') %}
+{% set manual_path = var('ai_infrastructure_manual_input', '') %}
+{% set regulatory_path = var('ai_infrastructure_regulatory_input', '') %}
 {% set export_path = var('ai_infrastructure_view_export', '') %}
 {{ config(post_hook=[
     "copy (select kind, record from {{ this }} order by kind, ordinal) to '"
@@ -6,9 +7,12 @@
 ] if export_path else []) }}
 
 with input as (
-    {% if input_path %}
-    select e.value as record from read_text('{{ input_path | replace("'", "''") }}'),
-        lateral json_each(content::json) e
+    {% if manual_path and regulatory_path %}
+    select e.value as record from read_text('{{ manual_path | replace("'", "''") }}'),
+        lateral json_each(content::json->'observations') e
+    union all
+    select e.value as record from read_text('{{ regulatory_path | replace("'", "''") }}'),
+        lateral json_each(content::json->'observations') e
     {% else %}
     select null::json as record where false
     {% endif %}

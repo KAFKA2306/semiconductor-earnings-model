@@ -3,8 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from src.collect_ai_infrastructure_sec import CONCEPT, CONCEPT_ID, quarterly_capex
-from src.build_ai_infrastructure_view import validate_comparability
+from src.collect_ai_infrastructure_sec import CONCEPT, CONCEPT_ID, quarterly_capex, validate_comparability
 
 
 REQUIRED = {"id", "entity", "concept_id", "value_type", "value", "unit", "period_end", "as_of", "source_tier", "source_url"}
