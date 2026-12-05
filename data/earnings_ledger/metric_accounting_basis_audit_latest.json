@@ -1,27 +1,9 @@
 {
   "schema_version": "verified-metric-accounting-basis-audit.v1",
-  "run_at": "2026-10-29T02:05:37.092020Z",
+  "run_at": "2026-12-05T07:58:06.700130Z",
   "artifacts_expected_total": 4,
-  "metrics_audited_total": 12,
+  "metrics_audited_total": 28,
   "items": [
-    {
-      "artifact": "verified_capex_latest.json",
-      "event_id": "74aa33e551117b1c7b7651c9",
-      "metric": "capital_expenditures",
-      "accounting_basis": "us-gaap-xbrl-fact",
-      "taxonomy": "us-gaap",
-      "concept": "PaymentsToAcquirePropertyPlantAndEquipment"
-    },
-    {
-      "artifact": "verified_fcf_latest.json",
-      "event_id": "74aa33e551117b1c7b7651c9",
-      "metric": "free_cash_flow",
-      "accounting_basis": "derived-non-gaap",
-      "inputs": [
-        "capital_expenditures",
-        "operating_cash_flow"
-      ]
-    },
     {
       "artifact": "verified_inventory_latest.json",
       "event_id": "110d99434de9ce74bdd7a88d",
@@ -56,6 +38,22 @@
     },
     {
       "artifact": "verified_inventory_latest.json",
+      "event_id": "54bc39f439e3a1a286571326",
+      "metric": "inventory_net",
+      "accounting_basis": "us-gaap-xbrl-fact",
+      "taxonomy": "us-gaap",
+      "concept": "InventoryNet"
+    },
+    {
+      "artifact": "verified_inventory_latest.json",
+      "event_id": "68606eac9f4a3a0294ec63ac",
+      "metric": "inventory_net",
+      "accounting_basis": "us-gaap-xbrl-fact",
+      "taxonomy": "us-gaap",
+      "concept": "InventoryNet"
+    },
+    {
+      "artifact": "verified_inventory_latest.json",
       "event_id": "74aa33e551117b1c7b7651c9",
       "metric": "inventory_net",
       "accounting_basis": "us-gaap-xbrl-fact",
@@ -80,6 +78,38 @@
     },
     {
       "artifact": "verified_inventory_latest.json",
+      "event_id": "9c5d305ebf216a7c1a6c5b8f",
+      "metric": "inventory_net",
+      "accounting_basis": "us-gaap-xbrl-fact",
+      "taxonomy": "us-gaap",
+      "concept": "InventoryNet"
+    },
+    {
+      "artifact": "verified_inventory_latest.json",
+      "event_id": "9c69ab8ed31ee15fe168b045",
+      "metric": "inventory_net",
+      "accounting_basis": "us-gaap-xbrl-fact",
+      "taxonomy": "us-gaap",
+      "concept": "InventoryNet"
+    },
+    {
+      "artifact": "verified_inventory_latest.json",
+      "event_id": "be4a068c5d19ac0b063edd13",
+      "metric": "inventory_net",
+      "accounting_basis": "us-gaap-xbrl-fact",
+      "taxonomy": "us-gaap",
+      "concept": "InventoryNet"
+    },
+    {
+      "artifact": "verified_inventory_latest.json",
+      "event_id": "d870225294e77bef98f2ff13",
+      "metric": "inventory_net",
+      "accounting_basis": "us-gaap-xbrl-fact",
+      "taxonomy": "us-gaap",
+      "concept": "InventoryNet"
+    },
+    {
+      "artifact": "verified_inventory_latest.json",
       "event_id": "eaf7cce59f6f7acaabe282cc",
       "metric": "inventory_net",
       "accounting_basis": "us-gaap-xbrl-fact",
@@ -89,6 +119,102 @@
     {
       "artifact": "verified_revenue_latest.json",
       "event_id": "110d99434de9ce74bdd7a88d",
+      "metric": "revenue",
+      "accounting_basis": "us-gaap-xbrl-fact",
+      "taxonomy": "us-gaap",
+      "concept": "RevenueFromContractWithCustomerExcludingAssessedTax"
+    },
+    {
+      "artifact": "verified_revenue_latest.json",
+      "event_id": "1e2136ff5e98d56c9b84ed7c",
+      "metric": "revenue",
+      "accounting_basis": "us-gaap-xbrl-fact",
+      "taxonomy": "us-gaap",
+      "concept": "RevenueFromContractWithCustomerExcludingAssessedTax"
+    },
+    {
+      "artifact": "verified_revenue_latest.json",
+      "event_id": "30f27afcf8a3ddabb7925cf8",
+      "metric": "revenue",
+      "accounting_basis": "us-gaap-xbrl-fact",
+      "taxonomy": "us-gaap",
+      "concept": "RevenueFromContractWithCustomerExcludingAssessedTax"
+    },
+    {
+      "artifact": "verified_revenue_latest.json",
+      "event_id": "368c9e131b767f63eb496bfd",
+      "metric": "revenue",
+      "accounting_basis": "us-gaap-xbrl-fact",
+      "taxonomy": "us-gaap",
+      "concept": "Revenues"
+    },
+    {
+      "artifact": "verified_revenue_latest.json",
+      "event_id": "54bc39f439e3a1a286571326",
+      "metric": "revenue",
+      "accounting_basis": "us-gaap-xbrl-fact",
+      "taxonomy": "us-gaap",
+      "concept": "RevenueFromContractWithCustomerExcludingAssessedTax"
+    },
+    {
+      "artifact": "verified_revenue_latest.json",
+      "event_id": "68606eac9f4a3a0294ec63ac",
+      "metric": "revenue",
+      "accounting_basis": "us-gaap-xbrl-fact",
+      "taxonomy": "us-gaap",
+      "concept": "Revenues"
+    },
+    {
+      "artifact": "verified_revenue_latest.json",
+      "event_id": "74aa33e551117b1c7b7651c9",
+      "metric": "revenue",
+      "accounting_basis": "us-gaap-xbrl-fact",
+      "taxonomy": "us-gaap",
+      "concept": "RevenueFromContractWithCustomerExcludingAssessedTax"
+    },
+    {
+      "artifact": "verified_revenue_latest.json",
+      "event_id": "837e53975925d9b420b0dc5e",
+      "metric": "revenue",
+      "accounting_basis": "us-gaap-xbrl-fact",
+      "taxonomy": "us-gaap",
+      "concept": "RevenueFromContractWithCustomerExcludingAssessedTax"
+    },
+    {
+      "artifact": "verified_revenue_latest.json",
+      "event_id": "893c606bb5169a68452985f2",
+      "metric": "revenue",
+      "accounting_basis": "us-gaap-xbrl-fact",
+      "taxonomy": "us-gaap",
+      "concept": "RevenueFromContractWithCustomerExcludingAssessedTax"
+    },
+    {
+      "artifact": "verified_revenue_latest.json",
+      "event_id": "9c5d305ebf216a7c1a6c5b8f",
+      "metric": "revenue",
+      "accounting_basis": "us-gaap-xbrl-fact",
+      "taxonomy": "us-gaap",
+      "concept": "RevenueFromContractWithCustomerExcludingAssessedTax"
+    },
+    {
+      "artifact": "verified_revenue_latest.json",
+      "event_id": "9c69ab8ed31ee15fe168b045",
+      "metric": "revenue",
+      "accounting_basis": "us-gaap-xbrl-fact",
+      "taxonomy": "us-gaap",
+      "concept": "RevenueFromContractWithCustomerExcludingAssessedTax"
+    },
+    {
+      "artifact": "verified_revenue_latest.json",
+      "event_id": "be4a068c5d19ac0b063edd13",
+      "metric": "revenue",
+      "accounting_basis": "us-gaap-xbrl-fact",
+      "taxonomy": "us-gaap",
+      "concept": "RevenueFromContractWithCustomerExcludingAssessedTax"
+    },
+    {
+      "artifact": "verified_revenue_latest.json",
+      "event_id": "d870225294e77bef98f2ff13",
       "metric": "revenue",
       "accounting_basis": "us-gaap-xbrl-fact",
       "taxonomy": "us-gaap",
