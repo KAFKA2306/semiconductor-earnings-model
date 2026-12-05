@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -12,18 +13,8 @@ import urllib.request
 from datetime import date, datetime, timezone
 from html.parser import HTMLParser
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterable
 from urllib.parse import urljoin, urlparse
-
-from nand_collection_state import (
-    build_document_state,
-    content_sha256,
-    freshness_audit,
-    previous_document_map,
-    select_candidates,
-    should_parse_document,
-)
-from nand_kpi_core import BAND_POLICY_ID, extract_micron_nand_kpis, percentage_interval
 
 ROOT = Path(__file__).parents[1]
 SOURCE = ROOT / "data/financial_db/nand_kpi_sources.json"
@@ -39,6 +30,303 @@ MONTHS = {
 }
 PAGE_LIMIT = 20
 DOCUMENT_LIMIT = 40
+
+
+_DATE_PATTERNS = (
+    re.compile(r"(?P<year>20\d{2})[-_/](?P<month>0?[1-9]|1[0-2])[-_/](?P<day>0?[1-9]|[12]\d|3[01])"),
+    re.compile(r"(?<!\d)(?P<year>20\d{2})(?P<month>0[1-9]|1[0-2])(?P<day>0[1-9]|[12]\d|3[01])(?!\d)"),
+)
+
+
+def content_sha256(content: bytes) -> str:
+    return hashlib.sha256(content).hexdigest()
+
+
+def _parse_seen_date(value: Any) -> date | None:
+    if not isinstance(value, str) or not value.strip():
+        return None
+    try:
+        return date.fromisoformat(value[:10])
+    except ValueError:
+        return None
+
+
+def date_from_url(url: str) -> date | None:
+    for pattern in _DATE_PATTERNS:
+        match = pattern.search(url)
+        if not match:
+            continue
+        try:
+            return date(
+                int(match.group("year")),
+                int(match.group("month")),
+                int(match.group("day")),
+            )
+        except ValueError:
+            continue
+    return None
+
+
+def candidate_date(candidate: dict[str, Any]) -> date | None:
+    return (
+        _parse_seen_date(candidate.get("period_end"))
+        or _parse_seen_date(candidate.get("as_of"))
+        or date_from_url(str(candidate.get("source_url") or ""))
+    )
+
+
+def previous_document_map(previous_source_state: dict[str, Any] | None) -> dict[str, dict[str, Any]]:
+    if not isinstance(previous_source_state, dict):
+        return {}
+    documents = previous_source_state.get("documents", [])
+    if not isinstance(documents, list):
+        return {}
+    return {
+        str(item.get("source_url")): dict(item)
+        for item in documents
+        if isinstance(item, dict) and item.get("source_url")
+    }
+
+
+def _discovery_rank(candidate: dict[str, Any]) -> int:
+    value = candidate.get("discovery_rank")
+    return value if isinstance(value, int) and value >= 0 else 10**9
+
+
+def _prefer_candidate(
+    candidate: dict[str, Any],
+    existing: dict[str, Any],
+) -> bool:
+    candidate_observed = candidate_date(candidate)
+    existing_observed = candidate_date(existing)
+    if candidate_observed is not None and existing_observed is None:
+        return True
+    if candidate_observed is None and existing_observed is not None:
+        return False
+    if candidate_observed is not None and existing_observed is not None:
+        if candidate_observed != existing_observed:
+            return candidate_observed > existing_observed
+    return _discovery_rank(candidate) < _discovery_rank(existing)
+
+
+def prioritize_candidates(
+    candidates: Iterable[dict[str, Any]],
+    previous_documents: dict[str, dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Return unique candidates with unprocessed and recent documents first.
+
+    Ordering never depends on dictionary insertion order or URL lexical order.
+    A document absent from the persisted collection state is always considered
+    before a previously checked document. Within each group, explicit reporting
+    dates and dates embedded in URLs are sorted newest first. If dates are not
+    available, the source page's discovery order is used.
+    """
+    unique: dict[str, dict[str, Any]] = {}
+    for raw in candidates:
+        url = str(raw.get("source_url") or "")
+        if not url:
+            continue
+        candidate = dict(raw)
+        candidate["source_url"] = url
+        existing = unique.get(url)
+        if existing is None or _prefer_candidate(candidate, existing):
+            unique[url] = candidate
+
+    def key(candidate: dict[str, Any]) -> tuple[int, int, int, str]:
+        url = candidate["source_url"]
+        previous = previous_documents.get(url)
+        processed = bool(
+            previous
+            and previous.get("parse_status") in {"parsed", "no_kpi", "unchanged"}
+        )
+        observed_date = candidate_date(candidate)
+        ordinal = observed_date.toordinal() if observed_date else 0
+        return (
+            1 if processed else 0,
+            -ordinal,
+            _discovery_rank(candidate),
+            url,
+        )
+
+    return sorted(unique.values(), key=key)
+
+
+def select_candidates(
+    candidates: Iterable[dict[str, Any]],
+    previous_documents: dict[str, dict[str, Any]],
+    *,
+    limit: int,
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    if limit < 1:
+        raise ValueError("candidate limit must be positive")
+    ordered = prioritize_candidates(candidates, previous_documents)
+    selected = ordered[:limit]
+    skipped = [
+        {
+            "source_url": item["source_url"],
+            "reason": "candidate_limit",
+            "candidate_date": (
+                candidate_date(item).isoformat() if candidate_date(item) else None
+            ),
+            "previously_processed": item["source_url"] in previous_documents,
+        }
+        for item in ordered[limit:]
+    ]
+    return selected, skipped
+
+
+def should_parse_document(
+    previous: dict[str, Any] | None,
+    current_content_sha256: str,
+) -> bool:
+    if not previous:
+        return True
+    if previous.get("content_sha256") != current_content_sha256:
+        return True
+    return previous.get("parse_status") not in {"parsed", "no_kpi", "unchanged"}
+
+
+def build_document_state(
+    *,
+    candidate: dict[str, Any],
+    previous: dict[str, Any] | None,
+    checked_at: str,
+    content_hash: str | None,
+    parse_status: str,
+    observation_count: int = 0,
+    error: Exception | None = None,
+) -> dict[str, Any]:
+    discovered_at = (
+        previous.get("first_discovered_at")
+        if previous and previous.get("first_discovered_at")
+        else checked_at
+    )
+    result = {
+        "source_url": candidate["source_url"],
+        "first_discovered_at": discovered_at,
+        "last_checked_at": checked_at,
+        "content_sha256": content_hash,
+        "parse_status": parse_status,
+        "period_end": candidate.get("period_end"),
+        "as_of": candidate.get("as_of"),
+        "observation_count": observation_count,
+        "retry_count": int(previous.get("retry_count", 0)) if previous else 0,
+    }
+    if error is not None:
+        result["retry_count"] += 1
+        result["error_type"] = type(error).__name__
+        result["error_message"] = str(error)[:300]
+    return result
+
+
+BAND_POLICY_ID = "qualitative-percentage-band.v1"
+
+
+def _clean(text: str) -> str:
+    return re.sub(r"\s+", " ", text.replace("–", "-").replace("—", "-")).strip().lower()
+
+
+def percentage_interval(phrase: str, *, direction: str = "increase") -> tuple[float, float]:
+    """Map a disclosed qualitative percentage phrase to an auditable ratio interval."""
+    text = _clean(phrase)
+    sign = -1.0 if direction in {"decline", "decrease", "down"} else 1.0
+    exact = re.search(r"(?:approximately|about|around)?\s*(\d+(?:\.\d+)?)\s*%", text)
+    if exact:
+        value = float(exact.group(1)) / 100.0
+        spread = 0.005 if any(word in text for word in ("approximately", "about", "around")) else 0.0
+        low, high = max(value - spread, 0.0), value + spread
+        return (round(-high, 6), round(-low, 6)) if sign < 0 else (round(low, 6), round(high, 6))
+    decade = re.search(r"\b(low|mid|high)(?:-to-(low|mid|high))?[- ]?(\d{2})s\b", text)
+    if decade:
+        offsets = {"low": (1, 3), "mid": (4, 6), "high": (7, 9)}
+        base = int(decade.group(3))
+        low = (base + offsets[decade.group(1)][0]) / 100.0
+        high = (base + offsets[decade.group(2) or decade.group(1)][1]) / 100.0
+        return (-high, -low) if sign < 0 else (low, high)
+    teens = re.search(r"\b(low|mid|high)(?:-to-(low|mid|high))?[- ]?teens\b", text)
+    if teens:
+        offsets = {"low": (11, 13), "mid": (14, 16), "high": (17, 19)}
+        low = offsets[teens.group(1)][0] / 100.0
+        high = offsets[teens.group(2) or teens.group(1)][1] / 100.0
+        return (-high, -low) if sign < 0 else (low, high)
+    single = re.search(r"\b(low|mid|high)(?:-to-(low|mid|high))?[- ]?single[- ]digit", text)
+    if single:
+        offsets = {"low": (1, 3), "mid": (4, 6), "high": (7, 9)}
+        low = offsets[single.group(1)][0] / 100.0
+        high = offsets[single.group(2) or single.group(1)][1] / 100.0
+        return (-high, -low) if sign < 0 else (low, high)
+    double = re.search(r"\b(low|mid|high)(?:-to-(low|mid|high))?[- ]?double[- ]digit", text)
+    if double:
+        offsets = {"low": (10, 13), "mid": (14, 16), "high": (17, 19)}
+        low = offsets[double.group(1)][0] / 100.0
+        high = offsets[double.group(2) or double.group(1)][1] / 100.0
+        return (-high, -low) if sign < 0 else (low, high)
+    raise ValueError(f"Unsupported qualitative percentage phrase: {phrase!r}")
+
+
+def extract_micron_nand_kpis(text: str) -> dict[str, Any]:
+    """Parse the Micron NAND results section, not nearby DRAM or outlook text.
+
+    Official prepared remarks vary between qualitative bands and exact percentages.
+    A section must contain both shipment and price changes; otherwise fail closed.
+    """
+    normalized = re.sub(r"\s+", " ", text.replace("–", "-").replace("—", "-"))
+    normalized = re.sub(r"(?i)\b(low|mid|high)-\s*to-", r"\1-to-", normalized)
+    anchor = re.search(
+        r"\bNAND\b\s+Fiscal\s+Q[1-4]\s+NAND\s+revenue\b",
+        normalized,
+        flags=re.IGNORECASE,
+    )
+    if not anchor:
+        raise ValueError("Micron NAND KPI paragraph not found")
+
+    section = normalized[anchor.end():anchor.end() + 1050]
+    shipments = re.search(
+        r"\b(?:NAND\s+)?bit shipments\s+"
+        r"(?P<direction>increased|were up|declined|decreased|were down)\b",
+        section[:650],
+        flags=re.IGNORECASE,
+    )
+    if not shipments:
+        raise ValueError("Micron NAND shipment change not found")
+    price = re.search(
+        r"\bprices\s+(?P<direction>increased|were up|declined|decreased|were down)\b",
+        section[shipments.end():shipments.end() + 330],
+        flags=re.IGNORECASE,
+    )
+    if not price:
+        raise ValueError("Micron NAND price change not found")
+
+    price_start = shipments.end() + price.start()
+    phrase_pattern = (
+        r"(?i)\b(?:(?:low|mid|high)(?:-to-(?:low|mid|high))?[- ]?"
+        r"(?:single[- ]digit|double[- ]digit|teens|\d{2}s)|"
+        r"(?:approximately|about|around)\s*\d+(?:\.\d+)?\s*%|"
+        r"\d+(?:\.\d+)?\s*%)"
+    )
+
+    def parse(statement: str) -> dict[str, Any]:
+        direction = (
+            "decline"
+            if re.search(r"\b(?:declined|decreased|were down)\b", statement, re.I)
+            else "increase"
+        )
+        match = re.search(phrase_pattern, statement)
+        if not match:
+            raise ValueError(f"No supported percentage phrase in {statement!r}")
+        phrase = match.group(0)
+        low, high = percentage_interval(phrase, direction=direction)
+        return {
+            "value_low": low,
+            "value_high": high,
+            "reported_text": statement[:match.end()].strip(),
+            "reported_phrase": phrase,
+        }
+
+    return {
+        "bit_shipments": parse(section[shipments.start():price_start]),
+        "asp": parse(section[price_start:price_start + 190]),
+    }
 
 
 class Links(HTMLParser):
@@ -536,6 +824,36 @@ def validate_rows(rows: list[dict[str, Any]]) -> None:
             raise ValueError(f"Untraceable NAND actual: {item.get('id')}")
 
 
+def collection_snapshot(
+    observations: Iterable[dict[str, Any]], sources: list[dict[str, Any]], *, today: date,
+) -> tuple[list[dict], list[dict]]:
+    inputs = [
+        {"entity_id": str(source["entity_id"]),
+         "required": bool(source.get("require_current_observation", False)),
+         "max_observation_age_days": source.get("max_observation_age_days"),
+         "max_age_days": int(limit) if isinstance(limit := source.get("max_observation_age_days"), int) else None}
+        for source in sources
+    ]
+    rows = [{"record": row, "observed_day": day.isoformat() if (day := _parse_seen_date(row.get("period_end"))) else None}
+            for row in observations]
+    with tempfile.TemporaryDirectory(prefix="nand-freshness-") as temp:
+        work = Path(temp)
+        source, output = work / "input.json", work / "result.json"
+        source.write_text(json.dumps({"today": today.isoformat(), "observations": rows,
+                                      "sources": inputs}, ensure_ascii=False), encoding="utf-8")
+        subprocess.run(
+            ["uv", "run", "--no-project", "--with", "dbt-duckdb==1.11.0", "dbt", "run",
+             "--profiles-dir", ".", "--target-path", str(work), "--log-path", str(work),
+             "--select", "mart_nand_collection_freshness", "--vars", json.dumps({
+                 "nand_collection_input": str(source), "nand_collection_export": str(output)})],
+            cwd=ROOT / "dbt", check=True,
+            env={**os.environ, "SEMICON_DBT_DATABASE": str(work / "nand.duckdb")},
+        )
+        exported = json.loads(output.read_text(encoding="utf-8"))
+    return ([item["record"] for item in exported if item["kind"] == "observation"],
+            [item["record"] for item in exported if item["kind"] == "freshness"])
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--offline", action="store_true")
@@ -568,24 +886,14 @@ def main() -> None:
                 )
             )
 
-    ordered = sorted(
-        rows.values(),
-        key=lambda item: (
-            item["entity_id"],
-            item["period_end"],
-            item["concept_id"],
-            item["id"],
-        ),
-    )
+    ordered, state["freshness"] = collection_snapshot(rows.values(), registry["sources"], today=date.today())
     validate_rows(ordered)
 
-    for source in registry["sources"]:
-        audit = freshness_audit(ordered, source, today=date.today())
-        state["freshness"].append(audit)
+    for audit in state["freshness"]:
         if audit["status"] in {"missing", "stale"}:
             add_issue(
                 state,
-                entity_id=source["entity_id"],
+                entity_id=audit["entity_id"],
                 url=None,
                 code=f"freshness_{audit['status']}",
                 fatal=True,

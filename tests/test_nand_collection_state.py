@@ -7,10 +7,10 @@ from pathlib import Path
 ROOT = Path(__file__).parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from nand_collection_state import (  # noqa: E402
+from update_nand_kpis import (  # noqa: E402
     build_document_state,
     content_sha256,
-    freshness_audit,
+    collection_snapshot,
     prioritize_candidates,
     select_candidates,
     should_parse_document,
@@ -109,17 +109,15 @@ def test_freshness_audit_has_fresh_stale_and_missing_states() -> None:
         "require_current_observation": True,
         "max_observation_age_days": 180,
     }
-    fresh = freshness_audit(
-        [{"entity_id": "micron", "period_end": "2026-05-28"}],
-        source,
+    _, state = collection_snapshot(
+        [
+            {"entity_id": "micron", "period_end": "2026-05-28"},
+            {"entity_id": "stale", "period_end": "2025-01-01"},
+        ],
+        [source, {**source, "entity_id": "stale"}, {**source, "entity_id": "missing"}],
         today=date(2026, 8, 3),
     )
-    stale = freshness_audit(
-        [{"entity_id": "micron", "period_end": "2025-01-01"}],
-        source,
-        today=date(2026, 8, 3),
-    )
-    missing = freshness_audit([], source, today=date(2026, 8, 3))
+    fresh, stale, missing = state
 
     assert fresh["status"] == "fresh"
     assert stale["status"] == "stale"

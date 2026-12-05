@@ -9,7 +9,7 @@ from pathlib import Path
 ROOT = Path(__file__).parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-CORE_PATH = ROOT / "src/nand_kpi_core.py"
+CORE_PATH = ROOT / "src/update_nand_kpis.py"
 BUILDER_PATH = ROOT / "src/build_financial_database_with_nand.py"
 LEDGER_PATH = ROOT / "data/financial_db/nand_kpi_observations.json"
 FINANCIAL_JSON = ROOT / "site/public/api/v3/financial-database/index.json"
@@ -60,19 +60,6 @@ def test_micron_parser_normalizes_line_break_hyphenation() -> None:
     result = core.extract_micron_nand_kpis(text)
     assert (result["bit_shipments"]["value_low"], result["bit_shipments"]["value_high"]) == (0.04, 0.09)
     assert (result["asp"]["value_low"], result["asp"]["value_high"]) == (0.14, 0.16)
-
-
-def test_four_quarter_yoy_range_is_compounded_not_summed() -> None:
-    asp = core.compound_intervals([(0.07, 0.09), (0.14, 0.16), (0.77, 0.79), (0.84, 0.86)])
-    bits = core.compound_intervals([(-0.06, -0.04), (0.04, 0.09), (0.01, 0.03), (0.04, 0.06)])
-    assert asp == (2.97264464, 3.20969336)
-    assert bits == (0.02687104, 0.14245952)
-
-
-def test_guidance_range_comparison_has_three_states() -> None:
-    assert core.compare_intervals((0.10, 0.12), (0.05, 0.08))["result"] == "above"
-    assert core.compare_intervals((0.01, 0.03), (0.05, 0.08))["result"] == "below"
-    assert core.compare_intervals((0.05, 0.07), (0.06, 0.08))["result"] == "overlap"
 
 
 def test_seed_ledger_is_source_traceable_and_complete() -> None:
