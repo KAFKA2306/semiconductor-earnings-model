@@ -7,14 +7,17 @@ import argparse
 import hashlib
 import json
 import os
+import subprocess
 import urllib.request
-from datetime import date, datetime, timezone
+from datetime import datetime, timezone
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Any
 
 SEC_COMPANYFACTS = "https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json"
 SEC_SUBMISSIONS = "https://data.sec.gov/submissions/CIK{cik}.json"
-QUARTER_DAYS = range(70, 111)
+ROOT = Path(__file__).resolve().parents[1]
+METRICS = ("operating_cash_flow", "capital_expenditures")
 
 
 def get_json(url: str, user_agent: str) -> dict[str, Any]:
@@ -23,41 +26,19 @@ def get_json(url: str, user_agent: str) -> dict[str, Any]:
         return json.load(response)
 
 
-def duration_days(row: dict[str, Any]) -> int | None:
-    if not row.get("start") or not row.get("end"):
-        return None
-    return (date.fromisoformat(row["end"]) - date.fromisoformat(row["start"])).days
 
-
-def candidates(facts: dict[str, Any], tag: str | None) -> list[dict[str, Any]]:
-    if not tag:
-        return []
-    rows: list[dict[str, Any]] = []
-    if tag not in facts["us-gaap"]:
-        return []
-    fact = facts["us-gaap"][tag]
-    for unit, values in fact["units"].items():
-        if unit != "USD":
-            continue
-        for row in values:
-            if row.get("form") != "10-Q" or not row.get("start"):
-                continue
-            days = duration_days(row)
-            if days not in QUARTER_DAYS:
-                continue
-            rows.append({**row, "tag": tag, "unit": unit, "duration_days": days})
-    return rows
-
-
-def choose(rows: list[dict[str, Any]]) -> dict[str, Any] | None:
-    if not rows:
-        return None
-    latest_end = max(row["end"] for row in rows)
-    latest = [row for row in rows if row["end"] == latest_end]
-    periods = {(row["start"], row["end"]) for row in latest}
-    if len(periods) != 1 or len(latest) != 1:
-        raise ValueError(f"ambiguous quarterly fact candidates: {sorted(periods)}")
-    return latest[0]
+def select_quarterly_facts(source: Path, work: Path) -> dict[tuple[str, str], dict[str, Any]]:
+    result = work / "quarters.json"
+    subprocess.run(
+        ["uv", "run", "--no-project", "--with", "dbt-duckdb==1.11.0", "dbt", "run",
+         "--profiles-dir", ".", "--target-path", str(work), "--log-path", str(work),
+         "--select", "int_primary_sec_quarterly_facts", "--vars", json.dumps({
+             "primary_sec_quarter_input": str(source), "primary_sec_quarter_export": str(result),
+         })], cwd=ROOT / "dbt", check=True,
+        env={**os.environ, "SEMICON_DBT_DATABASE": str(work / "quarters.duckdb")},
+    )
+    return {(row["entity_id"], row["metric"]): row["record"]
+            for row in json.loads(result.read_text(encoding="utf-8"))}
 
 
 def filing_url(cik: str, accession: str) -> str:
@@ -110,7 +91,7 @@ def fact_record(entity: dict[str, Any], row: dict[str, Any] | None, kind: str, a
     }
 
 
-def build_entity(entity: dict[str, Any], user_agent: str) -> dict[str, Any]:
+def collect_company(entity: dict[str, Any], user_agent: str, port) -> dict[str, Any]:
     if entity["class"] != "public":
         return {
             **entity,
@@ -120,12 +101,27 @@ def build_entity(entity: dict[str, Any], user_agent: str) -> dict[str, Any]:
         }
     cik = str(entity["cik"]).zfill(10)
     api_url = SEC_COMPANYFACTS.format(cik=cik)
-    facts = get_json(api_url, user_agent)["facts"]
+    facts = get_json(api_url, user_agent)["facts"]["us-gaap"]
     filings = recent_filings(cik, user_agent)
-    retrieved_at = datetime.now(timezone.utc).isoformat()
-    fact_tags = entity["fact_tags"]
-    ocf = fact_record(entity, choose(candidates(facts, fact_tags.get("operating_cash_flow"))), "operating_cash_flow", api_url, retrieved_at)
-    capex = fact_record(entity, choose(candidates(facts, fact_tags.get("capital_expenditures"))), "capital_expenditures", api_url, retrieved_at)
+    for metric in METRICS:
+        tag = entity["fact_tags"].get(metric)
+        if not tag or tag not in facts:
+            continue
+        for record in facts[tag]["units"].get("USD", []):
+            port.write(json.dumps({"entity_id": entity["id"], "metric": metric, "tag": tag,
+                                   "record": record}, ensure_ascii=False) + "\n")
+    return {**entity, "availability": "sec_companyfacts", "recent_filings": filings,
+            "retrieved_at": datetime.now(timezone.utc).isoformat()}
+
+
+def publish_company(entity: dict[str, Any], selected: dict) -> dict[str, Any]:
+    if entity["availability"] != "sec_companyfacts":
+        return entity
+    retrieved_at = entity.pop("retrieved_at")
+    filings = entity["recent_filings"]
+    api_url = SEC_COMPANYFACTS.format(cik=str(entity["cik"]).zfill(10))
+    ocf, capex = (fact_record(entity, selected.get((entity["id"], metric)), metric, api_url, retrieved_at)
+                  for metric in METRICS)
     records = [record for record in (ocf, capex) if record is not None]
     same_period = bool(ocf and capex and ocf["period_start"] == capex["period_start"] and ocf["period_end"] == capex["period_end"])
     has_10q = any(filing["form"] == "10-Q" for filing in filings)
@@ -165,7 +161,13 @@ def main() -> None:
     if not args.user_agent:
         raise SystemExit("SEC_USER_AGENT is required; do not use an unidentified or browser-shaped identity")
     registry = json.loads(args.registry.read_text(encoding="utf-8"))
-    companies = [build_entity(entity, args.user_agent) for entity in registry["entities"]]
+    with TemporaryDirectory(prefix="primary-sec-") as temp:
+        work = Path(temp)
+        source = work / "facts.ndjson"
+        with source.open("w", encoding="utf-8") as port:
+            collected = [collect_company(entity, args.user_agent, port) for entity in registry["entities"]]
+        selected = select_quarterly_facts(source, work)
+    companies = [publish_company(entity, selected) for entity in collected]
     generated_at = datetime.now(timezone.utc).isoformat()
     payload_core = {
         "schema_version": "primary-finance-api.v1",
