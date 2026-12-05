@@ -6,7 +6,6 @@ from __future__ import annotations
 import hashlib
 import json
 import os
-import statistics
 import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
@@ -25,16 +24,8 @@ def load(path: Path) -> dict[str, Any]:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def safe_divide(numerator: float | int | None, denominator: float | int | None) -> float | None:
-    if numerator is None or denominator in (None, 0):
-        return None
-    return float(numerator) / float(denominator)
-
-
 def build_company(company: dict[str, Any], profit_company: dict[str, Any] | None) -> dict[str, Any]:
     years = company["years"]
-    margins = [safe_divide(year["free_cash_flow"]["reported_value"], year["revenue"]["reported_value"]) for year in years]
-    margins = [value for value in margins if value is not None]
     quarters = profit_company.get("quarters", []) if profit_company else []
     return {
         "id": company["id"], "name": company["name"], "ticker": company["ticker"], "cik": str(company["cik"]),
@@ -42,7 +33,6 @@ def build_company(company: dict[str, Any], profit_company: dict[str, Any] | None
         "history_years": len(years), "quarter_history": len(quarters),
         "quality": {"selected_tags": company["selected_tags"]},
         "annual_history": years, "quarterly_history": quarters, "scenarios": company["scenarios"],
-        "fcf_margin_volatility": statistics.pstdev(margins) if len(margins) >= 2 else None,
     }
 
 
@@ -73,7 +63,6 @@ def company_comparison_record(company: dict[str, Any], results: dict[str, Any]) 
         ("quarterly_profit_unavailable", not checks["quarterly_profit"]),
         ("prior_year_comparable_quarter_unavailable", not results["has_prior"]),
     ) if applicable]
-    company.pop("fcf_margin_volatility")
 
 
 def attach_comparison(companies: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], dict[str, int], dict[str, list[dict[str, Any]]]]:
@@ -89,7 +78,7 @@ def attach_comparison(companies: list[dict[str, Any]]) -> tuple[list[dict[str, A
         work = Path(temp)
         source, output = work / "input.json", work / "comparison.json"
         source.write_text(json.dumps([
-            {key: company[key] for key in ("id", "peer_group_id", "annual_history", "quarterly_history", "scenarios", "fcf_margin_volatility")}
+            {key: company[key] for key in ("id", "peer_group_id", "annual_history", "quarterly_history", "scenarios")}
             for company in companies
         ], ensure_ascii=False), encoding="utf-8")
         subprocess.run(

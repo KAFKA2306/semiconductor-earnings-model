@@ -15,15 +15,18 @@ with input as (
     {% endif %}
 ), history as (
     select company->>'id' as id, count(*) as years,
-        count(*) filter (where (year.value->'free_cash_flow'->>'reported_value')::double >= 0) as positive_years
-    from input, lateral json_each(company->'annual_history') year
+        count(*) filter (where (year.value->'free_cash_flow'->>'reported_value')::double >= 0) as positive_years,
+        case when count(margin.fcf) >= 2 then stddev_pop(margin.fcf order by year.key::integer) end as fcf_margin_volatility
+    from input, lateral json_each(company->'annual_history') year,
+        lateral (select (year.value->'free_cash_flow'->>'reported_value')::double
+            / nullif((year.value->'revenue'->>'reported_value')::double, 0) as fcf) margin
     group by 1
 ), source_periods as (
     select i.ordinal, i.company, i.company->>'id' as id, i.company->>'peer_group_id' as peer_group_id,
         i.company->'annual_history'->0 as latest,
         i.company->'annual_history'->(h.years - 1)::integer as oldest,
         i.company->'quarterly_history'->0 as quarter,
-        h.years, h.positive_years, s.severe
+        h.years, h.positive_years, h.fcf_margin_volatility, s.severe
     from input i
     join history h on h.id = (i.company->>'id')
     cross join lateral (
@@ -86,7 +89,7 @@ with input as (
                 then pow(annual_revenue / oldest_revenue, 1.0 / (years - 1)) - 1 end,
             'liquidity_cagr', case when liquid_reserve::double > 0 and oldest_liquidity > 0 and years > 1
                 then pow(liquid_reserve::double / oldest_liquidity, 1.0 / (years - 1)) - 1 end,
-            'fcf_margin_volatility', company->'fcf_margin_volatility',
+            'fcf_margin_volatility', fcf_margin_volatility,
             'severe_stressed_fcf_usd', severe->'stressed_free_cash_flow_usd',
             'severe_runway_years', severe->'liquid_reserve_runway_years',
             'severe_runway_band', severe->'runway_band',
