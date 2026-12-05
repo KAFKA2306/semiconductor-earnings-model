@@ -2379,8 +2379,8 @@ jobs:
       run: uv run python src/build_financial_database_with_nand.py
     - name: Build analytical Star Schema projection
       run: uv run python src/build_star_schema.py
-    - name: Build same-period model snapshot
-      run: uv run python src/build_model_snapshot.py
+    - name: Build and audit same-period model snapshot
+      run: uv run python src/build_model_snapshot.py --audit-output site/public/data/quant-audit.json
     - name: Build live AI infrastructure canonical view
       env:
         SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}
@@ -2409,8 +2409,6 @@ jobs:
         cache-dependency-path: site/package-lock.json
     - name: Run generated data contract tests
       run: uv run python -m pytest -q
-    - name: Recalculate LangGraph audit
-      run: uv run python src/run_quant_audit.py data/quant_audit/semiconductor_latest.json --output site/public/data/quant-audit.json
     - name: Generate financial statements and monthly AI demand data
       working-directory: dbt
       run: >-

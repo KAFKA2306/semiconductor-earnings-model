@@ -1,0 +1,33 @@
+{% set input_path = var('quarterly_cash_input', '') %}
+{% set export_path = var('quarterly_cash_export', '') %}
+{{ config(post_hook=[
+    "copy (select * from {{ this }}) to '" ~
+      (export_path | replace("'", "''")) ~ "' (format json, array true)"
+] if export_path else []) }}
+
+with input as (
+    {% if input_path %}
+    select * from read_ndjson('{{ input_path | replace("'", "''") }}',
+        columns = {operating_cash_flow_usd: 'HUGEINT', capital_expenditures_usd: 'HUGEINT',
+            capital_expenditures_fact_tag: 'VARCHAR'})
+    {% else %}
+    select null::hugeint as operating_cash_flow_usd, null::hugeint as capital_expenditures_usd,
+        null::varchar as capital_expenditures_fact_tag where false
+    {% endif %}
+), capex_by_tag as (
+    select capital_expenditures_fact_tag as tag, sum(capital_expenditures_usd) as amount
+    from input group by 1
+), capex as (
+    select count(*) as tag_count, json_group_object(tag, amount) as amounts,
+        case when count(*) = 1 then sum(amount) end as comparable_total
+    from capex_by_tag
+), cash as (
+    select sum(operating_cash_flow_usd) as total
+    from input having count(*) > 0
+)
+select cash.total as operating_cash_flow_total_usd,
+    capex.amounts as capital_expenditures_by_fact_tag_usd,
+    capex.tag_count as capital_expenditures_fact_tag_count,
+    capex.comparable_total as capital_expenditures_total_usd,
+    cash.total - capex.comparable_total as residual_cash_flow_usd
+from cash cross join capex

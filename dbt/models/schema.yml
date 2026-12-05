@@ -269,6 +269,12 @@ models:
       meta:
         grain: 月末 × 指標（値の種別・単位・期間・範囲を含む）× 企業
 
+  - name: mart_quarterly_cash_audit
+    description: 同じ四半期の営業CFを合算し、設備投資はタグ別に集計する。単一タグの場合だけ設備投資合計と差額を返す。
+    config:
+      meta:
+        grain: 同じ四半期の一次資料グループ1件
+
   - name: mart_primary_facts_snapshot
     description: 営業CFと設備投資を同じ四半期に直接開示した企業を数え、対象企業が最多の期間と一次資料を返す。同率の期間はすべて残す。
     config:

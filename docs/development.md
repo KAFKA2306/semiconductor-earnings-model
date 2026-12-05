@@ -126,10 +126,7 @@ uv run python src/update_nand_kpis.py --offline
 uv run python src/build_financial_database_with_nand.py
 uv run python src/build_star_schema.py
 uv run python src/check_readme_pages_link.py
-uv run python src/build_model_snapshot.py
-uv run python src/run_quant_audit.py \
-  data/quant_audit/semiconductor_latest.json \
-  --output site/public/data/quant-audit.json
+uv run python src/build_model_snapshot.py --audit-output site/public/data/quant-audit.json
 uv run python src/check_data_platform_standard.py
 uv run --with "mcp>=2,<3" python src/check_mcp_contract.py
 uv run python -m pytest -q

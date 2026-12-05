@@ -1,7 +1,7 @@
 import json
 from pathlib import Path
 
-from src.quant_audit_graph import run_audit, stable_hash
+from src.build_model_snapshot import run_audit, stable_hash
 
 
 def snapshot() -> dict:
