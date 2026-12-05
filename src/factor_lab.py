@@ -4,17 +4,15 @@ import argparse
 import hashlib
 import json
 import math
+import os
+import subprocess
 from collections import defaultdict
-from datetime import date, timedelta
 from pathlib import Path
 from statistics import mean, pstdev, stdev
+from tempfile import TemporaryDirectory
 from typing import Any, Iterable, Sequence
 
 HORIZON_DAYS = {"1m": 30, "3m": 91, "6m": 182, "12m": 365}
-
-
-def _iso_day(value: str) -> date:
-    return date.fromisoformat(value[:10])
 
 
 def _finite(value: Any) -> float | None:
@@ -78,65 +76,57 @@ def quantile_labels(values: Sequence[float], bins: int) -> list[int]:
     return labels
 
 
-def _sorted_prices(price_rows: Iterable[dict[str, Any]]) -> dict[str, list[tuple[date, float]]]:
-    grouped: dict[str, list[tuple[date, float]]] = defaultdict(list)
-    for row in price_rows:
-        entity = str(row.get("entity_id") or "").strip()
-        day = str(row.get("date") or "").strip()
-        close = _finite(row.get("close"))
-        if not entity or not day or close is None or close <= 0:
-            continue
-        grouped[entity].append((_iso_day(day), close))
-    for rows in grouped.values():
-        rows.sort(key=lambda item: item[0])
-    return grouped
-
-
-def _first_on_or_after(rows: Sequence[tuple[date, float]], target: date) -> tuple[date, float] | None:
-    lo, hi = 0, len(rows)
-    while lo < hi:
-        mid = (lo + hi) // 2
-        if rows[mid][0] < target:
-            lo = mid + 1
-        else:
-            hi = mid
-    return rows[lo] if lo < len(rows) else None
-
-
 def attach_forward_returns(
     factor_rows: Iterable[dict[str, Any]],
     price_rows: Iterable[dict[str, Any]],
     horizons: dict[str, int] | None = None,
     max_price_lag_days: int = 7,
 ) -> list[dict[str, Any]]:
-    horizons = horizons or HORIZON_DAYS
-    prices = _sorted_prices(price_rows)
-    out: list[dict[str, Any]] = []
-    for raw in factor_rows:
-        entity = str(raw.get("entity_id") or "").strip()
-        factor = str(raw.get("factor_name") or "").strip()
-        as_of_raw = str(raw.get("as_of") or "").strip()
-        value = _finite(raw.get("value"))
-        if not entity or not factor or not as_of_raw or value is None:
-            continue
-        as_of = _iso_day(as_of_raw)
-        series = prices.get(entity, [])
-        start = _first_on_or_after(series, as_of)
-        row = {**raw, "value": value, "forward_returns": {}}
-        if start is None or (start[0] - as_of).days > max_price_lag_days:
-            row["missing_reason"] = "no_start_price_within_lag"
-            out.append(row)
-            continue
-        row["start_price_date"] = start[0].isoformat()
-        for label, days in horizons.items():
-            target = as_of + timedelta(days=days)
-            end = _first_on_or_after(series, target)
-            if end is None or (end[0] - target).days > max_price_lag_days:
-                row["forward_returns"][label] = None
-                continue
-            row["forward_returns"][label] = end[1] / start[1] - 1.0
-        out.append(row)
-    return out
+    factors = list(factor_rows)
+    if not factors:
+        return []
+    # Prices enter through stdin; compilation and its logs never see the raw market data.
+    script = """
+import pathlib
+import sys
+import duckdb
+from dbt.cli.main import dbtRunner
+
+target = pathlib.Path(sys.argv[1])
+data = sys.stdin.read()
+result = dbtRunner().invoke(["--quiet", "compile", "--profiles-dir", ".",
+        "--target-path", str(target), "--log-path", str(target),
+        "--select", "int_factor_forward_returns", "--vars", sys.argv[2]])
+if not result.success:
+    raise RuntimeError("dbt could not compile factor forward returns")
+query, = target.glob("compiled/*/models/intermediate/int_factor_forward_returns.sql")
+with duckdb.connect(":memory:", config={"temp_directory": ""}) as db:
+    db.execute("create temporary table factor_return_input as select ?::json as doc", [data])
+    sql = query.read_text(encoding="utf-8").strip().removesuffix(";")
+    result = db.execute("select coalesce(to_json(list(x order by ordinal)), '[]') from (" + sql + ") x").fetchone()[0]
+    (target / "forward-returns.json").write_text(result, encoding="utf-8")
+"""
+    with TemporaryDirectory(prefix="factor-returns-") as temp:
+        work = Path(temp)
+        result = subprocess.run(
+            ["uv", "run", "--no-project", "--with", "dbt-duckdb==1.11.0", "python", "-c", script,
+             str(work), json.dumps({"factor_returns_in_memory": True, "factor_returns_max_lag": max_price_lag_days})],
+            cwd=Path(__file__).resolve().parents[1] / "dbt", text=True, capture_output=True,
+            input=json.dumps({"factors": factors, "prices": list(price_rows), "horizons": horizons or HORIZON_DAYS},
+                             ensure_ascii=False),
+            env={**os.environ, "SEMICON_DBT_DATABASE": str(work / "compile.duckdb")},
+        )
+        if result.returncode:
+            raise RuntimeError(f"Factor return calculation failed:\n{result.stdout}{result.stderr}")
+        attached = []
+        for row in json.loads((work / "forward-returns.json").read_text(encoding="utf-8")):
+            result = {**factors[row["ordinal"]], "value": row["value"], "forward_returns": row["forward_returns"]}
+            if row["start_price_date"] is None:
+                result["missing_reason"] = "no_start_price_within_lag"
+            else:
+                result["start_price_date"] = row["start_price_date"]
+            attached.append(result)
+        return attached
 
 
 def _bucket_rows(rows: Iterable[dict[str, Any]], horizon: str) -> dict[tuple[str, str], list[dict[str, Any]]]:

@@ -239,6 +239,12 @@ models:
       meta:
         grain: 企業 × 通期、または企業 × 最新通期 × シナリオ
 
+  - name: int_factor_forward_returns
+    description: 各観測日と将来の対象日から、許容日数内で最初の株価終値を選んで騰落率を求める。
+    config:
+      meta:
+        grain: 指標の観測行 × 対象期間別の将来騰落率
+
   - name: mart_factor_inputs_point_in_time
     description: 月末時点までに公表・観測された値から、企業と指標の組ごとに有効期限内の最新値と出典を選ぶ。
     config:
