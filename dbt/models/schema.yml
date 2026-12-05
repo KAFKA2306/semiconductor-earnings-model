@@ -239,6 +239,12 @@ models:
       meta:
         grain: 企業 × 通期、または企業 × 最新通期 × シナリオ
 
+  - name: mart_ai_infrastructure_observations
+    description: 保存済みAIインフラ観測を企業・期間・勘定科目で揃え、実績・予想と観測分野ごとの収録範囲を集計する。
+    config:
+      meta:
+        grain: 出典付き観測1件、または配布対象全体の収録範囲
+
   - name: int_factor_forward_returns
     description: 各観測日と将来の対象日から、許容日数内で最初の株価終値を選んで騰落率を求める。
     config:

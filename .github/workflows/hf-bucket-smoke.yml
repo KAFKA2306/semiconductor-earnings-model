@@ -241,15 +241,18 @@ jobs:
     - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
       with:
         python-version: '3.12'
+    - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78
+      with:
+        version: 0.8.22
     - name: Require SEC user agent
       run: test -n "${SEC_USER_AGENT:-}"
     - name: Unit tests
-      run: python -m pip install pytest && python -m pytest -q tests/test_ai_infrastructure_observations.py
+      run: uv run --no-project --with pytest==8.4.2 python -m pytest -q tests/test_ai_infrastructure_observations.py
     - name: Verify live SEC Company Facts coverage
       if: github.event_name == 'pull_request'
       run: |
         python src/collect_ai_infrastructure_sec.py --output /tmp/ai-infrastructure-sec-cash-ppe.json
-        python src/build_ai_infrastructure_view.py --sec /tmp/ai-infrastructure-sec-cash-ppe.json --output-dir /tmp/ai-infrastructure-view
+        uv run --no-project python src/build_ai_infrastructure_view.py --sec /tmp/ai-infrastructure-sec-cash-ppe.json --output-dir /tmp/ai-infrastructure-view
         python - <<'PY'
         import json
         from pathlib import Path
@@ -266,7 +269,7 @@ jobs:
       if: github.event_name != 'pull_request'
       run: |
         python src/collect_ai_infrastructure_sec.py
-        python src/build_ai_infrastructure_view.py
+        uv run --no-project python src/build_ai_infrastructure_view.py
     - name: Commit changed evidence
       if: github.event_name != 'pull_request'
       run: |
@@ -279,7 +282,7 @@ jobs:
         git add data/financial_db/ai_infrastructure_sec_cash_ppe.json site/public/api/v1/ai-infrastructure
         git commit -m 'data: update AI infrastructure evidence'
         # Retry unrelated concurrent main pushes; fail closed if source or output changed.
-        PUSH_GUARD_PATHS='src/collect_ai_infrastructure_sec.py src/build_ai_infrastructure_view.py data/financial_db/ai_infrastructure_observations.json data/financial_db/ai_infrastructure_sec_cash_ppe.json site/public/api/v1/ai-infrastructure' \
+        PUSH_GUARD_PATHS='src/collect_ai_infrastructure_sec.py src/build_ai_infrastructure_view.py dbt/models/marts/mart_ai_infrastructure_observations.sql data/financial_db/ai_infrastructure_observations.json data/financial_db/ai_infrastructure_sec_cash_ppe.json site/public/api/v1/ai-infrastructure' \
           bash src/push_earnings_commit_with_retry.sh
     concurrency:
       group: ${{ github.ref == 'refs/heads/main' && 'earnings-ledger-main-writers' || format('semiconductor-ai-infrastructure-{0}', github.ref) }}
