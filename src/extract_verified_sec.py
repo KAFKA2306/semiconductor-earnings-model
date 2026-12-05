@@ -5,11 +5,14 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import subprocess
+import sys
 import time
 import urllib.error
 import urllib.request
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -559,7 +562,9 @@ def select_duration_fact(
     return candidates[0], None
 
 
-def extract_event_fcf(event: dict[str, Any], payload: dict[str, Any]) -> tuple[dict[str, Any] | None, list[dict[str, Any]]]:
+def select_fcf_inputs(
+    event: dict[str, Any], payload: dict[str, Any],
+) -> tuple[tuple[dict[str, Any], str, str] | None, list[dict[str, Any]]]:
     event_id = str(event.get("event_id") or "")
     accession = str(event.get("accession_number") or "")
     report_date = str(event.get("report_date") or "")
@@ -595,19 +600,18 @@ def extract_event_fcf(event: dict[str, Any], payload: dict[str, Any]) -> tuple[d
 
     ocf_value = ocf["val"]
     capex_value = capex["val"]
-    fcf_value = ocf_value - capex_value
     cik = int(event["cik"])
-    return {
+    return ({
         "event_id": event_id,
         "company_id": event.get("company_id"),
         "ticker": event.get("ticker"),
         "accession_number": accession,
         "period_start": ocf["start"],
         "period_end": ocf["end"],
-        "duration_days": (end - start).days + 1,
+        "duration_days": None,
         "document_type": form,
         "metric": "free_cash_flow",
-        "value": fcf_value,
+        "value": None,
         "unit": "USD",
         "accounting_basis": "derived-non-gaap",
         "derivation": "NetCashProvidedByUsedInOperatingActivities - PaymentsToAcquirePropertyPlantAndEquipment",
@@ -627,12 +631,39 @@ def extract_event_fcf(event: dict[str, Any], payload: dict[str, Any]) -> tuple[d
         "source": "SEC Company Facts API",
         "source_url": SEC_COMPANYFACTS_URL.format(cik=cik),
         "verification": "derived only from two live <=24h SEC Company Facts USD inputs sharing exact accession, form, period start and period end; FCF is explicitly non-GAAP derived",
-    }, []
+    }, start.isoformat(), end.isoformat()), []
+
+
+def derive_fcf(rows: list[tuple[dict[str, Any], str, str]]) -> list[dict[str, Any]]:
+    if not rows:
+        return []
+    with TemporaryDirectory(prefix="verified-fcf-") as temp:
+        root = Path(temp)
+        source = root / "inputs.ndjson"
+        output = root / "metrics.json"
+        with source.open("w", encoding="utf-8") as port:
+            for ordinal, (row, start, end) in enumerate(rows):
+                values = row["inputs"]
+                port.write(json.dumps({
+                    "ordinal": ordinal, "start_date": start, "end_date": end,
+                    "operating_cash_flow": str(values["operating_cash_flow"]["value"]),
+                    "capital_expenditures": str(values["capital_expenditures"]["value"]),
+                }) + "\n")
+        subprocess.run(
+            ["uv", "run", "--no-project", "--with", "dbt-duckdb==1.11.0", "dbt", "run",
+             "--profiles-dir", ".", "--target-path", str(root), "--log-path", str(root),
+             "--select", "mart_verified_sec_fcf",
+             "--vars", json.dumps({"verified_fcf_input": str(source), "verified_fcf_export": str(output)})],
+            cwd=ROOT / "dbt", check=True, stdout=sys.stderr,
+            env={**os.environ, "SEMICON_DBT_DATABASE": str(root / "fcf.duckdb")},
+        )
+        derived = json.loads(output.read_text(encoding="utf-8"))
+    return [{**row, **values} for (row, _, _), values in zip(rows, derived, strict=True)]
 
 
 def audit_fcf(events: list[dict[str, Any]], payloads_by_cik: dict[int, dict[str, Any]], now: datetime) -> dict[str, Any]:
     now = now.astimezone(timezone.utc)
-    metrics: list[dict[str, Any]] = []
+    inputs: list[tuple[dict[str, Any], str, str]] = []
     issues: list[dict[str, Any]] = []
     eligible = 0
     stale = 0
@@ -658,11 +689,12 @@ def audit_fcf(events: list[dict[str, Any]], payloads_by_cik: dict[int, dict[str,
         if payload is None:
             issues.append({"code": "MISSING_COMPANYFACTS_PAYLOAD", "event_id": event.get("event_id"), "cik": cik})
             continue
-        metric, event_issues = extract_event_fcf(event, payload)
-        if metric is not None:
-            metrics.append(metric)
+        inputs_for_event, event_issues = select_fcf_inputs(event, payload)
+        if inputs_for_event is not None:
+            inputs.append(inputs_for_event)
         issues.extend(event_issues)
 
+    metrics = derive_fcf(inputs)
     return {
         "schema_version": "verified-sec-fcf.v1",
         "run_at": iso(now),

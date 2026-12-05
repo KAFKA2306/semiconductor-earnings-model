@@ -221,6 +221,12 @@ models:
       meta:
         grain: 入力種別 × 原本の行番号
 
+  - name: mart_verified_sec_fcf
+    description: 同じ開示・同じ期間の営業CFから設備投資を引き、FCFと対象日数を求める。
+    config:
+      meta:
+        grain: 確認済みSEC開示1件
+
   - name: mart_earnings_ledger_publication
     description: 監査と鮮度条件を通過した決算開示を、公開APIの項目に絞る。
     config:
