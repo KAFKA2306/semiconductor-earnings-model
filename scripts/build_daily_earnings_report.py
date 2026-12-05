@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 LEDGER_DIR = ROOT / "data" / "earnings_ledger"
 EVENTS_PATH = LEDGER_DIR / "events.ndjson"
 AUDIT_PATH = LEDGER_DIR / "audit_latest.json"
-REPORTS_DIR = LEDGER_DIR / "reports"
+REPORTS_DIR = ROOT / "docs"
 JST = ZoneInfo("Asia/Tokyo")
 PRIMARY_DOMAINS = {"www.sec.gov", "www.release.tdnet.info"}
 
@@ -133,7 +133,7 @@ def run(now: datetime | None = None) -> int:
     events = load_ndjson(EVENTS_PATH)
     report = render_report(events, audit, start, end)
     REPORTS_DIR.mkdir(parents=True, exist_ok=True)
-    output = REPORTS_DIR / f"{end.astimezone(JST).date().isoformat()}.md"
+    output = REPORTS_DIR / f"earnings-daily-{end.astimezone(JST).date().isoformat()}.md"
     output.write_text(report, encoding="utf-8")
     print(
         json.dumps(

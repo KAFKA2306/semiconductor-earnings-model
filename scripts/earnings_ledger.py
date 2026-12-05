@@ -25,7 +25,6 @@ EVENTS_PATH = LEDGER_DIR / "events.ndjson"
 REJECTED_PATH = LEDGER_DIR / "rejected.ndjson"
 STATE_PATH = LEDGER_DIR / "state.json"
 AUDIT_PATH = LEDGER_DIR / "audit_latest.json"
-REPORTS_DIR = LEDGER_DIR / "reports"
 
 JST = ZoneInfo("Asia/Tokyo")
 SEC_SUBMISSIONS_URL = "https://data.sec.gov/submissions/CIK{cik:010d}.json"
@@ -437,31 +436,6 @@ def audit_ledger(
     }
 
 
-def render_report(events: list[dict[str, Any]], window: Window, audit: dict[str, Any]) -> str:
-    selected = [e for e in events if in_window(parse_dt(e["published_at"]), window)]
-    selected.sort(key=lambda e: e["published_at"], reverse=True)
-    lines = [
-        f"# 決算イベント収集台帳 {window.end.astimezone(JST).date().isoformat()}",
-        "",
-        f"- 対象窓: {window.start.astimezone(JST).isoformat()} ～ {window.end.astimezone(JST).isoformat()}",
-        f"- 鮮度PASS: {len(selected)}件",
-        f"- 台帳監査: {audit['status']}",
-        "",
-    ]
-    for e in selected:
-        lines += [
-            f"## {e['company_name']} | {e['document_type']}",
-            "",
-            f"- 公表日時: {e['published_at']}",
-            f"- 表題: {e['title']}",
-            f"- 一次情報: {e['source_url']}",
-            "",
-        ]
-    if not selected:
-        lines += ["対象24時間内に鮮度ゲートを通過した決算イベントはありません。", ""]
-    return "\n".join(lines)
-
-
 def run(now: datetime | None = None, audit_only: bool = False) -> int:
     now = now or datetime.now(timezone.utc)
     if now.tzinfo is None:
@@ -539,9 +513,6 @@ def run(now: datetime | None = None, audit_only: bool = False) -> int:
         "rejected_total": len(rejected),
     }
     STATE_PATH.write_text(json.dumps(state, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    REPORTS_DIR.mkdir(parents=True, exist_ok=True)
-    report_path = REPORTS_DIR / f"{now.astimezone(JST).date().isoformat()}.md"
-    report_path.write_text(render_report(events, window, audit), encoding="utf-8")
     if audit["status"] != "PASS":
         print(json.dumps(audit, ensure_ascii=False, indent=2), file=sys.stderr)
         return 1

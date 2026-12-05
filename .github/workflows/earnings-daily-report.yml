@@ -48,12 +48,12 @@ jobs:
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         shell: bash
         run: |
-          if [ -z "$(git status --porcelain -- data/earnings_ledger/reports)" ]; then
+          if [ -z "$(git status --porcelain -- 'docs/earnings-daily-*.md')" ]; then
             echo "No daily report changes."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/earnings_ledger/reports
+          git add 'docs/earnings-daily-*.md'
           git commit -m "data: update daily earnings report"
           git push

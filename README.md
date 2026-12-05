@@ -63,7 +63,7 @@ tags:
 - [Financial Database v3 SQLite](https://kafka2306.github.io/semiconductor-earnings-model/api/v3/financial-database/financial.db)
 - [Research API v2](https://kafka2306.github.io/semiconductor-earnings-model/api/v2/semiconductor-research/index.json)
 - [API v1 index](https://kafka2306.github.io/semiconductor-earnings-model/api/v1/index.json)
-- [Anthropic S-1（2026-10-26）財務実績とIPO申請状況](docs/reports/ai/2026-10-26-anthropic-s1.md)
+- [Anthropic S-1（2026-10-26）財務実績とIPO申請状況](docs/report-2026-10-26-anthropic-s1.md)
 
 ## 利用者ができる主要な分析
 
@@ -162,7 +162,7 @@ NAND ASPとビット出荷量は、次を明示して保存します。
 
 - [信用需給・強制デレバレッジ取得パイプライン](docs/market-positioning-pipeline.md)
 - [NAND KPI recurring pipeline](docs/nand-kpi-pipeline.md)
-- [Kioxia / NAND sector CapEx audit](docs/reports/semiconductor/2026-07-30-kioxia-nand-sector-capex.md)
+- [Kioxia / NAND sector CapEx audit](docs/report-2026-07-30-kioxia-nand-sector-capex.md)
 - [Financial database operating contract](docs/financial-database.md)
 - [Metric catalog](data/financial_db/metric_catalog.json)
 

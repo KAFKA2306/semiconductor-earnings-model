@@ -261,7 +261,7 @@ def main():
     parser.add_argument("--ticker", default="285A")
     parser.add_argument("--as-of", required=True)
     parser.add_argument("--state", type=Path, required=True)
-    parser.add_argument("--spec", type=Path, default=ROOT / "config/equity_brief/nand.json")
+    parser.add_argument("--spec", type=Path, default=ROOT / "config/equity-brief-nand.json")
     parser.add_argument("--corrections", type=Path)
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args()
