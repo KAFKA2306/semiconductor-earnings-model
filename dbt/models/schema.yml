@@ -227,6 +227,12 @@ models:
       meta:
         grain: 企業 × 勘定科目または派生指標。企業索引は企業につき1行。
 
+  - name: mart_financial_star_schema
+    description: 財務DBから企業・指標・期間・出典などの参照表と、観測・派生指標・評価・来歴の明細表を生成する。配布済みの識別子を引き継ぐ。
+    config:
+      meta:
+        grain: 公開テーブル × 参照または明細1行
+
   - name: int_financial_observations
     description: 同じ出典・期間・範囲の観測は、埋まった項目が多い行を残す。同順位は原本順。
     config:

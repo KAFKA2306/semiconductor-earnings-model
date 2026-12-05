@@ -5,8 +5,11 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import sqlite3
+import subprocess
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Any
 
 ROOT = Path(__file__).parents[1]
@@ -21,342 +24,32 @@ def canonical_hash(payload: Any) -> str:
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
 
-def surrogate_key(namespace: str, *parts: Any) -> int:
-    raw = namespace + "|" + "|".join("" if part is None else str(part) for part in parts)
-    return int(hashlib.sha256(raw.encode("utf-8")).hexdigest()[:15], 16)
-
-
-def period_identity(row: dict[str, Any]) -> tuple[Any, ...]:
-    return (
-        row.get("period_start"),
-        row.get("period_end"),
-        row.get("period_type") or "unknown",
-        row.get("fiscal_year"),
-        row.get("fiscal_period"),
-    )
-
-
-def scope_identity(row: dict[str, Any]) -> tuple[Any, ...]:
-    return (
-        row.get("scope") or "unknown",
-        row.get("segment"),
-        row.get("geography"),
-    )
-
-
-def register(
-    table: dict[int, dict[str, Any]],
-    key: int,
-    row: dict[str, Any],
-    natural_identity: Any,
-) -> None:
-    current = table.get(key)
-    if current is not None and current != row:
-        raise ValueError(f"surrogate key collision for {natural_identity!r}")
-    table[key] = row
-
-
 def build_star(financial: dict[str, Any]) -> dict[str, Any]:
     if financial.get("schema_version") != "financial-database.v3":
         raise ValueError(f"unsupported source schema: {financial.get('schema_version')!r}")
 
-    dims: dict[str, dict[int, dict[str, Any]]] = {
-        "company": {},
-        "metric": {},
-        "period": {},
-        "source": {},
-        "value_type": {},
-        "scope": {},
-        "rule": {},
+    dimensions: dict[str, list[dict[str, Any]]] = {
+        f"dim_{name}": [] for name in ("company", "metric", "period", "source", "value_type", "scope", "rule")
     }
-
-    for row in financial.get("entities", []):
-        key = surrogate_key("company", row["id"])
-        register(
-            dims["company"],
-            key,
-            {
-                "company_key": key,
-                "company_id": row["id"],
-                "name": row.get("name"),
-                "ticker": row.get("ticker"),
-                "cik": row.get("cik"),
-                "class": row.get("class"),
-                "role": row.get("role"),
-                "peer_group_id": row.get("peer_group_id"),
-                "availability": row.get("availability"),
-            },
-            row["id"],
-        )
-
-    metric_rows: dict[str, dict[str, Any]] = {
-        row["id"]: dict(row) for row in financial.get("catalog", {}).get("concepts", [])
+    facts: dict[str, list[dict[str, Any]]] = {
+        f"fact_{name}": [] for name in ("observation", "derived_metric", "evaluation", "evidence_edge")
     }
-    for row in financial.get("observations", []):
-        metric_rows.setdefault(
-            row["concept_id"],
-            {
-                "id": row["concept_id"],
-                "statement": "uncatalogued",
-                "default_unit": row.get("unit"),
-                "aggregation": "unknown",
-                "status": "observed_uncatalogued",
-                "formula": None,
-            },
+    relations = {**dimensions, **facts}
+    with TemporaryDirectory(prefix="financial-star-") as temp:
+        work = Path(temp)
+        source, export = work / "input.json", work / "relations.json"
+        source.write_text(json.dumps(financial, ensure_ascii=False), encoding="utf-8")
+        subprocess.run(
+            ["uv", "run", "--no-project", "--with", "dbt-duckdb==1.11.0", "dbt", "run",
+             "--profiles-dir", ".", "--target-path", str(work), "--log-path", str(work),
+             "--select", "mart_financial_star_schema",
+             "--vars", json.dumps({"financial_star_input": str(source), "financial_star_export": str(export)})],
+            cwd=ROOT.resolve() / "dbt",
+            env={**os.environ, "SEMICON_DBT_DATABASE": str(work / "star.duckdb")},
+            check=True,
         )
-    for row in financial.get("derived_metrics", []):
-        metric_id = row.get("metric_id")
-        if metric_id:
-            metric_rows.setdefault(
-                metric_id,
-                {
-                    "id": metric_id,
-                    "statement": "derived",
-                    "default_unit": row.get("unit"),
-                    "aggregation": "derived",
-                    "status": "derived",
-                    "formula": row.get("formula"),
-                },
-            )
-    for metric_id, row in sorted(metric_rows.items()):
-        key = surrogate_key("metric", metric_id)
-        register(
-            dims["metric"],
-            key,
-            {
-                "metric_key": key,
-                "metric_id": metric_id,
-                "statement": row.get("statement"),
-                "default_unit": row.get("default_unit"),
-                "aggregation": row.get("aggregation"),
-                "status": row.get("status"),
-                "formula": row.get("formula"),
-            },
-            metric_id,
-        )
-
-    source_by_id = {row["id"]: row for row in financial.get("sources", [])}
-    for source_id, row in sorted(source_by_id.items()):
-        key = surrogate_key("source", source_id)
-        register(
-            dims["source"],
-            key,
-            {
-                "source_key": key,
-                "source_id": source_id,
-                "name": row.get("name"),
-                "tier": row.get("tier"),
-                "url": row.get("url"),
-                "api_url": row.get("api_url"),
-                "document_form": row.get("document_form"),
-                "accession": row.get("accession"),
-            },
-            source_id,
-        )
-
-    value_types = set(financial.get("catalog", {}).get("value_types", []))
-    value_types.update(
-        str(row.get("value_type"))
-        for row in financial.get("observations", [])
-        if row.get("value_type")
-    )
-    for value_type in sorted(value_types):
-        key = surrogate_key("value_type", value_type)
-        register(
-            dims["value_type"],
-            key,
-            {
-                "value_type_key": key,
-                "value_type": value_type,
-                "is_reported": value_type == "actual",
-                "is_forward_looking": value_type
-                in {"company_guidance", "analyst_consensus", "internal_estimate", "scenario"},
-            },
-            value_type,
-        )
-
-    all_period_rows = [
-        *financial.get("observations", []),
-        *financial.get("derived_metrics", []),
-        *financial.get("evaluations", []),
-    ]
-    for row in all_period_rows:
-        identity = period_identity(row)
-        key = surrogate_key("period", *identity)
-        register(
-            dims["period"],
-            key,
-            {
-                "period_key": key,
-                "period_start": identity[0],
-                "period_end": identity[1],
-                "period_type": identity[2],
-                "fiscal_year": identity[3],
-                "fiscal_period": identity[4],
-            },
-            identity,
-        )
-
-    for row in financial.get("observations", []):
-        identity = scope_identity(row)
-        key = surrogate_key("scope", *identity)
-        register(
-            dims["scope"],
-            key,
-            {
-                "scope_key": key,
-                "scope": identity[0],
-                "segment": identity[1],
-                "geography": identity[2],
-            },
-            identity,
-        )
-
-    for row in financial.get("evaluations", []):
-        rule_id = row.get("rule_id")
-        if not rule_id:
-            continue
-        key = surrogate_key("rule", rule_id)
-        register(
-            dims["rule"],
-            key,
-            {"rule_key": key, "rule_id": rule_id},
-            rule_id,
-        )
-
-    company_keys = {row["company_id"]: row["company_key"] for row in dims["company"].values()}
-    metric_keys = {row["metric_id"]: row["metric_key"] for row in dims["metric"].values()}
-    source_keys = {row["source_id"]: row["source_key"] for row in dims["source"].values()}
-    value_type_keys = {
-        row["value_type"]: row["value_type_key"] for row in dims["value_type"].values()
-    }
-    period_keys = {
-        (
-            row["period_start"],
-            row["period_end"],
-            row["period_type"],
-            row["fiscal_year"],
-            row["fiscal_period"],
-        ): row["period_key"]
-        for row in dims["period"].values()
-    }
-    scope_keys = {
-        (row["scope"], row["segment"], row["geography"]): row["scope_key"]
-        for row in dims["scope"].values()
-    }
-    rule_keys = {row["rule_id"]: row["rule_key"] for row in dims["rule"].values()}
-
-    facts_observation = []
-    for row in financial.get("observations", []):
-        source_id = row.get("source_id")
-        if row["entity_id"] not in company_keys:
-            raise ValueError(f"observation references unknown company: {row['id']}")
-        if row["concept_id"] not in metric_keys:
-            raise ValueError(f"observation references unknown metric: {row['id']}")
-        if source_id not in source_keys:
-            raise ValueError(f"observation references unknown source: {row['id']}")
-        if row["value_type"] not in value_type_keys:
-            raise ValueError(f"observation references unknown value type: {row['id']}")
-        facts_observation.append(
-            {
-                "observation_key": surrogate_key("observation", row["id"]),
-                "observation_id": row["id"],
-                "company_key": company_keys[row["entity_id"]],
-                "metric_key": metric_keys[row["concept_id"]],
-                "period_key": period_keys[period_identity(row)],
-                "source_key": source_keys[source_id],
-                "value_type_key": value_type_keys[row["value_type"]],
-                "scope_key": scope_keys[scope_identity(row)],
-                "value": row.get("value"),
-                "value_low": row.get("value_low"),
-                "value_high": row.get("value_high"),
-                "unit": row.get("unit"),
-                "currency": row.get("currency"),
-                "as_of": row.get("as_of"),
-                "observed_at": row.get("observed_at"),
-                "filed_at": row.get("filed_at"),
-                "revision": row.get("revision", 0),
-            }
-        )
-
-    facts_metric = []
-    for row in financial.get("derived_metrics", []):
-        issuer_id = row.get("issuer_id")
-        metric_id = row.get("metric_id")
-        if issuer_id not in company_keys or metric_id not in metric_keys:
-            raise ValueError(f"derived metric has unresolved dimension: {row.get('id')}")
-        facts_metric.append(
-            {
-                "derived_metric_key": surrogate_key("derived_metric", row["id"]),
-                "derived_metric_id": row["id"],
-                "company_key": company_keys[issuer_id],
-                "metric_key": metric_keys[metric_id],
-                "period_key": period_keys[period_identity(row)],
-                "value": row.get("value"),
-                "unit": row.get("unit"),
-                "formula": row.get("formula"),
-            }
-        )
-
-    facts_evaluation = []
-    for row in financial.get("evaluations", []):
-        issuer_id = row.get("issuer_id")
-        rule_id = row.get("rule_id")
-        if issuer_id not in company_keys or rule_id not in rule_keys:
-            raise ValueError(f"evaluation has unresolved dimension: {row.get('id')}")
-        facts_evaluation.append(
-            {
-                "evaluation_key": surrogate_key("evaluation", row["id"]),
-                "evaluation_id": row["id"],
-                "company_key": company_keys[issuer_id],
-                "rule_key": rule_keys[rule_id],
-                "period_key": period_keys[period_identity(row)],
-                "value": row.get("value"),
-                "result": row.get("result"),
-            }
-        )
-
-    facts_evidence = []
-    for row in financial.get("evidence_edges", []):
-        edge_identity = (
-            row.get("from_id"),
-            row.get("relationship"),
-            row.get("to_id"),
-        )
-        facts_evidence.append(
-            {
-                "evidence_edge_key": surrogate_key("evidence_edge", *edge_identity),
-                "from_id": edge_identity[0],
-                "relationship": edge_identity[1],
-                "to_id": edge_identity[2],
-            }
-        )
-
-    dimensions = {
-        "dim_company": sorted(dims["company"].values(), key=lambda row: row["company_key"]),
-        "dim_metric": sorted(dims["metric"].values(), key=lambda row: row["metric_key"]),
-        "dim_period": sorted(dims["period"].values(), key=lambda row: row["period_key"]),
-        "dim_source": sorted(dims["source"].values(), key=lambda row: row["source_key"]),
-        "dim_value_type": sorted(
-            dims["value_type"].values(), key=lambda row: row["value_type_key"]
-        ),
-        "dim_scope": sorted(dims["scope"].values(), key=lambda row: row["scope_key"]),
-        "dim_rule": sorted(dims["rule"].values(), key=lambda row: row["rule_key"]),
-    }
-    facts = {
-        "fact_observation": sorted(
-            facts_observation, key=lambda row: row["observation_key"]
-        ),
-        "fact_derived_metric": sorted(
-            facts_metric, key=lambda row: row["derived_metric_key"]
-        ),
-        "fact_evaluation": sorted(
-            facts_evaluation, key=lambda row: row["evaluation_key"]
-        ),
-        "fact_evidence_edge": sorted(
-            facts_evidence, key=lambda row: row["evidence_edge_key"]
-        ),
-    }
+        for row in json.loads(export.read_text(encoding="utf-8")):
+            relations[row["relation"]].append(row["record"])
 
     core = {
         "schema_version": SCHEMA_VERSION,
