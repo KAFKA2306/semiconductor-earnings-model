@@ -16,17 +16,20 @@ with projects as (
             or record->>'capacity_after' is not null) as capacity_projects,
         count(*) filter (where record->>'quality_flag' = 'primary_source_extracted') as primary_evidence
     from projects group by id
-), event_text as (
-    select e.value->>'event_id' as id,
-        row_number() over (order by
-            coalesce(nullif(e.value->>'period_end', ''), e.value->>'announcement_date', '') desc,
-            coalesce(e.value->'provenance'->0->>'imported_at', '') desc,
-            e.key::bigint
-        ) as activity_order,
-        lower(concat_ws(' ', e.value->>'event_type', e.value->>'status',
-            e.value->>'project_name', e.value->>'evidence_text')) as description
+), events as (
+    select e.value as record, e.key::bigint as source_order
     from read_text('{{ var("repo_root") | replace("'", "''") }}/site/public/api/v2/events/index.json'),
         lateral json_each(content::json, '$.events') e
+), event_text as (
+    select record->>'event_id' as id,
+        row_number() over (order by
+            coalesce(nullif(record->>'period_end', ''), record->>'announcement_date', '') desc,
+            coalesce(record->'provenance'->0->>'imported_at', '') desc,
+            source_order
+        ) as activity_order,
+        lower(concat_ws(' ', record->>'event_type', record->>'status',
+            record->>'project_name', record->>'evidence_text')) as description
+    from events
 ), classified as (
     select id, activity_order, case
         when regexp_matches(description, 'guidance|forecast|outlook') then 'new_guidance'
@@ -38,6 +41,21 @@ with projects as (
         when regexp_matches(description, 'project|construction|build|ramp|production') then 'project_update'
         else 'disclosure_update' end as change_type
     from event_text
+), issuers as (
+    select coalesce(nullif(e.value->>'entity_id', ''), e.value->>'id') as entity_id, e.value as issuer
+    from read_text('{{ var("repo_root") | replace("'", "''") }}/site/public/api/v2/entities/index.json'),
+        lateral json_each(content::json, '$.entities') e
+    qualify row_number() over (partition by entity_id order by e.key::bigint desc) = 1
+), issuer_references as (
+    select 'project_identity' as kind, record->>'project_id' as id,
+        record->>'entity_id' as entity_id, null::varchar as facility_country
+    from projects
+    union all
+    select 'evidence_identity', record->>'event_id', record->>'entity_id', null::varchar from events
+    union all
+    select 'facility_identity', f.value->>'facility_id', f.value->>'entity_id', nullif(f.value->>'country', '')
+    from read_text('{{ var("repo_root") | replace("'", "''") }}/site/public/api/v2/facilities/index.json'),
+        lateral json_each(content::json, '$.facilities') f
 )
 select 'company_coverage' as kind, id,
     json_object('project_count', project_count, 'capacity_projects', capacity_projects,
@@ -52,3 +70,11 @@ from projects
 where record->>'capacity_before' is not null
    or record->>'capacity_after' is not null
    or coalesce(record->>'capacity_metric', '') <> ''
+union all
+select r.kind, r.id, json_object(
+    'company', coalesce(nullif(issuer->>'company_name', ''), nullif(issuer->>'name', ''), r.entity_id),
+    'ticker', coalesce(nullif(issuer->>'security_code', ''), nullif(issuer->>'ticker', ''), r.entity_id),
+    'role', coalesce(issuer->>'role', ''),
+    'country', coalesce(r.facility_country, nullif(issuer->>'country', ''), '')
+) as record
+from issuer_references r left join issuers i using (entity_id)

@@ -40,19 +40,21 @@ const financialEntities = financialDoc.entities || [];
 const financialEntityMap = new Map(financialEntities.map((e) => [e.id, e]));
 const financialHistoryMap = new Map((financialDoc.views?.workbench_history || []).map(row =>
   [String(row.entity_id) + '|' + String(row.concept_id), row.history]));
-const entityMap = new Map(entities.map((e) => [e.entity_id || e.id, e]));
+const identities = new Map(projection.filter(row => row.kind.endsWith('_identity')).map(row => [row.kind + ':' + row.id, row.record]));
+const identity = (kind, id) => {
+  const row = identities.get(kind + '_identity:' + id);
+  if (!row) throw new Error('Missing dbt workbench identity: ' + kind + ':' + id);
+  return row;
+};
 const prov = (row) => row?.provenance?.[0] || {};
 const capexAmount = (project) => project.capex_plan || project.capex_actual || null;
 const qualityLabel = (q) => q === 'primary_source_extracted' ? 'Primary' : q === 'imported_unverified' ? 'Imported' : (q || 'Unknown');
 
 const projectRows = projects.map((p) => {
-  const e = entityMap.get(p.entity_id) || {};
   const pv = prov(p);
   return {
     id: p.project_id, type: 'project', entity_id: p.entity_id,
-    company: e.company_name || e.name || p.entity_id,
-    ticker: e.security_code || e.ticker || p.entity_id,
-    role: e.role || '', country: e.country || '',
+    ...identity('project', p.project_id),
     project_name: p.project_name, product: p.product, technology: p.technology,
     location: p.location, status: p.status, event_type: p.event_type,
     capex: capexAmount(p), currency: p.currency,
@@ -95,12 +97,10 @@ const companyRows = entities.map((e) => {
 
 const capacityRows = projectRows.filter(row => capacityIds.has(row.id));
 const evidenceRows = events.map((ev) => {
-  const e = entityMap.get(ev.entity_id) || {};
   const pv = prov(ev);
   return {
     id: ev.event_id, type: 'evidence', entity_id: ev.entity_id,
-    company: e.company_name || e.name || ev.entity_id, ticker: e.security_code || e.ticker || ev.entity_id,
-    role: e.role || '', country: e.country || '', project_name: ev.project_name,
+    ...identity('evidence', ev.event_id), project_name: ev.project_name,
     status: ev.status, event_type: ev.event_type, target_date: ev.period_end || ev.announcement_date,
     evidence: ev.evidence_text, quality: ev.quality_flag, quality_label: qualityLabel(ev.quality_flag),
     source_system: ev.source_system, source_url: ev.source_url, source_doc_id: ev.source_doc_id,
@@ -109,12 +109,10 @@ const evidenceRows = events.map((ev) => {
 });
 
 const facilityRows = facilities.map((f) => {
-  const e = entityMap.get(f.entity_id) || {};
   const pv = prov(f);
   return {
     id: f.facility_id, type: 'facility', entity_id: f.entity_id,
-    company: e.company_name || e.name || f.entity_id, ticker: e.security_code || e.ticker || f.entity_id,
-    role: e.role || '', country: f.country || e.country || '', project_name: f.facility_name,
+    ...identity('facility', f.facility_id), project_name: f.facility_name,
     location: f.location, status: 'Facility', target_date: f.fiscal_year ? String(f.fiscal_year) : '',
     land_area_m2: f.land_area_m2, quality: f.quality_flag, quality_label: qualityLabel(f.quality_flag),
     source_system: f.source_system, source_url: f.source_url, source_doc_id: f.source_doc_id,

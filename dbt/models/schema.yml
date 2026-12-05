@@ -2,16 +2,16 @@ version: 2
 
 models:
   - name: mart_research_workbench_projection
-    description: 画面と同じSilver配布データから企業別の案件件数、生産能力一覧の対象、開示の分類と順序を生成する。
+    description: 画面と同じSilver配布データから企業別の案件件数、生産能力一覧の対象、案件・開示・施設の企業情報、開示の分類と順序を生成する。
     meta:
-      grain: kind と id（企業・開示・案件ID）の組み合わせ。
+      grain: kind と id（企業・開示・案件・施設ID）の組み合わせ。
     columns:
       - name: kind
-        description: company_coverage、activity、capacity_project。
+        description: 企業集計、開示順、生産能力の対象、行に付与する企業情報を区別。
       - name: id
-        description: 企業・開示・案件の識別子。
+        description: 企業・開示・案件・施設の識別子。
       - name: record
-        description: 企業の集計値または開示の分類と順序。生産能力一覧の対象はIDで示す。
+        description: 企業の集計値、企業情報、または開示の分類と順序。生産能力一覧の対象はIDで示す。
 
   - name: mart_verified_metric_accounting_basis
     description: SECの財務項目と派生FCFを、出典の会計区分と一意の項目IDに結びつける。
