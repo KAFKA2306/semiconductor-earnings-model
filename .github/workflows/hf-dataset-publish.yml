@@ -5,7 +5,6 @@ on:
     paths:
       - data/edinetdb_projections/**
       - data/earnings_ledger/**
-      - docs/earnings-daily-*.md
       - docs/canonical-earnings-flow.md
       - data/financial_analysis/**
       - data/financial_db/**

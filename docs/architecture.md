@@ -16,7 +16,7 @@
 | データ | 正本 |
 | :--- | :--- |
 | 決算開示、棄却記録、来歴、公開状態 | `data/earnings_ledger/`。受理ルールは[決算台帳](canonical-earnings-flow.md) |
-| 設備投資、施設、顧客契約、受注、AI需要の公開観測 | `data/canonical/`。企業ID等は `data/registry/`。取得は[インフラ台帳](semiconductor-infrastructure-ledger.md)と[AI需要](ai-demand.md) |
+| 設備投資、施設、顧客契約、受注、AI需要の公開観測 | `data/canonical/`。企業ID等は `data/registry/`。取得は[インフラ台帳](semiconductor-infrastructure-ledger.md)と[AI需要](#ai需要) |
 | 分析用の辞書と審査済み手入力 | `data/financial_db/`。[Financial Database v3](financial-database.md)専用。決算・インフラ台帳は置き換えない |
 
 ## 取得から公開まで
@@ -28,3 +28,12 @@
 出典や期間、単位が不明な行、または契約に適合しない行は公開へ流さない。リポジトリへの反映と本番への反映は別。[品質と訂正](data-quality.md)・[開発手順](development.md)
 
 全変換は `analytics/dbt/` で `uv run --with "dbt-duckdb==1.11.0" dbt build --profiles-dir .`。系譜カタログが必要なら同じ入口で `dbt docs generate --profiles-dir .` を使う。
+
+## AI需要
+
+企業の月次実売上、年換算ペース、経路別のトークン数と推計支出、契約継続は別の指標。四半期売上や年換算から月次売上を補わない。経路の数字を世界全体に外挿せず、モデルの利用量をGPU時間や半導体売上へ直接換算しない。
+
+- **利用量**：`silver_openrouter_model_token_daily` はUTC日×モデルID×配信形態×指標。月次の総トークンは入力＋出力で、キャッシュや推論は二重加算しない。[OpenRouterのモデル活動アーカイブ](https://routerflow.vercel.app/docs/data.html#openrouter_model_daily)の2026年8月20日〜11月30日を収録。月の途中しか観測できない場合は日数を残す。
+- **OpenRouterの全体・開発元**：[06.ai集計](https://06.ai/trackers/openrouter/)の12月5日取得版から2026年8〜11月を収録。元の[OpenRouter公開データ](https://openrouter.ai/rankings)は[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。公表単価ベースの推計支出は企業売上ではない。実効単価は推計支出÷利用量。
+- **Vercelのモデル別シェア**：[公式エクスポート](https://vercel.com/changelog/open-data-and-shareable-charts-for-ai-gateway-leaderboards)のテキストは2026年10月6日〜11月30日、[アーカイブ](https://routerflow.vercel.app/docs/data.html#vercel_leaderboard_daily)の全モダリティは8〜11月。[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。日次シェアの平均を月間ドルに換算しない。全日に載らないモデルは、既知分を下限、未掲載日の未配分枠を加えた値を上限とする。`Other` は個別モデルに割り振らず、カタログは取得時点と名前の曖昧さを保つ。
+- **有料契約**：`gold_ai_subscription_retention` は製品・母集団・指標・期間・出典を分け、パネルの月次解約推計と初回決済から12か月後の継続率を混ぜない。

@@ -411,10 +411,6 @@ def collect_files(
                 docs = repository_root / "docs"
                 readme = docs / "canonical-earnings-flow.md"
                 aliases = [(readme, Path("README.md"))]
-                aliases.extend(
-                    (report, Path("reports") / report.name.removeprefix("earnings-daily-"))
-                    for report in sorted(docs.glob("earnings-daily-????-??-??.md"))
-                )
                 includes, excludes = entry.get("include", []), entry.get("exclude", [])
                 selected.extend(
                     (path, relative)

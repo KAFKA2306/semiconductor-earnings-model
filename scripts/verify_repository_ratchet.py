@@ -28,7 +28,7 @@ def main() -> int:
     if forbidden:
         errors.append(f"non-canonical automation reintroduced: {forbidden}")
 
-    for token in ("events.ndjson", "rejected.ndjson", "audit_latest.json", "docs/earnings-daily-YYYY-MM-DD.md"):
+    for token in ("events.ndjson", "rejected.ndjson", "audit_latest.json", "state.json"):
         if token not in contract:
             errors.append(f"canonical flow token is not documented in canonical flow: {token}")
 
