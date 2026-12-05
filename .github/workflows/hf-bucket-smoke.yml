@@ -172,6 +172,9 @@ jobs:
             if name not in rule:
                 return False
             spec = rule[name]
+            if name == "push" and changes == [".github/workflows/hf-bucket-smoke.yml"]:
+                if spec.get("paths") and key not in {"actions-safety", "hf-bucket-smoke", "pages"}:
+                    return False
             if name == "workflow_dispatch":
                 return task == key
             if name == "schedule":
@@ -210,9 +213,20 @@ jobs:
     uses: KAFKA2306/agent-resources/.github/workflows/actions-safety-reusable.yml@fff1a85a3bb274fafe19671e6517196c2ef2a5ad
   ai-infrastructure:
     name: collect
-    if: ${{ needs.route.outputs.ai-infrastructure == 'true' }}
+    if: ${{ always() && !cancelled() && needs.route.result == 'success' && (needs.route.outputs.ai-infrastructure == 'true') }}
     needs:
     - route
+    - earnings-ledger-update
+    - verified-sec-revenue
+    - verified-sec-inventory
+    - verified-sec-capex
+    - verified-sec-fcf
+    - verified-revenue-growth
+    - verified-revenue-lineage
+    - metric-accounting-basis-audit
+    - earnings-lineage
+    - earnings-cross-ledger-identity
+    - earnings-source-state
     permissions:
       contents: write
     runs-on: ubuntu-latest
@@ -223,6 +237,7 @@ jobs:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       with:
         fetch-depth: 0
+        ref: ${{ github.ref == 'refs/heads/main' && 'refs/heads/main' || github.sha }}
     - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
       with:
         python-version: '3.12'
@@ -266,11 +281,26 @@ jobs:
         # Retry unrelated concurrent main pushes; fail closed if source or output changed.
         PUSH_GUARD_PATHS='src/collect_ai_infrastructure_sec.py src/build_ai_infrastructure_view.py data/financial_db/ai_infrastructure_observations.json data/financial_db/ai_infrastructure_sec_cash_ppe.json site/public/api/v1/ai-infrastructure' \
           bash src/push_earnings_commit_with_retry.sh
+    concurrency:
+      group: ${{ github.ref == 'refs/heads/main' && 'earnings-ledger-main-writers' || format('semiconductor-ai-infrastructure-{0}', github.ref) }}
+      cancel-in-progress: false
   canonical-ledger-bootstrap:
     name: bootstrap
-    if: ${{ needs.route.outputs.canonical-ledger-bootstrap == 'true' }}
+    if: ${{ always() && !cancelled() && needs.route.result == 'success' && (needs.route.outputs.canonical-ledger-bootstrap == 'true') }}
     needs:
     - route
+    - earnings-ledger-update
+    - verified-sec-revenue
+    - verified-sec-inventory
+    - verified-sec-capex
+    - verified-sec-fcf
+    - verified-revenue-growth
+    - verified-revenue-lineage
+    - metric-accounting-basis-audit
+    - earnings-lineage
+    - earnings-cross-ledger-identity
+    - earnings-source-state
+    - ai-infrastructure
     permissions:
       contents: write
     runs-on: ubuntu-latest
@@ -310,6 +340,9 @@ jobs:
         fi
         git commit -m "data: seed canonical infrastructure ledger from archived Sheet"
         git push origin "HEAD:${GITHUB_REF_NAME}"
+    concurrency:
+      group: ${{ github.ref == 'refs/heads/main' && 'earnings-ledger-main-writers' || format('semiconductor-canonical-ledger-bootstrap-{0}', github.ref) }}
+      cancel-in-progress: false
   canonical-ledger:
     name: validate
     if: ${{ needs.route.outputs.canonical-ledger == 'true' }}
@@ -347,7 +380,7 @@ jobs:
     - name: Restore successful live-source state
       if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
       id: live-source-state
-      uses: actions/cache/restore@v6
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
       with:
         path: .cache/capex-projection-success
         key: capex-projection-success-${{ env.LIVE_SOURCE_SHA }}
@@ -382,13 +415,13 @@ jobs:
         printf '%s\n' "$LIVE_SOURCE_SHA" > .cache/capex-projection-success/source_sha256
     - name: Persist successful live-source state
       if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && steps.live-source-state.outputs.cache-hit != 'true'
-      uses: actions/cache/save@v6
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
       with:
         path: .cache/capex-projection-success
         key: capex-projection-success-${{ env.LIVE_SOURCE_SHA }}
     - name: Preserve scheduled-run audit outputs
       if: always()
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
       with:
         name: canonical-ledger-audit-${{ github.run_id }}
         path: |
@@ -435,7 +468,7 @@ jobs:
       working-directory: dbt
       run: uv run --with "dbt-duckdb==1.11.0" dbt docs generate --profiles-dir .
     - name: Upload dbt lineage evidence
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
       with:
         name: dbt-medallion-lineage
         path: |
@@ -568,7 +601,7 @@ jobs:
         assert db.execute("SELECT COUNT(*) FROM observations WHERE concept_id LIKE 'nand_%'").fetchone()[0] >= 10
         db.close()
         PY
-    - uses: actions/setup-node@v4
+    - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
       with:
         node-version: 22.23.4
         cache: npm
@@ -649,7 +682,7 @@ jobs:
         test -s visual-evidence/workbench-390x844-grid.png
         test -s visual-evidence/workbench-390x844-inspector.png
     - name: Upload visual evidence
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
       with:
         name: workbench-visual-evidence-${{ github.sha }}
         path: site/visual-evidence
@@ -664,6 +697,10 @@ jobs:
     - verified-sec-inventory
     - verified-sec-capex
     - earnings-lineage
+    - verified-sec-fcf
+    - verified-revenue-growth
+    - verified-revenue-lineage
+    - metric-accounting-basis-audit
     permissions:
       contents: write
     runs-on: ubuntu-latest
@@ -671,6 +708,7 @@ jobs:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       with:
         fetch-depth: 0
+        ref: ${{ github.ref == 'refs/heads/main' && 'refs/heads/main' || github.sha }}
     - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
       with:
         python-version: '3.12'
@@ -692,7 +730,7 @@ jobs:
         git commit -m 'data: update cross-ledger identity audit'
         PUSH_GUARD_PATHS="data/earnings_ledger/events.ndjson data/earnings_ledger/rejected.ndjson src/audit_earnings_cross_ledger_identity.py" bash src/push_earnings_commit_with_retry.sh
     concurrency:
-      group: ${{ github.ref == 'refs/heads/main' && 'earnings-ledger-main-writers' || format('{0}-{1}', 'earnings-cross-ledger-identity', github.ref) }}
+      group: ${{ github.ref == 'refs/heads/main' && 'earnings-ledger-main-writers' || format('semiconductor-earnings-cross-ledger-identity-{0}', github.ref) }}
       cancel-in-progress: false
   earnings-ledger-coherence:
     name: audit
@@ -730,6 +768,7 @@ jobs:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       with:
         fetch-depth: 0
+        ref: ${{ github.ref == 'refs/heads/main' && 'refs/heads/main' || github.sha }}
     - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
       with:
         python-version: '3.12'
@@ -836,7 +875,7 @@ jobs:
         git commit -m "data: update earnings event ledger"
         bash src/push_earnings_commit_with_retry.sh
     concurrency:
-      group: ${{ github.ref == 'refs/heads/main' && 'earnings-ledger-main-writers' || format('{0}-{1}', 'earnings-ledger-update', github.ref) }}
+      group: ${{ github.ref == 'refs/heads/main' && 'earnings-ledger-main-writers' || format('semiconductor-earnings-ledger-update-{0}', github.ref) }}
       cancel-in-progress: false
   earnings-lineage:
     name: verify-lineage
@@ -847,6 +886,10 @@ jobs:
     - verified-sec-revenue
     - verified-sec-inventory
     - verified-sec-capex
+    - verified-sec-fcf
+    - verified-revenue-growth
+    - verified-revenue-lineage
+    - metric-accounting-basis-audit
     permissions:
       contents: write
     runs-on: ubuntu-latest
@@ -855,6 +898,7 @@ jobs:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       with:
         fetch-depth: 0
+        ref: ${{ github.ref == 'refs/heads/main' && 'refs/heads/main' || github.sha }}
     - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
       with:
         python-version: '3.12'
@@ -867,7 +911,7 @@ jobs:
     - name: Verify generated lineage manifest
       run: python src/verify_earnings_lineage_manifest.py --output data/earnings_ledger/lineage_verification.json
     - name: Upload lineage verification evidence
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
       with:
         name: earnings-lineage-verification-${{ github.sha }}
         path: |
@@ -903,7 +947,7 @@ jobs:
         git commit -m "data: update earnings ledger lineage"
         PUSH_GUARD_PATHS="data/earnings_ledger src/build_earnings_lineage_manifest.py src/verify_earnings_lineage_manifest.py" bash src/push_earnings_commit_with_retry.sh
     concurrency:
-      group: ${{ github.ref == 'refs/heads/main' && 'earnings-ledger-main-writers' || format('{0}-{1}', 'earnings-lineage', github.ref) }}
+      group: ${{ github.ref == 'refs/heads/main' && 'earnings-ledger-main-writers' || format('semiconductor-earnings-lineage-{0}', github.ref) }}
       cancel-in-progress: false
   earnings-source-state:
     name: build-source-state
@@ -912,6 +956,15 @@ jobs:
     needs:
     - route
     - earnings-ledger-update
+    - verified-sec-revenue
+    - verified-sec-inventory
+    - verified-sec-capex
+    - verified-sec-fcf
+    - verified-revenue-growth
+    - verified-revenue-lineage
+    - metric-accounting-basis-audit
+    - earnings-lineage
+    - earnings-cross-ledger-identity
     permissions:
       contents: write
     runs-on: ubuntu-latest
@@ -944,7 +997,7 @@ jobs:
         git pull --rebase origin main
         git push origin HEAD:main
     concurrency:
-      group: earnings-source-state-${{ github.event_name }}-${{ github.ref }}
+      group: ${{ github.ref == 'refs/heads/main' && 'earnings-ledger-main-writers' || format('semiconductor-earnings-source-state-{0}', github.ref) }}
       cancel-in-progress: false
   edinetdb-quota-owner-validate-plan:
     name: validate-plan
@@ -968,17 +1021,30 @@ jobs:
       run: python -m pytest tests/test_edinetdb_quota_owner.py tests/test_edinetdb_quota_guard.py tests/test_financial_analysis_projection.py
   edinetdb-quota-owner-sync:
     name: sync
-    if: ${{ needs.route.outputs.edinetdb-quota-owner == 'true' && (github.event_name == 'schedule' || github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.fetch))
-      }}
+    if: ${{ always() && !cancelled() && needs.route.result == 'success' && (needs.route.outputs.edinetdb-quota-owner == 'true' && (github.event_name == 'schedule' || github.event_name == 'push'
+      || (github.event_name == 'workflow_dispatch' && inputs.fetch))) && needs.edinetdb-quota-owner-validate-plan.result == 'success' }}
     needs:
     - route
     - edinetdb-quota-owner-validate-plan
+    - earnings-ledger-update
+    - verified-sec-revenue
+    - verified-sec-inventory
+    - verified-sec-capex
+    - verified-sec-fcf
+    - verified-revenue-growth
+    - verified-revenue-lineage
+    - metric-accounting-basis-audit
+    - earnings-lineage
+    - earnings-cross-ledger-identity
+    - earnings-source-state
+    - ai-infrastructure
+    - canonical-ledger-bootstrap
     permissions:
       actions: write
       contents: write
     runs-on: ubuntu-latest
     concurrency:
-      group: edinetdb-quota-owner
+      group: ${{ github.ref == 'refs/heads/main' && 'earnings-ledger-main-writers' || format('semiconductor-edinetdb-quota-owner-sync-{0}', github.ref) }}
       cancel-in-progress: false
     env:
       EDINETDB_API_KEY: ${{ secrets.EDINETDB_API_KEY }}
@@ -986,6 +1052,7 @@ jobs:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       with:
         fetch-depth: 0
+        ref: ${{ github.ref == 'refs/heads/main' && 'refs/heads/main' || github.sha }}
     - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
       with:
         python-version: '3.12'
@@ -1057,15 +1124,32 @@ jobs:
       cancel-in-progress: true
   factor-lab-update-refresh:
     name: refresh
-    if: ${{ needs.route.outputs.factor-lab-update == 'true' && (github.event_name != 'pull_request') }}
+    if: ${{ always() && !cancelled() && needs.route.result == 'success' && (needs.route.outputs.factor-lab-update == 'true' && (github.event_name != 'pull_request')) && needs.factor-lab-update-contract.result
+      == 'success' }}
     needs:
     - route
     - factor-lab-update-contract
+    - earnings-ledger-update
+    - verified-sec-revenue
+    - verified-sec-inventory
+    - verified-sec-capex
+    - verified-sec-fcf
+    - verified-revenue-growth
+    - verified-revenue-lineage
+    - metric-accounting-basis-audit
+    - earnings-lineage
+    - earnings-cross-ledger-identity
+    - earnings-source-state
+    - ai-infrastructure
+    - canonical-ledger-bootstrap
+    - edinetdb-quota-owner-sync
     permissions:
       contents: write
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        ref: ${{ github.ref == 'refs/heads/main' && 'refs/heads/main' || github.sha }}
     - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78
       with:
         version: 0.8.22
@@ -1123,8 +1207,8 @@ jobs:
         git pull --rebase origin main
         git push origin HEAD:main
     concurrency:
-      group: factor-lab-${{ github.ref }}-refresh
-      cancel-in-progress: true
+      group: ${{ github.ref == 'refs/heads/main' && 'earnings-ledger-main-writers' || format('semiconductor-factor-lab-update-refresh-{0}', github.ref) }}
+      cancel-in-progress: false
   hf-bucket-smoke-validate-contract:
     name: validate-contract
     if: ${{ needs.route.outputs.hf-bucket-smoke == 'true' }}
@@ -1689,14 +1773,29 @@ jobs:
       cancel-in-progress: false
   investor2-kioxia-universe-snapshot:
     name: snapshot
-    if: ${{ needs.route.outputs.investor2-kioxia-universe-snapshot == 'true' }}
+    if: ${{ always() && !cancelled() && needs.route.result == 'success' && (needs.route.outputs.investor2-kioxia-universe-snapshot == 'true') }}
     needs:
     - route
+    - earnings-ledger-update
+    - verified-sec-revenue
+    - verified-sec-inventory
+    - verified-sec-capex
+    - verified-sec-fcf
+    - verified-revenue-growth
+    - verified-revenue-lineage
+    - metric-accounting-basis-audit
+    - earnings-lineage
+    - earnings-cross-ledger-identity
+    - earnings-source-state
+    - ai-infrastructure
+    - canonical-ledger-bootstrap
+    - edinetdb-quota-owner-sync
+    - factor-lab-update-refresh
     permissions:
       contents: write
     runs-on: ubuntu-latest
     concurrency:
-      group: investor2-kioxia-universe-snapshot
+      group: ${{ github.ref == 'refs/heads/main' && 'earnings-ledger-main-writers' || format('semiconductor-investor2-kioxia-universe-snapshot-{0}', github.ref) }}
       cancel-in-progress: false
     env:
       EDINETDB_API_KEY: ${{ secrets.EDINETDB_API_KEY }}
@@ -1704,6 +1803,7 @@ jobs:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       with:
         fetch-depth: 0
+        ref: ${{ github.ref == 'refs/heads/main' && 'refs/heads/main' || github.sha }}
     - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
       with:
         python-version: '3.12'
@@ -1932,9 +2032,25 @@ jobs:
         echo "Live Pages research workbench audit passed: $base/"
   market-positioning-update:
     name: update
-    if: ${{ needs.route.outputs.market-positioning-update == 'true' }}
+    if: ${{ always() && !cancelled() && needs.route.result == 'success' && (needs.route.outputs.market-positioning-update == 'true') }}
     needs:
     - route
+    - earnings-ledger-update
+    - verified-sec-revenue
+    - verified-sec-inventory
+    - verified-sec-capex
+    - verified-sec-fcf
+    - verified-revenue-growth
+    - verified-revenue-lineage
+    - metric-accounting-basis-audit
+    - earnings-lineage
+    - earnings-cross-ledger-identity
+    - earnings-source-state
+    - ai-infrastructure
+    - canonical-ledger-bootstrap
+    - edinetdb-quota-owner-sync
+    - factor-lab-update-refresh
+    - investor2-kioxia-universe-snapshot
     permissions:
       contents: write
     runs-on: ubuntu-latest
@@ -1943,6 +2059,7 @@ jobs:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       with:
         fetch-depth: 0
+        ref: ${{ github.ref == 'refs/heads/main' && 'refs/heads/main' || github.sha }}
     - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78
       with:
         version: 0.8.22
@@ -1979,7 +2096,7 @@ jobs:
         git pull --rebase origin main
         git push origin HEAD:main
     concurrency:
-      group: market-positioning-update-${{ github.ref }}
+      group: ${{ github.ref == 'refs/heads/main' && 'earnings-ledger-main-writers' || format('semiconductor-market-positioning-update-{0}', github.ref) }}
       cancel-in-progress: false
   merged-branch-gc-validate:
     name: validate
@@ -2006,10 +2123,29 @@ jobs:
       cancel-in-progress: false
   merged-branch-gc-cleanup:
     name: cleanup
-    if: ${{ needs.route.outputs.merged-branch-gc == 'true' && (github.event_name != 'pull_request') }}
+    if: ${{ always() && !cancelled() && needs.route.result == 'success' && (needs.route.outputs.merged-branch-gc == 'true' && (github.event_name != 'pull_request')) && needs.merged-branch-gc-validate.result
+      == 'success' }}
     needs:
     - route
     - merged-branch-gc-validate
+    - earnings-ledger-update
+    - verified-sec-revenue
+    - verified-sec-inventory
+    - verified-sec-capex
+    - verified-sec-fcf
+    - verified-revenue-growth
+    - verified-revenue-lineage
+    - metric-accounting-basis-audit
+    - earnings-lineage
+    - earnings-cross-ledger-identity
+    - earnings-source-state
+    - ai-infrastructure
+    - canonical-ledger-bootstrap
+    - edinetdb-quota-owner-sync
+    - factor-lab-update-refresh
+    - investor2-kioxia-universe-snapshot
+    - market-positioning-update
+    - nand-kpi-update
     permissions:
       contents: write
       pull-requests: read
@@ -2018,19 +2154,28 @@ jobs:
       GITHUB_TOKEN: ${{ github.token }}
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        ref: ${{ github.ref == 'refs/heads/main' && 'refs/heads/main' || github.sha }}
     - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
       with:
         python-version: '3.12'
     - name: Delete only proven-merged ephemeral branches
       run: python src/cleanup_merged_branches.py --apply
     concurrency:
-      group: residue-free-merged-branch-gc-cleanup
+      group: ${{ github.ref == 'refs/heads/main' && 'earnings-ledger-main-writers' || format('semiconductor-merged-branch-gc-cleanup-{0}', github.ref) }}
       cancel-in-progress: false
   metric-accounting-basis-audit:
     name: audit
-    if: ${{ needs.route.outputs.metric-accounting-basis-audit == 'true' }}
+    if: ${{ always() && !cancelled() && needs.route.result == 'success' && (needs.route.outputs.metric-accounting-basis-audit == 'true') }}
     needs:
     - route
+    - earnings-ledger-update
+    - verified-sec-revenue
+    - verified-sec-inventory
+    - verified-sec-capex
+    - verified-sec-fcf
+    - verified-revenue-growth
+    - verified-revenue-lineage
     permissions:
       contents: write
     runs-on: ubuntu-latest
@@ -2039,6 +2184,7 @@ jobs:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       with:
         fetch-depth: 0
+        ref: ${{ github.ref == 'refs/heads/main' && 'refs/heads/main' || github.sha }}
     - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
       with:
         python-version: '3.12'
@@ -2062,13 +2208,30 @@ jobs:
         git commit -m "data: update metric accounting-basis audit"
         bash src/push_earnings_commit_with_retry.sh
     concurrency:
-      group: verified-metric-accounting-basis-${{ github.ref }}
-      cancel-in-progress: true
+      group: ${{ github.ref == 'refs/heads/main' && 'earnings-ledger-main-writers' || format('semiconductor-metric-accounting-basis-audit-{0}', github.ref) }}
+      cancel-in-progress: false
   nand-kpi-update:
     name: update
-    if: ${{ needs.route.outputs.nand-kpi-update == 'true' }}
+    if: ${{ always() && !cancelled() && needs.route.result == 'success' && (needs.route.outputs.nand-kpi-update == 'true') }}
     needs:
     - route
+    - earnings-ledger-update
+    - verified-sec-revenue
+    - verified-sec-inventory
+    - verified-sec-capex
+    - verified-sec-fcf
+    - verified-revenue-growth
+    - verified-revenue-lineage
+    - metric-accounting-basis-audit
+    - earnings-lineage
+    - earnings-cross-ledger-identity
+    - earnings-source-state
+    - ai-infrastructure
+    - canonical-ledger-bootstrap
+    - edinetdb-quota-owner-sync
+    - factor-lab-update-refresh
+    - investor2-kioxia-universe-snapshot
+    - market-positioning-update
     permissions:
       contents: write
     runs-on: ubuntu-latest
@@ -2077,6 +2240,7 @@ jobs:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       with:
         fetch-depth: 0
+        ref: ${{ github.ref == 'refs/heads/main' && 'refs/heads/main' || github.sha }}
     - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78
       with:
         version: 0.8.22
@@ -2143,7 +2307,7 @@ jobs:
         PUSH_GUARD_PATHS="data/financial_db/nand_kpi_observations.json data/financial_db/nand_kpi_collection_state.json" \
           bash src/push_earnings_commit_with_retry.sh
     concurrency:
-      group: nand-kpi-update
+      group: ${{ github.ref == 'refs/heads/main' && 'earnings-ledger-main-writers' || format('semiconductor-nand-kpi-update-{0}', github.ref) }}
       cancel-in-progress: false
   ontology-runtime:
     name: ontology-contract
@@ -2514,7 +2678,7 @@ jobs:
         }, sort_keys=True))
         PY
     - name: Upload compact acceptance evidence
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
       with:
         name: sec-source-${{ matrix.archive }}-acceptance
         path: data/sec_bulk/${{ matrix.archive }}/manifest.json
@@ -2529,7 +2693,7 @@ jobs:
       contents: read
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v7
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       with:
         fetch-depth: 1
     - name: Scan tracked text files
@@ -2612,7 +2776,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-    - uses: actions/setup-node@v4
+    - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
       with:
         node-version: 22.23.4
     - name: Test monetary unit conversion and mismatch rejection
@@ -2622,9 +2786,14 @@ jobs:
       run: python -m py_compile src/build_demand_api.py
   verified-revenue-growth:
     name: derive-growth
-    if: ${{ needs.route.outputs.verified-revenue-growth == 'true' }}
+    if: ${{ always() && !cancelled() && needs.route.result == 'success' && (needs.route.outputs.verified-revenue-growth == 'true') }}
     needs:
     - route
+    - earnings-ledger-update
+    - verified-sec-revenue
+    - verified-sec-inventory
+    - verified-sec-capex
+    - verified-sec-fcf
     permissions:
       contents: write
     runs-on: ubuntu-latest
@@ -2633,6 +2802,7 @@ jobs:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       with:
         fetch-depth: 0
+        ref: ${{ github.ref == 'refs/heads/main' && 'refs/heads/main' || github.sha }}
     - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
       with:
         python-version: '3.12'
@@ -2723,18 +2893,26 @@ jobs:
         git status --porcelain --untracked-files=all
         test -z "$(git status --porcelain --untracked-files=all)"
     concurrency:
-      group: verified-revenue-growth-${{ github.ref }}
-      cancel-in-progress: true
+      group: ${{ github.ref == 'refs/heads/main' && 'earnings-ledger-main-writers' || format('semiconductor-verified-revenue-growth-{0}', github.ref) }}
+      cancel-in-progress: false
   verified-revenue-lineage:
     name: audit
-    if: ${{ needs.route.outputs.verified-revenue-lineage == 'true' }}
+    if: ${{ always() && !cancelled() && needs.route.result == 'success' && (needs.route.outputs.verified-revenue-lineage == 'true') }}
     needs:
     - route
+    - earnings-ledger-update
+    - verified-sec-revenue
+    - verified-sec-inventory
+    - verified-sec-capex
+    - verified-sec-fcf
+    - verified-revenue-growth
     permissions:
       contents: write
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        ref: ${{ github.ref == 'refs/heads/main' && 'refs/heads/main' || github.sha }}
     - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
       with:
         python-version: '3.12'
@@ -2763,6 +2941,9 @@ jobs:
           git commit -m "data: update verified revenue lineage audit"
           git push
         fi
+    concurrency:
+      group: ${{ github.ref == 'refs/heads/main' && 'earnings-ledger-main-writers' || format('semiconductor-verified-revenue-lineage-{0}', github.ref) }}
+      cancel-in-progress: false
   verified-sec-capex:
     name: extract-verified-capex
     if: ${{ always() && !cancelled() && needs.route.result == 'success' && needs.route.outputs.verified-sec-capex == 'true' }}
@@ -2779,6 +2960,7 @@ jobs:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       with:
         fetch-depth: 0
+        ref: ${{ github.ref == 'refs/heads/main' && 'refs/heads/main' || github.sha }}
     - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
       with:
         python-version: '3.12'
@@ -2825,13 +3007,17 @@ jobs:
         git commit -m "data: update verified SEC CapEx"
         PUSH_GUARD_PATHS="data/earnings_ledger/events.ndjson src/extract_verified_sec_capex.py" bash src/push_earnings_commit_with_retry.sh
     concurrency:
-      group: ${{ github.ref == 'refs/heads/main' && 'earnings-ledger-main-writers' || format('{0}-{1}', 'verified-sec-capex', github.ref) }}
+      group: ${{ github.ref == 'refs/heads/main' && 'earnings-ledger-main-writers' || format('semiconductor-verified-sec-capex-{0}', github.ref) }}
       cancel-in-progress: false
   verified-sec-fcf:
     name: extract-verified-fcf
-    if: ${{ needs.route.outputs.verified-sec-fcf == 'true' }}
+    if: ${{ always() && !cancelled() && needs.route.result == 'success' && (needs.route.outputs.verified-sec-fcf == 'true') }}
     needs:
     - route
+    - earnings-ledger-update
+    - verified-sec-revenue
+    - verified-sec-inventory
+    - verified-sec-capex
     permissions:
       contents: write
     runs-on: ubuntu-latest
@@ -2840,6 +3026,7 @@ jobs:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       with:
         fetch-depth: 0
+        ref: ${{ github.ref == 'refs/heads/main' && 'refs/heads/main' || github.sha }}
     - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
       with:
         python-version: '3.12'
@@ -2867,8 +3054,8 @@ jobs:
         git commit -m "data: update verified SEC FCF"
         bash src/push_earnings_commit_with_retry.sh
     concurrency:
-      group: verified-sec-fcf-${{ github.ref }}
-      cancel-in-progress: true
+      group: ${{ github.ref == 'refs/heads/main' && 'earnings-ledger-main-writers' || format('semiconductor-verified-sec-fcf-{0}', github.ref) }}
+      cancel-in-progress: false
   verified-sec-inventory:
     name: extract-verified-inventory
     if: ${{ always() && !cancelled() && needs.route.result == 'success' && needs.route.outputs.verified-sec-inventory == 'true' }}
@@ -2884,6 +3071,7 @@ jobs:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       with:
         fetch-depth: 0
+        ref: ${{ github.ref == 'refs/heads/main' && 'refs/heads/main' || github.sha }}
     - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
       with:
         python-version: '3.12'
@@ -2930,7 +3118,7 @@ jobs:
         git commit -m "data: update verified SEC inventory"
         PUSH_GUARD_PATHS="data/earnings_ledger/events.ndjson src/extract_verified_sec_inventory.py" bash src/push_earnings_commit_with_retry.sh
     concurrency:
-      group: ${{ github.ref == 'refs/heads/main' && 'earnings-ledger-main-writers' || format('{0}-{1}', 'verified-sec-inventory', github.ref) }}
+      group: ${{ github.ref == 'refs/heads/main' && 'earnings-ledger-main-writers' || format('semiconductor-verified-sec-inventory-{0}', github.ref) }}
       cancel-in-progress: false
   verified-sec-revenue:
     name: extract-verified-revenue
@@ -2947,6 +3135,7 @@ jobs:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       with:
         fetch-depth: 0
+        ref: ${{ github.ref == 'refs/heads/main' && 'refs/heads/main' || github.sha }}
     - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
       with:
         python-version: '3.12'
@@ -3014,7 +3203,7 @@ jobs:
         GH_TOKEN: ${{ github.token }}
       run: gh workflow run hf-bucket-smoke.yml --ref main -f task=pages
     concurrency:
-      group: ${{ github.ref == 'refs/heads/main' && 'earnings-ledger-main-writers' || format('{0}-{1}', 'verified-sec-revenue', github.ref) }}
+      group: ${{ github.ref == 'refs/heads/main' && 'earnings-ledger-main-writers' || format('semiconductor-verified-sec-revenue-{0}', github.ref) }}
       cancel-in-progress: false
   yahoo-market-cache-stats:
     name: audit
