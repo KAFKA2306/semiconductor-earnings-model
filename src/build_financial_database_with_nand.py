@@ -33,11 +33,16 @@ def main():
         "industry_entity": industry.get("entities", []),
     }
     ids = {row["id"] for records in entity_inputs.values() for row in records}
-    raw=base.primary_observations(primary)+base.manual_observations(manual,catalog,ids)+base.manual_observations(micron_bu,catalog,ids)+base.manual_observations(micron_bu_margin,catalog,ids)+base.manual_observations(ledger,catalog,ids)
+    raw=base.manual_observations(manual,catalog,ids)+base.manual_observations(micron_bu,catalog,ids)+base.manual_observations(micron_bu_margin,catalog,ids)+base.manual_observations(ledger,catalog,ids)
     metrics = research.get("database", {}).get("derived_metrics", [])
     evaluations = research.get("database", {}).get("evaluations", [])
     entities, observations, sources, nand_edges, nand_count, views = base.build_financial_views({
-        **entity_inputs, "research_fact": base.research_facts(research), "observation": raw, "observation_defaults": [base.blank_observation()], "metric": metrics,
+        **entity_inputs,
+        "research_fact": base.research_facts(research),
+        "primary_fact": base.primary_facts(primary),
+        "observation": raw,
+        "observation_defaults": [base.blank_observation()],
+        "metric": metrics,
     })
     edges = research.get("database", {}).get("evidence_edges", []) + nand_edges
     audit=base.build_audit(entities,observations,metrics,catalog); audit["issues"].extend(extra_audit(observations,views["nand_kpi_comparisons"]))

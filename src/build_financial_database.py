@@ -12,7 +12,7 @@ from collections import Counter
 from datetime import date, datetime, timezone
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from typing import Any, Iterable
+from typing import Any
 
 ROOT = Path(__file__).parents[1]
 PRIMARY_PATH = ROOT / "site/public/api/v1/index.json"
@@ -31,11 +31,6 @@ def load(path: Path) -> dict[str, Any]:
 def canonical_hash(payload: Any) -> str:
     raw = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()
-
-
-def stable_id(prefix: str, parts: Iterable[Any]) -> str:
-    key = "|".join("" if part is None else str(part) for part in parts)
-    return f"{prefix}:{hashlib.sha256(key.encode('utf-8')).hexdigest()[:24]}"
 
 
 def normalize_date(value: Any) -> str | None:
@@ -100,54 +95,18 @@ def research_facts(research: dict[str, Any]) -> list[dict[str, Any]]:
     ]
 
 
-def primary_observations(primary: dict[str, Any]) -> list[dict[str, Any]]:
-    rows: list[dict[str, Any]] = []
-    for company in primary.get("companies", []):
-        for fact in company.get("facts", []):
-            start = normalize_date(fact.get("period_start"))
-            end = normalize_date(fact.get("period_end"))
-            fiscal_period = fact.get("fiscal_period")
-            source_url = fact.get("source_url")
-            rows.append(
-                {
-                    **blank_observation(),
-                    "id": stable_id(
-                        "observation",
-                        [
-                            company["id"],
-                            fact.get("kind"),
-                            start,
-                            end,
-                            fiscal_period,
-                            fact.get("unit"),
-                            source_url,
-                            fact.get("accession"),
-                        ],
-                    ),
-                    "entity_id": company["id"],
-                    "concept_id": fact.get("kind"),
-                    "value_type": "actual",
-                    "value": fact.get("reported_value"),
-                    "unit": fact.get("unit"),
-                    "currency": fact.get("unit") if fact.get("unit") in {"USD", "JPY", "EUR", "KRW", "TWD"} else None,
-                    "period_start": start,
-                    "period_end": end,
-                    "period_type": period_type(start, end, fiscal_period),
-                    "fiscal_year": fact.get("fiscal_year"),
-                    "fiscal_period": fiscal_period,
-                    "as_of": end,
-                    "observed_at": fact.get("retrieved_at"),
-                    "filed_at": normalize_date(fact.get("filed")),
-                    "source_tier": "primary_regulatory",
-                    "source_name": "SEC EDGAR",
-                    "source_url": source_url,
-                    "source_api_url": fact.get("source_api_url"),
-                    "document_form": fact.get("form"),
-                    "accession": fact.get("accession"),
-                    "source_tag": fact.get("fact_tag"),
-                }
-            )
-    return rows
+def primary_facts(primary: dict[str, Any]) -> list[dict[str, Any]]:
+    return [
+        {
+            **fact,
+            "issuer_id": company["id"],
+            "period_start": normalize_date(fact.get("period_start")),
+            "period_end": normalize_date(fact.get("period_end")),
+            "filed": normalize_date(fact.get("filed")),
+        }
+        for company in primary.get("companies", [])
+        for fact in company.get("facts", [])
+    ]
 
 
 def manual_observations(
