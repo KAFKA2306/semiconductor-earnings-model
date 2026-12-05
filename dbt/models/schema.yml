@@ -300,7 +300,7 @@ models:
         grain: 企業 × 指標 × 値の種別 × 期間 × 対象範囲 × 単位 × 出典 × 訂正番号
 
   - name: int_nand_kpi_changes
-    description: NANDの連続4四半期の伸びと、会社予想との差を開示の範囲から計算する。
+    description: NANDの連続4四半期の伸びと会社予想との差を計算し、計算式・前提・出典を付けた観測にする。
     config:
       meta:
         grain: 企業 × 四半期 × NAND指標 × 比較方法

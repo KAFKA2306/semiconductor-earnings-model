@@ -12,36 +12,10 @@ NAND=ROOT/"data/financial_db/nand_kpi_observations.json"
 STATE=ROOT/"data/financial_db/nand_kpi_collection_state.json"
 MICRON_BU=ROOT/"data/financial_db/micron_business_unit_revenue_fy2026.json"
 MICRON_BU_MARGIN=ROOT/"data/financial_db/micron_business_unit_operating_margin_fy2026.json"
-Q2Y={"nand_asp_change_qoq":"nand_asp_change_yoy","nand_bit_shipments_change_qoq":"nand_bit_shipments_change_yoy"}
-Q2G={"nand_asp_change_qoq":"nand_asp_vs_company_guidance","nand_bit_shipments_change_qoq":"nand_bit_shipments_vs_company_guidance"}
-
-def derived_observation(row):
-    actual = row["record"]
-    year = row["kind"] == "year"
-    result = row["comparison_result"]
-    target = (Q2Y if year else Q2G)[actual["concept_id"]]
-    return {
-        **base.blank_observation(),
-        "id": f"nand-kpi:{actual['entity_id']}:{actual['period_end']}:{target}:derived",
-        "entity_id": actual["entity_id"], "concept_id": target, "value_type": "internal_estimate",
-        "value_low": row["value_low"], "value_high": row["value_high"],
-        "unit": "ratio" if year else "percentage_points",
-        "period_end": actual["period_end"], "period_type": "quarter",
-        "fiscal_year": actual.get("fiscal_year"), "fiscal_period": actual.get("fiscal_period"),
-        "scope": "product" if year else actual.get("scope", "product"), "segment": "NAND",
-        "as_of": actual.get("as_of") or actual["period_end"],
-        "source_tier": "model", "source_name": "NAND KPI deterministic comparison model",
-        "source_url": actual["source_url"], "document_form": "derived_from_company_disclosures",
-        "model_id": "nand-kpi-compound-yoy.v1" if year else "nand-kpi-vs-company-guidance.v1",
-        "formula": "product(1 + four sequential QoQ changes) - 1" if year else "actual interval minus comparable company-guidance interval",
-        "assumptions": ["Four source quarters are consecutive.", "Bounds are compounded independently."] if year else ["Actual and guidance match issuer, KPI, scope and period."],
-        "evidence_ids": row["evidence_ids"],
-        "quality_flags": ["derived_from_qualitative_intervals"] if year else [f"comparison_result:{result}"],
-        **({} if year else {"comparison_result": result}),
-    }
+NAND_QOQ = {"nand_asp_change_qoq", "nand_bit_shipments_change_qoq"}
 
 def extra_audit(rows,view):
-    issues=[]; actual=[r for r in rows if r.get("value_type")=="actual" and r.get("concept_id") in Q2Y]
+    issues=[]; actual=[r for r in rows if r.get("value_type")=="actual" and r.get("concept_id") in NAND_QOQ]
     if not actual: issues.append({"severity":"error","code":"nand_kpi_actuals_missing"})
     for r in actual:
         if not r.get("reported_text"): issues.append({"severity":"error","code":"nand_reported_text_missing","record_id":r["id"]})
@@ -60,16 +34,19 @@ def main():
     }
     ids = {row["id"] for records in entity_inputs.values() for row in records}
     raw=base.research_observations(research)+base.primary_observations(primary)+base.manual_observations(manual,catalog,ids)+base.manual_observations(micron_bu,catalog,ids)+base.manual_observations(micron_bu_margin,catalog,ids)+base.manual_observations(ledger,catalog,ids)
-    prepared = base.run_financial_models({"observation": raw}, with_nand_changes=True)
+    prepared = base.run_financial_models(
+        {"observation": raw, "observation_defaults": [base.blank_observation()]},
+        with_nand_changes=True,
+    )
     actual = base.observation_records(prepared)
-    derived = [derived_observation(row) for kind in ("year", "guidance") for row in prepared if row["kind"] == kind]
+    derived = [row["record"] for kind in ("year", "guidance") for row in prepared if row["kind"] == kind]
     metrics=research.get("database",{}).get("derived_metrics",[]); evaluations=research.get("database",{}).get("evaluations",[]); edges=list(research.get("database",{}).get("evidence_edges",[]))
     for r in derived: edges.extend({"from_id":r["id"],"relationship":"derived_from","to_id":e} for e in r.get("evidence_ids",[]))
     entities, observations, sources, views = base.build_financial_views({
         **entity_inputs, "observation": actual + derived, "metric": metrics,
     })
     audit=base.build_audit(entities,observations,metrics,catalog); audit["issues"].extend(extra_audit(observations,views["nand_kpi_comparisons"]))
-    audit["counts"].update({"nand_actual_observations":sum(r.get("value_type")=="actual" and r.get("concept_id") in Q2Y for r in observations),"nand_derived_observations":len(derived),"nand_comparison_periods":len(views["nand_kpi_comparisons"])}); audit["counts"]["errors"]=sum(x["severity"]=="error" for x in audit["issues"]); audit["counts"]["warnings"]=sum(x["severity"]=="warning" for x in audit["issues"]); audit["status"]="PASS" if audit["counts"]["errors"]==0 else "FAIL"
+    audit["counts"].update({"nand_actual_observations":sum(r.get("value_type")=="actual" and r.get("concept_id") in NAND_QOQ for r in observations),"nand_derived_observations":len(derived),"nand_comparison_periods":len(views["nand_kpi_comparisons"])}); audit["counts"]["errors"]=sum(x["severity"]=="error" for x in audit["issues"]); audit["counts"]["warnings"]=sum(x["severity"]=="warning" for x in audit["issues"]); audit["status"]="PASS" if audit["counts"]["errors"]==0 else "FAIL"
     core={"schema_version":"financial-database.v3","extensions":["nand-operating-kpis.v1"],"source_api_hashes":{"primary":primary.get("snapshot_hash") or primary.get("content_hash"),"semiconductor_research":research.get("content_hash"),"metric_catalog":base.canonical_hash(catalog),"manual_observations":base.canonical_hash(manual),"micron_business_unit_revenue_fy2026":base.canonical_hash(micron_bu),"micron_business_unit_operating_margin_fy2026":base.canonical_hash(micron_bu_margin),"industry_entities":base.canonical_hash(industry),"nand_kpi_observations":base.canonical_hash(ledger),"nand_kpi_collection_state":base.canonical_hash(state)},"catalog":catalog,"entities":entities,"sources":sources,"observations":observations,"derived_metrics":metrics,"evaluations":evaluations,"evidence_edges":edges,"views":views,"collection_state":{"nand_kpi":state},"audit":audit}
     payload={**core,"generated_at":datetime.now(timezone.utc).isoformat(),"content_hash":base.canonical_hash(core),"sqlite_path":"financial.db"}
     if audit["status"]!="PASS": raise AssertionError(f"Financial database NAND audit failed: {audit['issues']}")
