@@ -18,6 +18,15 @@ ROOT = Path(__file__).resolve().parents[1]
 LEDGER_DIR = ROOT / "data" / "earnings_ledger"
 EVENTS_PATH = LEDGER_DIR / "events.ndjson"
 REJECTED_PATH = LEDGER_DIR / "rejected.ndjson"
+METRIC_BASIS_OUTPUT = LEDGER_DIR / "metric_accounting_basis_audit_latest.json"
+RAW_METRIC_ARTIFACTS = {
+    "verified_revenue_latest.json": "revenue",
+    "verified_capex_latest.json": "capital_expenditures",
+    "verified_inventory_latest.json": "inventory_net",
+}
+DERIVED_METRIC_ARTIFACTS = {"verified_fcf_latest.json": "free_cash_flow"}
+
+
 BASIS_OUTPUT = LEDGER_DIR / "accounting_basis_audit_latest.json"
 PERIOD_OUTPUT = LEDGER_DIR / "period_normalization_latest.json"
 ELIGIBLE_SEC_FORMS = {"10-K", "10-Q"}
@@ -267,6 +276,103 @@ def audit_reporting_periods(events: list[dict[str, Any]]) -> dict[str, Any]:
             "after verified publication time; fiscal year/quarter numbers are never inferred"
         ),
     }
+
+
+def _artifact_issue(path: str, code: str, detail: str | None = None, event_id: Any = None) -> dict[str, Any]:
+    issue: dict[str, Any] = {"code": code, "artifact": path}
+    if event_id is not None:
+        issue["event_id"] = event_id
+    if detail is not None:
+        issue["detail"] = detail
+    return issue
+
+
+def _metric_basis_item(artifact: str, event_id: str, metric: dict[str, Any]) -> tuple[dict | None, dict | None]:
+    def reject(code: str, detail: str | None = None) -> tuple[None, dict]:
+        return None, _artifact_issue(artifact, code, detail=detail, event_id=event_id)
+
+    item = {"artifact": artifact, "event_id": event_id, "metric": metric["metric"]}
+    if artifact in RAW_METRIC_ARTIFACTS:
+        taxonomy, concept = metric.get("taxonomy"), metric.get("concept")
+        if taxonomy != "us-gaap" or not isinstance(concept, str) or not concept.strip():
+            return reject("RAW_METRIC_NOT_BOUND_TO_US_GAAP_XBRL")
+        declared = metric.get("accounting_basis")
+        if declared not in (None, "us-gaap-xbrl-fact"):
+            return reject("RAW_METRIC_ACCOUNTING_BASIS_CONFLICT", f"unexpected accounting_basis={declared!r}")
+        return {**item, "accounting_basis": "us-gaap-xbrl-fact", "taxonomy": taxonomy, "concept": concept}, None
+
+    if metric.get("accounting_basis") != "derived-non-gaap":
+        return reject("DERIVED_METRIC_MISSING_NON_GAAP_LABEL")
+    inputs = metric.get("inputs")
+    if (not isinstance(inputs, dict) or set(inputs) != {"operating_cash_flow", "capital_expenditures"}
+        or any(not isinstance(source, dict) or source.get("taxonomy") != "us-gaap"
+               or not str(source.get("concept") or "").strip() for source in inputs.values())):
+        return reject("DERIVED_METRIC_INPUT_PROVENANCE_INCOMPLETE")
+    if not str(metric.get("derivation") or "").strip():
+        return reject("DERIVED_METRIC_DERIVATION_MISSING")
+    return {**item, "accounting_basis": "derived-non-gaap", "inputs": sorted(inputs)}, None
+
+
+def audit_metric_basis(payloads: dict[str, dict[str, Any]]) -> dict[str, Any]:
+    rows: list[dict[str, Any]] = []
+    expected = {**RAW_METRIC_ARTIFACTS, **DERIVED_METRIC_ARTIFACTS}
+    for artifact, expected_metric in expected.items():
+        payload = payloads.get(artifact)
+        if payload is None:
+            rows.append({"issue": _artifact_issue(artifact, "MISSING_VERIFIED_METRIC_ARTIFACT")})
+            continue
+        if payload.get("status") != "PASS" or payload.get("issues") not in ([], None):
+            rows.append({"issue": _artifact_issue(artifact, "UPSTREAM_METRIC_ARTIFACT_NOT_PASS")})
+            continue
+        metrics = payload.get("metrics")
+        if not isinstance(metrics, list):
+            rows.append({"issue": _artifact_issue(artifact, "INVALID_METRICS_COLLECTION")})
+            continue
+        if payload.get("verified_metrics_total") != len(metrics):
+            rows.append({"issue": _artifact_issue(artifact, "VERIFIED_METRIC_COUNT_MISMATCH")})
+
+        for metric in metrics:
+            if not isinstance(metric, dict):
+                rows.append({"issue": _artifact_issue(artifact, "INVALID_METRIC_ROW")})
+                continue
+            event_id, metric_name = str(metric.get("event_id") or ""), str(metric.get("metric") or "")
+            if not event_id or metric_name != expected_metric:
+                rows.append({"issue": _artifact_issue(artifact, "INVALID_METRIC_IDENTITY",
+                    detail=f"expected metric={expected_metric!r}, got {metric_name!r}", event_id=event_id or None)})
+                continue
+            item, issue = _metric_basis_item(artifact, event_id, metric)
+            rows.append({"artifact": artifact, "event_id": event_id, "metric": metric_name, "item": item, "issue": issue})
+
+    report: dict[str, Any] = {"metrics_audited_total": 0, "items": [], "issues": []}
+    if rows:
+        with TemporaryDirectory(prefix="earnings-metric-basis-") as directory:
+            work = Path(directory)
+            source, output = work / "metrics.ndjson", work / "report.json"
+            source.write_text("".join(json.dumps({"ordinal": n, **row}) + "\n"
+                                      for n, row in enumerate(rows)), encoding="utf-8")
+            _export_ledger_model("mart_verified_metric_accounting_basis", work,
+                                 metric_basis_input=str(source), metric_basis_export=str(output))
+            report, = json.loads(output.read_text(encoding="utf-8"))
+    return {
+        "schema_version": "verified-metric-accounting-basis-audit.v1",
+        "run_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+        "artifacts_expected_total": len(expected),
+        **report,
+        "status": "FAIL" if report["issues"] else "PASS",
+        "contract": "Persisted raw metrics may be classified as GAAP only when bound to a standard us-gaap XBRL concept; derived FCF must remain explicitly derived-non-gaap with both us-gaap input provenances and an explicit derivation.",
+    }
+
+
+def write_metric_basis() -> int:
+    payloads = {}
+    for artifact in {**RAW_METRIC_ARTIFACTS, **DERIVED_METRIC_ARTIFACTS}:
+        path = LEDGER_DIR / artifact
+        if path.exists():
+            payloads[artifact] = json.loads(path.read_text(encoding="utf-8"))
+    result = audit_metric_basis(payloads)
+    METRIC_BASIS_OUTPUT.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps(result, ensure_ascii=False))
+    return 0 if result["status"] == "PASS" else 1
 
 
 CANONICAL_REJECTION_REASONS = frozenset(
@@ -979,7 +1085,7 @@ def run_event_audit(audit: Callable, output: Path) -> int:
 def main() -> int | None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("check", choices=(
-        "accounting-basis", "semantic-duplicates", "reporting-periods", "rejection-reasons",
+        "accounting-basis", "metric-accounting-basis", "semantic-duplicates", "reporting-periods", "rejection-reasons",
         "source-registry", "consensus-separation",
     ))
     args, rest = parser.parse_known_args()
@@ -987,6 +1093,8 @@ def main() -> int | None:
         return run_registry(rest)
     if rest:
         parser.error("unrecognized arguments: " + " ".join(rest))
+    if args.check == "metric-accounting-basis":
+        return write_metric_basis()
     if args.check == "accounting-basis":
         return run_event_audit(audit_accounting_basis, BASIS_OUTPUT)
     if args.check == "semantic-duplicates":

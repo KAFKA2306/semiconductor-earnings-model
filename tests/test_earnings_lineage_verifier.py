@@ -1,17 +1,10 @@
 from __future__ import annotations
 
 import hashlib
-import importlib.util
 import json
-import sys
 from pathlib import Path
 
-MODULE_PATH = Path(__file__).resolve().parents[1] / "src" / "build_earnings_lineage_manifest.py"
-SPEC = importlib.util.spec_from_file_location("build_earnings_lineage_manifest", MODULE_PATH)
-assert SPEC and SPEC.loader
-verifier = importlib.util.module_from_spec(SPEC)
-sys.modules[SPEC.name] = verifier
-SPEC.loader.exec_module(verifier)
+from src import build_earnings_ledger_publication as verifier
 
 
 def write_manifest(root: Path, *, payload: bytes = b"canonical\n") -> tuple[Path, Path]:

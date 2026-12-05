@@ -1,6 +1,9 @@
 version: 2
 
 models:
+  - name: mart_verified_metric_accounting_basis
+    description: SECの財務項目と派生FCFを、出典の会計区分と一意の項目IDに結びつける。
+
   - name: mart_verified_revenue_yoy_duration_audit
     description: 公開前のSEC売上高前年比で、当期と前年の期間差・日数差を判定する。
 

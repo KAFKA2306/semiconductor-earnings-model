@@ -1,14 +1,6 @@
 from __future__ import annotations
 
-import importlib.util
-from pathlib import Path
-
-ROOT = Path(__file__).resolve().parents[1]
-MODULE_PATH = ROOT / "src" / "audit_verified_metric_accounting_basis.py"
-spec = importlib.util.spec_from_file_location("audit_verified_metric_accounting_basis", MODULE_PATH)
-assert spec and spec.loader
-module = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(module)
+from src import audit_earnings_contract as module
 
 
 def raw_payload(metric_name: str, concept: str) -> dict:
@@ -63,7 +55,7 @@ def valid_payloads() -> dict[str, dict]:
 
 
 def test_valid_raw_gaap_and_derived_non_gaap_metrics_pass() -> None:
-    result = module.audit_artifacts(valid_payloads())
+    result = module.audit_metric_basis(valid_payloads())
     assert result["status"] == "PASS"
     assert result["issues"] == []
     assert result["metrics_audited_total"] == 4
@@ -72,7 +64,7 @@ def test_valid_raw_gaap_and_derived_non_gaap_metrics_pass() -> None:
 def test_missing_artifact_fails_closed() -> None:
     payloads = valid_payloads()
     del payloads["verified_inventory_latest.json"]
-    result = module.audit_artifacts(payloads)
+    result = module.audit_metric_basis(payloads)
     assert result["status"] == "FAIL"
     assert any(issue["code"] == "MISSING_VERIFIED_METRIC_ARTIFACT" for issue in result["issues"])
 
@@ -80,7 +72,7 @@ def test_missing_artifact_fails_closed() -> None:
 def test_raw_metric_requires_us_gaap_taxonomy_and_concept() -> None:
     payloads = valid_payloads()
     payloads["verified_revenue_latest.json"]["metrics"][0]["taxonomy"] = "custom"
-    result = module.audit_artifacts(payloads)
+    result = module.audit_metric_basis(payloads)
     assert result["status"] == "FAIL"
     assert any(issue["code"] == "RAW_METRIC_NOT_BOUND_TO_US_GAAP_XBRL" for issue in result["issues"])
 
@@ -88,7 +80,7 @@ def test_raw_metric_requires_us_gaap_taxonomy_and_concept() -> None:
 def test_raw_metric_rejects_conflicting_non_gaap_label() -> None:
     payloads = valid_payloads()
     payloads["verified_inventory_latest.json"]["metrics"][0]["accounting_basis"] = "derived-non-gaap"
-    result = module.audit_artifacts(payloads)
+    result = module.audit_metric_basis(payloads)
     assert result["status"] == "FAIL"
     assert any(issue["code"] == "RAW_METRIC_ACCOUNTING_BASIS_CONFLICT" for issue in result["issues"])
 
@@ -96,7 +88,7 @@ def test_raw_metric_rejects_conflicting_non_gaap_label() -> None:
 def test_fcf_requires_explicit_derived_non_gaap_label() -> None:
     payloads = valid_payloads()
     del payloads["verified_fcf_latest.json"]["metrics"][0]["accounting_basis"]
-    result = module.audit_artifacts(payloads)
+    result = module.audit_metric_basis(payloads)
     assert result["status"] == "FAIL"
     assert any(issue["code"] == "DERIVED_METRIC_MISSING_NON_GAAP_LABEL" for issue in result["issues"])
 
@@ -104,7 +96,7 @@ def test_fcf_requires_explicit_derived_non_gaap_label() -> None:
 def test_fcf_requires_both_us_gaap_input_provenances() -> None:
     payloads = valid_payloads()
     payloads["verified_fcf_latest.json"]["metrics"][0]["inputs"]["capital_expenditures"]["taxonomy"] = "custom"
-    result = module.audit_artifacts(payloads)
+    result = module.audit_metric_basis(payloads)
     assert result["status"] == "FAIL"
     assert any(issue["code"] == "DERIVED_METRIC_INPUT_PROVENANCE_INCOMPLETE" for issue in result["issues"])
 
@@ -112,7 +104,7 @@ def test_fcf_requires_both_us_gaap_input_provenances() -> None:
 def test_metric_count_mismatch_fails_closed() -> None:
     payloads = valid_payloads()
     payloads["verified_capex_latest.json"]["verified_metrics_total"] = 0
-    result = module.audit_artifacts(payloads)
+    result = module.audit_metric_basis(payloads)
     assert result["status"] == "FAIL"
     assert any(issue["code"] == "VERIFIED_METRIC_COUNT_MISMATCH" for issue in result["issues"])
 
@@ -120,6 +112,6 @@ def test_metric_count_mismatch_fails_closed() -> None:
 def test_wrong_metric_identity_fails_closed() -> None:
     payloads = valid_payloads()
     payloads["verified_inventory_latest.json"]["metrics"][0]["metric"] = "inventory"
-    result = module.audit_artifacts(payloads)
+    result = module.audit_metric_basis(payloads)
     assert result["status"] == "FAIL"
     assert any(issue["code"] == "INVALID_METRIC_IDENTITY" for issue in result["issues"])
