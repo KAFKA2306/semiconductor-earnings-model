@@ -15,3 +15,4 @@ uv.lock
 
 /site/public/data/financial-statements.json
 /site/public/data/ai-demand-monthly.json
+/site/public/data/workbench-projection.json

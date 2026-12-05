@@ -53,6 +53,26 @@ with input as (
             coalesce(record->>'filed_at', '') desc,
             coalesce(try_cast(record->>'revision' as integer), 0) desc, record->>'id', ordinal
     ) = 1
+), history_candidates as (
+    select ordinal, record, record->>'entity_id' as entity_id, record->>'concept_id' as concept_id,
+        coalesce(nullif(record->>'period_end', ''), record->>'as_of', '') as chart_date,
+        coalesce(record->>'period_end', '') as observation_date
+    from observations
+    where record->>'value_type' = 'actual' and record->>'value' is not null
+    qualify row_number() over (
+        partition by entity_id, concept_id
+        order by chart_date desc, observation_date desc, record->>'id' desc, ordinal desc
+    ) <= 12
+), workbench_history as (
+    select 'workbench_history' as kind,
+        json_object('entity_id', entity_id, 'concept_id', concept_id, 'history',
+            list(json_object('id', record->'id', 'period_end', chart_date, 'value', record->'value',
+                'unit', record->'unit', 'source_url', record->'source_url',
+                'source_tier', record->'source_tier', 'value_type', record->'value_type')
+                order by chart_date, observation_date, record->>'id', ordinal)) as record,
+        0::bigint as ordinal, entity_id as first_key, concept_id as second_key
+    from history_candidates
+    group by entity_id, concept_id
 ), latest_metrics as (
     select 'latest_metrics' as kind, record, ordinal,
         record->>'issuer_id' as first_key, record->>'metric_id' as second_key
@@ -187,6 +207,8 @@ with input as (
     having bool_or(has_actual)
 )
 select * from latest_actuals
+union all
+select * from workbench_history
 union all
 select * replace (coalesce(first_key, '') as first_key, coalesce(second_key, '') as second_key) from latest_metrics
 union all

@@ -1,6 +1,18 @@
 version: 2
 
 models:
+  - name: mart_research_workbench_projection
+    description: 画面と同じSilver配布データから企業別の案件件数と開示分類を生成する。
+    meta:
+      grain: kind と id（企業IDまたは開示ID）の組み合わせ。
+    columns:
+      - name: kind
+        description: company_coverage または activity。
+      - name: id
+        description: 企業または開示の識別子。
+      - name: record
+        description: 案件件数・生産能力件数・一次資料件数、または開示分類。
+
   - name: mart_verified_metric_accounting_basis
     description: SECの財務項目と派生FCFを、出典の会計区分と一意の項目IDに結びつける。
 

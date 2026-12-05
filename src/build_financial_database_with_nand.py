@@ -241,6 +241,7 @@ def build_financial_views(
     summary, = [row["record"] for row in r if row["kind"] == "audit_summary"]
     return entities, records, sources, evidence, nand_count, {
         "latest_actuals": [by_id[row["record"]["id"]] for row in r if row["kind"] == "latest_actuals"],
+        "workbench_history": [row["record"] for row in r if row["kind"] == "workbench_history"],
         "latest_metrics": [row["record"] for row in r if row["kind"] == "latest_metrics"],
         "nand_kpi_comparisons": [row["record"] for row in r if row["kind"] == "nand_kpi_comparisons"],
         "entity_lookup": {
