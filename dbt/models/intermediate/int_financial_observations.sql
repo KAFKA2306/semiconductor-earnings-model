@@ -1,9 +1,3 @@
-{% set export_path = var('financial_observations_export', '') %}
-{{ config(post_hook=[
-    "copy (select kind, record from {{ this }} order by record->>'entity_id', coalesce(record->>'period_end', ''), record->>'concept_id', record->>'id') to '" ~
-      (export_path | replace("'", "''")) ~ "' (format json, array true)"
-] if export_path else []) }}
-
 with scored as (
     select kind, ordinal, record, (
         select count(*)

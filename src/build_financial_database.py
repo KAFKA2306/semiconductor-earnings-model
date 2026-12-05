@@ -238,10 +238,6 @@ def observation_records(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return records
 
 
-def deduplicate(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    return observation_records(run_financial_models([], rows, [], observations_only=True))
-
-
 def build_sources(observations: list[dict[str, Any]]) -> list[dict[str, Any]]:
     sources: dict[str, dict[str, Any]] = {}
     for row in observations:
@@ -350,7 +346,7 @@ def run_financial_models(
     observations: list[dict[str, Any]],
     metrics: list[dict[str, Any]],
     *,
-    observations_only: bool = False,
+    with_nand_changes: bool = False,
 ) -> list[dict[str, Any]]:
     with TemporaryDirectory(prefix="financial-views-") as temp:
         root = Path(temp)
@@ -363,10 +359,10 @@ def run_financial_models(
         subprocess.run(
             ["uv", "run", "--no-project", "--with", "dbt-duckdb==1.11.0", "dbt", "run",
              "--profiles-dir", ".", "--target-path", str(root), "--log-path", str(root),
-             "--select", "+int_financial_observations" if observations_only else "+mart_financial_database_latest",
+             "--select", "+int_nand_kpi_changes" if with_nand_changes else "+mart_financial_database_latest",
              "--vars", json.dumps({
                  "financial_views_input": str(source),
-                 ("financial_observations_export" if observations_only else "financial_views_export"): str(output),
+                 ("nand_changes_export" if with_nand_changes else "financial_views_export"): str(output),
              })],
             cwd=ROOT.resolve() / "dbt", check=True,
             env={**os.environ, "SEMICON_DBT_DATABASE": str(root / "views.duckdb")},
