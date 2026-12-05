@@ -1,19 +1,22 @@
-{% set input_path = var('market_positioning_input', '') %}
-{% set export_path = var('market_positioning_export', '') %}
-{{ config(post_hook=[
-    "copy (select * exclude (series_order, metric_order, row_order) from {{ this }} " ~
-    "order by series_order, entity, case when metric_order = 4 then 1 else 0 end, day, row_order, metric_order) to '" ~
-    (export_path | replace("'", "''")) ~ "' (format json, array true)"
-] if export_path else []) }}
-
-with input as (
-{% if input_path %}
-    select * from read_ndjson('{{ input_path | replace("'", "''") }}',
-        columns = {entity: 'VARCHAR', metric: 'VARCHAR', day: 'VARCHAR', value: 'DOUBLE', ordinal: 'BIGINT'})
+with candidates as (
+{% if var('market_positioning_in_memory', false) %}
+    select (j.value->>'ordinal')::bigint as ordinal, j.value->>'entity' as entity, j.value->>'metric' as metric,
+        j.value->>'day' as day, (j.value->>'value')::double as value
+    from market_positioning_input, lateral json_each(doc) as j
 {% else %}
     select null::varchar as entity, null::varchar as metric, null::varchar as day,
         null::double as value, null::bigint as ordinal where false
 {% endif %}
+), input as (
+    select * replace (coalesce(
+        try_strptime(day, ['%Y-%m-%d', '%Y%m%d', '%Y/%m/%d'])::date::varchar,
+        error('unsupported date: ' || day)) as day)
+    from candidates
+    where (entity like 'JPX:%' and metric in ('margin_long_balance_shares', 'margin_short_balance_shares',
+            'trading_volume_shares', 'close_price'))
+       or (entity = 'KR:equity_market' and metric in ('credit_financing_total_won', 'investor_deposits_won',
+            'forced_liquidation_amount_won'))
+       or (entity = 'WORLD:semiconductors' and metric = 'monthly_sales_usd_bn_3mma')
 ), longs as (
     select *, lag(value) over series as previous, row_number() over series as row_order
     from input where entity like 'JPX:%' and metric = 'margin_long_balance_shares'

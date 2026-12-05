@@ -8,7 +8,6 @@ import math
 import os
 import re
 import subprocess
-import sys
 from collections.abc import Iterable, Mapping, Sequence
 from datetime import date, datetime, timezone
 from html.parser import HTMLParser
@@ -231,36 +230,48 @@ def merge_observations(existing: Iterable[Mapping[str, Any]], new: Iterable[Mapp
 
 
 def build_derived_observations(observations: Sequence[Mapping[str, Any]], *, fetched_at: str) -> list[dict[str, Any]]:
-    jpx_metrics = {"margin_long_balance_shares", "margin_short_balance_shares", "trading_volume_shares", "close_price"}
-    kr_metrics = {"credit_financing_total_won", "investor_deposits_won", "forced_liquidation_amount_won"}
+    candidates = [
+        {"entity": item.get("entity"), "metric": item.get("metric"),
+         "day": str(item.get("observed_date") or "").strip(),
+         "value": value, "ordinal": ordinal}
+        for ordinal, item in enumerate(observations)
+        if (value := as_number(item.get("value"))) is not None
+    ]
+    # Licensed source rows cross stdin only; do not write or spill them to disk.
+    script = """
+import pathlib
+import sys
+import duckdb
+from dbt.cli.main import dbtRunner
+
+work = pathlib.Path(sys.argv[1])
+compiled = dbtRunner().invoke(["--quiet", "compile", "--profiles-dir", ".",
+    "--target-path", str(work), "--log-path", str(work),
+    "--select", "int_market_positioning_indicators", "--vars", '{"market_positioning_in_memory":true}'])
+if not compiled.success:
+    raise RuntimeError("dbt could not compile market positioning indicators")
+query, = work.glob("compiled/*/models/intermediate/int_market_positioning_indicators.sql")
+with duckdb.connect(":memory:", config={"temp_directory": ""}) as db:
+    db.execute("create temporary table market_positioning_input as select ?::json as doc", [sys.stdin.read()])
+    results = db.execute(
+        "select to_json(list(x)) from (select * exclude (series_order, metric_order, row_order) from ("
+        + query.read_text(encoding="utf-8").strip().removesuffix(";") + ") "
+        "order by series_order, entity, case when metric_order = 4 then 1 else 0 end, day, row_order, metric_order) x"
+    ).fetchone()[0]
+    print("\\n__MARKET_INDICATORS_JSON__")
+    print(results or "[]")
+"""
     with TemporaryDirectory(prefix="market-positioning-") as temp:
         root = Path(temp)
-        source, output = root / "input.ndjson", root / "market.json"
-        with source.open("w", encoding="utf-8") as port:
-            for ordinal, item in enumerate(observations):
-                entity, metric = item.get("entity"), item.get("metric")
-                usable = (
-                    str(entity).startswith("JPX:") and metric in jpx_metrics
-                    or entity == "KR:equity_market" and metric in kr_metrics
-                    or entity == "WORLD:semiconductors" and metric == "monthly_sales_usd_bn_3mma"
-                )
-                value = as_number(item.get("value")) if usable else None
-                if value is not None:
-                    port.write(json.dumps({
-                        "entity": entity, "metric": metric, "day": normalize_date(item["observed_date"]),
-                        "value": value, "ordinal": ordinal,
-                    }) + "\n")
-        subprocess.run(
-            ["uv", "run", "--no-project", "--with", "dbt-duckdb==1.11.0", "dbt", "run",
-             "--profiles-dir", ".", "--target-path", str(root), "--log-path", str(root),
-             "--select", "int_market_positioning_indicators", "--vars", json.dumps({
-                 "market_positioning_input": str(source), "market_positioning_export": str(output),
-             })],
-            cwd=Path(__file__).resolve().parents[1] / "dbt", check=True,
-            env={**os.environ, "SEMICON_DBT_DATABASE": str(root / "market.duckdb")},
-            stdout=sys.stderr,
+        result = subprocess.run(
+            ["uv", "run", "--no-project", "--with", "dbt-duckdb==1.11.0", "python", "-c", script, str(root)],
+            cwd=Path(__file__).resolve().parents[1] / "dbt", text=True, capture_output=True,
+            input=json.dumps(candidates, ensure_ascii=False),
+            env={**os.environ, "SEMICON_DBT_DATABASE": str(root / "compile.duckdb")},
         )
-        rows = json.loads(output.read_text(encoding="utf-8"))
+        if result.returncode:
+            raise RuntimeError(f"Market positioning calculation failed:\n{result.stdout}{result.stderr}")
+        rows = json.loads(result.stdout.rsplit("\n__MARKET_INDICATORS_JSON__\n", 1)[-1])
 
     output_rows = []
     for row in rows:
