@@ -4,7 +4,7 @@
 
 ## 作業の入口
 
-共通の作業規約は [Kafstyler](https://github.com/KAFKA2306/kafstyler/blob/main/AGENTS.md) を参照する。Claude CodeとCodexの導入は[開発手順](docs/development.md#kafstylerの導入)に従う。
+共通の作業規約は [Kafstyler](https://github.com/KAFKA2306/kafstyler/blob/main/AGENTS.md) を参照する。Codexの導入は[開発手順](docs/development.md#kafstylerの導入)に従う。
 
 利用を止めている公開・出典・データ品質の問題を優先する。次に、決算の確認、データ再利用、実現純利益に効く既存Issueを選ぶ。既存の収集・集計コマンドと担当を使う。
 
