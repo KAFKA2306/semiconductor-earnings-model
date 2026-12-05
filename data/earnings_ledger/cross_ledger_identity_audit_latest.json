@@ -1,6 +1,6 @@
 {
   "schema_version": "earnings-cross-ledger-identity-audit.v1",
-  "run_at": "2026-12-05T19:58:56.251019Z",
+  "run_at": "2026-12-05T20:58:30.752810Z",
   "accepted_events_total": 35,
   "rejected_events_total": 766,
   "accepted_identity_keys_total": 99,
