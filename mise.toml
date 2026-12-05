@@ -8,11 +8,14 @@ run = "uv sync"
 
 [tasks.dbt]
 dir = "analytics/dbt"
-run = 'uv run --with "dbt-duckdb==1.11.0" dbt build --profiles-dir .'
+run = 'uv run --no-project --with "dbt-duckdb==1.11.0" dbt build --profiles-dir .'
 
 [tasks.site]
 run = "npm --prefix site ci && npm --prefix site run build"
 
 [tasks.docs]
-description = "Generate the deterministic reference ledger to stdout"
-run = "uv run --no-project python -m src.reference_catalog"
+description = "Generate model specification and catalog from dbt"
+run = [
+  'cd analytics/dbt && uv run --no-project --with "dbt-duckdb==1.11.0" dbt parse --profiles-dir .',
+  'node --experimental-strip-types src/reference_catalog.ts',
+]

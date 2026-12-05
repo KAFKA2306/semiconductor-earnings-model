@@ -9,4 +9,4 @@
 - EDINET DB：[利用側台帳](edinetdb-consumer-registry.md)・[取得枠](edinetdb-quota-owner.md)
 - 調査記録は同じフォルダの `report-*.md`。
 
-設定とdbtモデルの一覧は、同じ正本から `mise run docs` で生成する。生成結果をMarkdownとしてコミットしない。MISSION.mdなど共通の文書の役割は[Kafstyler](https://github.com/KAFKA2306/kafstyler/blob/main/AGENTS.md#文書の役割と構成)に従う。
+データモデルの仕様はdbtに定義する。`mise run docs` はその定義から `docs/specification.html` と `docs/catalog.json` を生成する。生成物はコミットしない。MISSION.mdなど共通の文書の役割は[Kafstyler](https://github.com/KAFKA2306/kafstyler/blob/main/AGENTS.md#文書の役割と構成)に従う。

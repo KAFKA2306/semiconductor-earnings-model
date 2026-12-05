@@ -10,3 +10,5 @@ analytics/dbt/target/
 analytics/dbt/logs/
 analytics/dbt/dbt_packages/
 uv.lock
+/docs/catalog.json
+/docs/specification.html

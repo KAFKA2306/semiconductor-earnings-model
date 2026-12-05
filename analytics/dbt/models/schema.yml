@@ -136,3 +136,52 @@ models:
           - accepted_values:
               arguments:
                 values: ["gold"]
+
+  - name: silver_openrouter_model_token_daily
+    description: OpenRouter公開モデル活動。キャッシュと推論は入力・出力の総数に再加算しない。
+    config:
+      meta:
+        grain: UTC日 × モデルID × 配信形態 × 指標
+    columns:
+      - name: observation_date
+        data_type: date
+        description: 利用日のUTC日付
+      - name: model_id
+        data_type: varchar
+      - name: variant
+        data_type: varchar
+        description: 標準・バッチ・無料・TEEなど
+      - name: metric
+        data_type: varchar
+        description: 入力・出力・キャッシュ・推論の区分
+      - name: value
+        data_type: bigint
+        description: 公開データに記録されたトークン数
+
+  - name: gold_openrouter_model_tokens_monthly
+    description: モデル利用量を月別に集計する。総トークンは入力と出力の和。
+    config:
+      meta:
+        grain: UTC月 × 対象範囲 × モデルID × 配信形態
+    columns:
+      - name: month
+        data_type: date
+      - name: model_id
+        data_type: varchar
+      - name: total_tokens
+        data_type: hugeint
+      - name: complete_source_month
+        data_type: boolean
+        description: 元データの観測日が暦月全日を覆うか
+
+  - name: gold_vercel_model_monthly_share
+    description: 経路内のシェア。部分掲載モデルは通月の下限・上限を示し、売上USDには変換しない。
+    config:
+      meta:
+        grain: UTC月 × 対象モダリティ × モデル × 指標
+
+  - name: gold_ai_subscription_retention
+    description: 調査ごとの解約率と契約継続率。母集団と期間の異なる値を一つの指標にしない。
+    config:
+      meta:
+        grain: 製品 × 母集団 × 指標 × 期間 × 出典
