@@ -198,3 +198,19 @@ models:
     config:
       meta:
         grain: 設備投資案件IDにつき1行
+
+  - name: stg_earnings_ledger__statement_facts
+    description: 決算開示の原本から連結財務諸表の勘定科目を展開する。
+    config:
+      meta:
+        grain: 資料ID × 財務表 × 勘定科目 × 会計期間
+
+  - name: mart_company_financial_statements
+    description: 読み手向けの財務3表を比較期付きMarkdownにし、図と共用する。
+    config:
+      meta:
+        grain: 企業 × 対象期末 × 財務表
+    columns:
+      - name: markdown
+        data_type: varchar
+        description: fin-stylerの役割・単位・比較期を含む表

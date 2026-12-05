@@ -12,3 +12,5 @@ dbt/dbt_packages/
 uv.lock
 /docs/catalog.json
 /docs/specification.html
+
+/site/public/data/financial-statements.json

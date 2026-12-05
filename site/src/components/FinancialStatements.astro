@@ -1,0 +1,167 @@
+---
+import { readFileSync, existsSync } from 'node:fs';
+import { basename, resolve } from 'node:path';
+
+type Change = { concept: string; label: string; delta: number };
+type Statement = {
+  company_id: string; company_name: string; fiscal_period: string; current_end: string;
+  currency: string; unit: string; accounting_standard: string; scope: string;
+  source_form: string; source_date: string; source_url: string; update_url?: string;
+  update_note?: string; statement: 'PL' | 'BS' | 'CF'; markdown: string; changes: Change[];
+};
+type Row = { label: string; role: string; display: string[]; numbers: number[] };
+type Bar = { label: string; start: number; end: number; fill: string };
+const { companyId } = Astro.props;
+const cwd = process.cwd();
+const file = resolve(cwd, ...(basename(cwd) === 'site' ? [] : ['site']), 'public/data/financial-statements.json');
+const records: Statement[] = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : [];
+const candidates = records.filter(row => row.company_id === companyId);
+const latest = candidates.map(row => row.current_end).sort().at(-1);
+const statements = (['PL', 'BS', 'CF'] as const).flatMap(kind => candidates.filter(row => row.current_end === latest && row.statement === kind));
+const sectionTitles = { PL: '損益計算書（PL）', BS: '貸借対照表（BS）', CF: 'キャッシュフロー計算書（CF）' };
+const parseCells = (line: string) => line.trim().slice(1, -1).split('|').map(cell => cell.trim());
+const model = statements.map(statement => {
+  const [head, , ...body] = statement.markdown.split('\n');
+  const rows: Row[] = body.map(line => {
+    const [first, ...display] = parseCells(line);
+    const match = first.match(/^(.*?)\s*<!-- fin:role=([a-z]+) -->$/);
+    if (!match || display.length !== 2) throw new Error('Invalid financial statement row');
+    return { label: match[1], role: match[2], display,
+      numbers: display.map(value => /^[+-]?\d[\d,]*$/.test(value) ? Number(value.replaceAll(',', '')) : NaN) };
+  });
+  return { ...statement, dates: parseCells(head).slice(1), rows };
+});
+if (model.length && (model.length !== 3 || model.map(item => item.statement).join('') !== 'PLBSCF'
+    || model.some(item => item.currency !== model[0].currency || item.unit !== model[0].unit || item.scope !== model[0].scope
+      || item.source_form !== model[0].source_form || item.rows.some(row => row.role !== 'detail' && row.numbers.some(v => !Number.isFinite(v)))))) {
+  throw new Error('Inconsistent financial statement periods, units or values');
+}
+const format = (number: number) => new Intl.NumberFormat('ja-JP').format(number);
+const signed = (number: number) => (number > 0 ? '+' : '') + format(number);
+const shortLabel: Record<string, string> = {
+  'その他損益（純額）': 'その他損益', '期首現金及び現金同等物': '期首現金等',
+  '期末現金及び現金同等物': '期末現金等', '法人税費用': '法人税',
+};
+const tone = { total: '#4d5454', up: '#176c62', down: '#a34438', diff: '#787161',
+  assets: '#3b6e63', liabilities: '#a46b36', equity: '#528678', mezzanine: '#786597' };
+const unique = (rows: Row[], role: string) => {
+  const matches = rows.filter(row => row.role === role);
+  if (matches.length !== 1) throw new Error('Expected exactly one financial role: ' + role);
+  return matches[0];
+};
+function waterfall(rows: Row[], open: string, middle: string[], end: string): Bar[] {
+  const first = unique(rows, open);
+  const last = unique(rows, end);
+  let cursor = first.numbers[0];
+  const bars = [{ label: shortLabel[first.label] ?? first.label, start: 0, end: cursor, fill: tone.total }];
+  for (const row of rows.filter(r => middle.includes(r.role))) {
+    const value = row.numbers[0];
+    bars.push({ label: shortLabel[row.label] ?? row.label, start: cursor, end: cursor + value, fill: value >= 0 ? tone.up : tone.down });
+    cursor += value;
+  }
+  bars.push({ label: 'Difference', start: cursor, end: last.numbers[0], fill: tone.diff });
+  bars.push({ label: shortLabel[last.label] ?? last.label, start: 0, end: last.numbers[0], fill: tone.total });
+  return bars;
+}
+function balance(rows: Row[], dates: string[]) {
+  const assets = unique(rows, 'assets');
+  unique(rows, 'liabilities'); unique(rows, 'equity');
+  const roles = rows.filter(row => ['liabilities', 'mezzanine', 'equity'].includes(row.role));
+  return [1, 0].flatMap(index => {
+    let positive = 0, negative = 0;
+    const parts = roles.map(row => {
+      const value = row.numbers[index];
+      const start = value >= 0 ? positive : negative;
+      if (value >= 0) positive += value; else negative += value;
+      const fill = tone[row.role as 'liabilities' | 'equity' | 'mezzanine'];
+      return { label: row.label, start, end: start + value, fill };
+    });
+    return [
+      { label: dates[index] + ' 資産', bars: [{ label: assets.label, start: 0, end: assets.numbers[index], fill: tone.assets }] },
+      { label: dates[index] + ' 負債・資本', bars: parts },
+    ];
+  });
+}
+const panels = model.length ? [
+  { title: 'Exhibit 1: 純利益', groups: waterfall(model[0].rows, 'revenue', ['component'], 'profit').map(bar => ({ label: bar.label, bars: [bar] })) },
+  { title: 'Exhibit 2: 貸借対照表', groups: balance(model[1].rows, model[1].dates) },
+  { title: 'Exhibit 3: キャッシュフロー', groups: waterfall(model[2].rows, 'opening', ['operating', 'investing', 'financing', 'other'], 'closing').map(bar => ({ label: bar.label, bars: [bar] })) },
+] : [];
+const m = model[0];
+---
+
+{m && <section class="statements" aria-labelledby="financial-statements">
+  <h2 id="financial-statements">財務3表・3図</h2>
+  <p class="statement-meta">{m.company_name}｜{m.fiscal_period}｜{m.scope}｜{m.accounting_standard}｜{m.unit}（USD M）</p>
+  {m.update_url && <p class="statement-meta"><a href={m.update_url}>{m.update_note}</a></p>}
+  {model.map(statement => (
+    <section aria-label={sectionTitles[statement.statement]}>
+      <h3>{sectionTitles[statement.statement]}</h3>
+      <div class="table-panel">
+        <table class="earnings-table">
+          <thead><tr><th scope="col">項目</th>{statement.dates.map(date => <th scope="col" class="num">{date}</th>)}</tr></thead>
+          <tbody>{statement.rows.map(row => <tr>
+            <th scope="row" class:list={{ detail: row.role === 'detail' }}>{row.label.replace('&emsp;', '')}</th>
+            {row.display.map(value => <td class="num">{value}</td>)}
+          </tr>)}</tbody>
+        </table>
+      </div>
+      <p class="statement-meta">出典：<a href={statement.source_url}>{statement.source_form}（{statement.source_date}、未監査）</a></p>
+    </section>
+  ))}
+  <figure class="statement-figure">
+    <svg viewBox="0 0 840 692" role="img" aria-labelledby="statement-chart-title statement-chart-desc">
+      <title id="statement-chart-title">{m.company_name} 財務3図</title>
+      <desc id="statement-chart-desc">四半期純利益とキャッシュフローの増減、および当期末・前年度末の資産と負債・資本。単位は100万米ドル。</desc>
+      {panels.map((panel, index) => {
+        const values = panel.groups.flatMap(group => group.bars.flatMap(bar => [bar.start, bar.end]));
+        const max = Math.max(0, ...values);
+        const min = Math.min(0, ...values);
+        const y = (amount: number) => 177 - (amount - min) * 125 / Math.max(1, max - min);
+        const w = 796 / panel.groups.length;
+        const barWidth = Math.min(w * .59, 90);
+        return <g transform={`translate(0 ${index * 230})`}>
+          <text x="22" y="29" class="exhibit-title">{panel.title}</text>
+          <text x="818" y="29" text-anchor="end" class="chart-label">単位：{m.unit}</text>
+          <line x1="22" x2="818" y1={y(0)} y2={y(0)} class="zero"/>
+          {panel.groups.map((group, i) => {
+            const x = 22 + w * (i + .5);
+            return <g>
+              {group.bars.map(bar => <g>
+                <rect x={x - barWidth / 2} y={Math.min(y(bar.start), y(bar.end))} width={barWidth} height={Math.max(.75, Math.abs(y(bar.end) - y(bar.start)))} fill={bar.fill}>
+                  <title>{bar.label}：{format(bar.end - bar.start)}</title>
+                </rect>
+                {index !== 1 && <text x={x} y={Math.min(y(bar.start), y(bar.end)) - 5} text-anchor="middle" class="chart-label">{format(bar.end - bar.start)}</text>}
+              </g>)}
+              <text x={x} y="203" text-anchor="middle" class="chart-label">{group.label}</text>
+            </g>;
+          })}
+          {index === 1 && <g>
+            {([['負債', tone.liabilities], ['資本', tone.equity]] as const).map(([label, color], j) => <g transform={`translate(${650 + 78*j} 39)`}>
+              <rect width="12" height="12" fill={color}/><text x="17" y="10" class="chart-label">{label}</text>
+            </g>)}
+          </g>}
+        </g>;
+      })}
+    </svg>
+    <figcaption>表と共通の数値・出典。Difference は掲載項目と合計の差。</figcaption>
+  </figure>
+  <h3>主な変動</h3>
+  <ul>{model.map(statement => (
+    <li>{sectionTitles[statement.statement]}：{statement.changes.map(change => `${change.label.replace('&emsp;うち', '')} ${signed(change.delta)}`).join('、')}（{m.unit}）</li>
+  ))}</ul>
+</section>}
+
+<style>
+  .statements { margin-block: 2rem; }
+  .statements section { margin-block: 1.35rem; }
+  .statements h3 { margin-block: .5rem; }
+  .statement-meta, figcaption { color: var(--muted); font-size: .86rem; }
+  .earnings-table td.num { white-space: nowrap; }
+  .earnings-table .detail { padding-inline-start: 1.6em; font-weight: 400; }
+  .statement-figure { margin: 1.5rem 0; overflow-x: auto; }
+  svg { display: block; width: 100%; min-width: 560px; color: CanvasText; background: Canvas; }
+  .zero { stroke: currentColor; stroke-width: .8; }
+  .exhibit-title { fill: currentColor; font: 700 16px system-ui, sans-serif; }
+  .chart-label { fill: currentColor; font: 13px system-ui, sans-serif; }
+</style>

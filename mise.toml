@@ -10,7 +10,15 @@ run = "uv sync"
 dir = "dbt"
 run = 'uv run --no-project --with "dbt-duckdb==1.11.0" dbt build --profiles-dir .'
 
+[tasks.financial-statements]
+description = "Build financial statements from dbt for the site"
+dir = "dbt"
+run = """
+uv run --no-project --with 'dbt-duckdb==1.11.0' dbt run --profiles-dir . --select +mart_company_financial_statements --vars '{"financial_statements_export":"../site/public/data/financial-statements.json"}'
+"""
+
 [tasks.site]
+depends = ["financial-statements"]
 run = "npm --prefix site ci && npm --prefix site run build"
 
 [tasks.docs]
