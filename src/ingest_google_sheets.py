@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any
 from xml.etree import ElementTree as ET
 
-from semicon.ledger import (
+from src.infrastructure_ledger import (
     CANONICAL_EVENT_TYPES,
     DERIVED_METRICS,
     blank_to_none,
@@ -37,7 +37,7 @@ from semicon.ledger import (
 )
 
 DEFAULT_SPREADSHEET_ID = "1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ"
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[1]
 
 SHEET_CLASSIFICATION = {
     "readme": "metadata",

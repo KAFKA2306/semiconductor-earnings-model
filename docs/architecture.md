@@ -23,7 +23,7 @@
 
 1. **取得・保存**。公開資料・許諾済みの出典を取得し、粒度、期間、単位、観測方法、出典を維持する。Sheetsは入力または出力であり、正本ではない。[取得元](data-sources.md)
 2. **変換**。`analytics/dbt/` が型付け、期間集計、結合、分析用の表を担う。実績・会社予想・市場予想・推計は別。欠測をゼロにせず、競合は根拠と共に保存する。[計算の意味](methodology.md)
-3. **配布**。決算の読み取りは `src/data_platform.py` の `DataPlatformService` に集約する。REST、CLI、[MCP](mcp.md)はその入口。既存のインフラ派生出力は `data/derived/`、API v2は `semicon/build_api_v2.py`、Sheets出力は `semicon/export/google_sheets.py` が担う。Pages、JSON、SQLite、Sheets、Hugging Faceは原本から再生成する。
+3. **配布**。決算の読み取りは `src/data_platform.py` の `DataPlatformService` に集約する。REST、CLI、[MCP](mcp.md)はその入口。既存のインフラ派生出力は `data/derived/`、API v2は `src/build_api_v2.py`、Sheets出力は `src/export_google_sheets.py` が担う。Pages、JSON、SQLite、Sheets、Hugging Faceは原本から再生成する。
 
 出典や期間、単位が不明な行、または契約に適合しない行は公開へ流さない。リポジトリへの反映と本番への反映は別。[品質と訂正](data-quality.md)・[開発手順](development.md)
 

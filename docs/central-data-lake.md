@@ -20,7 +20,7 @@ Hugging Face authentication exists only in the central publisher. External publi
 
 The clone command disables Git credential helpers and interactive credential prompts. `actions/checkout` also runs with `persist-credentials: false`. Therefore a source that stops being publicly readable fails the publisher instead of silently introducing a per-repository token or secret.
 
-Generic cross-repository bundle sources remain constrained by the central allow-list. Specialized generated datasets use their own explicit configuration contract. For the investor2 Yahoo cache, source repository and source ref are declared in `config/investor2_yahoo_market_cache.json`; every generated snapshot records the exact 40-character source commit SHA in provenance.
+Generic cross-repository bundle sources remain constrained by the central allow-list. Specialized generated datasets use their own explicit configuration contract. For the investor2 Yahoo cache, source repository and source ref are declared in `config/project.json`; every generated snapshot records the exact 40-character source commit SHA in provenance.
 
 ## Autonomous operation
 
@@ -55,7 +55,7 @@ Hugging Face Storage Buckets are mutable/non-versioned, so exact-mirror deletion
 
 `KAFKA2306/investor2` owns market-data collection and consumption code, but it has no Hugging Face credential and performs no remote write. Its `scripts/alphazerobeta_build_market_snapshot.py` is runtime-contract driven: regions, date range, benchmark, storage identity, writer identity, pagination, batching, pauses, retries, backoff, timeout, and output path are explicit inputs. It does not carry a production region list, benchmark, date range, or collection-tuning default.
 
-The production values live in one file: `config/investor2_yahoo_market_cache.json`. The current production contract selects the Japan Yahoo universe, `1306.T` benchmark, the existing base range, the private bucket namespaces, source repository/ref, collection parameters, annual extension release rule, and audit evidence target. Those are deployment choices, not reusable-code assumptions.
+The production values live in one file: `config/project.json`. The current production contract selects the Japan Yahoo universe, `1306.T` benchmark, the existing base range, the private bucket namespaces, source repository/ref, collection parameters, annual extension release rule, and audit evidence target. Those are deployment choices, not reusable-code assumptions.
 
 A generated immutable snapshot contains:
 
@@ -97,7 +97,7 @@ The configured cache is reusable frozen market-data input, not historical point-
 - `data/earnings_ledger/**/*.{json,ndjson,md}` → `central/semiconductor/earnings-ledger/`
 - `data/financial_db/**/*.json` → `central/finance/semiconductor/`
 
-EDINET DB full/raw API responses remain forbidden by the quota-owner contract. Each accepted projection must use `edinetdb.consumer-projection.v1`; both its endpoint and nested record fields must match `config/edinetdb_quota_plan.json`.
+EDINET DB full/raw API responses remain forbidden by the quota-owner contract. Each accepted projection must use `edinetdb.consumer-projection.v1`; both its endpoint and nested record fields must match `config/project.json`.
 
 ### Public cross-repository sources
 

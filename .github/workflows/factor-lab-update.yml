@@ -3,18 +3,18 @@ name: Refresh Factor Lab
 on:
   pull_request:
     paths:
-      - "scripts/factor_lab.py"
-      - "scripts/factor_inputs.py"
-      - "scripts/build_factor_lab_live.py"
+      - "src/factor_lab.py"
+      - "src/factor_inputs.py"
+      - "src/build_factor_lab_live.py"
       - "tests/test_factor_lab.py"
       - "docs/factor-lab.md"
       - ".github/workflows/factor-lab-update.yml"
   push:
     branches: [main]
     paths:
-      - "scripts/factor_lab.py"
-      - "scripts/factor_inputs.py"
-      - "scripts/build_factor_lab_live.py"
+      - "src/factor_lab.py"
+      - "src/factor_inputs.py"
+      - "src/build_factor_lab_live.py"
       - "tests/test_factor_lab.py"
       - "docs/factor-lab.md"
       - ".github/workflows/factor-lab-update.yml"
@@ -41,7 +41,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install deterministic Python environment
-        run: uv sync --frozen
+        run: uv sync
       - name: Test Factor Lab math, point-in-time panel, and anti-leakage rules
         run: uv run python -m pytest tests/test_factor_lab.py -q
 
@@ -58,23 +58,23 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install deterministic Python environment
-        run: uv sync --frozen
+        run: uv sync
       - name: Rebuild canonical Financial Database v3
         env:
           SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}
         run: |
           set -euo pipefail
           test -n "${SEC_USER_AGENT:-}"
-          uv run python scripts/build_primary_api.py
-          uv run python scripts/build_semiconductor_profit_api.py
-          uv run python scripts/build_semiconductor_resilience_api_v2.py
-          uv run python scripts/build_semiconductor_research_api.py
-          uv run python scripts/finalize_semiconductor_research_api.py
-          uv run python scripts/build_demand_api.py
-          uv run python scripts/build_financial_database_with_nand.py
+          uv run python src/build_primary_api.py
+          uv run python src/build_semiconductor_profit_api.py
+          uv run python src/build_semiconductor_resilience_api_v2.py
+          uv run python src/build_semiconductor_research_api.py
+          uv run python src/finalize_semiconductor_research_api.py
+          uv run python src/build_demand_api.py
+          uv run python src/build_financial_database_with_nand.py
       - name: Build live Factor Lab
         run: |
-          uv run --with pandas --with "yfinance[repair]" python scripts/build_factor_lab_live.py \
+          uv run --with pandas --with "yfinance[repair]" python src/build_factor_lab_live.py \
             --financial-db site/public/api/v3/financial-database/index.json \
             --output site/public/api/v3/factor-lab/index.json
       - name: Verify Factor Lab publication contract

@@ -1,7 +1,7 @@
 import json
 from pathlib import Path
 
-from semicon.build_api_v2 import build
+from src.build_api_v2 import build
 
 
 def _write_jsonl(path: Path, rows: list[dict]) -> None:

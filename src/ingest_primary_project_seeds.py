@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from semicon.ledger import (
+from src.infrastructure_ledger import (
     dedupe_or_conflict,
     load_json,
     load_jsonl,
@@ -15,7 +15,7 @@ from semicon.ledger import (
     write_jsonl,
 )
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_SOURCE = Path("data/raw/company_ir/capex_project_seed_v1.json")
 
 

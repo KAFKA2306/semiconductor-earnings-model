@@ -4,15 +4,15 @@ on:
   push:
     branches: [main]
     paths:
-      - 'scripts/collect_ai_infrastructure_sec.py'
-      - 'scripts/build_ai_infrastructure_view.py'
+      - 'src/collect_ai_infrastructure_sec.py'
+      - 'src/build_ai_infrastructure_view.py'
       - 'data/financial_db/ai_infrastructure_observations.json'
       - 'tests/test_ai_infrastructure_observations.py'
       - '.github/workflows/ai-infrastructure.yml'
   pull_request:
     paths:
-      - 'scripts/collect_ai_infrastructure_sec.py'
-      - 'scripts/build_ai_infrastructure_view.py'
+      - 'src/collect_ai_infrastructure_sec.py'
+      - 'src/build_ai_infrastructure_view.py'
       - 'data/financial_db/ai_infrastructure_observations.json'
       - 'tests/test_ai_infrastructure_observations.py'
       - '.github/workflows/ai-infrastructure.yml'
@@ -43,8 +43,8 @@ jobs:
       - name: Verify live SEC Company Facts coverage
         if: github.event_name == 'pull_request'
         run: |
-          python scripts/collect_ai_infrastructure_sec.py --output /tmp/ai-infrastructure-sec-cash-ppe.json
-          python scripts/build_ai_infrastructure_view.py --sec /tmp/ai-infrastructure-sec-cash-ppe.json --output-dir /tmp/ai-infrastructure-view
+          python src/collect_ai_infrastructure_sec.py --output /tmp/ai-infrastructure-sec-cash-ppe.json
+          python src/build_ai_infrastructure_view.py --sec /tmp/ai-infrastructure-sec-cash-ppe.json --output-dir /tmp/ai-infrastructure-view
           python - <<'PY'
           import json
           from pathlib import Path
@@ -60,19 +60,19 @@ jobs:
       - name: Collect and publish evidence
         if: github.event_name != 'pull_request'
         run: |
-          python scripts/collect_ai_infrastructure_sec.py
-          python scripts/build_ai_infrastructure_view.py
+          python src/collect_ai_infrastructure_sec.py
+          python src/build_ai_infrastructure_view.py
       - name: Commit changed evidence
         if: github.event_name != 'pull_request'
         run: |
-          if test -z "$(git status --porcelain -- data/financial_db/ai_infrastructure_sec_cash_ppe.json api/v1/ai-infrastructure)"; then
+          if test -z "$(git status --porcelain -- data/financial_db/ai_infrastructure_sec_cash_ppe.json site/public/api/v1/ai-infrastructure)"; then
             echo 'No AI infrastructure evidence changes.'
             exit 0
           fi
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add data/financial_db/ai_infrastructure_sec_cash_ppe.json api/v1/ai-infrastructure
+          git add data/financial_db/ai_infrastructure_sec_cash_ppe.json site/public/api/v1/ai-infrastructure
           git commit -m 'data: update AI infrastructure evidence'
           # Retry unrelated concurrent main pushes; fail closed if source or output changed.
-          PUSH_GUARD_PATHS='scripts/collect_ai_infrastructure_sec.py scripts/build_ai_infrastructure_view.py data/financial_db/ai_infrastructure_observations.json data/financial_db/ai_infrastructure_sec_cash_ppe.json api/v1/ai-infrastructure' \
-            bash scripts/push_earnings_commit_with_retry.sh
+          PUSH_GUARD_PATHS='src/collect_ai_infrastructure_sec.py src/build_ai_infrastructure_view.py data/financial_db/ai_infrastructure_observations.json data/financial_db/ai_infrastructure_sec_cash_ppe.json site/public/api/v1/ai-infrastructure' \
+            bash src/push_earnings_commit_with_retry.sh

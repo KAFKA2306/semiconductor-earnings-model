@@ -28,7 +28,7 @@ jobs:
           python-version: "3.12"
 
       - name: Compile pinned GC implementation
-        run: python -m py_compile .gc-control/scripts/cleanup_merged_branches.py
+        run: python -m py_compile .gc-control/src/cleanup_merged_branches.py
 
       - name: Verify branch selection safety tests
         if: ${{ !inputs.apply }}
@@ -38,8 +38,8 @@ jobs:
 
       - name: Dry-run deletion proof
         if: ${{ !inputs.apply }}
-        run: python .gc-control/scripts/cleanup_merged_branches.py --repo "$GITHUB_REPOSITORY"
+        run: python .gc-control/src/cleanup_merged_branches.py --repo "$GITHUB_REPOSITORY"
 
       - name: Delete only proven-merged/default-contained ephemeral branches
         if: ${{ inputs.apply }}
-        run: python .gc-control/scripts/cleanup_merged_branches.py --repo "$GITHUB_REPOSITORY" --apply
+        run: python .gc-control/src/cleanup_merged_branches.py --repo "$GITHUB_REPOSITORY" --apply

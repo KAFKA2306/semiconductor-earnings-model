@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-MODULE_PATH = Path(__file__).resolve().parents[1] / "scripts" / "sec_bulk.py"
+MODULE_PATH = Path(__file__).resolve().parents[1] / "src" / "sec_bulk.py"
 SPEC = importlib.util.spec_from_file_location("sec_bulk", MODULE_PATH)
 assert SPEC and SPEC.loader
 sec_bulk = importlib.util.module_from_spec(SPEC)

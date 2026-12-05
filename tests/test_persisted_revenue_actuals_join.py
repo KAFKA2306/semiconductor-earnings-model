@@ -1,7 +1,7 @@
 from pathlib import Path
 
-from scripts.build_verified_revenue_actuals_ledger import build_actuals
-from scripts.derive_persisted_revenue_growth import derive_persisted_growth
+from src.build_verified_revenue_actuals_ledger import build_actuals
+from src.derive_persisted_revenue_growth import derive_persisted_growth
 
 
 def docs():
@@ -68,7 +68,7 @@ def test_non_primary_metric_source_fails_closed_before_persistence():
 
 
 def test_comparator_source_contains_no_network_client():
-    source = Path("scripts/derive_persisted_revenue_growth.py").read_text(encoding="utf-8")
+    source = Path("src/derive_persisted_revenue_growth.py").read_text(encoding="utf-8")
     assert "urllib.request" not in source
     assert "urlopen(" not in source
     assert "requests." not in source

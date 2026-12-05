@@ -21,7 +21,7 @@ HBFの最初の標準仕様について、SK hynix公式発表日は **2026年8�
 
 ## EDINET DB 50社比較
 
-既存の `config/investor2_kioxia_semiconductor_universe_50_2026-08-12.json` と同じ条件を再実行した。
+既存の `data/registry/investor2_kioxia_semiconductor_universe_50_2026-08-12.json` と同じ条件を再実行した。
 
 - business tag: `semiconductor`
 - revenue > 0

@@ -4,7 +4,7 @@ import importlib.util
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-MODULE_PATH = ROOT / "scripts" / "audit_verified_metric_accounting_basis.py"
+MODULE_PATH = ROOT / "src" / "audit_verified_metric_accounting_basis.py"
 spec = importlib.util.spec_from_file_location("audit_verified_metric_accounting_basis", MODULE_PATH)
 assert spec and spec.loader
 module = importlib.util.module_from_spec(spec)

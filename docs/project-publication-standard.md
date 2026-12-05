@@ -17,5 +17,5 @@ https://<owner>.github.io/<repository>/
 Reusable checker:
 
 ```sh
-python scripts/check_readme_pages_link.py --repository "$GITHUB_REPOSITORY"
+python src/check_readme_pages_link.py --repository "$GITHUB_REPOSITORY"
 ```

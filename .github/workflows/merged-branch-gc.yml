@@ -3,7 +3,7 @@ name: Residue-free merged branch GC
 on:
   pull_request:
     paths:
-      - "scripts/cleanup_merged_branches.py"
+      - "src/cleanup_merged_branches.py"
       - "tests/test_cleanup_merged_branches.py"
       - ".github/workflows/merged-branch-gc.yml"
       - ".github/workflows/reusable-merged-branch-gc.yml"
@@ -11,7 +11,7 @@ on:
     branches:
       - main
     paths:
-      - "scripts/cleanup_merged_branches.py"
+      - "src/cleanup_merged_branches.py"
       - "tests/test_cleanup_merged_branches.py"
       - ".github/workflows/merged-branch-gc.yml"
       - ".github/workflows/reusable-merged-branch-gc.yml"
@@ -40,7 +40,7 @@ jobs:
       - name: Test conservative deletion proof
         run: python -m pytest tests/test_cleanup_merged_branches.py
       - name: Compile branch GC
-        run: python -m py_compile scripts/cleanup_merged_branches.py
+        run: python -m py_compile src/cleanup_merged_branches.py
 
   cleanup:
     needs: validate
@@ -57,4 +57,4 @@ jobs:
         with:
           python-version: "3.12"
       - name: Delete only proven-merged ephemeral branches
-        run: python scripts/cleanup_merged_branches.py --apply
+        run: python src/cleanup_merged_branches.py --apply

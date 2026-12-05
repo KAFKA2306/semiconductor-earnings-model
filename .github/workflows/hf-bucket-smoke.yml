@@ -9,11 +9,9 @@ on:
       - docs/canonical-earnings-flow.md
       - data/financial_db/**
       - config/project.json
-      - config/edinetdb_quota_plan.json
-      - config/investor2_yahoo_market_cache.json
-      - scripts/build_data_lake_bundle.py
-      - scripts/publish_investor2_jquants_private.py
-      - scripts/publish_investor2_yahoo_market_cache.py
+      - src/build_data_lake_bundle.py
+      - src/publish_investor2_jquants_private.py
+      - src/publish_investor2_yahoo_market_cache.py
       - tests/test_build_data_lake_bundle.py
       - tests/test_publish_investor2_jquants_private.py
       - tests/test_publish_investor2_yahoo_market_cache.py
@@ -37,11 +35,9 @@ on:
       - docs/canonical-earnings-flow.md
       - data/financial_db/**
       - config/project.json
-      - config/edinetdb_quota_plan.json
-      - config/investor2_yahoo_market_cache.json
-      - scripts/build_data_lake_bundle.py
-      - scripts/publish_investor2_jquants_private.py
-      - scripts/publish_investor2_yahoo_market_cache.py
+      - src/build_data_lake_bundle.py
+      - src/publish_investor2_jquants_private.py
+      - src/publish_investor2_yahoo_market_cache.py
       - tests/test_build_data_lake_bundle.py
       - tests/test_publish_investor2_jquants_private.py
       - tests/test_publish_investor2_yahoo_market_cache.py
@@ -89,7 +85,7 @@ jobs:
             tests/test_build_data_lake_bundle.py \
             tests/test_publish_investor2_jquants_private.py \
             tests/test_publish_investor2_yahoo_market_cache.py
-          python scripts/build_data_lake_bundle.py \
+          python src/build_data_lake_bundle.py \
             --source-revision "$GITHUB_SHA" \
             --output .data_lake_bundle
 
@@ -118,7 +114,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python scripts/build_data_lake_bundle.py \
+          python src/build_data_lake_bundle.py \
             --source-revision "$GITHUB_SHA" \
             --output .data_lake_bundle
 
@@ -176,9 +172,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          CACHE_CONFIG=config/investor2_yahoo_market_cache.json
+          CACHE_CONFIG=config/project.json
           python -m pip install pandas pyarrow 'yfinance[repair]'
-          python scripts/publish_investor2_yahoo_market_cache.py \
+          python src/publish_investor2_yahoo_market_cache.py \
             --config "$CACHE_CONFIG" \
             | tee /tmp/yahoo-market-cache-publish.log
 
@@ -189,14 +185,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          CACHE_CONFIG=config/investor2_yahoo_market_cache.json
+          CACHE_CONFIG=config/project.json
           IFS=$'\t' read -r CACHE_BUCKET CACHE_PREFIX CACHE_WRITER EVIDENCE_ISSUE < <(
             python - "$CACHE_CONFIG" <<'PY'
           import json
           import sys
           from pathlib import Path
 
-          config = json.loads(Path(sys.argv[1]).read_text(encoding='utf-8'))
+          config = json.loads(Path(sys.argv[1]).read_text(encoding='utf-8'))["investor2_yahoo_market_cache"]
           issue = config.get('evidence_issue')
           print(
               config['bucket'],
@@ -225,7 +221,7 @@ jobs:
 
           manifest_path = Path(sys.argv[1])
           bootstrap_result = sys.argv[2]
-          config = json.loads(Path(sys.argv[3]).read_text(encoding='utf-8'))
+          config = json.loads(Path(sys.argv[3]).read_text(encoding='utf-8'))["investor2_yahoo_market_cache"]
           raw = manifest_path.read_bytes()
           payload = json.loads(raw)
           assert payload['schema_version'] == 'investor2.market-snapshot.v2'
@@ -266,13 +262,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          CACHE_CONFIG=config/investor2_yahoo_market_cache.json
+          CACHE_CONFIG=config/project.json
           EVIDENCE_ISSUE=$(python - "$CACHE_CONFIG" <<'PY'
           import json
           import sys
           from pathlib import Path
 
-          issue = json.loads(Path(sys.argv[1]).read_text(encoding='utf-8')).get('evidence_issue')
+          issue = json.loads(Path(sys.argv[1]).read_text(encoding='utf-8'))["investor2_yahoo_market_cache"].get('evidence_issue')
           print('' if issue is None else issue)
           PY
           )
@@ -316,7 +312,7 @@ jobs:
             fi
           fi
 
-          python scripts/publish_investor2_jquants_private.py \
+          python src/publish_investor2_jquants_private.py \
             --output "$CURRENT" \
             --lookback-days 730 \
             --minimum-interval-seconds 13

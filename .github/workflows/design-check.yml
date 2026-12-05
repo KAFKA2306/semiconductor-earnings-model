@@ -6,7 +6,7 @@ on:
       - "data/benchmark/**"
       - "data/ontology/**"
       - "data/financial_db/**"
-      - "scripts/**"
+      - "src/**"
       - "site/**"
       - "tests/**"
       - "docs/**"
@@ -30,45 +30,42 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install deterministic Python environment
-        run: uv sync --frozen
+        run: uv sync
       - name: Verify README exposes the live GitHub Pages URL
         env:
           GITHUB_REPOSITORY: ${{ github.repository }}
-        run: uv run python scripts/check_readme_pages_link.py
+        run: uv run python src/check_readme_pages_link.py
       - name: Fetch primary SEC facts
         env:
           SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}
-        run: uv run python scripts/build_primary_api.py
+        run: uv run python src/build_primary_api.py
       - name: Fetch direct quarterly semiconductor facts
         env:
           SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}
-        run: uv run python scripts/build_semiconductor_profit_api.py
+        run: uv run python src/build_semiconductor_profit_api.py
       - name: Fetch normalized demand-side facts
         env:
           SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}
-        run: uv run python scripts/build_demand_api.py
+        run: uv run python src/build_demand_api.py
       - name: Fetch annual resilience facts
         env:
           SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}
-        run: uv run python scripts/build_semiconductor_resilience_api_v2.py
+        run: uv run python src/build_semiconductor_resilience_api_v2.py
       - name: Build ontology-backed research API
-        run: uv run python scripts/build_semiconductor_research_api.py
+        run: uv run python src/build_semiconductor_research_api.py
       - name: Finalize self-funding evaluation rules
-        run: uv run python scripts/finalize_semiconductor_research_api.py
+        run: uv run python src/finalize_semiconductor_research_api.py
       - name: Build Financial Database v3 with NAND operating KPIs
-        run: uv run python scripts/build_financial_database_with_nand.py
+        run: uv run python src/build_financial_database_with_nand.py
       - name: Build analytical Star Schema projection
-        run: uv run python scripts/build_star_schema.py
+        run: uv run python src/build_star_schema.py
       - name: Build canonical AI infrastructure projection
         env:
           SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}
         run: |
           test -n "${SEC_USER_AGENT:-}"
-          uv run python scripts/collect_ai_infrastructure_sec.py
-          uv run python scripts/build_ai_infrastructure_view.py
-          rm -rf site/public/api/v1/ai-infrastructure
-          mkdir -p site/public/api/v1
-          cp -R api/v1/ai-infrastructure site/public/api/v1/ai-infrastructure
+          uv run python src/collect_ai_infrastructure_sec.py
+          uv run python src/build_ai_infrastructure_view.py
           uv run python - <<'PY'
           import json
           from pathlib import Path
@@ -126,7 +123,7 @@ jobs:
           npm ci
           npm run build
       - name: Verify ledger page live publication boundary
-        run: uv run python scripts/check_ledger_page_publication_boundary.py
+        run: uv run python src/check_ledger_page_publication_boundary.py
       - name: Verify BI workbench and supporting routes
         run: |
           set -euo pipefail

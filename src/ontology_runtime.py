@@ -29,7 +29,7 @@ class OntologyRuntime:
     def __init__(self, root: Path | str | None = None) -> None:
         self.root = Path(root) if root is not None else Path(__file__).resolve().parents[1]
         self.root = self.root.resolve()
-        self.definition_path = self.root / "ontology" / "semiconductor.ontology.json"
+        self.definition_path = self.root / "data" / "ontology" / "semiconductor.ontology.json"
 
     def _read_json(self, path: Path) -> dict[str, Any]:
         if not path.is_file():

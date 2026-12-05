@@ -4,7 +4,7 @@ import sys
 
 
 ROOT = Path(__file__).parents[1]
-SCRIPTS = ROOT / "scripts"
+SCRIPTS = ROOT / "src"
 sys.path.insert(0, str(SCRIPTS))
 MODULE_PATH = SCRIPTS / "build_semiconductor_resilience_api_v2.py"
 spec = importlib.util.spec_from_file_location("resilience_v2", MODULE_PATH)

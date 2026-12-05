@@ -3,7 +3,7 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).parents[1]
-MODULE_PATH = ROOT / "scripts/build_semiconductor_resilience_api.py"
+MODULE_PATH = ROOT / "src/build_semiconductor_resilience_api.py"
 spec = importlib.util.spec_from_file_location("resilience_builder", MODULE_PATH)
 module = importlib.util.module_from_spec(spec)
 assert spec.loader

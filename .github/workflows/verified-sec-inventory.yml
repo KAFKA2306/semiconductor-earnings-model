@@ -8,16 +8,16 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/verified-sec-inventory.yml"
-      - "scripts/extract_verified_sec_inventory.py"
-      - "scripts/push_earnings_commit_with_retry.sh"
+      - "src/extract_verified_sec_inventory.py"
+      - "src/push_earnings_commit_with_retry.sh"
       - "tests/test_verified_sec_inventory.py"
       - "tests/test_earnings_push_recovery.py"
       - "data/earnings_ledger/events.ndjson"
   pull_request:
     paths:
       - ".github/workflows/verified-sec-inventory.yml"
-      - "scripts/extract_verified_sec_inventory.py"
-      - "scripts/push_earnings_commit_with_retry.sh"
+      - "src/extract_verified_sec_inventory.py"
+      - "src/push_earnings_commit_with_retry.sh"
       - "tests/test_verified_sec_inventory.py"
       - "tests/test_earnings_push_recovery.py"
       - "data/earnings_ledger/events.ndjson"
@@ -61,7 +61,7 @@ jobs:
           ok=0
           for attempt in 1 2 3; do
             echo "Company Facts inventory extraction attempt ${attempt}/3"
-            if python scripts/extract_verified_sec_inventory.py; then
+            if python src/extract_verified_sec_inventory.py; then
               ok=1
               break
             fi
@@ -86,4 +86,4 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/earnings_ledger/verified_inventory_latest.json
           git commit -m "data: update verified SEC inventory"
-          PUSH_GUARD_PATHS="data/earnings_ledger/events.ndjson scripts/extract_verified_sec_inventory.py" bash scripts/push_earnings_commit_with_retry.sh
+          PUSH_GUARD_PATHS="data/earnings_ledger/events.ndjson src/extract_verified_sec_inventory.py" bash src/push_earnings_commit_with_retry.sh

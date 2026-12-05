@@ -1,4 +1,4 @@
-from scripts.derive_verified_revenue_qoq import derive_qoq
+from src.derive_verified_revenue_qoq import derive_qoq
 
 
 def base_docs():

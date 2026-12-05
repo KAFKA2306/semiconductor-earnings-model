@@ -1,4 +1,4 @@
-from scripts.audit_verified_revenue_growth_duration import audit_growth
+from src.audit_verified_revenue_growth_duration import audit_growth
 
 
 def base_doc():

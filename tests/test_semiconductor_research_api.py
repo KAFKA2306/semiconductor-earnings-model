@@ -5,8 +5,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).parents[1]
 API_PATH = ROOT / "site/public/api/v2/semiconductor-research/index.json"
-BUILDER_PATH = ROOT / "scripts/build_semiconductor_research_api.py"
-FINALIZER_PATH = ROOT / "scripts/finalize_semiconductor_research_api.py"
+BUILDER_PATH = ROOT / "src/build_semiconductor_research_api.py"
+FINALIZER_PATH = ROOT / "src/finalize_semiconductor_research_api.py"
 
 builder_spec = importlib.util.spec_from_file_location("research_builder", BUILDER_PATH)
 builder = importlib.util.module_from_spec(builder_spec)

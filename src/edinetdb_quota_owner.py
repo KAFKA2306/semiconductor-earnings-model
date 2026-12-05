@@ -1,5 +1,12 @@
 from __future__ import annotations
 
+try:
+    from src.project_settings import section as project_section
+except ModuleNotFoundError as error:
+    if error.name != "src":
+        raise
+    from project_settings import section as project_section
+
 import argparse
 import hashlib
 import json
@@ -14,7 +21,7 @@ from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_PLAN = ROOT / "config" / "edinetdb_quota_plan.json"
+DEFAULT_PLAN = ROOT / "config" / "project.json"
 DEFAULT_LEDGER = ROOT / "data" / "edinetdb_quota" / "ledger.json"
 DEFAULT_PROJECTIONS = ROOT / "data" / "edinetdb_projections"
 BASE_URL = "https://edinetdb.jp"
@@ -284,7 +291,7 @@ def run(args: argparse.Namespace) -> int:
     plan_path = Path(args.plan)
     ledger_path = Path(args.ledger)
     projections_root = Path(args.projections)
-    config = load_json(plan_path)
+    config = project_section(plan_path, "edinetdb_quota_plan")
     plan = build_plan(config)
     validate_plan(config, plan)
     day = args.day or today_utc()

@@ -1,5 +1,12 @@
 from __future__ import annotations
 
+try:
+    from src.project_settings import section as project_section
+except ModuleNotFoundError as error:
+    if error.name != "src":
+        raise
+    from project_settings import section as project_section
+
 import argparse
 import fnmatch
 import hashlib
@@ -15,7 +22,7 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_CONFIG = ROOT / "config" / "project.json"
 DEFAULT_OUTPUT = ROOT / ".data_lake_bundle"
-EDINETDB_PLAN_REL = Path("config/edinetdb_quota_plan.json")
+EDINETDB_PLAN_REL = Path("config/project.json")
 ALLOWED_REMOTE_REPOSITORY = re.compile(r"^KAFKA2306/[A-Za-z0-9_.-]+$")
 EDINETDB_PROJECTION_KEYS = {
     "schema_version",
@@ -151,7 +158,7 @@ def validate_edinetdb_projection(
     ):
         raise ValueError(f"invalid response SHA-256: {path}")
 
-    plan = quota_plan or load_json(ROOT / EDINETDB_PLAN_REL)
+    plan = quota_plan or project_section(ROOT / EDINETDB_PLAN_REL, "edinetdb_quota_plan")
     allowed_fields, expected_endpoint = _projection_contract(payload, plan)
     if payload.get("source_endpoint") != expected_endpoint:
         raise ValueError(
@@ -402,7 +409,7 @@ def collect_files(
                 )
 
             if repository is None and source_rel.as_posix() == "data/edinetdb_projections":
-                edinetdb_plan = load_json(ROOT / EDINETDB_PLAN_REL)
+                edinetdb_plan = project_section(ROOT / EDINETDB_PLAN_REL, "edinetdb_quota_plan")
 
             root_files: list[dict[str, Any]] = []
             selected = [(path, path.relative_to(source)) for path in selected_files(source, entry)]

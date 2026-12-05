@@ -4,7 +4,7 @@ import importlib.util
 import sys
 from pathlib import Path
 
-MODULE_PATH = Path(__file__).resolve().parents[1] / "scripts" / "build_earnings_source_state.py"
+MODULE_PATH = Path(__file__).resolve().parents[1] / "src" / "build_earnings_source_state.py"
 SPEC = importlib.util.spec_from_file_location("build_earnings_source_state", MODULE_PATH)
 assert SPEC and SPEC.loader
 source_state = importlib.util.module_from_spec(SPEC)

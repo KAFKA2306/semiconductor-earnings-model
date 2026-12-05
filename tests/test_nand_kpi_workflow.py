@@ -82,7 +82,7 @@ def test_nand_kpi_workflow_cleans_rebuild_outputs_before_guarded_retry_push() ->
     idx_guard = script.index(
         'PUSH_GUARD_PATHS="data/financial_db/nand_kpi_observations.json data/financial_db/nand_kpi_collection_state.json"'
     )
-    idx_push = script.index("bash scripts/push_earnings_commit_with_retry.sh")
+    idx_push = script.index("bash src/push_earnings_commit_with_retry.sh")
 
     assert idx_commit < idx_reset < idx_clean < idx_status < idx_guard < idx_push
 

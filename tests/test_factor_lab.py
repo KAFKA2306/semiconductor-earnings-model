@@ -1,12 +1,12 @@
 from __future__ import annotations
 
-from scripts.factor_inputs import (
+from src.factor_inputs import (
     build_factor_panel,
     entity_yahoo_symbols,
     factor_signature,
     visible_date,
 )
-from scripts.factor_lab import (
+from src.factor_lab import (
     attach_forward_returns,
     build_factor_lab,
     pearson,

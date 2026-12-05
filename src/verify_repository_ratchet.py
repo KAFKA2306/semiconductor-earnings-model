@@ -9,7 +9,7 @@ REQUIRED = (
     "data/earnings_ledger/rejected.ndjson",
     "data/earnings_ledger/state.json",
     "data/earnings_ledger/audit_latest.json",
-    "scripts/earnings_ledger.py",
+    "src/earnings_ledger.py",
     "docs/canonical-earnings-flow.md",
 )
 FORBIDDEN = (".github/workflows/weekly-repo-research.yml",)

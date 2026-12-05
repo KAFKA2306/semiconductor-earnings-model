@@ -6,7 +6,7 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
-from semicon.ledger import DERIVED_METRICS, canonical_key, load_json, load_jsonl, validate_fact, validate_provenance
+from src.infrastructure_ledger import DERIVED_METRICS, canonical_key, load_json, load_jsonl, validate_fact, validate_provenance
 
 ROOT = Path(__file__).resolve().parents[1]
 

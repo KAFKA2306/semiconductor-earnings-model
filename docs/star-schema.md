@@ -82,7 +82,7 @@ The Star Schema does not replace those concepts. It provides a stable analytical
 
 ## Fail-closed validation
 
-`scripts/build_star_schema.py` fails when:
+`src/build_star_schema.py` fails when:
 
 - the source financial schema version is unexpected
 - an observation references an unresolved company, metric, source, or value type

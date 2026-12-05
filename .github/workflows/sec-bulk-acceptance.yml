@@ -3,9 +3,9 @@ name: SEC bulk-first acceptance
 on:
   pull_request:
     paths:
-      - 'scripts/sec_bulk.py'
-      - 'scripts/sec_api_subset.py'
-      - 'scripts/extract_verified_sec_revenue.py'
+      - 'src/sec_bulk.py'
+      - 'src/sec_api_subset.py'
+      - 'src/extract_verified_sec_revenue.py'
       - 'tests/test_sec_bulk.py'
       - 'tests/test_sec_bulk_revenue_integration.py'
       - 'data/earnings_ledger/source_registry.json'
@@ -13,9 +13,9 @@ on:
   push:
     branches: [main]
     paths:
-      - 'scripts/sec_bulk.py'
-      - 'scripts/sec_api_subset.py'
-      - 'scripts/extract_verified_sec_revenue.py'
+      - 'src/sec_bulk.py'
+      - 'src/sec_api_subset.py'
+      - 'src/extract_verified_sec_revenue.py'
       - 'tests/test_sec_bulk.py'
       - 'tests/test_sec_bulk_revenue_integration.py'
       - 'data/earnings_ledger/source_registry.json'
@@ -36,8 +36,8 @@ jobs:
           python-version: '3.12'
       - run: python -m pip install --disable-pip-version-check pytest
       - run: python -m pytest -q tests/test_sec_bulk.py tests/test_sec_bulk_revenue_integration.py
-      - run: python scripts/audit_earnings_source_registry.py
-      - run: python scripts/earnings_ledger.py --audit-only
+      - run: python src/audit_earnings_source_registry.py
+      - run: python src/earnings_ledger.py --audit-only
 
   live-source:
     if: github.event_name == 'workflow_dispatch'
@@ -56,7 +56,7 @@ jobs:
           python-version: '3.12'
       - name: Materialize bulk-first SEC source
         run: >-
-          python scripts/sec_api_subset.py ${{ matrix.archive }}
+          python src/sec_api_subset.py ${{ matrix.archive }}
           --output-dir data/sec_bulk
           --user-agent "$SEC_USER_AGENT"
       - name: Verify live manifest
@@ -99,7 +99,7 @@ jobs:
       - name: Regenerate existing verified revenue JSON from materialized Company Facts
         if: matrix.archive == 'companyfacts'
         run: |
-          python scripts/extract_verified_sec_revenue.py
+          python src/extract_verified_sec_revenue.py
           python - <<'PY'
           import json
           from pathlib import Path

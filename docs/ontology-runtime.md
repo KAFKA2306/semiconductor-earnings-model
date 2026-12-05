@@ -5,8 +5,8 @@ Object Type / Property / Link Type / Action Type / Interfaceを定義できる�
 
 ## Authority
 
-- `ontology/semiconductor.ontology.json`: Ontology定義の正本
-- `ontology/ontology-definition.schema.json`: 定義ファイル自体のJSON Schema
+- `data/ontology/semiconductor.ontology.json`: Ontology定義の正本
+- `data/ontology/ontology-definition.schema.json`: 定義ファイル自体のJSON Schema
 - `data/primary/entities.json`: Issuer / Security projectionの入力
 - `data/financial_db/metric_catalog.json`: NormalizedConcept projectionの入力
 - `src/ontology_runtime.py`: fail-closed compiler / projection runtime
@@ -26,11 +26,11 @@ idempotency key、expected_version、actor、before/afterを記録する。
 ## Compile and validate
 
 ```bash
-uv run python scripts/check_ontology_runtime.py
+uv run python src/check_ontology_runtime.py
 uv run python -m pytest tests/test_ontology_runtime.py tests/test_ontology_actions.py -q
 uv run --with "jsonschema>=4,<5" python -m jsonschema \
-  -i ontology/semiconductor.ontology.json \
-  ontology/ontology-definition.schema.json
+  -i data/ontology/semiconductor.ontology.json \
+  data/ontology/ontology-definition.schema.json
 ```
 
 CIではOntology定義、実データprojection、参照整合性、MCP/REST/CLI parityをfail-closeで検証する。

@@ -9,16 +9,16 @@ on:
   workflow_dispatch:
   pull_request:
     paths:
-      - "scripts/market_positioning_core.py"
-      - "scripts/update_market_positioning.py"
+      - "src/market_positioning_core.py"
+      - "src/update_market_positioning.py"
       - "tests/test_market_positioning_pipeline.py"
       - "data/market_positioning/**"
       - ".github/workflows/market-positioning-update.yml"
   push:
     branches: [main]
     paths:
-      - "scripts/market_positioning_core.py"
-      - "scripts/update_market_positioning.py"
+      - "src/market_positioning_core.py"
+      - "src/update_market_positioning.py"
       - "tests/test_market_positioning_pipeline.py"
       - "data/market_positioning/source_registry.json"
       - ".github/workflows/market-positioning-update.yml"
@@ -45,7 +45,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install deterministic environment
-        run: uv sync --frozen
+        run: uv sync
       - name: Validate parsers and derived metrics
         run: uv run python -m pytest tests/test_market_positioning_pipeline.py -q
       - name: Collect official market positioning data
@@ -53,9 +53,9 @@ jobs:
         env:
           JQUANTS_API_KEY: ${{ secrets.JQUANTS_API_KEY }}
           DATA_GO_KR_SERVICE_KEY: ${{ secrets.DATA_GO_KR_SERVICE_KEY }}
-        run: uv run python scripts/update_market_positioning.py --strict
+        run: uv run python src/update_market_positioning.py --strict
       - name: Verify repository publication contract
-        run: uv run python scripts/check_readme_pages_link.py
+        run: uv run python src/check_readme_pages_link.py
       - name: Commit ledger changes
         if: github.event_name != 'pull_request'
         run: |

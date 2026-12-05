@@ -1,4 +1,4 @@
-from scripts.derive_verified_revenue_growth import derive_yoy
+from src.derive_verified_revenue_growth import derive_yoy
 
 
 def base_docs():

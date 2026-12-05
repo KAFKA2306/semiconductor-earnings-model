@@ -4,6 +4,13 @@ import fcntl
 import hashlib
 import io
 import json
+
+try:
+    from src.project_settings import section as project_section
+except ModuleNotFoundError as error:
+    if error.name != "src":
+        raise
+    from project_settings import section as project_section
 import math
 import re
 import subprocess
@@ -198,7 +205,7 @@ def render(payload):
 
 
 def run(args):
-    spec = json.loads(args.spec.read_text())
+    spec = project_section(args.spec, "equity_brief_nand")
     if args.ticker != spec["ticker"]:
         raise ValueError("Ticker does not match the selected definition")
     local_tz = datetime.fromisoformat(f"2000-01-01T00:00:00{spec['timezone']}").tzinfo
@@ -261,7 +268,7 @@ def main():
     parser.add_argument("--ticker", default="285A")
     parser.add_argument("--as-of", required=True)
     parser.add_argument("--state", type=Path, required=True)
-    parser.add_argument("--spec", type=Path, default=ROOT / "config/equity-brief-nand.json")
+    parser.add_argument("--spec", type=Path, default=ROOT / "config/project.json")
     parser.add_argument("--corrections", type=Path)
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args()

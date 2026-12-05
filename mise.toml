@@ -1,0 +1,18 @@
+[tools]
+python = "3.12"
+uv = "0.8.22"
+node = "22.23.4"
+
+[tasks.sync]
+run = "uv sync"
+
+[tasks.dbt]
+dir = "analytics/dbt"
+run = 'uv run --with "dbt-duckdb==1.11.0" dbt build --profiles-dir .'
+
+[tasks.site]
+run = "npm --prefix site ci && npm --prefix site run build"
+
+[tasks.docs]
+description = "Generate the deterministic reference ledger to stdout"
+run = "uv run --no-project python -m src.reference_catalog"

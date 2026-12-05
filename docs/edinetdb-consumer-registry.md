@@ -14,7 +14,7 @@ EDINET DB Freeの上限は100 requests/day、3,000 requests/monthです。この
 
 ## Registry
 
-正本は `config/edinetdb_consumer_registry.json` です。
+正本は `config/project.json` です。
 
 - `quota_owner`: EDINET DBへ認証付きfetchできる唯一のrepository
 - `projection_only`: quota ownerが作った限定projectionだけ利用可能
@@ -26,11 +26,11 @@ EDINET DB Freeの上限は100 requests/day、3,000 requests/monthです。この
 - projection only: `KAFKA2306/factory`, `KAFKA2306/investor2`
 - not applicable: `KAFKA2306/books`, `KAFKA2306/WealthAudit`, `KAFKA2306/pal-atlas`, `KAFKA2306/cast_event_cal`, `KAFKA2306/vrc_cast_event_calender`
 
-`not_applicable` repositoryを `config/edinetdb_quota_plan.json` のconsumerへ追加するとCIがfail-closeします。必要性が発生した場合は、先にregistryを根拠付きで `projection_only` へ変更し、既存requestと同一method/path/paramsならfetch数を増やさずprojectionだけ追加します。
+`not_applicable` repositoryを `config/project.json` のconsumerへ追加するとCIがfail-closeします。必要性が発生した場合は、先にregistryを根拠付きで `projection_only` へ変更し、既存requestと同一method/path/paramsならfetch数を増やさずprojectionだけ追加します。
 
 ## Quota reservation
 
-実fetchは `scripts/edinetdb_quota_guard.py` を必ず通します。
+実fetchは `src/edinetdb_quota_guard.py` を必ず通します。
 
 ネットワークアクセス前に、その実行が最大何requestを消費し得るかを計算し、`data/edinetdb_quota/usage.json`へ予約します。予約はnetwork errorや途中失敗でも消費済みとして残す保守的な会計です。これにより `--force` の繰り返しで同じfingerprintを再取得しても、利用回数が見えなくなることを防ぎます。
 

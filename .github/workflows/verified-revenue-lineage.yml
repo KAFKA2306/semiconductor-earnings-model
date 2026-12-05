@@ -3,8 +3,8 @@ name: Verified revenue lineage audit
 on:
   pull_request:
     paths:
-      - 'scripts/audit_earnings_evidence.py'
-      - 'scripts/audit_verified_revenue_lineage.py'
+      - 'src/audit_earnings_evidence.py'
+      - 'src/audit_verified_revenue_lineage.py'
       - 'tests/test_earnings_evidence_audit.py'
       - 'tests/test_verified_revenue_lineage.py'
       - 'data/earnings_ledger/**'
@@ -12,8 +12,8 @@ on:
   push:
     branches: [main]
     paths:
-      - 'scripts/audit_earnings_evidence.py'
-      - 'scripts/audit_verified_revenue_lineage.py'
+      - 'src/audit_earnings_evidence.py'
+      - 'src/audit_verified_revenue_lineage.py'
       - 'tests/test_earnings_evidence_audit.py'
       - 'tests/test_verified_revenue_lineage.py'
       - 'data/earnings_ledger/**'
@@ -43,9 +43,9 @@ jobs:
             echo "Repository variable SEC_USER_AGENT is required." >&2
             exit 1
           fi
-          python scripts/audit_earnings_evidence.py
+          python src/audit_earnings_evidence.py
       - name: Audit verified revenue lineage
-        run: python scripts/audit_verified_revenue_lineage.py
+        run: python src/audit_verified_revenue_lineage.py
       - name: Persist audit artifact on main
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |

@@ -9,9 +9,9 @@ import urllib.request
 from pathlib import Path
 from typing import Any
 
-from semicon.ledger import load_json, load_jsonl, write_json
+from src.infrastructure_ledger import load_json, load_jsonl, write_json
 
-ROOT = Path(__file__).resolve().parents[2]
+ROOT = Path(__file__).resolve().parents[1]
 
 GENERATED_TABS = (
     "Company_Master", "Annual_Financials", "CapEx_Projects", "Facilities",

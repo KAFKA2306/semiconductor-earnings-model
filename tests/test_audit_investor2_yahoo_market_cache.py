@@ -8,7 +8,7 @@ import pytest
 
 pd = pytest.importorskip("pandas")
 
-from scripts.audit_investor2_yahoo_market_cache import compute_stats
+from src.audit_investor2_yahoo_market_cache import compute_stats
 
 
 def sha256(path: Path) -> str:

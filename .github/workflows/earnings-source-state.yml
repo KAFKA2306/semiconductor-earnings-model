@@ -4,13 +4,13 @@ on:
   pull_request:
     paths:
       - ".github/workflows/earnings-source-state.yml"
-      - "scripts/build_earnings_source_state.py"
+      - "src/build_earnings_source_state.py"
       - "tests/test_earnings_source_state.py"
   push:
     branches: [main]
     paths:
       - ".github/workflows/earnings-source-state.yml"
-      - "scripts/build_earnings_source_state.py"
+      - "src/build_earnings_source_state.py"
       - "tests/test_earnings_source_state.py"
   workflow_run:
     workflows: ["Earnings ledger update"]
@@ -44,7 +44,7 @@ jobs:
         run: python -m pytest -q tests/test_earnings_source_state.py
 
       - name: Build fail-closed source cursor state
-        run: python scripts/build_earnings_source_state.py
+        run: python src/build_earnings_source_state.py
 
       - name: Commit validated source state
         if: github.event_name != 'pull_request'

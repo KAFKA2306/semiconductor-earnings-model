@@ -25,7 +25,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def action_root(tmp_path: Path) -> Path:
     root = tmp_path / "repo"
     inputs = [
-        "ontology/semiconductor.ontology.json",
+        "data/ontology/semiconductor.ontology.json",
         CONCEPT_PATH,
         *REGISTRY_PATHS,
         *OBSERVATION_PATHS,

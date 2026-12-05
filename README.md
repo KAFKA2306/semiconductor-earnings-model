@@ -112,7 +112,7 @@ J-Quants、韓国の公共データポータル、SIA公式リリースから、
 Palantir Foundry型の `Object Type / Property / Link Type / Action Type / Interface` を
 repository横断で再利用できる上位契約として実装しています。
 
-- 定義: [`ontology/semiconductor.ontology.json`](ontology/semiconductor.ontology.json)
+- 定義: [`data/ontology/semiconductor.ontology.json`](data/ontology/semiconductor.ontology.json)
 - 運用: [`docs/ontology-runtime.md`](docs/ontology-runtime.md)
 - CLI / REST / MCP: Ontology定義、Snapshot、Object検索、Link traversal
 - Controlled Action: `supersedeObservation`
@@ -185,7 +185,7 @@ NAND ASPとビット出荷量は、次を明示して保存します。
 機械可読な定義:
 
 - [Financial research ontology](data/ontology/financial_research_ontology.json)
-- [Cross-project ontology](ontology/project.yaml)
+- [Cross-project ontology](data/ontology/project.yaml)
 
 ## Data Platform Standard v1
 

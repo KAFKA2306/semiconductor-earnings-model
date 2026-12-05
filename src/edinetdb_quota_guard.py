@@ -1,5 +1,12 @@
 from __future__ import annotations
 
+try:
+    from src.project_settings import section as project_section
+except ModuleNotFoundError as error:
+    if error.name != "src":
+        raise
+    from project_settings import section as project_section
+
 import argparse
 import importlib.util
 import json
@@ -9,9 +16,9 @@ from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
-OWNER_PATH = ROOT / "scripts" / "edinetdb_quota_owner.py"
+OWNER_PATH = ROOT / "src" / "edinetdb_quota_owner.py"
 DEFAULT_USAGE = ROOT / "data" / "edinetdb_quota" / "usage.json"
-DEFAULT_REGISTRY = ROOT / "config" / "edinetdb_consumer_registry.json"
+DEFAULT_REGISTRY = ROOT / "config" / "project.json"
 
 SPEC = importlib.util.spec_from_file_location("edinetdb_quota_owner", OWNER_PATH)
 assert SPEC and SPEC.loader
@@ -170,10 +177,10 @@ def run(args: argparse.Namespace) -> int:
     usage_path = Path(args.usage)
     registry_path = Path(args.registry)
 
-    config = owner.load_json(plan_path)
+    config = project_section(plan_path, "edinetdb_quota_plan")
     plan = owner.build_plan(config)
     owner.validate_plan(config, plan)
-    registry = load_json(registry_path)
+    registry = project_section(registry_path, "edinetdb_consumer_registry")
     validate_consumer_registry(config, registry, plan)
 
     day = args.day or owner.today_utc()

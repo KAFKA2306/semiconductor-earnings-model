@@ -12,12 +12,12 @@ The pipeline does not treat an undisclosed company assumption as zero and does n
 ## Data flow
 
 1. `data/financial_db/nand_kpi_sources.json` registers official IR discovery pages, allowed domains, document adapters, fiscal periods, direct source documents, and optional freshness requirements.
-2. `scripts/update_nand_kpis.py` checks official pages and documents, extracts disclosed NAND statements, and updates `nand_kpi_observations.json` without deleting prior evidence.
+2. `src/update_nand_kpis.py` checks official pages and documents, extracts disclosed NAND statements, and updates `nand_kpi_observations.json` without deleting prior evidence.
 3. Candidate selection is deterministic and independent of dictionary insertion order or URL lexical order. Previously unseen URLs are processed first; then candidates with newer `period_end`, `as_of`, or URL dates; then official-page discovery order.
 4. Candidate limits remain resource guards, not silent data loss. Every URL outside the page or document limit is written to `nand_kpi_collection_state.json` with `candidate_limit`, candidate date, and prior-processing status.
 5. Every fetched document stores `first_discovered_at`, `last_checked_at`, content SHA256, parse status, observation count, and retry count. Unchanged content is not reparsed.
 6. Every qualitative disclosure keeps `reported_text`. A versioned normalization policy converts phrases such as “mid-single-digit” into an explicit interval and adds `normalized_qualitative_band`.
-7. `scripts/build_financial_database_with_nand.py` merges the ledger into the existing `observations` schema, derives YoY by compounding four consecutive QoQ intervals, and compares actuals with same-period company guidance only when such guidance exists.
+7. `src/build_financial_database_with_nand.py` merges the ledger into the existing `observations` schema, derives YoY by compounding four consecutive QoQ intervals, and compares actuals with same-period company guidance only when such guidance exists.
 8. JSON and SQLite expose the same rows. `views.nand_kpi_comparisons` gives one comparison record per issuer and quarter.
 9. Tests and the live deployment audit reject missing sources, missing original wording, unknown concepts, duplicate IDs, invalid SQLite output, absent public artifacts, stale required observations, or failure to inspect a newly discovered document.
 
@@ -88,4 +88,4 @@ The workflow installs `poppler-utils`, checks official sources, validates candid
 
 ## Project-wide publication rule
 
-Every delivered GitHub project must place its live GitHub Pages URL near the top of `README.md`. `scripts/check_readme_pages_link.py` converts `owner/repository` into the expected Pages URL and fails CI when the labeled link is absent.
+Every delivered GitHub project must place its live GitHub Pages URL near the top of `README.md`. `src/check_readme_pages_link.py` converts `owner/repository` into the expected Pages URL and fails CI when the labeled link is absent.

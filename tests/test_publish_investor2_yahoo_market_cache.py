@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from scripts.publish_investor2_yahoo_market_cache import (
+from src.publish_investor2_yahoo_market_cache import (
     CONFIG_SCHEMA,
     MarketCacheConfig,
     annual_prefix,
@@ -368,7 +368,7 @@ def test_validate_extension_contract_rejects_partial_year(tmp_path: Path) -> Non
 
 
 def make_phase_a_config(tmp_path: Path) -> tuple[object, Path]:
-    research = importlib.import_module("scripts.publish_investor2_session_state_research")
+    research = importlib.import_module("src.publish_investor2_session_state_research")
     path = tmp_path / "phase-a.json"
     path.write_text(
         json.dumps(
@@ -443,7 +443,7 @@ def test_phase_a_config_is_fully_runtime_driven(tmp_path: Path) -> None:
 
 
 def test_phase_a_snapshot_validation_uses_explicit_universe(tmp_path: Path) -> None:
-    research = importlib.import_module("scripts.publish_investor2_session_state_research")
+    research = importlib.import_module("src.publish_investor2_session_state_research")
     config, _ = make_phase_a_config(tmp_path)
     manifest = {
         "schema_version": "investor2.market-snapshot.v2",
@@ -478,7 +478,7 @@ def test_phase_a_snapshot_validation_uses_explicit_universe(tmp_path: Path) -> N
 
 
 def test_phase_a_oos_v2_validation_uses_configured_thresholds(tmp_path: Path) -> None:
-    research = importlib.import_module("scripts.publish_investor2_session_state_research")
+    research = importlib.import_module("src.publish_investor2_session_state_research")
     config, _ = make_phase_a_config(tmp_path)
     spec = research.expected_oos_spec(config, half_life=17, adjustment="adjusted")
     payload = {
@@ -496,7 +496,7 @@ def test_phase_a_oos_v2_validation_uses_configured_thresholds(tmp_path: Path) ->
 
 
 def test_phase_a_claim_audit_does_not_hardcode_article_symbols(tmp_path: Path) -> None:
-    research = importlib.import_module("scripts.publish_investor2_session_state_research")
+    research = importlib.import_module("src.publish_investor2_session_state_research")
     config, _ = make_phase_a_config(tmp_path)
     baseline = {
         "results": [
@@ -511,7 +511,7 @@ def test_phase_a_claim_audit_does_not_hardcode_article_symbols(tmp_path: Path) -
 
 
 def test_phase_a_existing_evidence_is_bound_to_config_hash(tmp_path: Path) -> None:
-    research = importlib.import_module("scripts.publish_investor2_session_state_research")
+    research = importlib.import_module("src.publish_investor2_session_state_research")
     config, path = make_phase_a_config(tmp_path)
     manifest = {
         "schema_version": research.EVIDENCE_SCHEMA,
@@ -532,9 +532,9 @@ def test_phase_a_existing_evidence_is_bound_to_config_hash(tmp_path: Path) -> No
 
 
 def test_post_publishers_execute_only_repo_local_explicit_paths(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    publisher = importlib.import_module("scripts.publish_investor2_yahoo_market_cache")
+    publisher = importlib.import_module("src.publish_investor2_yahoo_market_cache")
     repo = tmp_path / "repo"
-    scripts = repo / "scripts"
+    scripts = repo / "src"
     configs = repo / "config"
     scripts.mkdir(parents=True)
     configs.mkdir(parents=True)
@@ -546,7 +546,7 @@ def test_post_publishers_execute_only_repo_local_explicit_paths(tmp_path: Path, 
     child_config.write_text("{}\n", encoding="utf-8")
     parent = configs / "parent.json"
     parent.write_text(
-        json.dumps({"post_publishers": [{"script": "scripts/child.py", "config": "config/child.json"}]}),
+        json.dumps({"post_publishers": [{"script": "src/child.py", "config": "config/child.json"}]}),
         encoding="utf-8",
     )
     commands: list[tuple[list[str], Path | None]] = []
@@ -555,7 +555,7 @@ def test_post_publishers_execute_only_repo_local_explicit_paths(tmp_path: Path, 
 
     publisher.run_post_publishers(parent)
 
-    assert commands == [([sys.executable, "-m", "scripts.child", "--config", str(child_config)], repo)]
+    assert commands == [([sys.executable, "-m", "src.child", "--config", str(child_config)], repo)]
 
     outside = tmp_path / "outside.py"
     outside.write_text("# outside\n", encoding="utf-8")
@@ -568,10 +568,10 @@ def test_post_publishers_execute_only_repo_local_explicit_paths(tmp_path: Path, 
 
 
 def test_phase_a_post_publisher_imports_from_repo_root_without_pythonpath() -> None:
-    """The production post-publisher imports scripts.* in a fresh Python process."""
+    """The production post-publisher imports src.* in a fresh Python process."""
     repo_root = Path(__file__).resolve().parents[1]
     result = subprocess.run(
-        [sys.executable, "-m", "scripts.publish_investor2_session_state_research", "--help"],
+        [sys.executable, "-m", "src.publish_investor2_session_state_research", "--help"],
         cwd=repo_root,
         env={**os.environ, "PYTHONPATH": ""},
         text=True,

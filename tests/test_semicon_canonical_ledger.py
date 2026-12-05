@@ -2,13 +2,13 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from semicon.build_derived import build as build_derived
-from semicon.export.google_sheets import GENERATED_TABS, apply_projection, build_projection
-from semicon.ingest.google_sheets import build_import, classify_sheet, persist_import
-from semicon.ledger import DERIVED_METRICS, dedupe_or_conflict, write_json
-from semicon.round_trip import validate_round_trip
-from semicon.source_round_trip import validate_source_round_trip
-from semicon.validate_canonical import validate
+from src.build_derived import build as build_derived
+from src.export_google_sheets import GENERATED_TABS, apply_projection, build_projection
+from src.ingest_google_sheets import build_import, classify_sheet, persist_import
+from src.infrastructure_ledger import DERIVED_METRICS, dedupe_or_conflict, write_json
+from src.round_trip import validate_round_trip
+from src.source_round_trip import validate_source_round_trip
+from src.validate_canonical import validate
 
 
 def empty_root(tmp_path: Path) -> Path:
@@ -106,7 +106,7 @@ def test_archived_live_google_sheet_is_replayable():
     matches = list((root / "data/raw/google_sheets_import").glob("*/**/source.xlsx"))
     if not matches:
         return
-    from semicon.ingest.google_sheets import parse_xlsx_bytes
+    from src.ingest_google_sheets import parse_xlsx_bytes
     snap = parse_xlsx_bytes(matches[0].read_bytes(), spreadsheet_id="replay", imported_at="1970-01-01T00:00:00Z")
     assert len(snap["sheets"]) == 10
     assert sum(max(len(s["rows"]) - 1, 0) for s in snap["sheets"]) == 328
@@ -200,7 +200,7 @@ def test_google_sheets_apply_creates_missing_tabs_and_replaces_generated_views(m
             return {"totalUpdatedCells": 42, "totalUpdatedRows": 7}
         return {}
 
-    monkeypatch.setattr("semicon.export.google_sheets._google_json", fake_google_json)
+    monkeypatch.setattr("src.export_google_sheets._google_json", fake_google_json)
     projection = {name: [["header"], [name]] for name in GENERATED_TABS}
     result = apply_projection("sheet-id", projection, "token")
 

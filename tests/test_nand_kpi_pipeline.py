@@ -7,10 +7,10 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
+sys.path.insert(0, str(ROOT / "src"))
 
-CORE_PATH = ROOT / "scripts/nand_kpi_core.py"
-BUILDER_PATH = ROOT / "scripts/build_financial_database_with_nand.py"
+CORE_PATH = ROOT / "src/nand_kpi_core.py"
+BUILDER_PATH = ROOT / "src/build_financial_database_with_nand.py"
 LEDGER_PATH = ROOT / "data/financial_db/nand_kpi_observations.json"
 FINANCIAL_JSON = ROOT / "site/public/api/v3/financial-database/index.json"
 FINANCIAL_DB = ROOT / "site/public/api/v3/financial-database/financial.db"

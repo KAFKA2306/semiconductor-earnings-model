@@ -4,8 +4,8 @@ on:
   pull_request:
     paths:
       - "data/financial_db/ai_infrastructure_observations.json"
-      - "scripts/collect_ai_infrastructure_sec.py"
-      - "scripts/build_ai_infrastructure_view.py"
+      - "src/collect_ai_infrastructure_sec.py"
+      - "src/build_ai_infrastructure_view.py"
       - "site/**"
       - "tests/test_ai_infrastructure_observations.py"
       - "tests/test_demand_aggregation_contract.py"
@@ -16,13 +16,12 @@ on:
     paths:
       - "data/**"
       - "src/**"
-      - "scripts/**"
+      - "src/**"
       - "site/**"
       - "tests/**"
       - "docs/**"
       - "README.md"
       - "pyproject.toml"
-      - "uv.lock"
       - ".github/workflows/pages.yml"
       - ".github/workflows/nand-kpi-update.yml"
   schedule:
@@ -51,51 +50,48 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install deterministic Python environment
-        run: uv sync --frozen
+        run: uv sync
       - name: Verify README exposes the live GitHub Pages URL
         env:
           GITHUB_REPOSITORY: ${{ github.repository }}
-        run: uv run python scripts/check_readme_pages_link.py
+        run: uv run python src/check_readme_pages_link.py
       - name: Fetch primary SEC facts and build static API
         env:
           SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}
-        run: uv run python scripts/build_primary_api.py
+        run: uv run python src/build_primary_api.py
       - name: Fetch direct semiconductor profit facts
         env:
           SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}
-        run: uv run python scripts/build_semiconductor_profit_api.py
+        run: uv run python src/build_semiconductor_profit_api.py
       - name: Build semiconductor downside resilience ledger
         env:
           SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}
-        run: uv run python scripts/build_semiconductor_resilience_api_v2.py
+        run: uv run python src/build_semiconductor_resilience_api_v2.py
       - name: Build ontology-backed semiconductor research API
         run: |
-          uv run python scripts/build_semiconductor_research_api.py
-          uv run python scripts/finalize_semiconductor_research_api.py
+          uv run python src/build_semiconductor_research_api.py
+          uv run python src/finalize_semiconductor_research_api.py
       - name: Fetch normalized demand-side facts
         env:
           SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}
-        run: uv run python scripts/build_demand_api.py
+        run: uv run python src/build_demand_api.py
       - name: Build Financial Database v3 with NAND operating KPIs
-        run: uv run python scripts/build_financial_database_with_nand.py
+        run: uv run python src/build_financial_database_with_nand.py
       - name: Build analytical Star Schema projection
-        run: uv run python scripts/build_star_schema.py
+        run: uv run python src/build_star_schema.py
       - name: Build same-period model snapshot
-        run: uv run python scripts/build_model_snapshot.py
+        run: uv run python src/build_model_snapshot.py
       - name: Build live AI infrastructure canonical view
         env:
           SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}
         run: |
           test -n "${SEC_USER_AGENT:-}"
-          uv run python scripts/collect_ai_infrastructure_sec.py
-          uv run python scripts/build_ai_infrastructure_view.py
-          rm -rf site/public/api/v1/ai-infrastructure
-          mkdir -p site/public/api/v1
-          cp -R api/v1/ai-infrastructure site/public/api/v1/ai-infrastructure
+          uv run python src/collect_ai_infrastructure_sec.py
+          uv run python src/build_ai_infrastructure_view.py
           uv run python - <<'PY'
           import json
           from pathlib import Path
-          view=json.loads(Path('api/v1/ai-infrastructure/index.json').read_text())
+          view=json.loads(Path('site/public/api/v1/ai-infrastructure/index.json').read_text())
           assert view['schema_version'] == 'ai-infrastructure-view.v2'
           rows=view['observations']
           assert not [r for r in rows if r.get('concept_id') == 'capital_expenditures' and r.get('source_tier') == 'primary_regulatory']
@@ -114,7 +110,7 @@ jobs:
       - name: Run generated data contract tests
         run: uv run python -m pytest -q
       - name: Recalculate LangGraph audit
-        run: uv run python scripts/run_quant_audit.py data/quant_audit/semiconductor_latest.json --output site/public/data/quant-audit.json
+        run: uv run python src/run_quant_audit.py data/quant_audit/semiconductor_latest.json --output site/public/data/quant-audit.json
       - name: Build Astro site
         working-directory: site
         env:

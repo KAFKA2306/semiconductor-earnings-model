@@ -40,7 +40,7 @@ EDINETDB利用規約は、API/MCP responseの全部または大部分をファ�
 
 ```text
 各repositoryの需要
-  -> config/edinetdb_quota_plan.json へ集約
+  -> config/project.json へ集約
   -> URL + paramsをcanonical化
   -> 同一requestをSHA-256 fingerprintでdedupe
   -> company masterは最大50 EDINET codes/requestへbatch
@@ -70,7 +70,7 @@ EDINETDB利用規約は、API/MCP responseの全部または大部分をファ�
 
 ## quota budget
 
-`config/edinetdb_quota_plan.json`で:
+`config/project.json`で:
 
 - `daily_limit = 100`
 - `reserve_requests = 10`
@@ -94,14 +94,14 @@ ledgerにはraw bodyを置かず`response_sha256`のみ残します。
 quotaを使わず計画だけ確認:
 
 ```bash
-python scripts/edinetdb_quota_owner.py --plan-only
+python src/edinetdb_quota_owner.py --plan-only
 ```
 
 実取得:
 
 ```bash
 export EDINETDB_API_KEY=...
-python scripts/edinetdb_quota_owner.py
+python src/edinetdb_quota_owner.py
 ```
 
 GitHub Actionsでは`EDINETDB_API_KEY`をrepository secretとして登録します。secretが無ければsyncはfetchせず終了します。
@@ -123,4 +123,4 @@ EDINET DB公式のデータソース説明では、有報取得・変換は**毎
 
 projectionの正本はquota ownerのmaterialization境界にだけ置きます。consumer repositoryはEDINET DBへ直接fallbackせず、中央で検証済みのprojection/manifestを参照します。
 
-中央data lake publisherは`config/edinetdb_quota_plan.json`のfield allow-listとprojectionの`records[]`を照合し、許可外field・endpoint drift・未知のconsumer/projection idをfail closedします。公開consumerへはbulk mirrorではなく、そのapplicationが使う限定fieldだけを供給し、UI/READMEに`Powered by EDINET DB`相当の表示を残します。
+中央data lake publisherは`config/project.json`のfield allow-listとprojectionの`records[]`を照合し、許可外field・endpoint drift・未知のconsumer/projection idをfail closedします。公開consumerへはbulk mirrorではなく、そのapplicationが使う限定fieldだけを供給し、UI/READMEに`Powered by EDINET DB`相当の表示を残します。

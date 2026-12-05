@@ -3,7 +3,7 @@ import math
 from pathlib import Path
 import unittest
 
-MODULE_PATH = Path(__file__).parents[1] / "scripts" / "publish_investor2_jquants_private.py"
+MODULE_PATH = Path(__file__).parents[1] / "src" / "publish_investor2_jquants_private.py"
 SPEC = importlib.util.spec_from_file_location("publish_investor2_jquants_private", MODULE_PATH)
 MODULE = importlib.util.module_from_spec(SPEC)
 assert SPEC and SPEC.loader

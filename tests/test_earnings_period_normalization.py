@@ -3,7 +3,7 @@ from __future__ import annotations
 import importlib.util
 from pathlib import Path
 
-MODULE_PATH = Path(__file__).resolve().parents[1] / "scripts" / "normalize_earnings_periods.py"
+MODULE_PATH = Path(__file__).resolve().parents[1] / "src" / "normalize_earnings_periods.py"
 SPEC = importlib.util.spec_from_file_location("normalize_earnings_periods", MODULE_PATH)
 assert SPEC and SPEC.loader
 periods = importlib.util.module_from_spec(SPEC)

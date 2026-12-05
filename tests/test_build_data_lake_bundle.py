@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-MODULE_PATH = Path(__file__).resolve().parents[1] / "scripts" / "build_data_lake_bundle.py"
+MODULE_PATH = Path(__file__).resolve().parents[1] / "src" / "build_data_lake_bundle.py"
 SPEC = importlib.util.spec_from_file_location("build_data_lake_bundle", MODULE_PATH)
 assert SPEC and SPEC.loader
 bundle = importlib.util.module_from_spec(SPEC)
@@ -77,7 +77,7 @@ def quota_plan():
 
 
 def write_quota_plan(tmp_path: Path) -> None:
-    path = tmp_path / "config" / "edinetdb_quota_plan.json"
+    path = tmp_path / "config" / "project.json"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(quota_plan()), encoding="utf-8")
 

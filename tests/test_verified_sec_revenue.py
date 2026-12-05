@@ -1,4 +1,4 @@
-from scripts.extract_verified_sec_revenue import audit, extract_event_revenue
+from src.extract_verified_sec_revenue import audit, extract_event_revenue
 
 
 def event(**overrides):

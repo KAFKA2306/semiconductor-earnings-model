@@ -4,7 +4,7 @@ import importlib.util
 import sys
 from pathlib import Path
 
-MODULE_PATH = Path(__file__).resolve().parents[1] / "scripts" / "cleanup_merged_branches.py"
+MODULE_PATH = Path(__file__).resolve().parents[1] / "src" / "cleanup_merged_branches.py"
 SPEC = importlib.util.spec_from_file_location("cleanup_merged_branches", MODULE_PATH)
 assert SPEC and SPEC.loader
 gc = importlib.util.module_from_spec(SPEC)

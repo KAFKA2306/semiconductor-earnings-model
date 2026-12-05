@@ -12,7 +12,7 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
-from scripts.publish_investor2_yahoo_market_cache import (
+from src.publish_investor2_yahoo_market_cache import (
     clone_investor2,
     load_manifest,
     publish_snapshot,

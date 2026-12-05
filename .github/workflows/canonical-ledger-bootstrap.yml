@@ -4,7 +4,6 @@ on:
   push:
     branches: [feat/canonical-capex-ledger]
     paths:
-      - "semicon/**"
       - "data/raw/google_sheets_import/**"
       - "data/raw/company_ir/**"
       - "data/registry/entity_enrichment.json"
@@ -28,18 +27,18 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install deterministic environment
-        run: uv sync --frozen
+        run: uv sync
       - name: Replay archived live Google Sheet into canonical ledger
         run: |
           source_xlsx="data/raw/google_sheets_import/1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ/a5ab21206c397dcf7d7603bb32c0a8e7cd6636d2b4efedbe3d88ff5c8a79a8dd/source.xlsx"
-          uv run python -m semicon.ingest.google_sheets --spreadsheet-id 1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ --xlsx "$source_xlsx"
-          uv run python -m semicon.ingest.primary_project_seeds
-          uv run python -m semicon.build_derived
-          uv run python -m semicon.validate_canonical
-          uv run python -m semicon.round_trip
-          uv run python -m semicon.source_round_trip
-          uv run python -m semicon.build_api_v2
-          uv run python -m semicon.export.google_sheets --output-json data/derived/google_sheets_projection.json
+          uv run python -m src.ingest_google_sheets --spreadsheet-id 1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ --xlsx "$source_xlsx"
+          uv run python -m src.ingest_primary_project_seeds
+          uv run python -m src.build_derived
+          uv run python -m src.validate_canonical
+          uv run python -m src.round_trip
+          uv run python -m src.source_round_trip
+          uv run python -m src.build_api_v2
+          uv run python -m src.export_google_sheets --output-json data/derived/google_sheets_projection.json
       - name: Commit deterministic seed
         run: |
           set -euo pipefail

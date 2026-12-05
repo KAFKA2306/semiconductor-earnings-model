@@ -9,8 +9,7 @@ on:
       - data/financial_analysis/**
       - data/financial_db/**
       - config/project.json
-      - config/edinetdb_quota_plan.json
-      - scripts/build_data_lake_bundle.py
+      - src/build_data_lake_bundle.py
       - tests/test_build_data_lake_bundle.py
       - .github/workflows/hf-dataset-publish.yml
   workflow_dispatch:
@@ -62,7 +61,7 @@ jobs:
           set -euo pipefail
           python -m pip install 'pytest>=8,<9'
           python -m pytest tests/test_build_data_lake_bundle.py
-          python scripts/build_data_lake_bundle.py \
+          python src/build_data_lake_bundle.py \
             --source-revision "$GITHUB_SHA" \
             --output .data_lake_bundle
           python - <<'PY'
@@ -111,7 +110,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python scripts/build_data_lake_bundle.py \
+          python src/build_data_lake_bundle.py \
             --source-revision "$GITHUB_SHA" \
             --output .data_lake_bundle
 

@@ -3,7 +3,7 @@ from __future__ import annotations
 import importlib.util
 from pathlib import Path
 
-MODULE_PATH = Path(__file__).resolve().parents[1] / "scripts" / "audit_earnings_accounting_basis.py"
+MODULE_PATH = Path(__file__).resolve().parents[1] / "src" / "audit_earnings_accounting_basis.py"
 SPEC = importlib.util.spec_from_file_location("audit_earnings_accounting_basis", MODULE_PATH)
 assert SPEC and SPEC.loader
 module = importlib.util.module_from_spec(SPEC)

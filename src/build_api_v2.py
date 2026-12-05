@@ -3,7 +3,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from semicon.ledger import load_json, load_jsonl, write_json
+from src.infrastructure_ledger import load_json, load_jsonl, write_json
 
 ROOT = Path(__file__).resolve().parents[1]
 GOLD_QUALITY = "primary_source_extracted"

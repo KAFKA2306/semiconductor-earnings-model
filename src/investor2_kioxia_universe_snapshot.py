@@ -1,13 +1,20 @@
 from __future__ import annotations
 
+try:
+    from src.project_settings import section as project_section
+except ModuleNotFoundError as error:
+    if error.name != "src":
+        raise
+    from project_settings import section as project_section
+
 import argparse
 import json
 from pathlib import Path
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
-UNIVERSE_PATH = ROOT / "config" / "investor2_kioxia_semiconductor_universe_50_2026-08-12.json"
-BASE_PLAN_PATH = ROOT / "config" / "edinetdb_quota_plan.json"
+UNIVERSE_PATH = ROOT / "data" / "registry" / "investor2_kioxia_semiconductor_universe_50_2026-08-12.json"
+BASE_PLAN_PATH = ROOT / "config" / "project.json"
 PROJECTIONS_ROOT = ROOT / "data" / "edinetdb_projections" / "KAFKA2306__investor2"
 OUTPUT_PATH = ROOT / "data" / "financial_analysis" / "investor2" / "investor2-kioxia-semiconductor-universe-50-5y-quarterly.json"
 
@@ -79,7 +86,7 @@ def projection_id(code: str) -> str:
 
 
 def build_plan() -> dict[str, Any]:
-    base = load_json(BASE_PLAN_PATH)
+    base = project_section(BASE_PLAN_PATH, "edinetdb_quota_plan")
     universe = load_json(UNIVERSE_PATH)
     companies = universe["companies"]
     codes = [row["edinet_code"] for row in companies]

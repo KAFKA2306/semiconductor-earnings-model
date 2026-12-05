@@ -1,7 +1,7 @@
 import json
 from pathlib import Path
 
-from scripts.audit_earnings_run_coherence import MAX_RUN_SKEW_SECONDS, REQUIRED, RUN_BOUND, audit
+from src.audit_earnings_run_coherence import MAX_RUN_SKEW_SECONDS, REQUIRED, RUN_BOUND, audit
 
 
 RUN_AT = "2026-08-09T00:00:00Z"

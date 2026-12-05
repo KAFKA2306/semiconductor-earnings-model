@@ -4,7 +4,7 @@ import importlib.util
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-MODULE_PATH = Path(__file__).resolve().parents[1] / "scripts" / "build_earnings_ledger_publication.py"
+MODULE_PATH = Path(__file__).resolve().parents[1] / "src" / "build_earnings_ledger_publication.py"
 SPEC = importlib.util.spec_from_file_location("earnings_publication", MODULE_PATH)
 assert SPEC and SPEC.loader
 publication = importlib.util.module_from_spec(SPEC)

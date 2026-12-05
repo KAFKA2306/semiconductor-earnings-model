@@ -77,7 +77,7 @@ Rules:
 
 ## Audit gate
 
-`scripts/build_financial_database.py` generates JSON and SQLite and fails when it finds a missing source URL, unknown entity, invalid semantic class, malformed date, invalid manual record, duplicate ID, or SQLite integrity error.
+`src/build_financial_database.py` generates JSON and SQLite and fails when it finds a missing source URL, unknown entity, invalid semantic class, malformed date, invalid manual record, duplicate ID, or SQLite integrity error.
 
 Tests additionally require:
 

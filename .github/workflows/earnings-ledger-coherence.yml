@@ -6,13 +6,13 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/earnings-ledger-coherence.yml"
-      - "scripts/audit_earnings_run_coherence.py"
+      - "src/audit_earnings_run_coherence.py"
       - "tests/test_earnings_run_coherence.py"
       - "data/earnings_ledger/**"
   pull_request:
     paths:
       - ".github/workflows/earnings-ledger-coherence.yml"
-      - "scripts/audit_earnings_run_coherence.py"
+      - "src/audit_earnings_run_coherence.py"
       - "tests/test_earnings_run_coherence.py"
       - "data/earnings_ledger/**"
 
@@ -37,4 +37,4 @@ jobs:
       - name: Run coherence regression tests
         run: python -m pytest -q tests/test_earnings_run_coherence.py
       - name: Audit committed ledger coherence
-        run: python scripts/audit_earnings_run_coherence.py
+        run: python src/audit_earnings_run_coherence.py

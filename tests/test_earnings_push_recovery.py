@@ -5,7 +5,7 @@ import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-SCRIPT = ROOT / "scripts" / "push_earnings_commit_with_retry.sh"
+SCRIPT = ROOT / "src" / "push_earnings_commit_with_retry.sh"
 
 
 def run_with_fake_git(tmp_path: Path, behavior: str, guard_paths: str = "") -> subprocess.CompletedProcess[str]:

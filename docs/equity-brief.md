@@ -4,9 +4,9 @@ NAND好況の残存期間と平常化後の株主向けキャッシュフロー�
 
 ## 実行
 
-    scripts/equity-brief run --ticker 285A --as-of 2026-11-15 --state /tmp/nand-brief
-    scripts/equity-brief replay --ticker 285A --as-of 2026-11-15 --state /tmp/nand-brief --json
-    scripts/equity-brief eval --ticker 285A --as-of 2026-11-15 --state /tmp/nand-brief
+    src/equity-brief run --ticker 285A --as-of 2026-11-15 --state /tmp/nand-brief
+    src/equity-brief replay --ticker 285A --as-of 2026-11-15 --state /tmp/nand-brief --json
+    src/equity-brief eval --ticker 285A --as-of 2026-11-15 --state /tmp/nand-brief
 
 日付は日本時間のその日末。時刻を指定する場合はオフセット付きISO時刻を使う。時刻未確認の日付資料は日末から採用する。対象は定義ファイルに登録された資料。動的な価格・予想ページは初回取得時のハッシュで保存する。後日の再計算は保存済みスナップショットを使う。
 
@@ -14,7 +14,7 @@ NAND好況の残存期間と平常化後の株主向けキャッシュフロー�
 
 ## 共通処理と銘柄定義
 
-資料の選択、バイト保全、抽出、証拠ID、dbtの実行、保存後の読み戻しをスクリプトで再利用する。NAND固有の表の読み方、会計期間、勘定単位、事業の仮説は config/equity-brief-nand.json と dbt の分析モデルで管理する。成果物には数値の種類、期間、金額単位、原典URL、ページ、ハッシュを含める。シナリオ表は割引率と終価成長率を固定し、現在株価を説明する平常時の年間株主向けCFを逆算する。現金と借入残高は財務情報として併記し、株主向けCFを使う評価に重ねて加算しない。
+資料の選択、バイト保全、抽出、証拠ID、dbtの実行、保存後の読み戻しをスクリプトで再利用する。NAND固有の表の読み方、会計期間、勘定単位、事業の仮説は config/project.json と dbt の分析モデルで管理する。成果物には数値の種類、期間、金額単位、原典URL、ページ、ハッシュを含める。シナリオ表は割引率と終価成長率を固定し、現在株価を説明する平常時の年間株主向けCFを逆算する。現金と借入残高は財務情報として併記し、株主向けCFを使う評価に重ねて加算しない。
 
 2026年参照資料
 
@@ -43,8 +43,8 @@ NAND好況の残存期間と平常化後の株主向けキャッシュフロー�
 
 事業側の出力はNAND契約価格・ビット・原価・供給増計画の変化。投資家向けの出力は好況残存期間別の平常時必要CF。制作者向けの出力は短報と一次資料へ戻れる証拠ID。独立採点と処理時間の比較には同じエントリーポイントを使う。
 
-    scripts/equity-brief replay --as-of 2026-11-15 --state /tmp/nand-brief --json > /tmp/nand-replay.json
-    uv run python scripts/equity_brief_eval.py /tmp/nand-replay.json
+    src/equity-brief replay --as-of 2026-11-15 --state /tmp/nand-brief --json > /tmp/nand-replay.json
+    uv run python src/equity_brief_eval.py /tmp/nand-replay.json
 
 動的なIFISページは当時の数値を返すスナップショットを使う。ライブの認証付きデータ収集とモデルを用いた解釈は個別に検証する。
 

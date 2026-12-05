@@ -1,4 +1,4 @@
-from scripts.extract_verified_sec_inventory import INVENTORY_CONCEPT, audit, extract_event_inventory
+from src.extract_verified_sec_inventory import INVENTORY_CONCEPT, audit, extract_event_inventory
 
 
 def event(**overrides):

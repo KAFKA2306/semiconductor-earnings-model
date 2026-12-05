@@ -460,7 +460,7 @@ class DataPlatformService:
         record = self._envelope(
             canonical_id="ontology:semiconductor-financial-research",
             data_layer="normalized/silver",
-            source_path="ontology/semiconductor.ontology.json",
+            source_path="data/ontology/semiconductor.ontology.json",
             record=definition,
             source_type="ontology_definition",
             source_id=definition["ontology_id"],
@@ -482,7 +482,7 @@ class DataPlatformService:
         record = self._envelope(
             canonical_id="ontology-snapshot:semiconductor-financial-research",
             data_layer="normalized/silver",
-            source_path="ontology/semiconductor.ontology.json",
+            source_path="data/ontology/semiconductor.ontology.json",
             record=snapshot,
             source_type="ontology_projection",
             source_id=snapshot["ontology_id"],

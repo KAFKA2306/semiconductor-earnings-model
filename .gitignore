@@ -9,3 +9,4 @@ data/sec_bulk/
 analytics/dbt/target/
 analytics/dbt/logs/
 analytics/dbt/dbt_packages/
+uv.lock

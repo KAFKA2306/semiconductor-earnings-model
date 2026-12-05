@@ -77,7 +77,7 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--manual", type=Path, default=Path("data/financial_db/ai_infrastructure_observations.json"))
     parser.add_argument("--sec", type=Path, default=Path("data/financial_db/ai_infrastructure_sec_cash_ppe.json"))
-    parser.add_argument("--output-dir", type=Path, default=Path("api/v1/ai-infrastructure"))
+    parser.add_argument("--output-dir", type=Path, default=Path("site/public/api/v1/ai-infrastructure"))
     args = parser.parse_args()
     build(args.manual, args.sec, args.output_dir)
 

@@ -8,12 +8,12 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/verified-sec-revenue.yml"
-      - "scripts/extract_verified_sec_revenue.py"
+      - "src/extract_verified_sec_revenue.py"
       - "tests/test_verified_sec_revenue.py"
   pull_request:
     paths:
       - ".github/workflows/verified-sec-revenue.yml"
-      - "scripts/extract_verified_sec_revenue.py"
+      - "src/extract_verified_sec_revenue.py"
       - "tests/test_verified_sec_revenue.py"
 
 permissions:
@@ -56,7 +56,7 @@ jobs:
           ok=0
           for attempt in 1 2 3; do
             echo "Company Facts extraction attempt ${attempt}/3"
-            if python scripts/extract_verified_sec_revenue.py; then
+            if python src/extract_verified_sec_revenue.py; then
               ok=1
               break
             fi
@@ -74,10 +74,10 @@ jobs:
       - name: Refresh primary evidence for extracted metrics
         env:
           SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}
-        run: python scripts/audit_earnings_evidence.py
+        run: python src/audit_earnings_evidence.py
 
       - name: Audit extracted revenue lineage
-        run: python scripts/audit_verified_revenue_lineage.py
+        run: python src/audit_verified_revenue_lineage.py
 
       - name: Commit verified revenue, evidence and lineage atomically
         id: persist
@@ -99,8 +99,8 @@ jobs:
           git add -- "${paths[@]}"
           git commit -m "data: update verified SEC revenue and lineage together"
           # If another writer changes any ledger input, refuse to publish a stale audit.
-          export PUSH_GUARD_PATHS="data/earnings_ledger scripts/extract_verified_sec_revenue.py scripts/audit_earnings_evidence.py scripts/audit_verified_revenue_lineage.py"
-          bash scripts/push_earnings_commit_with_retry.sh
+          export PUSH_GUARD_PATHS="data/earnings_ledger src/extract_verified_sec_revenue.py src/audit_earnings_evidence.py src/audit_verified_revenue_lineage.py"
+          bash src/push_earnings_commit_with_retry.sh
           echo "pushed=true" >> "$GITHUB_OUTPUT"
 
       # A GITHUB_TOKEN data push does not trigger the Pages push workflow.

@@ -18,9 +18,9 @@ jobs:
         with:
           python-version: "3.12"
       - name: Verify canonical earnings flow
-        run: python scripts/verify_repository_ratchet.py
+        run: python src/verify_repository_ratchet.py
       - name: Compile ratchet verifier
-        run: python -m py_compile scripts/verify_repository_ratchet.py
+        run: python -m py_compile src/verify_repository_ratchet.py
       - name: Verify clean checkout
         run: |
           find . -type d -name __pycache__ -prune -exec rm -rf {} +

@@ -4,7 +4,7 @@ import importlib.util
 import sys
 from pathlib import Path
 
-SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
+SCRIPTS = Path(__file__).resolve().parents[1] / "src"
 sys.path.insert(0, str(SCRIPTS))
 MODULE_PATH = SCRIPTS / "audit_earnings_rejection_reasons.py"
 SPEC = importlib.util.spec_from_file_location("audit_earnings_rejection_reasons", MODULE_PATH)

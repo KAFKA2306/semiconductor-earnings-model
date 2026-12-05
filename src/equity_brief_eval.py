@@ -1,6 +1,13 @@
 """Independent benchmark checks for the historical NAND case."""
 import argparse
 import json
+
+try:
+    from src.project_settings import section as project_section
+except ModuleNotFoundError as error:
+    if error.name != "src":
+        raise
+    from project_settings import section as project_section
 import math
 import subprocess
 import sys
@@ -58,7 +65,7 @@ def evaluate(command, snapshot_dir):
         from datetime import datetime
         from equity_brief import active_documents, digest, encoded, save
 
-        spec = json.loads(Path(command[command.index("--spec") + 1]).read_text())
+        spec = project_section(Path(command[command.index("--spec") + 1]), "equity_brief_nand")
         future = "2026-11-16T10:00:00+09:00"
         corrections = json.loads(correction.read_text())
         updated = active_documents(spec, datetime.fromisoformat(future), corrections)

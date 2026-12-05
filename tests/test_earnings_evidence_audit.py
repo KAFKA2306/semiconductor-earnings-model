@@ -7,7 +7,7 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
-MODULE_PATH = Path(__file__).resolve().parents[1] / "scripts" / "audit_earnings_evidence.py"
+MODULE_PATH = Path(__file__).resolve().parents[1] / "src" / "audit_earnings_evidence.py"
 SPEC = importlib.util.spec_from_file_location("audit_earnings_evidence", MODULE_PATH)
 assert SPEC and SPEC.loader
 evidence = importlib.util.module_from_spec(SPEC)

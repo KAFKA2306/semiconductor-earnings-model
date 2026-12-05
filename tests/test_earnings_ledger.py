@@ -5,7 +5,7 @@ import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-MODULE_PATH = Path(__file__).resolve().parents[1] / "scripts" / "earnings_ledger.py"
+MODULE_PATH = Path(__file__).resolve().parents[1] / "src" / "earnings_ledger.py"
 SPEC = importlib.util.spec_from_file_location("earnings_ledger", MODULE_PATH)
 assert SPEC and SPEC.loader
 ledger = importlib.util.module_from_spec(SPEC)

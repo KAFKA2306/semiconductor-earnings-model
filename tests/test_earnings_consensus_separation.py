@@ -4,7 +4,7 @@ import importlib.util
 import json
 from pathlib import Path
 
-MODULE_PATH = Path(__file__).resolve().parents[1] / "scripts" / "audit_earnings_consensus_separation.py"
+MODULE_PATH = Path(__file__).resolve().parents[1] / "src" / "audit_earnings_consensus_separation.py"
 SPEC = importlib.util.spec_from_file_location("consensus_separation", MODULE_PATH)
 assert SPEC and SPEC.loader
 consensus = importlib.util.module_from_spec(SPEC)

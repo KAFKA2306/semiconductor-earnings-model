@@ -5,7 +5,7 @@ import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-MODULE_PATH = Path(__file__).resolve().parents[1] / "scripts" / "extract_verified_sec_capex.py"
+MODULE_PATH = Path(__file__).resolve().parents[1] / "src" / "extract_verified_sec_capex.py"
 SPEC = importlib.util.spec_from_file_location("extract_verified_sec_capex", MODULE_PATH)
 assert SPEC and SPEC.loader
 capex = importlib.util.module_from_spec(SPEC)

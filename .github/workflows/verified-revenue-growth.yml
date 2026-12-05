@@ -6,11 +6,11 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/verified-revenue-growth.yml'
-      - 'scripts/derive_verified_revenue_growth.py'
-      - 'scripts/derive_verified_revenue_qoq.py'
-      - 'scripts/build_verified_revenue_actuals_ledger.py'
-      - 'scripts/derive_persisted_revenue_growth.py'
-      - 'scripts/audit_verified_revenue_growth_duration.py'
+      - 'src/derive_verified_revenue_growth.py'
+      - 'src/derive_verified_revenue_qoq.py'
+      - 'src/build_verified_revenue_actuals_ledger.py'
+      - 'src/derive_persisted_revenue_growth.py'
+      - 'src/audit_verified_revenue_growth_duration.py'
       - 'tests/test_verified_revenue_growth.py'
       - 'tests/test_verified_revenue_qoq.py'
       - 'tests/test_persisted_revenue_actuals_join.py'
@@ -20,11 +20,11 @@ on:
   pull_request:
     paths:
       - '.github/workflows/verified-revenue-growth.yml'
-      - 'scripts/derive_verified_revenue_growth.py'
-      - 'scripts/derive_verified_revenue_qoq.py'
-      - 'scripts/build_verified_revenue_actuals_ledger.py'
-      - 'scripts/derive_persisted_revenue_growth.py'
-      - 'scripts/audit_verified_revenue_growth_duration.py'
+      - 'src/derive_verified_revenue_growth.py'
+      - 'src/derive_verified_revenue_qoq.py'
+      - 'src/build_verified_revenue_actuals_ledger.py'
+      - 'src/derive_persisted_revenue_growth.py'
+      - 'src/audit_verified_revenue_growth_duration.py'
       - 'tests/test_verified_revenue_growth.py'
       - 'tests/test_verified_revenue_qoq.py'
       - 'tests/test_persisted_revenue_actuals_join.py'
@@ -67,7 +67,7 @@ jobs:
           ok=0
           for attempt in 1 2 3; do
             echo "Verified revenue actual ledger attempt ${attempt}/3"
-            if python scripts/build_verified_revenue_actuals_ledger.py; then
+            if python src/build_verified_revenue_actuals_ledger.py; then
               ok=1
               break
             fi
@@ -75,7 +75,7 @@ jobs:
           done
           if [ "$ok" -ne 1 ]; then exit 1; fi
       - name: Derive persisted-ledger QoQ and YoY without network access
-        run: python scripts/derive_persisted_revenue_growth.py
+        run: python src/derive_persisted_revenue_growth.py
       - name: Derive verified YoY with retry
         env:
           SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}
@@ -85,12 +85,12 @@ jobs:
           ok=0
           for attempt in 1 2 3; do
             echo "Verified revenue YoY attempt ${attempt}/3"
-            if python scripts/derive_verified_revenue_growth.py; then ok=1; break; fi
+            if python src/derive_verified_revenue_growth.py; then ok=1; break; fi
             if [ "$attempt" -lt 3 ]; then sleep $((attempt * 30)); fi
           done
           if [ "$ok" -ne 1 ]; then exit 1; fi
       - name: Audit YoY duration and provenance contract
-        run: python scripts/audit_verified_revenue_growth_duration.py
+        run: python src/audit_verified_revenue_growth_duration.py
       - name: Derive verified QoQ with retry
         env:
           SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}
@@ -100,7 +100,7 @@ jobs:
           ok=0
           for attempt in 1 2 3; do
             echo "Verified revenue QoQ attempt ${attempt}/3"
-            if python scripts/derive_verified_revenue_qoq.py; then ok=1; break; fi
+            if python src/derive_verified_revenue_qoq.py; then ok=1; break; fi
             if [ "$attempt" -lt 3 ]; then sleep $((attempt * 30)); fi
           done
           if [ "$ok" -ne 1 ]; then exit 1; fi

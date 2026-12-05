@@ -1,6 +1,13 @@
 #!/usr/bin/env python3
 from __future__ import annotations
 
+try:
+    from src.project_settings import section as project_section
+except ModuleNotFoundError as error:
+    if error.name != "src":
+        raise
+    from project_settings import section as project_section
+
 import argparse
 import hashlib
 import json
@@ -100,7 +107,7 @@ def _required_number(payload: dict[str, Any], key: str, *, minimum: float, stric
 
 
 def load_config(path: Path) -> MarketCacheConfig:
-    payload = json.loads(path.read_text(encoding="utf-8"))
+    payload = project_section(path, "investor2_yahoo_market_cache")
     if not isinstance(payload, dict):
         raise ValueError("market cache config must be a JSON object")
     if payload.get("schema_version") != CONFIG_SCHEMA:
@@ -205,7 +212,7 @@ def sha256_file(path: Path) -> str:
 
 
 def load_manifest(path: Path) -> dict[str, Any]:
-    payload = json.loads(path.read_text(encoding="utf-8"))
+    payload = project_section(path, "investor2_yahoo_market_cache")
     if not isinstance(payload, dict):
         raise AssertionError("market cache manifest must be a JSON object")
     return payload
@@ -596,7 +603,7 @@ def publish_extension(config: MarketCacheConfig, year: int) -> None:
 
 
 def run_post_publishers(config_path: Path) -> None:
-    payload = json.loads(config_path.read_text(encoding="utf-8"))
+    payload = project_section(config_path, "investor2_yahoo_market_cache")
     raw = payload.get("post_publishers", [])
     if not isinstance(raw, list):
         raise ValueError("post_publishers must be an array")

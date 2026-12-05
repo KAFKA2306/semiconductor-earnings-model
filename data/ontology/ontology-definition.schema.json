@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://kafka2306.github.io/semiconductor-earnings-model/ontology/ontology-definition.schema.json",
+  "$id": "https://kafka2306.github.io/semiconductor-earnings-model/config/ontology-definition.schema.json",
   "title": "KAFKA Ontology Definition v0.2",
   "type": "object",
   "additionalProperties": false,

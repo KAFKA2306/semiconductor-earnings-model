@@ -84,7 +84,7 @@ validation:
 
 operational_model:
   implementation_status: "Ontology typed runtime already implemented via repo CLI/REST/MCP and controlled evidence actions."
-  canonical_sources: ["ontology/semiconductor.ontology.json","docs/ontology-runtime.md","api/v3/financial-database/","docs/star-schema.md"]
+  canonical_sources: ["data/ontology/semiconductor.ontology.json","docs/ontology-runtime.md","api/v3/financial-database/","docs/star-schema.md"]
   objects: ["Issuer","Filing","FinancialFact","ReportingPeriod","Metric","Calculation","Scenario","Evaluation","Evidence"]
   links:
     - ["Filing","REPORTS","FinancialFact"]

@@ -7,8 +7,8 @@ on:
       - main
       - research/yahoo-market-cache-stats
     paths:
-      - config/investor2_yahoo_market_cache.json
-      - scripts/audit_investor2_yahoo_market_cache.py
+      - config/project.json
+      - src/audit_investor2_yahoo_market_cache.py
       - tests/test_audit_investor2_yahoo_market_cache.py
       - .github/workflows/yahoo-market-cache-stats.yml
 
@@ -42,7 +42,7 @@ jobs:
           import os
           from pathlib import Path
 
-          config = json.loads(Path('config/investor2_yahoo_market_cache.json').read_text(encoding='utf-8'))
+          config = json.loads(Path('config/project.json').read_text(encoding='utf-8'))
           audit = config.get('audit')
           if not isinstance(audit, dict):
               raise SystemExit('market-cache config has no audit contract')
@@ -79,7 +79,7 @@ jobs:
           REMOTE="hf://buckets/$HF_BUCKET/$CACHE_PREFIX"
           mkdir -p "$CACHE_ROOT"
           hf buckets sync "$REMOTE" "$CACHE_ROOT"
-          python scripts/audit_investor2_yahoo_market_cache.py \
+          python src/audit_investor2_yahoo_market_cache.py \
             --root "$CACHE_ROOT" \
             --expected-manifest-sha256 "$CANONICAL_MANIFEST_SHA256" \
             --output "$STATS" \

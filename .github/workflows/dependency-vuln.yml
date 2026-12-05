@@ -6,7 +6,7 @@ on:
       - '**/package-lock.json'
       - '**/pnpm-lock.yaml'
       - '**/yarn.lock'
-      - '**/uv.lock'
+      - '**/pyproject.toml'
       - '**/poetry.lock'
       - '**/Pipfile.lock'
       - '**/requirements.txt'
@@ -20,7 +20,7 @@ on:
       - '**/package-lock.json'
       - '**/pnpm-lock.yaml'
       - '**/yarn.lock'
-      - '**/uv.lock'
+      - '**/pyproject.toml'
       - '**/poetry.lock'
       - '**/Pipfile.lock'
       - '**/requirements.txt'
@@ -37,4 +37,24 @@ permissions:
 
 jobs:
   dependency-vulnerability:
-    uses: KAFKA2306/agent-resources/.github/workflows/dependency-vuln-reusable.yml@d03f27b59905020a786a21136697b7b63e9f9bfa
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78
+        with:
+          version: "0.8.22"
+      - name: Resolve Python dependencies in the runner
+        run: uv lock
+      - name: Scan resolved dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          version="0.75.0"
+          archive="trivy_${version}_Linux-64bit.tar.gz"
+          checksums="trivy_${version}_checksums.txt"
+          base="https://github.com/aquasecurity/trivy/releases/download/v${version}"
+          curl -fsSLO "${base}/${archive}"
+          curl -fsSLO "${base}/${checksums}"
+          grep "  ${archive}$" "${checksums}" | sha256sum --check --strict -
+          tar -xzf "${archive}" trivy
+          ./trivy fs --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --no-progress .

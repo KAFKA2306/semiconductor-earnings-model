@@ -97,6 +97,6 @@ Repository settingsのActions secretsへ次を登録します。
 ```bash
 export JQUANTS_API_KEY='...'
 export DATA_GO_KR_SERVICE_KEY='...'
-uv run python scripts/update_market_positioning.py --strict
+uv run python src/update_market_positioning.py --strict
 uv run python -m pytest tests/test_market_positioning_pipeline.py -q
 ```

@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-MODULE_PATH = ROOT / "scripts" / "edinetdb_quota_owner.py"
+MODULE_PATH = ROOT / "src" / "edinetdb_quota_owner.py"
 SPEC = importlib.util.spec_from_file_location("edinetdb_quota_owner", MODULE_PATH)
 assert SPEC and SPEC.loader
 quota_owner = importlib.util.module_from_spec(SPEC)
@@ -15,7 +15,7 @@ SPEC.loader.exec_module(quota_owner)
 
 
 def load_plan() -> dict:
-    return json.loads((ROOT / "config" / "edinetdb_quota_plan.json").read_text(encoding="utf-8"))
+    return json.loads((ROOT / "config" / "project.json").read_text(encoding="utf-8"))["edinetdb_quota_plan"]
 
 
 def test_initial_plan_uses_only_three_authenticated_requests() -> None:
