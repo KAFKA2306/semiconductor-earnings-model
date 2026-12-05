@@ -1,4 +1,4 @@
-import { classifyCanonicalChange } from '../src/lib/activity-change.mjs';
+import { classifyCanonicalChange } from '../src/lib/activity-change.ts';
 
 const cases=[
   [{event_type:'guidance'},'new_guidance'],

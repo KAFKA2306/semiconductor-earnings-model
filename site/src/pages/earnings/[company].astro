@@ -1,6 +1,6 @@
 ---
 import EarningsLayout from '../../components/EarningsLayout.astro';
-import { money, readEarnings } from '../../lib/earnings-pages.mjs';
+import { money, readEarnings } from '../../lib/earnings-pages.ts';
 
 export function getStaticPaths() {
   return readEarnings().companies.map(company => ({ params: { company: company.id }, props: { company } }));

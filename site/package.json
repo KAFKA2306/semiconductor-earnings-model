@@ -3,16 +3,16 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "prebuild": "node scripts/audit-units.mjs",
+    "prebuild": "node scripts/audit-units.ts",
     "build": "astro build",
-    "postbuild": "node scripts/test-workspace-state.mjs && node scripts/test-chart-engine.mjs && node scripts/test-activity-change.mjs && node scripts/test-workbench-performance.mjs && node scripts/verify-build.mjs",
-    "test:unit-audit": "node scripts/test-unit-audit.mjs",
+    "postbuild": "node scripts/test-workspace-state.ts && node scripts/test-chart-engine.ts && node scripts/test-activity-change.ts && node scripts/test-workbench-performance.ts && node scripts/verify-build.ts",
+    "test:unit-audit": "node scripts/test-unit-audit.ts",
     "dev": "astro dev",
     "preview": "astro preview",
-    "test:workspace-state": "node scripts/test-workspace-state.mjs",
-    "test:chart-engine": "node scripts/test-chart-engine.mjs",
-    "test:activity-change": "node scripts/test-activity-change.mjs",
-    "test:workbench-performance": "node scripts/test-workbench-performance.mjs"
+    "test:workspace-state": "node scripts/test-workspace-state.ts",
+    "test:chart-engine": "node scripts/test-chart-engine.ts",
+    "test:activity-change": "node scripts/test-activity-change.ts",
+    "test:workbench-performance": "node scripts/test-workbench-performance.ts"
   },
   "dependencies": {
     "astro": "7.4.4"

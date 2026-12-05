@@ -1,13 +1,14 @@
 import fs from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'astro/config';
+import type { AstroIntegration } from 'astro';
 
 const repository = process.env.GITHUB_REPOSITORY;
 if (!repository || !repository.includes('/')) throw new Error('GITHUB_REPOSITORY is required');
 const [, repositoryName] = repository.split('/');
 if (!repositoryName) throw new Error('GITHUB_REPOSITORY must include a repository name');
 
-async function htmlFiles(directory) {
+async function htmlFiles(directory: URL): Promise<string[]> {
   const entries = await fs.readdir(directory, { withFileTypes: true });
   const files = await Promise.all(entries.map(async (entry) => {
     const target = new URL(entry.name + (entry.isDirectory() ? '/' : ''), directory);
@@ -17,7 +18,7 @@ async function htmlFiles(directory) {
   return files.flat();
 }
 
-const accessibilitySystem = {
+const accessibilitySystem: AstroIntegration = {
   name: 'kafka-accessibility-system',
   hooks: {
     'astro:build:done': async ({ dir }) => {

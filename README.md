@@ -141,7 +141,7 @@ canonical sourceはread-onlyのまま維持し、Actionはoverlay-onlyです。�
 - `USD_million` は `value × 1,000,000`、`USD_billion` は `value × 1,000,000,000` でbase USDへ正規化します。
 - JPYをUSDへ換算する場合は、観測日・出典を持つ明示的な `JPY_per_USD` を入力し、`JPY / JPY_per_USD` で換算します。暗黙の為替レートや固定レートは使いません。
 - SEC Companyfacts由来の金額はAPIのunit配列から `USD` のfactだけを採用し、表示時に `$...B` へ縮尺する処理とデータ単位を分離します。
-- `site/scripts/audit-units.mjs` はAstro buildの前に一次API、半導体利益API、需要APIの比較対象を監査し、欠損unit、未対応unit、million/billionの未正規化、JPYの未換算を検出したら非0終了します。
+- `site/scripts/audit-units.ts` はAstro buildの前に一次API、半導体利益API、需要APIの比較対象を監査し、欠損unit、未対応unit、million/billionの未正規化、JPYの未換算を検出したら非0終了します。
 - 単位換算の純関数とfail-closed動作は `npm --prefix site run test:unit-audit` で検証します。
 
 SECのEDGAR XBRL GuideはUSD金額のunitを `iso4217:USD` とし、「thousands/millions of USD」のようなunit自体を定義しないよう要求しています。そのため本リポジトリでも、SEC由来データはbase USDを正準形とし、million/billionは表示・外部入力側のscaleとしてのみ扱います。

@@ -1,4 +1,6 @@
-export const classifyCanonicalChange = (row = {}) => {
+type ChangeInput = Partial<Record<'event_type' | 'status' | 'project_name' | 'evidence', unknown>>;
+
+export const classifyCanonicalChange = (row: ChangeInput = {}) => {
   const text=[row.event_type,row.status,row.project_name,row.evidence].filter(Boolean).join(' ').toLowerCase();
   if(/guidance|forecast|outlook/.test(text)) return 'new_guidance';
   if(/commitment|agreement|lta|customer/.test(text)) return 'customer_commitment';

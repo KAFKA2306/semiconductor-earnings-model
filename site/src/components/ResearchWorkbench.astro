@@ -1,7 +1,7 @@
 ---
 import fs from 'node:fs';
 import path from 'node:path';
-import { classifyCanonicalChange } from '../lib/activity-change.mjs';
+import { classifyCanonicalChange } from '../lib/activity-change.ts';
 
 const { view = 'projects' } = Astro.props;
 const cwd = process.cwd();

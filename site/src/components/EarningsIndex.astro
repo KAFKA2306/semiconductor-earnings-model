@@ -1,6 +1,6 @@
 ---
 import EarningsLayout from './EarningsLayout.astro';
-import { earningsApi, hundredMillion, readEarnings } from '../lib/earnings-pages.mjs';
+import { earningsApi, hundredMillion, readEarnings } from '../lib/earnings-pages.ts';
 
 const { previousView } = Astro.props;
 const base = import.meta.env.BASE_URL;

@@ -7,8 +7,8 @@ on:
       - "src/build_semiconductor_profit_api.py"
       - "src/build_demand_api.py"
       - "site/src/lib/unit-audit.js"
-      - "site/scripts/audit-units.mjs"
-      - "site/scripts/test-unit-audit.mjs"
+      - "site/scripts/audit-units.ts"
+      - "site/scripts/test-unit-audit.ts"
       - "site/package.json"
       - ".github/workflows/unit-audit.yml"
   push:
@@ -18,8 +18,8 @@ on:
       - "src/build_semiconductor_profit_api.py"
       - "src/build_demand_api.py"
       - "site/src/lib/unit-audit.js"
-      - "site/scripts/audit-units.mjs"
-      - "site/scripts/test-unit-audit.mjs"
+      - "site/scripts/audit-units.ts"
+      - "site/scripts/test-unit-audit.ts"
       - "site/package.json"
       - ".github/workflows/unit-audit.yml"
 
