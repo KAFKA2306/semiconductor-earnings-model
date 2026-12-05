@@ -119,7 +119,7 @@ npm --prefix site run test:unit-audit
 ```bash
 uv run python src/build_primary_api.py
 uv run python src/build_semiconductor_profit_api.py
-uv run python src/build_semiconductor_resilience_api_v2.py
+uv run python src/build_semiconductor_resilience_api.py
 uv run python src/build_semiconductor_research_api.py
 uv run python src/build_demand_api.py
 uv run python src/update_nand_kpis.py --offline

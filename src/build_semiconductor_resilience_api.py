@@ -179,9 +179,41 @@ def scenario_result(liquid_reserve: int, operating_cash_flow: int, capex: int, s
     return scenario_record(next(row["record"] for row in rows if row["kind"] == "scenario"))
 
 
+REVENUE_EQUIVALENT_TAGS = (
+    "RevenueFromContractWithCustomerExcludingAssessedTax",
+    "Revenues",
+    "SalesRevenueNet",
+)
+CAPEX_EQUIVALENT_TAGS = (
+    "PaymentsToAcquirePropertyPlantAndEquipment",
+    "PaymentsForAdditionsToPropertyPlantAndEquipment",
+    "PaymentsToAcquireProductiveAssets",
+)
+
+
+def expanded_equivalent_tags(tags: Iterable[str], *, annual: bool) -> tuple[str, ...]:
+    requested = tuple(tags)
+    if not annual:
+        return requested
+    if len(requested) == 1 and requested[0] in REVENUE_EQUIVALENT_TAGS:
+        return tuple(dict.fromkeys((*requested, *REVENUE_EQUIVALENT_TAGS)))
+    if requested and all(tag in CAPEX_EQUIVALENT_TAGS for tag in requested):
+        return tuple(dict.fromkeys((*requested, *CAPEX_EQUIVALENT_TAGS)))
+    return requested
+
+
+def choose_recency_aware_tag_rows(
+    facts: dict[str, Any],
+    tags: Iterable[str],
+    *,
+    annual: bool,
+) -> tuple[str | None, dict[Any, dict[str, Any]]]:
+    return choose_tag_rows(facts, expanded_equivalent_tags(tags, annual=annual),
+                                  annual=annual, prefer_recency=True)
+
+
 def build_companies(
-    entities: list[dict[str, Any]], user_agent: str, *, prefer_recency: bool,
-    expand_tags=None,
+    entities: list[dict[str, Any]], user_agent: str,
 ) -> list[dict[str, Any]]:
     companies = {}
     requests = []
@@ -199,12 +231,11 @@ def build_companies(
         for annual, definitions in ((True, DURATION_TAGS), (False, INSTANT_TAGS)):
             for metric, defaults in definitions.items():
                 tags = (entity["revenue_tag"],) if metric == "revenue" else defaults
-                if expand_tags:
-                    tags = expand_tags(tags, annual=annual)
+                tags = expanded_equivalent_tags(tags, annual=annual)
                 requests.extend(tag_inputs(entity_id, metric, facts, tags, annual=annual))
 
     years = {}
-    for row in financial_models([], facts=requests, prefer_recency=prefer_recency):
+    for row in financial_models([], facts=requests, prefer_recency=True):
         entity_id, record = row["entity_id"], row["record"]
         company = companies[entity_id]
         kind = row["kind"]
@@ -247,7 +278,7 @@ def write_json(path: Path, payload: dict[str, Any]) -> None:
     path.write_text(json.dumps(payload, ensure_ascii=False, sort_keys=True, indent=2) + "\n", encoding="utf-8")
 
 
-def main(*, prefer_recency: bool = False, expand_tags=None) -> None:
+def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--registry", type=Path, default=Path("data/primary/semiconductor_entities.json"))
     parser.add_argument("--output", type=Path, default=Path("site/public/api/v1/semiconductor-resilience"))
@@ -257,7 +288,7 @@ def main(*, prefer_recency: bool = False, expand_tags=None) -> None:
         raise SystemExit("SEC_USER_AGENT is required; do not use an unidentified or browser-shaped identity")
 
     registry = json.loads(args.registry.read_text(encoding="utf-8"))
-    companies = build_companies(registry["entities"], args.user_agent, prefer_recency=prefer_recency, expand_tags=expand_tags)
+    companies = build_companies(registry["entities"], args.user_agent)
     generated_at = datetime.now(timezone.utc).isoformat()
     payload_core = {
         "schema_version": "semiconductor-resilience-api.v1",
