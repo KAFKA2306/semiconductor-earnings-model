@@ -1,0 +1,36 @@
+---
+const base = import.meta.env.BASE_URL;
+const path = Astro.url.pathname.replace(/\/+$/, '');
+const home = base.replace(/\/+$/, '');
+const links = [
+  ['earnings', '企業別決算'],
+  ['projects', '設備投資'],
+  ['financials', '財務指標'],
+  ['ledger', '決算台帳'],
+];
+const current = (href: string) =>
+  path === href ? 'page' : (path.startsWith(href + '/') ? 'location' : undefined);
+---
+
+<header class="site-nav" data-site-nav>
+  <div class="inner">
+    <a class="brand" href={base} aria-current={path === home ? 'page' : undefined}>半導体決算</a>
+    <nav aria-label="主要ページ">
+      {links.map(([slug, label]) => {
+        const href = base + slug;
+        return <a href={href + '/'} aria-current={current(href)}>{label}</a>;
+      })}
+    </nav>
+  </div>
+</header>
+
+<style>
+  .site-nav { background: Canvas; color: CanvasText; border-block-end: 1px solid color-mix(in srgb, CanvasText 18%, Canvas); }
+  .inner { max-inline-size: 73.5rem; margin-inline: auto; padding-inline: clamp(.75rem, 3vw, 1.25rem); }
+  .inner, nav { display: flex; align-items: center; flex-wrap: wrap; gap: 0 clamp(.5rem, 2vw, 1.25rem); }
+  .inner { justify-content: space-between; }
+  a { display: inline-flex; align-items: center; min-block-size: 44px; color: inherit; text-decoration: none; }
+  a:hover, a:focus-visible, a[aria-current] { text-decoration: underline; text-underline-offset: .25em; }
+  .brand { font-weight: 750; }
+  @media (max-width: 420px) { nav { font-size: .85rem; } }
+</style>

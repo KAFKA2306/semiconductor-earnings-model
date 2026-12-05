@@ -1,4 +1,5 @@
 ---
+import SiteNav from './SiteNav.astro';
 import fs from 'node:fs';
 import path from 'node:path';
 import { classifyCanonicalChange } from '../lib/activity-change.ts';
@@ -279,6 +280,7 @@ const hrefFor = (key) => base + key + '/';
 ---
 
 <link rel="stylesheet" href={base + 'assets/bi-workbench.css'} />
+<SiteNav />
 <div class="wb-shell" data-workbench data-view={normalizedView} data-build-sha={buildSha}>
   <aside class="wb-rail" aria-label="Workbench navigation">
     <a class="wb-brand" href={base}><span>SEMICON LEDGER<small>RESEARCH WORKBENCH</small></span></a>
@@ -315,7 +317,6 @@ const hrefFor = (key) => base + key + '/';
         <span><b>{summary.entities}</b> entities</span><span><b>{summary.projects}</b> projects</span>
         <span><b>{summary.facilities}</b> facilities</span><span><b>{summary.commitments}</b> commitments</span><span><b>{summary.facts}</b> facts</span>
       </div>
-      <a class="wb-earnings-link" href={hrefFor('earnings')} lang="ja">企業別決算へ戻る</a>
     </section>
 
     <section class="wb-controls" aria-label="Screener controls">

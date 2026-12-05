@@ -1,4 +1,5 @@
 ---
+import SiteNav from '../components/SiteNav.astro';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -22,9 +23,9 @@ const displayValue = (row) => `${row.qualifier === '=' ? '' : row.qualifier}${ro
   <link rel="stylesheet" href={base + 'assets/aux-workbench.css'} />
 </head>
 <body data-workbench data-aux-workbench data-build-sha={buildSha}>
+<SiteNav />
 <main>
   <header>
-    <a href={base}>Financial Research Workbench</a>
     <a href={`${base}api/v3/china-ai/index.json`}>JSON API</a>
   </header>
   <section class="hero">
