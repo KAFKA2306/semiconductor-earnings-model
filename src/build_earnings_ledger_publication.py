@@ -1,8 +1,11 @@
 from __future__ import annotations
 
 import json
+import os
+import subprocess
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parents[1]
 LEDGER = ROOT / "data" / "earnings_ledger"
@@ -60,6 +63,30 @@ def is_fresh_for_publication(event: dict, run_at: datetime) -> bool:
     return age <= FRESHNESS_WINDOW
 
 
+def project_public_events(events: list[dict]) -> list[dict]:
+    if not events:
+        return []
+    with TemporaryDirectory(prefix="earnings-publication-") as temp:
+        root = Path(temp)
+        source = root / "events.ndjson"
+        output = root / "published.json"
+        with source.open("w", encoding="utf-8") as port:
+            for ordinal, record in enumerate(events):
+                port.write(json.dumps({"ordinal": ordinal, "record": record}, ensure_ascii=False) + "\n")
+        subprocess.run(
+            ["uv", "run", "--no-project", "--with", "dbt-duckdb==1.11.0", "dbt", "run",
+             "--profiles-dir", ".", "--target-path", str(root), "--log-path", str(root),
+             "--select", "mart_earnings_ledger_publication",
+             "--vars", json.dumps({
+                 "earnings_publication_input": str(source),
+                 "earnings_publication_export": str(output),
+             })],
+            cwd=ROOT / "dbt", check=True,
+            env={**os.environ, "SEMICON_DBT_DATABASE": str(root / "publication.duckdb")},
+        )
+        return json.loads(output.read_text(encoding="utf-8"))
+
+
 def build_publication() -> dict:
     audits: dict[str, dict] = {}
     for name, filename in AUDITS.items():
@@ -79,7 +106,7 @@ def build_publication() -> dict:
             f"accepted event count mismatch: audit={ledger_accepted_total} events={len(events)}"
         )
 
-    safe_events = []
+    fresh_events = []
     expired_events_total = 0
     for event in events:
         if event.get("freshness") != "PASS":
@@ -87,20 +114,9 @@ def build_publication() -> dict:
         if not is_fresh_for_publication(event, run_at):
             expired_events_total += 1
             continue
-        safe_events.append(
-            {
-                key: event.get(key)
-                for key in (
-                    "event_id",
-                    "company_id",
-                    "company_name",
-                    "document_type",
-                    "published_at",
-                    "source_url",
-                    "freshness",
-                )
-            }
-        )
+        fresh_events.append(event)
+
+    safe_events = project_public_events(fresh_events)
 
     return {
         "schema_version": "earnings-ledger-publication.v1",

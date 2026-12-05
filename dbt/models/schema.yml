@@ -221,6 +221,12 @@ models:
       meta:
         grain: 入力種別 × 原本の行番号
 
+  - name: mart_earnings_ledger_publication
+    description: 監査と鮮度条件を通過した決算開示を、公開APIの項目に絞る。
+    config:
+      meta:
+        grain: 公開対象の決算開示1件
+
   - name: mart_financial_database_latest
     description: 企業情報は一次開示を基に、企業調査、業界資料の順で欠損でない属性を上書きする。観測を出典に結び付ける。実績は期末・開示日・訂正順、派生指標は期末順で最新値を選ぶ。同順位では実績は観測ID順、派生指標は原本順を使う。
     config:
