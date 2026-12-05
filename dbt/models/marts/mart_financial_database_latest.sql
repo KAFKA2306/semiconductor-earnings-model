@@ -46,13 +46,46 @@ with input as (
         partition by first_key, second_key
         order by coalesce(record->>'period_end', '') desc, ordinal
     ) = 1
+), primary_entities as (
+    select ordinal, record->>'id' as entity_id,
+        json_object('id', record->'id', 'type', 'issuer', 'name', record->'name',
+            'ticker', record->'ticker', 'cik', record->'cik', 'class', record->'class',
+            'role', record->'role', 'peer_group_id', null, 'availability', record->'availability') as record
+    from input
+    where kind = 'primary_entity'
+    qualify row_number() over (partition by entity_id order by ordinal desc) = 1
+), entity_patches as (
+    select ordinal, entity_id, record, 1 as precedence from primary_entities
+    union all
+    select ordinal, record->>'id', record, case when kind = 'research_entity' then 2 else 3 end
+    from input
+    where kind in ('research_entity', 'industry_entity')
+    union all
+    select 0, 'micron', '{"industry_peer_group_ids":["nand-manufacturers"]}'::json, 4
+    where exists (
+        select 1 from input
+        where kind in ('primary_entity', 'research_entity', 'industry_entity') and record->>'id' = 'micron'
+    )
+    union all
+    select distinct 0, record->>'id', '{"type":"issuer"}'::json, 0
+    from input
+    where kind in ('research_entity', 'industry_entity')
+), entity_fields as (
+    select entity_id, field.key, field.value
+    from entity_patches, lateral json_each(record) as field
+    where precedence = 1 or cast(field.value as varchar) <> 'null'
+    qualify row_number() over (partition by entity_id, field.key order by precedence desc, ordinal desc) = 1
+), entity_records as (
+    select 'entity' as kind, json_group_object(key, value) as record,
+        0::bigint as ordinal, entity_id as first_key, '' as second_key
+    from entity_fields
+    group by entity_id
 ), entity_lookup as (
     select 'entity_lookup' as kind,
         json_object('id', record->>'id', 'name', record->>'name',
             'ticker', record->>'ticker', 'role', record->>'role') as record,
         ordinal, record->>'id' as first_key, '' as second_key
-    from input
-    where kind = 'entity'
+    from entity_records
 ), nand_inputs as (
     select ordinal, json_object(
         {%- for key in ['id', 'value', 'value_low', 'value_high', 'unit', 'value_type', 'reported_text',
@@ -104,6 +137,8 @@ union all
 select * replace (coalesce(first_key, '') as first_key, coalesce(second_key, '') as second_key) from latest_metrics
 union all
 select * from entity_lookup
+union all
+select * from entity_records
 union all
 select * from nand_comparisons
 

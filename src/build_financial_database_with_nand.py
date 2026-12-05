@@ -15,11 +15,6 @@ MICRON_BU_MARGIN=ROOT/"data/financial_db/micron_business_unit_operating_margin_f
 Q2Y={"nand_asp_change_qoq":"nand_asp_change_yoy","nand_bit_shipments_change_qoq":"nand_bit_shipments_change_yoy"}
 Q2G={"nand_asp_change_qoq":"nand_asp_vs_company_guidance","nand_bit_shipments_change_qoq":"nand_bit_shipments_vs_company_guidance"}
 
-def extend_entities(entities,industry):
-    by={x["id"]:dict(x) for x in entities}
-    for item in industry.get("entities",[]): by.setdefault(item["id"],{"id":item["id"],"type":"issuer"}).update({k:v for k,v in item.items() if v is not None})
-    if "micron" in by: by["micron"]["industry_peer_group_ids"]=["nand-manufacturers"]
-    return sorted(by.values(),key=lambda x:x["id"])
 def derived_observation(row):
     actual = row["record"]
     year = row["kind"] == "year"
@@ -58,14 +53,22 @@ def extra_audit(rows,view):
 
 def main():
     primary=base.load(base.PRIMARY_PATH); research=base.load(base.RESEARCH_PATH); catalog=base.load(base.CATALOG_PATH); manual=base.load(base.MANUAL_PATH); micron_bu=base.load(MICRON_BU); micron_bu_margin=base.load(MICRON_BU_MARGIN); industry=base.load(INDUSTRY); ledger=base.load(NAND); state=base.load(STATE) if STATE.exists() else {"schema_version":"nand-kpi-collection-state.v1","generated_at":None,"issues":[]}
-    entities=extend_entities(base.build_entities(primary,research),industry); ids={x["id"] for x in entities}
+    entity_inputs = {
+        "primary_entity": primary.get("companies", []),
+        "research_entity": research.get("database", {}).get("entities", []),
+        "industry_entity": industry.get("entities", []),
+    }
+    ids = {row["id"] for records in entity_inputs.values() for row in records}
     raw=base.research_observations(research)+base.primary_observations(primary)+base.manual_observations(manual,catalog,ids)+base.manual_observations(micron_bu,catalog,ids)+base.manual_observations(micron_bu_margin,catalog,ids)+base.manual_observations(ledger,catalog,ids)
-    prepared = base.run_financial_models([], raw, [], with_nand_changes=True)
+    prepared = base.run_financial_models({"observation": raw}, with_nand_changes=True)
     actual = base.observation_records(prepared)
     derived = [derived_observation(row) for kind in ("year", "guidance") for row in prepared if row["kind"] == kind]
     metrics=research.get("database",{}).get("derived_metrics",[]); evaluations=research.get("database",{}).get("evaluations",[]); edges=list(research.get("database",{}).get("evidence_edges",[]))
     for r in derived: edges.extend({"from_id":r["id"],"relationship":"derived_from","to_id":e} for e in r.get("evidence_ids",[]))
-    observations,sources,views=base.build_financial_views(entities,actual+derived,metrics); audit=base.build_audit(entities,observations,metrics,catalog); audit["issues"].extend(extra_audit(observations,views["nand_kpi_comparisons"]))
+    entities, observations, sources, views = base.build_financial_views({
+        **entity_inputs, "observation": actual + derived, "metric": metrics,
+    })
+    audit=base.build_audit(entities,observations,metrics,catalog); audit["issues"].extend(extra_audit(observations,views["nand_kpi_comparisons"]))
     audit["counts"].update({"nand_actual_observations":sum(r.get("value_type")=="actual" and r.get("concept_id") in Q2Y for r in observations),"nand_derived_observations":len(derived),"nand_comparison_periods":len(views["nand_kpi_comparisons"])}); audit["counts"]["errors"]=sum(x["severity"]=="error" for x in audit["issues"]); audit["counts"]["warnings"]=sum(x["severity"]=="warning" for x in audit["issues"]); audit["status"]="PASS" if audit["counts"]["errors"]==0 else "FAIL"
     core={"schema_version":"financial-database.v3","extensions":["nand-operating-kpis.v1"],"source_api_hashes":{"primary":primary.get("snapshot_hash") or primary.get("content_hash"),"semiconductor_research":research.get("content_hash"),"metric_catalog":base.canonical_hash(catalog),"manual_observations":base.canonical_hash(manual),"micron_business_unit_revenue_fy2026":base.canonical_hash(micron_bu),"micron_business_unit_operating_margin_fy2026":base.canonical_hash(micron_bu_margin),"industry_entities":base.canonical_hash(industry),"nand_kpi_observations":base.canonical_hash(ledger),"nand_kpi_collection_state":base.canonical_hash(state)},"catalog":catalog,"entities":entities,"sources":sources,"observations":observations,"derived_metrics":metrics,"evaluations":evaluations,"evidence_edges":edges,"views":views,"collection_state":{"nand_kpi":state},"audit":audit}
     payload={**core,"generated_at":datetime.now(timezone.utc).isoformat(),"content_hash":base.canonical_hash(core),"sqlite_path":"financial.db"}

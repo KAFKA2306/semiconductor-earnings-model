@@ -57,26 +57,6 @@ def period_type(period_start: str | None, period_end: str | None, fiscal_period:
     return "duration"
 
 
-def build_entities(primary: dict[str, Any], research: dict[str, Any]) -> list[dict[str, Any]]:
-    entities: dict[str, dict[str, Any]] = {}
-    for company in primary.get("companies", []):
-        entities[company["id"]] = {
-            "id": company["id"],
-            "type": "issuer",
-            "name": company.get("name"),
-            "ticker": company.get("ticker"),
-            "cik": company.get("cik"),
-            "class": company.get("class"),
-            "role": company.get("role"),
-            "peer_group_id": None,
-            "availability": company.get("availability"),
-        }
-    for entity in research.get("database", {}).get("entities", []):
-        current = entities.setdefault(entity["id"], {"id": entity["id"], "type": "issuer"})
-        current.update({key: value for key, value in entity.items() if value is not None})
-    return sorted(entities.values(), key=lambda item: item["id"])
-
-
 def blank_observation() -> dict[str, Any]:
     return {
         "value": None,
@@ -319,9 +299,7 @@ def build_audit(
 
 
 def run_financial_models(
-    entities: list[dict[str, Any]],
-    observations: list[dict[str, Any]],
-    metrics: list[dict[str, Any]],
+    inputs: dict[str, list[dict[str, Any]]],
     *,
     with_nand_changes: bool = False,
 ) -> list[dict[str, Any]]:
@@ -330,7 +308,7 @@ def run_financial_models(
         source = root / "input.ndjson"
         output = root / "views.json"
         with source.open("w", encoding="utf-8") as port:
-            for kind, records in (("observation", observations), ("metric", metrics), ("entity", entities)):
+            for kind, records in inputs.items():
                 for ordinal, record in enumerate(records):
                     port.write(json.dumps({"kind": kind, "ordinal": ordinal, "record": record}, ensure_ascii=False) + "\n")
         subprocess.run(
@@ -348,15 +326,14 @@ def run_financial_models(
 
 
 def build_financial_views(
-    entities: list[dict[str, Any]],
-    observations: list[dict[str, Any]],
-    metrics: list[dict[str, Any]],
-) -> tuple[list[dict[str, Any]], list[dict[str, Any]], dict[str, Any]]:
-    r = run_financial_models(entities, observations, metrics)
+    inputs: dict[str, list[dict[str, Any]]],
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]], dict[str, Any]]:
+    r = run_financial_models(inputs)
     records = observation_records(r)
     by_id = {record["id"]: record for record in records}
     sources = [row["record"] for row in r if row["kind"] == "source"]
-    return records, sources, {
+    entities = [row["record"] for row in r if row["kind"] == "entity"]
+    return entities, records, sources, {
         "latest_actuals": [by_id[row["record"]["id"]] for row in r if row["kind"] == "latest_actuals"],
         "latest_metrics": [row["record"] for row in r if row["kind"] == "latest_metrics"],
         "nand_kpi_comparisons": [row["record"] for row in r if row["kind"] == "nand_kpi_comparisons"],
