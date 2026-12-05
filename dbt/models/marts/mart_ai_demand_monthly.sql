@@ -1,4 +1,21 @@
-{{ config(materialized='view') }}
+{% set export_path = var('ai_demand_export', '') %}
+-- depends_on: {{ ref('mart_openrouter_monthly_lab_mix') }}
+-- depends_on: {{ ref('mart_openrouter_monthly_token_price') }}
+-- depends_on: {{ ref('mart_openrouter_model_tokens_monthly') }}
+-- depends_on: {{ ref('mart_vercel_model_monthly_share') }}
+-- depends_on: {{ ref('mart_ai_subscription_retention') }}
+{{ config(materialized='view', post_hook=[
+    "copy (select 'ai-demand-monthly.v1' as schema_version, "
+    ~ "(select list(x order by month) from {{ this }} x) as monthly_comparison, "
+    ~ "(select list(x order by month, population, entity, metric) from {{ ref('mart_openrouter_monthly_lab_mix') }} x) as openrouter_lab_monthly, "
+    ~ "(select list(x order by month, population, entity) from {{ ref('mart_openrouter_monthly_token_price') }} x) as openrouter_token_prices, "
+    ~ "(select list(x order by month desc, total_tokens desc nulls last, model_id, variant) from {{ ref('mart_openrouter_model_tokens_monthly') }} x) as openrouter_model_tokens, "
+    ~ "(select list(x order by month desc, scope, metric, observed_day_mean_pct desc nulls last, model) from {{ ref('mart_vercel_model_monthly_share') }} x) as vercel_model_shares, "
+    ~ "(select list(x order by published_on, population, product, metric) from {{ ref('mart_ai_subscription_retention') }} x) as subscription_retention, "
+    ~ "(select list(x order by scope, period_start, entity, metric, unit, basis, source_url) from {{ ref('stg_ai_demand_archive__observations') }} x "
+    ~ "where period_kind = 'month' and scope <> 'openrouter_public') as other_monthly_observations) to '"
+    ~ (export_path | replace("'", "''")) ~ "' (format json)"
+] if export_path else []) }}
 
 with company as (
     select date_trunc('month', period_end)::date as month,

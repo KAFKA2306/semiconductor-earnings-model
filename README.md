@@ -58,6 +58,7 @@ tags:
 
 ### データを再利用する
 
+- [AI需要の月次データ](https://kafka2306.github.io/semiconductor-earnings-model/data/ai-demand-monthly.json)：OpenAIの売上と年換算、OpenRouterの利用量と推計支出、モデル別の観測を別系列で収録。
 - [信用需給・デレバレッジAPI](https://kafka2306.github.io/semiconductor-earnings-model/api/v1/market-positioning/index.json)
 - [Financial Database v3 JSON](https://kafka2306.github.io/semiconductor-earnings-model/api/v3/financial-database/index.json)
 - [Analytical Star Schema](https://kafka2306.github.io/semiconductor-earnings-model/api/v3/financial-database/star-schema.json)

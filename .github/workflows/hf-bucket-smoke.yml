@@ -2416,12 +2416,12 @@ jobs:
       run: uv run python -m pytest -q
     - name: Recalculate LangGraph audit
       run: uv run python src/run_quant_audit.py data/quant_audit/semiconductor_latest.json --output site/public/data/quant-audit.json
-    - name: Generate company financial statements
+    - name: Generate financial statements and monthly AI demand data
       working-directory: dbt
       run: >-
         uv run --no-project --with 'dbt-duckdb==1.11.0' dbt run --profiles-dir .
-        --select +mart_company_financial_statements
-        --vars '{"financial_statements_export":"../site/public/data/financial-statements.json"}'
+        --select +mart_company_financial_statements +mart_ai_demand_monthly
+        --vars '{"financial_statements_export":"../site/public/data/financial-statements.json","ai_demand_export":"../site/public/data/ai-demand-monthly.json"}'
     - name: Build Astro site
       working-directory: site
       env:

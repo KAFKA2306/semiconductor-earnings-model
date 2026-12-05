@@ -11,10 +11,10 @@ dir = "dbt"
 run = 'uv run --no-project --with "dbt-duckdb==1.11.0" dbt build --profiles-dir .'
 
 [tasks.financial-statements]
-description = "Build financial statements from dbt for the site"
+description = "Build financial statements and monthly AI demand data for the site"
 dir = "dbt"
 run = """
-uv run --no-project --with 'dbt-duckdb==1.11.0' dbt run --profiles-dir . --select +mart_company_financial_statements --vars '{"financial_statements_export":"../site/public/data/financial-statements.json"}'
+uv run --no-project --with 'dbt-duckdb==1.11.0' dbt run --profiles-dir . --select +mart_company_financial_statements +mart_ai_demand_monthly --vars '{"financial_statements_export":"../site/public/data/financial-statements.json","ai_demand_export":"../site/public/data/ai-demand-monthly.json"}'
 """
 
 [tasks.site]
