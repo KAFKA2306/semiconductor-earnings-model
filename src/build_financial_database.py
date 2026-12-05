@@ -5,10 +5,13 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import sqlite3
+import subprocess
 from collections import Counter
 from datetime import date, datetime, timezone
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Any, Iterable
 
 ROOT = Path(__file__).parents[1]
@@ -380,47 +383,31 @@ def build_views(
     observations: list[dict[str, Any]],
     metrics: list[dict[str, Any]],
 ) -> dict[str, Any]:
-    latest_actuals: dict[tuple[str, str], dict[str, Any]] = {}
-    for row in observations:
-        if row["value_type"] != "actual":
-            continue
-        key = (row["entity_id"], row["concept_id"])
-        current = latest_actuals.get(key)
-        ordering = (
-            row.get("period_end") or "",
-            row.get("filed_at") or "",
-            row.get("revision", 0),
+    with TemporaryDirectory(prefix="financial-views-") as temp:
+        root = Path(temp)
+        source = root / "input.ndjson"
+        output = root / "views.json"
+        with source.open("w", encoding="utf-8") as port:
+            for kind, records in (("observation", observations), ("metric", metrics), ("entity", entities)):
+                for ordinal, record in enumerate(records):
+                    port.write(json.dumps({"kind": kind, "ordinal": ordinal, "record": record}, ensure_ascii=False) + "\n")
+        subprocess.run(
+            ["uv", "run", "--no-project", "--with", "dbt-duckdb==1.11.0", "dbt", "run",
+             "--profiles-dir", ".", "--target-path", str(root), "--log-path", str(root),
+             "--select", "+mart_financial_database_latest", "--vars", json.dumps({
+                 "financial_views_input": str(source), "financial_views_export": str(output),
+             })],
+            cwd=ROOT.resolve() / "dbt", check=True,
+            env={**os.environ, "SEMICON_DBT_DATABASE": str(root / "views.duckdb")},
         )
-        current_ordering = (
-            current.get("period_end") or "",
-            current.get("filed_at") or "",
-            current.get("revision", 0),
-        ) if current else None
-        if current is None or ordering > current_ordering:
-            latest_actuals[key] = row
-
-    latest_metrics: dict[tuple[str | None, str | None], dict[str, Any]] = {}
-    for row in metrics:
-        key = (row.get("issuer_id"), row.get("metric_id"))
-        current = latest_metrics.get(key)
-        if current is None or (row.get("period_end") or "") > (current.get("period_end") or ""):
-            latest_metrics[key] = row
+        r = json.loads(output.read_text(encoding="utf-8"))
 
     return {
-        "latest_actuals": sorted(
-            latest_actuals.values(), key=lambda item: (item["entity_id"], item["concept_id"])
-        ),
-        "latest_metrics": sorted(
-            latest_metrics.values(),
-            key=lambda item: (item.get("issuer_id") or "", item.get("metric_id") or ""),
-        ),
+        "latest_actuals": [row["record"] for row in r if row["kind"] == "latest_actuals"],
+        "latest_metrics": [row["record"] for row in r if row["kind"] == "latest_metrics"],
         "entity_lookup": {
-            item["id"]: {
-                "name": item.get("name"),
-                "ticker": item.get("ticker"),
-                "role": item.get("role"),
-            }
-            for item in entities
+            row["record"]["id"]: {key: row["record"][key] for key in ("name", "ticker", "role")}
+            for row in r if row["kind"] == "entity_lookup"
         },
         "recipes": [
             {

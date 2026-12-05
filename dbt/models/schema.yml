@@ -214,3 +214,15 @@ models:
       - name: markdown
         data_type: varchar
         description: fin-stylerの役割・単位・比較期を含む表
+
+  - name: stg_financial_database__view_inputs
+    description: 財務DBの観測値・派生指標・企業情報を読み込む。
+    config:
+      meta:
+        grain: 入力種別 × 原本の行番号
+
+  - name: mart_financial_database_latest
+    description: 実績は期末・開示日・訂正順、派生指標は期末順で最新値を選ぶ。同順位では原本順を使う。
+    config:
+      meta:
+        grain: 企業 × 勘定科目または派生指標。企業索引は企業につき1行。
