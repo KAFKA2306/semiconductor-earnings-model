@@ -65,7 +65,7 @@ jobs:
             uv run python -m src.ingest_google_sheets --spreadsheet-id "$CAPEX_SPREADSHEET_ID" --xlsx "$source_xlsx"
           fi
           uv run python -m src.ingest_primary_project_seeds
-          uv run python -m src.build_derived
+          uv run python -m src.export_capex_project_analysis
       - name: Restore successful live-source state
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         id: live-source-state
@@ -81,7 +81,7 @@ jobs:
         run: uv run python -m src.round_trip
       - name: Validate original Sheet semantics after regeneration
         run: uv run python -m src.source_round_trip
-      - name: Build API v2 projection
+      - name: Publish canonical API JSON
         run: uv run python -m src.build_api_v2
       - name: Build machine-readable hash and freshness status
         run: uv run python -m src.audit_snapshot

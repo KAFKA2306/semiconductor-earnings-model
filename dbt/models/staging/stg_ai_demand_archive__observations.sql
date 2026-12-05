@@ -25,7 +25,7 @@ with source_observations as (
     end
 ), daily as (
     select *, date_trunc('month', observation_date)::date as month
-    from {{ ref('silver_openrouter_daily') }}
+    from {{ ref('stg_openrouter__daily_usage') }}
 ), complete_periods as (
     select month, population
     from daily
@@ -55,4 +55,4 @@ union all
 select 'vercel_gateway_' || modality, 'model', model, metric || '_share', 'pct', 'reported_gateway_share',
     'day', observation_date, observation_date, share_pct::decimal(38,4),
     source_url, 1::bigint
-from {{ ref('silver_vercel_model_daily') }}
+from {{ ref('stg_vercel__daily_model_shares') }}

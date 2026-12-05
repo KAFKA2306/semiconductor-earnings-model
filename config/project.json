@@ -724,7 +724,7 @@
         12
       ]
     },
-    "model": "gold_nand_equity_brief",
+    "model": "mart_nand_equity_brief",
     "latest_sale_state": "disclosed_transactions_only",
     "unknowns": [
       "売却単価が開示されていない取引の加重平均",

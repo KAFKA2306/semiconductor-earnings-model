@@ -70,7 +70,7 @@ uv run python -m pytest -q tests/test_semicon_canonical_ledger.py
 派生/APIを変更した場合:
 
 ```bash
-uv run python -m src.build_derived
+uv run python -m src.export_capex_project_analysis
 uv run python -m src.build_api_v2
 ```
 

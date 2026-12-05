@@ -2,7 +2,7 @@
 
 with f as (
     select map(list(id), list(value)) as v
-    from {{ ref('silver_equity_brief_facts') }}
+    from {{ ref('stg_equity_brief__facts') }}
 ), assumptions as (
     select
         {{ var('equity_brief_claimed_pe', 2.5) }}::double as claimed_pe,

@@ -7,7 +7,7 @@ with catalog as (
 ), november as (
     select model, model_days, source_days, full_month_daily_mean_pct,
         full_month_daily_share_floor_pct, full_month_daily_share_ceiling_pct
-    from {{ ref('gold_vercel_model_monthly_share') }}
+    from {{ ref('mart_vercel_model_monthly_share') }}
     where scope = 'vercel_gateway_all' and metric = 'spend_share' and month = date '2026-11-01'
 )
 select catalog_date, model_id, model_name, date '2026-11-01' as coverage_month,

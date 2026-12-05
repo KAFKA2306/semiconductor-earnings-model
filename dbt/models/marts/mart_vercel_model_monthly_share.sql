@@ -3,7 +3,7 @@
 with daily as (
     select date_trunc('month', period_start)::date as month,
         period_start as day, entity as model, metric, value, source_url, scope
-    from {{ ref('silver_ai_demand_observations') }}
+    from {{ ref('stg_ai_demand_archive__observations') }}
     where scope in ('vercel_gateway_text', 'vercel_gateway_all') and population = 'model' and period_kind = 'day'
         and unit = 'pct' and basis = 'reported_gateway_share'
 ), daily_unassigned as (

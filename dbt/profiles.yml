@@ -3,5 +3,5 @@ semiconductor_medallion:
   outputs:
     dev:
       type: duckdb
-      path: target/medallion.duckdb
+      path: "{{ env_var('SEMICON_DBT_DATABASE', 'target/medallion.duckdb') }}"
       threads: 4

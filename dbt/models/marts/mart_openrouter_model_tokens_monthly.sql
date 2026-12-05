@@ -3,7 +3,7 @@
 with source_days as (
     select date_trunc('month', observation_date)::date as month, scope,
         count(distinct observation_date) as source_days
-    from {{ ref('silver_openrouter_model_token_daily') }}
+    from {{ ref('stg_openrouter__daily_model_tokens') }}
     group by month, scope
 ), monthly as (
     select date_trunc('month', observation_date)::date as month, scope, model_id, variant,
@@ -14,7 +14,7 @@ with source_days as (
         sum(value) filter (where metric = 'reasoning_tokens') as reasoning_tokens,
         count(distinct observation_date) as model_days,
         min(source_url) as source_url
-    from {{ ref('silver_openrouter_model_token_daily') }}
+    from {{ ref('stg_openrouter__daily_model_tokens') }}
     group by month, scope, model_id, variant
 )
 select monthly.*, prompt_tokens + completion_tokens as total_tokens, source_days,

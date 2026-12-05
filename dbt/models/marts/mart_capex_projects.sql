@@ -36,7 +36,7 @@ select
     source_url,
     provenance,
     'gold' as data_layer
-from {{ ref('silver_capex_projects') }}
+from {{ ref('stg_canonical__capex_projects') }}
 where quality_flag = 'primary_source_extracted'
   and nullif(trim(source_doc_id), '') is not null
   and nullif(trim(source_url), '') is not null

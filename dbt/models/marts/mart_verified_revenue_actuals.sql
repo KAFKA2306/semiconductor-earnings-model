@@ -21,7 +21,7 @@ select
     schema_version,
     'gold' as data_layer,
     'gold' as publication_tier
-from {{ ref('silver_verified_revenue_actuals') }}
+from {{ ref('stg_earnings_ledger__verified_revenue_actuals') }}
 where metric = 'revenue'
   and schema_version = 'verified-revenue-actual.v1'
   and source = 'SEC Company Facts API'

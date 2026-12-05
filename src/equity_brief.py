@@ -150,7 +150,7 @@ def extract_facts(spec, sources, contents):
 def build_model(spec, facts, tmp):
     scenario = spec["scenario"]
     model = spec["model"]
-    if not re.fullmatch(r"gold_[a-z0-9_]+", model):
+    if not re.fullmatch(r"mart_[a-z0-9_]+", model):
         raise ValueError("Invalid dbt model name")
     durations = scenario["boom_quarters"]
     numbers = [x for key, x in scenario.items()
@@ -179,7 +179,7 @@ def build_model(spec, facts, tmp):
     if result.returncode:
         raise ValueError(f"dbt build failed: {result.stdout[-2400:]} {result.stderr[-1200:]}")
     with duckdb.connect(str(path), read_only=True) as db:
-        output = db.execute(f"select * from main.{model} order by boom_quarters")
+        output = db.execute(f"select * from main_marts.{model} order by boom_quarters")
         names = [column[0] for column in output.description]
         rows = [dict(zip(names, row, strict=True)) for row in output.fetchall()]
     return json.loads(json.dumps(rows, default=str))

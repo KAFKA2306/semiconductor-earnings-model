@@ -15,11 +15,12 @@ vars:
 
 models:
   semiconductor_medallion:
-    silver:
+    staging:
       +materialized: view
-      +schema: silver
-      +tags: ["silver"]
-    gold:
+      +schema: staging
+    intermediate:
+      +materialized: view
+      +schema: intermediate
+    marts:
       +materialized: table
-      +schema: gold
-      +tags: ["gold"]
+      +schema: marts

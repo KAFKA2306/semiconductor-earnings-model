@@ -7,6 +7,6 @@ select entity as product, scope as population, metric, value as value_pct, basis
     case when scope = 'recon_us_consumer_paid_panel' then date '2026-12-03'
         when period_kind = 'point' then period_end end as published_on,
     source_url
-from {{ ref('silver_ai_demand_observations') }}
+from {{ ref('stg_ai_demand_archive__observations') }}
 where metric in ('paid_subscriber_churn_monthly', 'paid_subscriber_retention_12m')
     and unit = 'pct'

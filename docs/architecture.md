@@ -9,6 +9,8 @@
 - `site/`：AstroとTypeScriptで表示する。dbt出力の読み込みとUIを担当し、売上や解約率を再計算しない。インタラクションが不要なページは静的HTML。
 - `docs/`：人が読む説明を集約する。READMEとエージェント規約は入口を残す。既存Pythonは取得・公開の境界を保つ移行対象とし、同じ仕事をSQL・Go・Rustに並立させない。
 
+dbtのモデル名は `stg_<出典>__<対象>`、`int_<対象>_<変換>`、`mart_<用途>`。公開品質を示すSilver・Goldとは区別する。
+
 独自設定は `config/project.json` に集約する。ツールが固定名で読む設定はその位置に置き、同じ値を複製しない。
 
 ## 原本と持ち主
@@ -33,7 +35,7 @@
 
 企業の月次実売上、年換算ペース、経路別のトークン数と推計支出、契約継続は別の指標。四半期売上や年換算から月次売上を補わない。経路の数字を世界全体に外挿せず、モデルの利用量をGPU時間や半導体売上へ直接換算しない。
 
-- **利用量**：`silver_openrouter_model_token_daily` はUTC日×モデルID×配信形態×指標。月次の総トークンは入力＋出力で、キャッシュや推論は二重加算しない。[OpenRouterのモデル活動アーカイブ](https://routerflow.vercel.app/docs/data.html#openrouter_model_daily)の2026年8月20日〜11月30日を収録。月の途中しか観測できない場合は日数を残す。
+- **利用量**：`stg_openrouter__daily_model_tokens` はUTC日×モデルID×配信形態×指標。月次の総トークンは入力＋出力で、キャッシュや推論は二重加算しない。[OpenRouterのモデル活動アーカイブ](https://routerflow.vercel.app/docs/data.html#openrouter_model_daily)の2026年8月20日〜11月30日を収録。月の途中しか観測できない場合は日数を残す。
 - **OpenRouterの全体・開発元**：[06.ai集計](https://06.ai/trackers/openrouter/)の12月5日取得版から2026年8〜11月を収録。元の[OpenRouter公開データ](https://openrouter.ai/rankings)は[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。公表単価ベースの推計支出は企業売上ではない。実効単価は推計支出÷利用量。
 - **Vercelのモデル別シェア**：[公式エクスポート](https://vercel.com/changelog/open-data-and-shareable-charts-for-ai-gateway-leaderboards)のテキストは2026年10月6日〜11月30日、[アーカイブ](https://routerflow.vercel.app/docs/data.html#vercel_leaderboard_daily)の全モダリティは8〜11月。[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。日次シェアの平均を月間ドルに換算しない。全日に載らないモデルは、既知分を下限、未掲載日の未配分枠を加えた値を上限とする。`Other` は個別モデルに割り振らず、カタログは取得時点と名前の曖昧さを保つ。
-- **有料契約**：`gold_ai_subscription_retention` は製品・母集団・指標・期間・出典を分け、パネルの月次解約推計と初回決済から12か月後の継続率を混ぜない。
+- **有料契約**：`mart_ai_subscription_retention` は製品・母集団・指標・期間・出典を分け、パネルの月次解約推計と初回決済から12か月後の継続率を混ぜない。

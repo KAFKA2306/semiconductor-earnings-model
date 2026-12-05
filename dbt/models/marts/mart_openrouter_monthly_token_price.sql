@@ -8,7 +8,7 @@ with monthly as (
             and basis = 'price_estimate') as spend_estimate_usd,
         max(observed_days) as observed_days,
         min(source_url) as source_url
-    from {{ ref('silver_ai_demand_observations') }}
+    from {{ ref('stg_ai_demand_archive__observations') }}
     where scope = 'openrouter_public' and period_kind = 'month'
     group by month, population, entity
 )

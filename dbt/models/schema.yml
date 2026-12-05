@@ -1,7 +1,7 @@
 version: 2
 
 models:
-  - name: silver_events
+  - name: stg_canonical__events
     description: Canonical event ledger exposed to dbt as the Silver contract.
     columns:
       - name: event_id
@@ -11,7 +11,7 @@ models:
       - name: quality_flag
         data_tests: [not_null]
 
-  - name: silver_capex_projects
+  - name: stg_canonical__capex_projects
     description: Canonical CapEx/project ledger exposed to dbt as the Silver contract.
     columns:
       - name: project_id
@@ -21,15 +21,7 @@ models:
       - name: quality_flag
         data_tests: [not_null]
 
-  - name: silver_facilities
-    description: Canonical facility ledger exposed to dbt as the Silver contract.
-    columns:
-      - name: facility_id
-        data_tests: [not_null, unique]
-      - name: entity_id
-        data_tests: [not_null]
-
-  - name: silver_customer_commitments
+  - name: stg_canonical__customer_commitments
     description: Canonical customer commitments exposed to dbt as the Silver contract.
     columns:
       - name: commitment_id
@@ -37,7 +29,7 @@ models:
       - name: entity_id
         data_tests: [not_null]
 
-  - name: silver_verified_revenue_actuals
+  - name: stg_earnings_ledger__verified_revenue_actuals
     description: Verified SEC revenue actuals exposed from the canonical earnings evidence ledger.
     columns:
       - name: accession_number
@@ -61,7 +53,7 @@ models:
       - name: source_url
         data_tests: [not_null]
 
-  - name: gold_capex_projects
+  - name: mart_capex_projects
     description: Publication-safe CapEx projects. Only primary-source-extracted rows with source identity are promoted.
     columns:
       - name: project_id
@@ -79,7 +71,7 @@ models:
               arguments:
                 values: ["primary_source_extracted"]
 
-  - name: gold_capex_company_coverage
+  - name: mart_capex_company_coverage
     description: Data-coverage mart derived only from publication-safe CapEx projects.
     columns:
       - name: entity_id
@@ -89,7 +81,7 @@ models:
       - name: source_document_count
         data_tests: [not_null]
 
-  - name: gold_verified_revenue_actuals
+  - name: mart_verified_revenue_actuals
     description: Publication-safe SEC revenue actuals with explicit filing lineage.
     columns:
       - name: accession_number
@@ -107,7 +99,7 @@ models:
               arguments:
                 values: ["gold"]
 
-  - name: gold_company_revenue_latest
+  - name: mart_company_revenue_latest
     description: Latest discrete annual and quarterly verified revenue observations per US-listed entity without mixing durations.
     columns:
       - name: entity_id
@@ -119,7 +111,7 @@ models:
               arguments:
                 values: ["gold"]
 
-  - name: gold_capex_revenue_context
+  - name: mart_capex_revenue_context
     description: Publication-safe CapEx projects joined to the latest verified annual and discrete-quarter revenue context by entity_id. This is context, not a causal estimate.
     columns:
       - name: project_id
@@ -137,7 +129,7 @@ models:
               arguments:
                 values: ["gold"]
 
-  - name: silver_openrouter_model_token_daily
+  - name: stg_openrouter__daily_model_tokens
     description: OpenRouter公開モデル活動。キャッシュと推論は入力・出力の総数に再加算しない。
     config:
       meta:
@@ -158,7 +150,7 @@ models:
         data_type: bigint
         description: 公開データに記録されたトークン数
 
-  - name: gold_openrouter_model_tokens_monthly
+  - name: mart_openrouter_model_tokens_monthly
     description: モデル利用量を月別に集計する。総トークンは入力と出力の和。
     config:
       meta:
@@ -174,14 +166,45 @@ models:
         data_type: boolean
         description: 元データの観測日が暦月全日を覆うか
 
-  - name: gold_vercel_model_monthly_share
+  - name: mart_vercel_model_monthly_share
     description: 経路内のシェア。部分掲載モデルは通月の下限・上限を示し、売上USDには変換しない。
     config:
       meta:
         grain: UTC月 × 対象モダリティ × モデル × 指標
 
-  - name: gold_ai_subscription_retention
+  - name: mart_ai_subscription_retention
     description: 調査ごとの解約率と契約継続率。母集団と期間の異なる値を一つの指標にしない。
     config:
       meta:
         grain: 製品 × 母集団 × 指標 × 期間 × 出典
+
+  - name: mart_capex_project_analysis
+    description: 設備投資案件ごとの必要売上高、計画と実績の差、能力増減、根拠の有無を算出する。
+    config:
+      meta:
+        grain: 設備投資案件IDにつき1行
+
+  - name: stg_equity_brief__facts
+    columns:
+      - name: id
+        data_tests: [unique, not_null]
+      - name: evidence_id
+        data_tests: [not_null]
+  - name: mart_nand_equity_brief
+    columns:
+      - name: boom_quarters
+        data_tests: [unique, not_null]
+      - name: equity_value
+        data_tests: [not_null]
+
+  - name: stg_canonical__orders_backlog
+    description: 受注残台帳の各行を企業ID付きで読み込む。
+    config:
+      meta:
+        grain: 受注残台帳につき原本1行
+
+  - name: int_capex_projects_with_evidence
+    description: 設備投資案件に、同じ企業の顧客契約と受注残の件数を付ける。
+    config:
+      meta:
+        grain: 設備投資案件IDにつき1行

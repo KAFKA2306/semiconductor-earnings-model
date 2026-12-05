@@ -5,7 +5,7 @@ with company as (
         case when metric = 'recognized_revenue' then 'company_revenue' else 'company_run_rate' end as series,
         case when count(distinct value) = 1 then min(value) end as value,
         string_agg(distinct source_url, ' | ' order by source_url) as source_url
-    from {{ ref('silver_ai_demand_observations') }}
+    from {{ ref('stg_ai_demand_archive__observations') }}
     where scope = 'openai_company' and population = 'entity' and entity = 'openai' and (
         (metric = 'recognized_revenue' and unit = 'USD' and period_kind = 'month'
             and basis in ('company_disclosed', 'company_disclosed_approx'))
@@ -17,7 +17,7 @@ with company as (
     select period_start as month,
         case when metric = 'tokens' then 'openrouter_total_tokens' else 'openrouter_openai_spend' end as series,
         sum(value) as value, string_agg(distinct source_url, ' | ' order by source_url) as source_url
-    from {{ ref('silver_ai_demand_observations') }}
+    from {{ ref('stg_ai_demand_archive__observations') }}
     where scope = 'openrouter_public' and period_kind = 'month' and (
         (metric = 'tokens' and unit = 'token' and basis = 'observed_aggregate'
             and population = 'total' and entity = 'all')

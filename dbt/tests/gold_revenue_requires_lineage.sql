@@ -1,5 +1,5 @@
 select *
-from {{ ref('gold_verified_revenue_actuals') }}
+from {{ ref('mart_verified_revenue_actuals') }}
 where source <> 'SEC Company Facts API'
    or source_url not like 'https://data.sec.gov/%'
    or nullif(trim(accession_number), '') is null

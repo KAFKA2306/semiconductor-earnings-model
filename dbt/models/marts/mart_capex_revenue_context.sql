@@ -35,6 +35,6 @@ select
     revenue.latest_quarter_source_url,
     'gold' as data_layer,
     'gold' as publication_tier
-from {{ ref('gold_capex_projects') }} as capex
-left join {{ ref('gold_company_revenue_latest') }} as revenue
+from {{ ref('mart_capex_projects') }} as capex
+left join {{ ref('mart_company_revenue_latest') }} as revenue
     on capex.entity_id = revenue.entity_id

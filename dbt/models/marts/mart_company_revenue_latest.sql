@@ -1,6 +1,6 @@
 with annual as (
     select *
-    from {{ ref('gold_verified_revenue_actuals') }}
+    from {{ ref('mart_verified_revenue_actuals') }}
     where fiscal_period = 'FY'
       and duration_days between 330 and 380
     qualify row_number() over (
@@ -10,7 +10,7 @@ with annual as (
 ),
 quarterly as (
     select *
-    from {{ ref('gold_verified_revenue_actuals') }}
+    from {{ ref('mart_verified_revenue_actuals') }}
     where fiscal_period like 'Q%'
       and duration_days between 70 and 110
     qualify row_number() over (

@@ -10,5 +10,5 @@ select
     count(distinct source_doc_id) as source_document_count,
     max(announcement_date) as latest_announcement_date,
     'gold' as data_layer
-from {{ ref('gold_capex_projects') }}
+from {{ ref('mart_capex_projects') }}
 group by entity_id

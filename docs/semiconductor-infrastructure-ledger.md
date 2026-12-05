@@ -28,7 +28,7 @@ Archived workbooks use the same parser with `--xlsx /path/to/workbook.xlsx`.
 
 Derived/API/validation:
 ```bash
-uv run python -m src.build_derived
+uv run python -m src.export_capex_project_analysis
 uv run python -m src.build_api_v2
 uv run python -m src.validate_canonical
 uv run python -m src.round_trip
