@@ -81,6 +81,44 @@ with raw as (
         case when statement = 'CF' and role not in ('opening', 'closing') and prior_value > 0 then '+' else '' end
           || coalesce(format('{:,}', prior_value), '—') as prior_text
     from paired
+), chart_offsets as (
+    select *,
+        coalesce(sum(current_value) filter (
+            where role in ('revenue','component','opening','operating','investing','financing','other')
+        ) over chart_previous, 0) as waterfall_start,
+        coalesce(sum(current_value) filter (
+            where role in ('liabilities','equity','mezzanine') and current_value >= 0
+        ) over chart_previous, 0) as current_positive_start,
+        coalesce(sum(current_value) filter (
+            where role in ('liabilities','equity','mezzanine') and current_value < 0
+        ) over chart_previous, 0) as current_negative_start,
+        coalesce(sum(prior_value) filter (
+            where role in ('liabilities','equity','mezzanine') and prior_value >= 0
+        ) over chart_previous, 0) as prior_positive_start,
+        coalesce(sum(prior_value) filter (
+            where role in ('liabilities','equity','mezzanine') and prior_value < 0
+        ) over chart_previous, 0) as prior_negative_start
+    from presentation
+    window chart_previous as (
+        partition by company_id, company_name, fiscal_period, current_end, currency,
+            accounting_standard, scope, source_form, assurance, source_id, source_date,
+            source_url, update_url, update_note, statement
+        order by ord rows between unbounded preceding and 1 preceding
+    )
+), chart_positions as (
+    select *,
+        case
+            when role in ('revenue','profit','opening','closing','assets') then 0
+            when role in ('liabilities','equity','mezzanine') then
+                case when current_value >= 0 then current_positive_start else current_negative_start end
+            else waterfall_start
+        end as chart_current_start,
+        case
+            when role = 'assets' then 0
+            when role in ('liabilities','equity','mezzanine') then
+                case when prior_value >= 0 then prior_positive_start else prior_negative_start end
+        end as chart_prior_start
+    from chart_offsets
 )
 select company_id, company_name, fiscal_period, current_end, currency, '100万米ドル' as unit,
     accounting_standard, scope, source_form, assurance, source_id, source_date, source_url, update_url, update_note, statement,
@@ -92,6 +130,14 @@ select company_id, company_name, fiscal_period, current_end, currency, '100万�
     list(struct_pack(label := label, role := role, display := [current_text, prior_text],
         numbers := [current_value, prior_value]) order by ord) as rows,
     list(struct_pack(concept := concept, label := label, delta := delta) order by ord)
-      filter (where concept in ('revenue','net_income','receivables','long_term_debt','net_property_equipment','customer_contract_liabilities_noncurrent','operating_cf','stock_repurchases','property_equipment_purchases')) as changes
-from presentation
+      filter (where concept in ('revenue','net_income','receivables','long_term_debt','net_property_equipment','customer_contract_liabilities_noncurrent','operating_cf','stock_repurchases','property_equipment_purchases')) as changes,
+    list(struct_pack(label := label, role := role,
+        starts := [chart_current_start, chart_prior_start],
+        ends := [chart_current_start + current_value, chart_prior_start + prior_value]) order by ord)
+        filter (where role in ('revenue','component','profit','opening','operating','investing','financing','other','closing','assets','liabilities','equity','mezzanine')) as chart_rows,
+    case when max(statement) in ('PL','CF') then struct_pack(
+        start_value := sum(current_value) filter (where role in ('revenue','component','opening','operating','investing','financing','other')),
+        end_value := max(current_value) filter (where role in ('profit','closing'))
+    ) end as chart_difference
+from chart_positions
 group by all

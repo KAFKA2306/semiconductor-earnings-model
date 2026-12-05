@@ -8,8 +8,10 @@ type Statement = {
   currency: string; unit: string; accounting_standard: string; scope: string;
   source_form: string; assurance: string; source_date: string; source_url: string; update_url?: string;
   update_note?: string; statement: 'PL' | 'BS' | 'CF'; dates: string[]; rows: Row[]; changes: Change[];
+  chart_rows: ChartRow[]; chart_difference: { start_value: number; end_value: number } | null;
 };
 type Row = { label: string; role: string; display: string[]; numbers: (number | null)[] };
+type ChartRow = { label: string; role: string; starts: (number | null)[]; ends: (number | null)[] };
 type Bar = { label: string; start: number; end: number; fill: string };
 const { companyId } = Astro.props;
 const cwd = process.cwd();
@@ -37,48 +39,49 @@ const chartLabel = (label: string) => {
 };
 const tone = { total: '#4d5454', up: '#176c62', down: '#a34438', diff: '#787161',
   assets: '#3b6e63', liabilities: '#a46b36', equity: '#528678', mezzanine: '#786597' };
-const unique = (rows: Row[], role: string) => {
+const unique = (rows: ChartRow[], role: string) => {
   const matches = rows.filter(row => row.role === role);
   if (matches.length !== 1) throw new Error('Expected exactly one financial role: ' + role);
   return matches[0];
 };
-function waterfall(rows: Row[], open: string, middle: string[], end: string): Bar[] {
-  const first = unique(rows, open);
-  const last = unique(rows, end);
-  let cursor = first.numbers[0]!;
-  const bars = [{ label: chartLabel(first.label), start: 0, end: cursor, fill: tone.total }];
-  for (const row of rows.filter(r => middle.includes(r.role))) {
-    const value = row.numbers[0]!;
-    bars.push({ label: chartLabel(row.label), start: cursor, end: cursor + value, fill: value >= 0 ? tone.up : tone.down });
-    cursor += value;
+function bar(row: ChartRow, index: number, fill: string): Bar {
+  const start = row.starts[index];
+  const end = row.ends[index];
+  if (start == null || end == null || !Number.isFinite(start) || !Number.isFinite(end)) {
+    throw new Error('Missing financial chart coordinates: ' + row.role);
   }
-  bars.push({ label: 'Difference', start: cursor, end: last.numbers[0]!, fill: tone.diff });
-  bars.push({ label: chartLabel(last.label), start: 0, end: last.numbers[0]!, fill: tone.total });
-  return bars;
+  return { label: chartLabel(row.label), start, end, fill };
 }
-function balance(rows: Row[], dates: string[]) {
+function waterfall(statement: Statement, open: string, middle: string[], end: string): Bar[] {
+  const rows = statement.chart_rows;
+  const difference = statement.chart_difference;
+  if (!difference || !Number.isFinite(difference.start_value) || !Number.isFinite(difference.end_value)) {
+    throw new Error('Missing financial chart difference');
+  }
+  return [
+    bar(unique(rows, open), 0, tone.total),
+    ...rows.filter(row => middle.includes(row.role)).map(row =>
+      bar(row, 0, row.ends[0]! >= row.starts[0]! ? tone.up : tone.down)),
+    { label: 'Difference', start: difference.start_value, end: difference.end_value, fill: tone.diff },
+    bar(unique(rows, end), 0, tone.total),
+  ];
+}
+function balance(statement: Statement) {
+  const rows = statement.chart_rows;
   const assets = unique(rows, 'assets');
-  unique(rows, 'liabilities'); unique(rows, 'equity');
+  unique(rows, 'liabilities');
+  unique(rows, 'equity');
   const roles = rows.filter(row => ['liabilities', 'mezzanine', 'equity'].includes(row.role));
-  return [1, 0].flatMap(index => {
-    let positive = 0, negative = 0;
-    const parts = roles.map(row => {
-      const value = row.numbers[index]!;
-      const start = value >= 0 ? positive : negative;
-      if (value >= 0) positive += value; else negative += value;
-      const fill = tone[row.role as 'liabilities' | 'equity' | 'mezzanine'];
-      return { label: row.label, start, end: start + value, fill };
-    });
-    return [
-      { label: dates[index] + ' 資産', bars: [{ label: assets.label, start: 0, end: assets.numbers[index]!, fill: tone.assets }] },
-      { label: dates[index] + ' 負債・資本', bars: parts },
-    ];
-  });
+  return [1, 0].flatMap(index => [
+    { label: statement.dates[index] + ' 資産', bars: [bar(assets, index, tone.assets)] },
+    { label: statement.dates[index] + ' 負債・資本', bars: roles.map(row =>
+      bar(row, index, tone[row.role as 'liabilities' | 'equity' | 'mezzanine'])) },
+  ]);
 }
 const panels = model.length ? [
-  { title: 'Exhibit 1: 純利益', groups: waterfall(model[0].rows, 'revenue', ['component'], 'profit').map(bar => ({ label: bar.label, bars: [bar] })) },
-  { title: 'Exhibit 2: 貸借対照表', groups: balance(model[1].rows, model[1].dates) },
-  { title: 'Exhibit 3: キャッシュフロー', groups: waterfall(model[2].rows, 'opening', ['operating', 'investing', 'financing', 'other'], 'closing').map(bar => ({ label: bar.label, bars: [bar] })) },
+  { title: 'Exhibit 1: 純利益', groups: waterfall(model[0], 'revenue', ['component'], 'profit').map(bar => ({ label: bar.label, bars: [bar] })) },
+  { title: 'Exhibit 2: 貸借対照表', groups: balance(model[1]) },
+  { title: 'Exhibit 3: キャッシュフロー', groups: waterfall(model[2], 'opening', ['operating', 'investing', 'financing', 'other'], 'closing').map(bar => ({ label: bar.label, bars: [bar] })) },
 ] : [];
 const m = model[0];
 ---
