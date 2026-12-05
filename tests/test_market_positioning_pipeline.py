@@ -6,7 +6,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from market_positioning_core import (  # noqa: E402
+from update_market_positioning import (  # noqa: E402
     build_derived_observations,
     merge_observations,
     parse_jquants_margin_interest,
@@ -175,7 +175,7 @@ def test_jquants_price_and_margin_load_are_persistable_as_derived_only():
         source_url="margin",
         fetched_at=FETCHED_AT,
     )
-    from market_positioning_core import parse_jquants_daily_bars
+    from update_market_positioning import parse_jquants_daily_bars
 
     source.extend(
         parse_jquants_daily_bars(

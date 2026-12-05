@@ -13,7 +13,7 @@ with input as (
     {% endif %}
 ), factor_rows as (
     select key::bigint as ordinal, value->>'factor_name' as factor_name,
-        left(value->>'as_of', 10) as day, (value->>'value')::double as x, value->'forward_returns' as returns
+        left(value->>'as_of', 10) as day, (value->>'value')::double as x, value->'forward_returns' as returns, value->'observation' as observation
     from input, lateral json_each(doc, '$.rows')
 ), horizons as (
     select key::bigint as item_order, json_extract_string(value, '$') as horizon
@@ -21,7 +21,7 @@ with input as (
 ), factors as (
     select distinct factor_name from factor_rows where coalesce(factor_name, '') <> ''
 ), normalized as (
-    select ordinal, factor_name, day, coalesce((x - favg(x) over section) /
+    select ordinal, factor_name, day, observation, coalesce((x - favg(x) over section) /
         nullif(stddev_pop(x) over section, 0), 0) as zscore
     from factor_rows where x is not null and isfinite(x) and coalesce(factor_name, '') <> ''
     window section as (partition by factor_name, day order by ordinal rows between unbounded preceding and unbounded following)
@@ -81,7 +81,14 @@ with input as (
     from bucket_ranks group by factor_name, horizon
 )
 select 'normalized' as kind, factor_name, day as item_order, ordinal,
-    json_object('ordinal', ordinal, 'day', day, 'zscore', zscore) as record
+    json_object(
+        'entity_id', observation->'entity_id', 'factor_name', observation->'factor_name', 'as_of', day,
+        'known_at', observation->'known_at', 'age_days', observation->'age_days',
+        'unit', observation->'unit', 'source_type', observation->'source_type',
+        'raw_value', observation->'value', 'zscore', zscore,
+        'forward_returns', coalesce(observation->'forward_returns', '{}'::json),
+        'evidence_ids', coalesce(observation->'evidence_ids', '[]'::json)
+    ) as record
 from normalized
 union all
 select 'test', factor_name, lpad(item_order::varchar, 10, '0'), 0::bigint,

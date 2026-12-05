@@ -6,6 +6,7 @@ import json
 import math
 import os
 import subprocess
+from datetime import date, timedelta
 from pathlib import Path
 from statistics import mean
 from tempfile import TemporaryDirectory
@@ -127,7 +128,12 @@ def factor_statistics(attached: list[dict[str, Any]], horizons: dict[str, int], 
         source, output = work / "derived-input.json", work / "statistics.json"
         source.write_text(json.dumps({"horizons": list(horizons), "rows": [
             {"factor_name": row.get("factor_name"), "as_of": row["as_of"], "value": _finite(row.get("value")),
-             "forward_returns": {key: _finite(value) for key, value in row.get("forward_returns", {}).items()}}
+             "forward_returns": {key: _finite(value) for key, value in row.get("forward_returns", {}).items()},
+             "observation": {
+                 key: row[key] for key in ("entity_id", "factor_name", "known_at", "age_days", "unit",
+                                          "source_type", "value", "forward_returns", "evidence_ids")
+                 if key in row
+             }}
             for row in attached
         ]}, ensure_ascii=False), encoding="utf-8")
         result = subprocess.run(
@@ -156,23 +162,7 @@ def build_factor_lab(
 ) -> dict[str, Any]:
     horizons = horizons or HORIZON_DAYS
     attached = attach_forward_returns(factor_rows, price_rows, horizons=horizons)
-    tests, normalization = factor_statistics(attached, horizons, bins, min_cross_section)
-    normalized = []
-    for item in normalization:
-        row = attached[item["ordinal"]]
-        normalized.append({
-            "entity_id": row["entity_id"],
-            "factor_name": row["factor_name"],
-            "as_of": item["day"],
-            "known_at": row.get("known_at"),
-            "age_days": row.get("age_days"),
-            "unit": row.get("unit"),
-            "source_type": row.get("source_type"),
-            "raw_value": row["value"],
-            "zscore": item["zscore"],
-            "forward_returns": row.get("forward_returns", {}),
-            "evidence_ids": row.get("evidence_ids", []),
-        })
+    tests, normalized = factor_statistics(attached, horizons, bins, min_cross_section)
     payload = {
         "schema_version": "factor-lab.v1",
         "methodology": {
@@ -212,20 +202,174 @@ def _load_rows(path: Path) -> list[dict[str, Any]]:
     raise ValueError(f"unsupported row container: {path}")
 
 
+def build_factor_panel(financial: dict[str, Any], max_age_days: int = 550) -> list[dict[str, Any]]:
+    if max_age_days < 1:
+        raise ValueError("max_age_days must be positive")
+    if not financial.get("observations"):
+        return []
+    with TemporaryDirectory(prefix="factor-inputs-") as temp:
+        work = Path(temp)
+        source, output = work / "financial.json", work / "factor-panel.json"
+        source.write_text(json.dumps({"observations": financial["observations"]}, ensure_ascii=False), encoding="utf-8")
+        subprocess.run(
+            ["uv", "run", "--no-project", "--with", "dbt-duckdb==1.11.0", "dbt", "run",
+             "--profiles-dir", ".", "--target-path", str(work), "--log-path", str(work),
+             "--select", "mart_factor_inputs_point_in_time",
+             "--vars", json.dumps({"factor_inputs_source": str(source), "factor_inputs_export": str(output),
+                                   "factor_inputs_max_age": max_age_days})],
+            cwd=Path(__file__).resolve().parents[1] / "dbt",
+            env={**os.environ, "SEMICON_DBT_DATABASE": str(work / "factor-inputs.duckdb")}, check=True,
+        )
+        return json.loads(output.read_text(encoding="utf-8"))
+
+
+def entity_yahoo_symbols(financial: dict[str, Any]) -> dict[str, str]:
+    result: dict[str, str] = {}
+    for entity in financial.get("entities", []):
+        entity_id = str(entity.get("id") or "")
+        ticker = str(entity.get("ticker") or "").strip()
+        if not entity_id:
+            continue
+        prefix, _, code = entity_id.partition(":")
+        exchange = str(entity.get("exchange") or "").strip().lower()
+        symbol = ""
+        if "kosdaq" in exchange:
+            symbol = f"{ticker.zfill(6)}.KQ" if ticker else ""
+        elif "korea" in exchange or exchange in {"krx", "kospi"}:
+            symbol = f"{ticker.zfill(6)}.KS" if ticker else ""
+        elif exchange.startswith("tse") or "tokyo stock exchange" in exchange:
+            symbol = f"{ticker}.T" if ticker else ""
+        elif prefix == "JP" and code:
+            symbol = f"{code}.T"
+        elif prefix == "KR" and code:
+            symbol = f"{code.zfill(6)}.KS"
+        elif prefix == "TW" and code:
+            symbol = f"{code}.TW"
+        elif prefix == "US" and ticker:
+            symbol = ticker
+        elif ticker:
+            symbol = ticker
+        if symbol:
+            result[entity_id] = symbol
+    return result
+
+
+def _close_series(raw: Any, symbol: str, symbol_count: int) -> Any:
+    if symbol_count > 1:
+        try:
+            frame = raw[symbol]
+        except KeyError:
+            return None
+    else:
+        frame = raw
+        if getattr(frame.columns, "nlevels", 1) > 1:
+            first_level = set(map(str, frame.columns.get_level_values(0)))
+            if symbol in first_level:
+                frame = frame[symbol]
+    if "Close" not in frame:
+        return None
+    series = frame["Close"]
+    if getattr(series, "ndim", 1) > 1:
+        series = series.iloc[:, 0]
+    return series.dropna()
+
+
+def download_prices(
+    symbols: dict[str, str],
+    start: str,
+    end: str,
+) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    import pandas as pd
+    import yfinance as yf
+
+    reverse = {symbol: entity for entity, symbol in symbols.items()}
+    requested = sorted(reverse)
+    if not requested:
+        return [], {
+            "source": "Yahoo Finance via yfinance",
+            "symbols": {},
+            "raw_sha256": None,
+            "raw_persisted": False,
+        }
+
+    raw = yf.download(
+        requested,
+        start=start,
+        end=end,
+        interval="1d",
+        auto_adjust=False,
+        actions=False,
+        repair=True,
+        group_by="ticker",
+        threads=True,
+        progress=False,
+    )
+    if raw is None or raw.empty:
+        raise RuntimeError("Yahoo price download returned no rows")
+
+    rows: list[dict[str, Any]] = []
+    digest = hashlib.sha256()
+    for symbol in requested:
+        series = _close_series(raw, symbol, len(requested))
+        if series is None:
+            continue
+        for index, value in series.items():
+            day = pd.Timestamp(index).date().isoformat()
+            close = float(value)
+            entity = reverse[symbol]
+            rows.append({"entity_id": entity, "date": day, "close": close})
+            digest.update(f"{entity}|{day}|{close:.12g}\n".encode())
+
+    rows.sort(key=lambda row: (row["entity_id"], row["date"]))
+    if not rows:
+        raise RuntimeError("Yahoo price download contained no usable closes")
+    return rows, {
+        "source": "Yahoo Finance via yfinance",
+        "symbols": symbols,
+        "raw_sha256": digest.hexdigest(),
+        "raw_persisted": False,
+    }
+
+
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Build deterministic factor IC and quantile research output.")
-    parser.add_argument("--factors", type=Path, required=True)
-    parser.add_argument("--prices", type=Path, required=True)
+    parser = argparse.ArgumentParser(description="Build point-in-time factor research from saved or live inputs.")
+    parser.add_argument("--financial-db", type=Path)
+    parser.add_argument("--live", action="store_true")
+    parser.add_argument("--factors", type=Path)
+    parser.add_argument("--prices", type=Path)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--max-age-days", type=int, default=550)
     parser.add_argument("--bins", type=int, default=5)
     parser.add_argument("--min-cross-section", type=int, default=3)
     args = parser.parse_args()
-    payload = build_factor_lab(
-        _load_rows(args.factors),
-        _load_rows(args.prices),
-        bins=args.bins,
-        min_cross_section=args.min_cross_section,
-    )
+    if args.financial_db:
+        if args.factors or args.prices:
+            parser.error("--financial-db cannot be combined with --factors or --prices")
+        financial = json.loads(args.financial_db.read_text(encoding="utf-8"))
+        rows = build_factor_panel(financial, max_age_days=args.max_age_days)
+        symbols = entity_yahoo_symbols(financial)
+        if args.live:
+            if not rows:
+                raise RuntimeError("factor panel is empty")
+            start = min(row["as_of"] for row in rows)
+            end = (date.today() + timedelta(days=1)).isoformat()
+            prices, evidence = download_prices(symbols, start, end)
+            payload = build_factor_lab(rows, prices, bins=args.bins, min_cross_section=args.min_cross_section)
+            payload["market_data"] = evidence
+            payload["input_contract"] = {
+                "financial_schema_version": financial.get("schema_version"),
+                "factor_panel_rows": len(rows),
+                "raw_market_prices_persisted": False,
+            }
+        else:
+            payload = {"schema_version": "factor-input.v1", "rows": rows, "entity_yahoo_symbols": symbols}
+    else:
+        if args.live or not args.factors or not args.prices:
+            parser.error("provide --financial-db for a panel or live run, or supply both --factors and --prices")
+        payload = build_factor_lab(
+            _load_rows(args.factors), _load_rows(args.prices),
+            bins=args.bins, min_cross_section=args.min_cross_section,
+        )
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True) + "\n", encoding="utf-8")
 
