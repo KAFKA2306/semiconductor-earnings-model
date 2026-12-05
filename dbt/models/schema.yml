@@ -1,6 +1,16 @@
 version: 2
 
 models:
+  - name: mart_google_sheets_projection
+    description: 設備投資台帳を配布するGoogle Sheets各タブの行。出典は資料IDとURLの組み合わせで一行にまとめる。
+    columns:
+      - name: tab
+        description: 配布先のタブ名。
+      - name: row_order
+        description: タブ内の行順。0は見出し行。
+      - name: cells
+        description: タブの列順に並べたセルの値。
+
   - name: stg_infrastructure_ledger__capex_projects
     description: Canonical CapEx/project ledger exposed to dbt as the Silver contract.
     columns:
