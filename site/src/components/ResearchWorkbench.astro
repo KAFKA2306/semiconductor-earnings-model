@@ -1,4 +1,5 @@
 ---
+import PageHeading from './PageHeading.astro';
 import SiteNav from './SiteNav.astro';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -194,14 +195,14 @@ const rows = rowsByView[normalizedView];
 const activeColumns = columns[normalizedView];
 const summary = {entities:entities.length,projects:projects.length,facilities:facilities.length,commitments:commitments.length,backlog:backlog.length,facts:facts.length};
 const titles = {
-  projects:['Projects','CapEx / capacity projects with source-level evidence'],
-  companies:['Companies','Canonical entity universe and evidence coverage'],
-  capacity:['Capacity','Physical capacity claims only. Allocation and utilization are not treated as expansion.'],
-  activity:['Activity','Canonical change semantics over source-traceable disclosures, newest first.'],
-  evidence:['Evidence','Events and disclosures, with provenance one click away'],
-  quality:['Data Quality','Primary, imported, missing and conflicting records'],
-  facilities:['Facilities','Canonical production / R&D / expansion locations'],
-  financials:['Financials','Latest source-traceable observations. Actual, guidance and derived values remain separate.'],
+  projects:['設備投資','設備投資と生産能力の計画を、案件ごとの出典から調べる。'],
+  companies:['企業','企業ごとの案件数と一次資料の収録状況を比べる。'],
+  capacity:['生産能力','設備や製造工程の生産能力を、単位と出典つきで比較する。'],
+  activity:['開示の変化','開示の変化を日付順にたどる。'],
+  evidence:['出典','案件や開示を探し、根拠資料を開く。'],
+  quality:['データ品質','一次資料・取り込み値・欠測・矛盾を区別する。'],
+  facilities:['施設','生産・研究開発・増設の拠点を調べる。'],
+  financials:['財務指標','実績・会社予想・算定値を区別し、元の資料に戻る。'],
 };
 const [title, subtitle] = titles[normalizedView];
 const safeJson = (value) => JSON.stringify(value).replaceAll('<','\\u003c').replaceAll('>','\\u003e').replaceAll('&','\\u0026');
@@ -295,6 +296,13 @@ const hrefFor = (key) => base + key + '/';
   </aside>
 
   <main class="wb-main">
+      <PageHeading id="wb-title" title={title} description={subtitle}>
+        <div slot="supplement" class="wb-summary" aria-label="収録件数">
+        <span><b>{summary.entities}</b> 社</span><span><b>{summary.projects}</b> 案件</span>
+        <span><b>{summary.facilities}</b> 拠点</span><span><b>{summary.commitments}</b> 顧客契約</span><span><b>{summary.facts}</b> 観測</span>
+      </div>
+      </PageHeading>
+
     <header class="wb-topbar">
       <button class="wb-top-action wb-mobile-menu" type="button" data-open-mobile-nav aria-label="Open navigation">Menu</button>
       <div class="wb-search">
@@ -310,14 +318,6 @@ const hrefFor = (key) => base + key + '/';
       <a class="wb-top-action utility" href={base + apiPaths[normalizedView]} target="_blank" rel="noreferrer">API</a>
       <button class="wb-top-action utility" type="button" data-open-export>Export</button>
     </header>
-
-    <section class="wb-context" aria-labelledby="wb-title">
-      <div class="wb-title"><h1 id="wb-title">{title}</h1><p>{subtitle}</p></div>
-      <div class="wb-summary" aria-label="Canonical coverage">
-        <span><b>{summary.entities}</b> entities</span><span><b>{summary.projects}</b> projects</span>
-        <span><b>{summary.facilities}</b> facilities</span><span><b>{summary.commitments}</b> commitments</span><span><b>{summary.facts}</b> facts</span>
-      </div>
-    </section>
 
     <section class="wb-controls" aria-label="Screener controls">
       <span class="wb-view-label">Screen</span>

@@ -1,4 +1,5 @@
 ---
+import PageHeading from './PageHeading.astro';
 import EarningsLayout from './EarningsLayout.astro';
 import { earningsApi, formatUsdMillions, readEarnings } from '../lib/earnings-pages.ts';
 
@@ -29,10 +30,7 @@ const analysis = [
       location.replace(previousUrl + location.search + location.hash);
     }
   </script>}
-  <div class="intro">
-    <h1>半導体企業の四半期決算</h1>
-    <p class="muted">半導体企業の四半期売上高と営業利益を、米証券取引委員会（SEC）への提出書類と一緒に確認できます。企業名から過去の実績を開けます。</p>
-  </div>
+  <PageHeading title="四半期決算" description="各社の売上高と営業利益を、SEC提出書類と一緒に読む。" />
   <div class="overview">
     <section aria-labelledby="companies-heading">
       <div class="table-heading">
@@ -108,8 +106,6 @@ const analysis = [
 </script>
 
 <style>
-  .intro { margin-bottom: 2rem; }
-  .intro p { margin: .65rem 0 0; }
   .overview { display: grid; grid-template-columns: minmax(0, 1fr) 16rem; gap: clamp(1.2rem, 4vw, 2.5rem); align-items: start; }
   .table-heading { display: flex; justify-content: space-between; align-items: end; flex-wrap: wrap; gap: .6rem; }
   .company-search { display: grid; gap: .15rem; font-size: .8rem; color: var(--muted); }
@@ -126,7 +122,6 @@ const analysis = [
   .analysis small { display: block; color: var(--muted); padding-bottom: .55rem; }
   @media (max-width: 800px) { .overview { grid-template-columns: minmax(0, 1fr); } }
   @media (max-width: 540px) {
-    .intro { margin-bottom: 1.25rem; }
     .table-heading { align-items: start; flex-direction: column; }
     .company-search { width: 100%; }
     .company-search input { width: 100%; font-size: 1rem; }

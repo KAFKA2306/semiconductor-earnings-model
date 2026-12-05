@@ -1,4 +1,5 @@
 ---
+import PageHeading from '../components/PageHeading.astro';
 import SiteNav from '../components/SiteNav.astro';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -30,21 +31,13 @@ const sources = sandisk.primary_sources;
     <SiteNav />
     <main>
 
-      <section class="hero">
-        <div>
-          <p class="eyebrow">SANDISK / GROWTH QUALITY / PRIMARY EVIDENCE</p>
-          <h1>成長率を、<em>ひとつの数字にしない。</em></h1>
-          <p class="lead">
-            Sandiskの投資判断では、売上高、bit shipment、ASP、顧客mix、利益率、FCFを別々の変数として扱います。
-            QoQ・YoY・CAGR・会社長期モデルも同じ「成長率」として混ぜません。
-          </p>
-        </div>
-        <aside class="verdict">
+      <PageHeading title="SanDiskの成長要因" description="出荷数量・単価・製品構成・利益率・キャッシュフローを分けて比較する。">
+        <aside slot="supplement" class="verdict">
           <span>CURRENT POLICY</span>
           <strong>QUALITY OVER HEADLINE</strong>
           <p>売上成長率の大きさではなく、数量・価格・mix・利益率・契約化された需要がどこまで再現可能かで判断します。</p>
         </aside>
-      </section>
+      </PageHeading>
 
       <section class="section">
         <div class="heading">

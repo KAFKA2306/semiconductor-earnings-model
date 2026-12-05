@@ -1,4 +1,5 @@
 ---
+import PageHeading from '../../components/PageHeading.astro';
 import EarningsLayout from '../../components/EarningsLayout.astro';
 import { formatUsdMillions, readEarnings } from '../../lib/earnings-pages.ts';
 
@@ -12,7 +13,7 @@ const facts = [['revenue', '売上高'], ['operating_income', '営業利益']];
 ---
 <EarningsLayout title={company.name + 'の四半期決算 | 半導体決算'} description={company.name + 'の四半期売上高、営業利益、SEC提出書類。'}>
   <a class="back" href={base + 'earnings/'}>← 企業別決算へ</a>
-  <h1>{company.name}<span class="ticker">{company.ticker}</span></h1>
+  <PageHeading title={company.name} detail={company.ticker} description="四半期の売上高・営業利益と、元の提出書類を確認する。" />
   {company.quarters.length ? (
     <section class="history" aria-labelledby="history-heading">
       <h2 id="history-heading">四半期の実績</h2>
@@ -53,7 +54,6 @@ const facts = [['revenue', '売上高'], ['operating_income', '営業利益']];
 
 <style>
   .back { display: inline-block; margin-bottom: .9rem; }
-  .ticker { display: inline-block; margin-inline-start: .65rem; font-size: .95rem; vertical-align: middle; color: var(--muted); }
   .history { margin-top: 1.65rem; }
   .history p { margin: .3rem 0 .8rem; font-size: .9rem; }
   .history td small a { display: inline-block; margin-inline-end: .25rem; padding-block: .2rem; }

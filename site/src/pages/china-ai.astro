@@ -1,4 +1,5 @@
 ---
+import PageHeading from '../components/PageHeading.astro';
 import SiteNav from '../components/SiteNav.astro';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -28,17 +29,14 @@ const displayValue = (row) => `${row.qualifier === '=' ? '' : row.qualifier}${ro
   <header>
     <a href={`${base}api/v3/china-ai/index.json`}>JSON API</a>
   </header>
-  <section class="hero">
-    <p>PRIMARY SOURCES × QUANTITATIVE OBSERVATIONS</p>
-    <h1>China AI<br/><em>Quantitative Monitor</em></h1>
-    <p class="lead">評価・スコア・投資判断を置かず、中国AI産業の公開一次情報から取得できる数値だけを同じ形式で保存します。</p>
-    <dl>
+  <PageHeading title="中国AIの定量指標" description="計算資源、価格、利用、売上の観測値を一次資料からたどる。">
+    <dl slot="supplement">
       <div><dt>Observations</dt><dd>{observations.length}</dd></div>
       <div><dt>Categories</dt><dd>{categories.length}</dd></div>
       <div><dt>Primary URLs</dt><dd>{Object.keys(sourceMap).length}</dd></div>
       <div><dt>As of</dt><dd>{data.as_of}</dd></div>
     </dl>
-  </section>
+  </PageHeading>
   {categories.map((category) => (
     <section>
       <h2>{category.replaceAll('_', ' ')}</h2>
