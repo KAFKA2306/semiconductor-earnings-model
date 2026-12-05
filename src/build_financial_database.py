@@ -381,6 +381,7 @@ def build_financial_views(
     return records, {
         "latest_actuals": [by_id[row["record"]["id"]] for row in r if row["kind"] == "latest_actuals"],
         "latest_metrics": [row["record"] for row in r if row["kind"] == "latest_metrics"],
+        "nand_kpi_comparisons": [row["record"] for row in r if row["kind"] == "nand_kpi_comparisons"],
         "entity_lookup": {
             row["record"]["id"]: {key: row["record"][key] for key in ("name", "ticker", "role")}
             for row in r if row["kind"] == "entity_lookup"
