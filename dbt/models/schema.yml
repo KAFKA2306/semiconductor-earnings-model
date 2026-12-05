@@ -238,3 +238,9 @@ models:
     config:
       meta:
         grain: 企業 × 四半期 × NAND指標 × 比較方法
+
+  - name: int_persisted_revenue_growth
+    description: 出典付き売上実績から比較できる前期と前年同期を選び、増減率を求める。
+    config:
+      meta:
+        grain: 開示イベント × 比較方法

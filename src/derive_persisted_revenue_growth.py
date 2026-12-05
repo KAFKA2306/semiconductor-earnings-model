@@ -4,10 +4,12 @@
 from __future__ import annotations
 
 import json
+import os
+import subprocess
 import sys
-from datetime import date, datetime, timezone
-from decimal import Decimal, ROUND_HALF_UP
+from datetime import datetime, timezone
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Any
 from urllib.parse import urlparse
 
@@ -32,23 +34,27 @@ def load_ndjson(path: Path) -> list[dict[str, Any]]:
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
 
 
-def parse_date(value: Any) -> date | None:
-    if not isinstance(value, str):
-        return None
-    try:
-        return date.fromisoformat(value)
-    except ValueError:
-        return None
-
-
-def _pct(current: Any, prior: Any) -> float | None:
-    if not isinstance(current, (int, float)) or not isinstance(prior, (int, float)):
-        return None
-    prior_d = Decimal(str(prior))
-    if prior_d == 0:
-        return None
-    value = ((Decimal(str(current)) - prior_d) / abs(prior_d) * Decimal("100")).quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP)
-    return float(value)
+def select_periods(metrics: list[dict[str, Any]], actuals: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    with TemporaryDirectory(prefix="revenue-growth-") as temp:
+        root = Path(temp)
+        source = root / "input.ndjson"
+        output = root / "growth.json"
+        with source.open("w", encoding="utf-8") as port:
+            for kind, rows in (("metric", metrics), ("actual", actuals)):
+                for ordinal, record in enumerate(rows):
+                    port.write(json.dumps({"kind": kind, "ordinal": ordinal, "record": record}) + "\n")
+        subprocess.run(
+            ["uv", "run", "--no-project", "--with", "dbt-duckdb==1.11.0", "dbt", "run",
+             "--profiles-dir", ".", "--target-path", str(root), "--log-path", str(root),
+             "--select", "int_persisted_revenue_growth", "--vars", json.dumps({
+                 "persisted_revenue_growth_input": str(source),
+                 "persisted_revenue_growth_export": str(output),
+             })],
+            cwd=ROOT / "dbt", check=True,
+            env={**os.environ, "SEMICON_DBT_DATABASE": str(root / "growth.duckdb")},
+            stdout=sys.stderr,
+        )
+        return json.loads(output.read_text(encoding="utf-8"))
 
 
 def derive_persisted_growth(metrics_doc: dict[str, Any], lineage_doc: dict[str, Any], manifest: dict[str, Any], actuals: list[dict[str, Any]]) -> dict[str, Any]:
@@ -68,50 +74,22 @@ def derive_persisted_growth(metrics_doc: dict[str, Any], lineage_doc: dict[str, 
         if row.get("schema_version") != "verified-revenue-actual.v1" or row.get("metric") != "revenue" or row.get("unit") != "USD" or row.get("taxonomy") != "us-gaap" or parsed.scheme != "https" or parsed.netloc != "data.sec.gov" or not parsed.path.startswith("/api/xbrl/companyfacts/CIK") or not isinstance(row.get("value"), (int, float)) or not isinstance(row.get("duration_days"), int):
             issues.append({"code": "UNSAFE_PERSISTED_ACTUAL", "company_id": row.get("company_id"), "period_end": row.get("period_end")})
 
-    for metric in metrics:
-        event_id = metric.get("event_id")
-        candidates = [row for row in actuals if row.get("company_id") == metric.get("company_id") and row.get("concept") == metric.get("concept") and row.get("unit") == "USD"]
-        current = [row for row in candidates if row.get("accession_number") == metric.get("accession_number") and row.get("document_type") == metric.get("document_type") and row.get("period_end") == metric.get("period_end") and row.get("value") == metric.get("value")]
-        unique_current = {(r.get("period_start"), r.get("period_end"), r.get("value")): r for r in current}
-        if len(unique_current) != 1:
-            issues.append({"code": "AMBIGUOUS_CURRENT_PERSISTED_ACTUAL", "event_id": event_id, "count": len(unique_current)})
-            continue
-        cur = next(iter(unique_current.values()))
-        cur_end = parse_date(cur.get("period_end"))
-        if cur_end is None:
-            issues.append({"code": "INVALID_CURRENT_PERIOD", "event_id": event_id})
-            continue
-        cur_duration = cur["duration_days"]
-
-        specs = (("QoQ", 70, 110, False), ("YoY", 350, 380, True))
-        for growth_type, min_gap, max_gap, same_accession in specs:
-            if growth_type == "QoQ" and not 70 <= cur_duration <= 110:
-                not_calculated.append({"event_id": event_id, "growth_type": growth_type, "reason": "CURRENT_FACT_NOT_STANDALONE_QUARTER"})
-                continue
-            prior: list[dict[str, Any]] = []
-            for row in candidates:
-                prior_end = parse_date(row.get("period_end"))
-                if prior_end is None:
-                    continue
-                if same_accession and row.get("accession_number") != cur.get("accession_number"):
-                    continue
-                gap = (cur_end - prior_end).days
-                if min_gap <= gap <= max_gap and abs(cur_duration - row["duration_days"]) <= 7:
-                    prior.append(row)
-            unique_prior = {(r.get("period_start"), r.get("period_end"), r.get("value")): r for r in prior}
-            if not unique_prior:
-                not_calculated.append({"event_id": event_id, "growth_type": growth_type, "reason": f"NO_COMPARABLE_PRIOR_{'QUARTER' if growth_type == 'QoQ' else 'YEAR'}_ACTUAL"})
-                continue
-            if len(unique_prior) != 1:
-                issues.append({"code": f"AMBIGUOUS_PRIOR_{'QUARTER' if growth_type == 'QoQ' else 'YEAR'}_ACTUAL", "event_id": event_id, "count": len(unique_prior)})
-                continue
-            prior_row = next(iter(unique_prior.values()))
-            pct = _pct(cur.get("value"), prior_row.get("value"))
-            if pct is None:
-                issues.append({"code": "ZERO_OR_INVALID_PRIOR_VALUE", "event_id": event_id, "growth_type": growth_type})
-                continue
-            item = {"event_id": event_id, "company_id": metric.get("company_id"), "ticker": metric.get("ticker"), "metric": "revenue", "growth_type": growth_type, "current_value": cur["value"], "prior_value": prior_row["value"], "unit": "USD", "current_period_start": cur["period_start"], "current_period_end": cur["period_end"], "prior_period_start": prior_row["period_start"], "prior_period_end": prior_row["period_end"], "taxonomy": "us-gaap", "concept": metric.get("concept"), "source_url": cur["source_url"], "actuals_ledger": "data/earnings_ledger/verified_revenue_actuals.ndjson", "verification": "current and prior values were joined from the persisted verified revenue actual ledger; this comparator performs no network access"}
-            item["qoq_percent" if growth_type == "QoQ" else "yoy_percent"] = pct
+    for row in select_periods(metrics, actuals):
+        metric = row["metric_record"]
+        event_id, growth_type = metric.get("event_id"), row["growth_type"]
+        if row["issue_code"]:
+            issue = {"code": row["issue_code"], "event_id": event_id}
+            if row["issue_count"] is not None:
+                issue["count"] = row["issue_count"]
+            elif row["issue_code"] == "ZERO_OR_INVALID_PRIOR_VALUE":
+                issue["growth_type"] = growth_type
+            issues.append(issue)
+        elif row["gap_reason"]:
+            not_calculated.append({"event_id": event_id, "growth_type": growth_type, "reason": row["gap_reason"]})
+        else:
+            cur, prior = row["current_fact"], row["prior_fact"]
+            item = {"event_id": event_id, "company_id": metric.get("company_id"), "ticker": metric.get("ticker"), "metric": "revenue", "growth_type": growth_type, "current_value": cur["value"], "prior_value": prior["value"], "unit": "USD", "current_period_start": cur["period_start"], "current_period_end": cur["period_end"], "prior_period_start": prior["period_start"], "prior_period_end": prior["period_end"], "taxonomy": "us-gaap", "concept": metric.get("concept"), "source_url": cur["source_url"], "actuals_ledger": "data/earnings_ledger/verified_revenue_actuals.ndjson", "verification": "current and prior values were joined from the persisted verified revenue actual ledger; this comparator performs no network access"}
+            item["qoq_percent" if growth_type == "QoQ" else "yoy_percent"] = row["percent"]
             growth.append(item)
 
     return {"schema_version": "verified-revenue-persisted-growth.v1", "run_at": iso_now(), "eligible_metrics_total": len(metrics), "calculated_growth_total": len(growth), "growth": growth, "not_calculated": not_calculated, "issues": issues, "status": "PASS" if not issues else "FAIL", "contract": "QoQ/YoY compares persisted verified actuals only. The comparator has no HTTP client and missing/ambiguous comparables produce no fabricated value."}
