@@ -8,8 +8,7 @@ import json
 import os
 import sqlite3
 import subprocess
-from collections import Counter
-from datetime import date, datetime, timezone
+from datetime import date
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Any
@@ -148,14 +147,13 @@ def observation_records(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
 def build_audit(
     entities: list[dict[str, Any]],
     observations: list[dict[str, Any]],
-    metrics: list[dict[str, Any]],
     catalog: dict[str, Any],
+    coverage: list[dict[str, Any]],
+    summary: dict[str, Any],
 ) -> dict[str, Any]:
-    today = datetime.now(timezone.utc).date()
     entity_ids = {item["id"] for item in entities}
     concept_ids = {item["id"] for item in catalog["concepts"]}
     issues: list[dict[str, Any]] = []
-    latest: dict[str, str] = {}
     for row in observations:
         if row["entity_id"] not in entity_ids:
             issues.append({"severity": "error", "code": "unknown_entity", "record_id": row["id"]})
@@ -170,54 +168,25 @@ def build_audit(
             )
         if not row.get("source_url"):
             issues.append({"severity": "error", "code": "missing_source_url", "record_id": row["id"]})
-        end = row.get("period_end")
-        if end and (row["entity_id"] not in latest or end > latest[row["entity_id"]]):
-            latest[row["entity_id"]] = end
-
-    counts = Counter(row["entity_id"] for row in observations)
-    actual_counts = Counter(
-        row["entity_id"] for row in observations if row["value_type"] == "actual"
-    )
-    coverage: list[dict[str, Any]] = []
-    for entity in entities:
-        latest_period = latest.get(entity["id"])
-        age_days = (today - date.fromisoformat(latest_period)).days if latest_period else None
-        stale = age_days is None or age_days > 550
-        if stale and entity.get("class") == "public":
+    for entity, row in zip(entities, coverage, strict=True):
+        if row["status"] == "stale" and entity.get("class") == "public":
             issues.append(
                 {
                     "severity": "warning",
                     "code": "stale_or_missing_public_entity",
                     "entity_id": entity["id"],
-                    "age_days": age_days,
+                    "age_days": row["age_days"],
                 }
             )
-        coverage.append(
-            {
-                "entity_id": entity["id"],
-                "observation_count": counts[entity["id"]],
-                "actual_count": actual_counts[entity["id"]],
-                "latest_period_end": latest_period,
-                "age_days": age_days,
-                "status": "stale" if stale else "current",
-            }
-        )
 
     error_count = sum(item["severity"] == "error" for item in issues)
     return {
         "status": "PASS" if error_count == 0 else "FAIL",
-        "generated_date": today.isoformat(),
+        "generated_date": summary["generated_date"],
         "entity_coverage": coverage,
         "issues": issues,
         "counts": {
-            "entities": len(entities),
-            "observations": len(observations),
-            "metrics": len(metrics),
-            "actual_observations": sum(row["value_type"] == "actual" for row in observations),
-            "manual_observations": sum(
-                row.get("source_tier") != "primary_regulatory" for row in observations
-            ),
-            "concepts_populated": len({row["concept_id"] for row in observations}),
+            **{key: value for key, value in summary.items() if key != "generated_date"},
             "concepts_catalogued": len(concept_ids),
             "errors": error_count,
             "warnings": sum(item["severity"] == "warning" for item in issues),
@@ -252,7 +221,7 @@ def run_financial_models(
 
 def build_financial_views(
     inputs: dict[str, list[dict[str, Any]]],
-) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]], int, dict[str, Any]]:
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]], int, dict[str, Any], list[dict[str, Any]], dict[str, Any]]:
     r = run_financial_models(inputs)
     records = observation_records(r)
     by_id = {record["id"]: record for record in records}
@@ -260,6 +229,8 @@ def build_financial_views(
     entities = [row["record"] for row in r if row["kind"] == "entity"]
     evidence = [row["record"] for row in r if row["kind"] == "nand_evidence"]
     nand_count, = [row["record"]["count"] for row in r if row["kind"] == "nand_count"]
+    coverage = [row["record"] for row in r if row["kind"] == "audit_coverage"]
+    summary, = [row["record"] for row in r if row["kind"] == "audit_summary"]
     return entities, records, sources, evidence, nand_count, {
         "latest_actuals": [by_id[row["record"]["id"]] for row in r if row["kind"] == "latest_actuals"],
         "latest_metrics": [row["record"] for row in r if row["kind"] == "latest_metrics"],
@@ -315,7 +286,7 @@ def build_financial_views(
                 "uses": ["liquid_reserve", "total_debt", "free_cash_flow", "evaluations"],
             },
         ],
-    }
+    }, coverage, summary
 
 
 def write_sqlite(payload: dict[str, Any]) -> None:

@@ -102,6 +102,44 @@ with input as (
             'ticker', record->>'ticker', 'role', record->>'role') as record,
         ordinal, record->>'id' as first_key, '' as second_key
     from entity_records
+), coverage_counts as (
+    select first_key as entity_id, count(*) as observation_count,
+        count(*) filter (where record->>'value_type' = 'actual') as actual_count,
+        max(nullif(second_key, '')) as latest_period_end
+    from observations
+    group by first_key
+), audit_context as (
+    select cast(record->>'generated_date' as date) as generated_date
+    from input where kind = 'audit_context'
+), coverage_age as (
+    select e.first_key as entity_id, coalesce(c.observation_count, 0) as observation_count,
+        coalesce(c.actual_count, 0) as actual_count, c.latest_period_end,
+        date_diff('day', cast(c.latest_period_end as date), a.generated_date) as age_days
+    from entity_records e
+    left join coverage_counts c on c.entity_id = e.first_key
+    cross join audit_context a
+), audit_coverage as (
+    select 'audit_coverage' as kind,
+        json_object('entity_id', entity_id, 'observation_count', observation_count,
+            'actual_count', actual_count, 'latest_period_end', latest_period_end,
+            'age_days', age_days, 'status', case when age_days is null or age_days > 550
+                then 'stale' else 'current' end) as record,
+        0::bigint as ordinal, entity_id as first_key, '' as second_key
+    from coverage_age
+), audit_summary as (
+    select 'audit_summary' as kind,
+        json_object('generated_date', generated_date, 'entities', (select count(*) from entity_records),
+            'observations', o.total, 'metrics', (select count(*) from input where kind = 'metric'),
+            'actual_observations', o.actuals, 'manual_observations', o.manual,
+            'concepts_populated', o.concepts) as record,
+        0::bigint as ordinal, '' as first_key, '' as second_key
+    from audit_context cross join (
+        select count(*) as total,
+            count(*) filter (where record->>'value_type' = 'actual') as actuals,
+            count(*) filter (where (record->>'source_tier') is distinct from 'primary_regulatory') as manual,
+            count(distinct coalesce(cast(record->'concept_id' as varchar), 'null')) as concepts
+        from observations
+    ) o
 ), nand_inputs as (
     select ordinal, json_object(
         {%- for key in ['id', 'value', 'value_low', 'value_high', 'unit', 'value_type', 'reported_text',
@@ -170,3 +208,8 @@ union all
 select * from evidence_edges
 union all
 select 'nand_count', json_object('count', count(*)), 0, '', '' from derived
+
+union all
+select * from audit_coverage
+union all
+select * from audit_summary
