@@ -135,8 +135,8 @@ with input as (
 ), evaluations as (
     select c.id, c.ordinal as company_ordinal, r.ordinal, r.rule_id, r.metric, c.metrics->r.metric as original,
         original::double as value,
-        case when value is null then 'unknown'
-            when rule_id = 'minimum_two_year_runway' and c.self_funding then 'pass'
+        case when rule_id = 'minimum_two_year_runway' and c.self_funding then 'pass'
+            when value is null then 'unknown'
             when rule_id = 'operating_profitability' and value > 0 then 'pass'
             when rule_id <> 'operating_profitability' and value >= cutoff then 'pass'
             else 'fail' end as result

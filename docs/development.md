@@ -121,7 +121,6 @@ uv run python src/build_primary_api.py
 uv run python src/build_semiconductor_profit_api.py
 uv run python src/build_semiconductor_resilience_api_v2.py
 uv run python src/build_semiconductor_research_api.py
-uv run python src/finalize_semiconductor_research_api.py
 uv run python src/build_demand_api.py
 uv run python src/update_nand_kpis.py --offline
 uv run python src/build_financial_database_with_nand.py

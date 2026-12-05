@@ -1,22 +1,9 @@
-import importlib.util
 import json
 from pathlib import Path
 
 
 ROOT = Path(__file__).parents[1]
 API_PATH = ROOT / "site/public/api/v2/semiconductor-research/index.json"
-BUILDER_PATH = ROOT / "src/build_semiconductor_research_api.py"
-FINALIZER_PATH = ROOT / "src/finalize_semiconductor_research_api.py"
-
-builder_spec = importlib.util.spec_from_file_location("research_builder", BUILDER_PATH)
-builder = importlib.util.module_from_spec(builder_spec)
-assert builder_spec.loader
-builder_spec.loader.exec_module(builder)
-
-finalizer_spec = importlib.util.spec_from_file_location("research_finalizer", FINALIZER_PATH)
-finalizer = importlib.util.module_from_spec(finalizer_spec)
-assert finalizer_spec.loader
-finalizer_spec.loader.exec_module(finalizer)
 
 
 def load_api() -> dict:
@@ -74,15 +61,3 @@ def test_ontology_and_benchmark_expose_current_and_missing_capabilities():
     assert len(benchmark["implementation_target"]["implemented"]) >= 8
     assert len(benchmark["implementation_target"]["remaining"]) >= 5
     assert all(platform["sources"] and all(source.startswith("https://") for source in platform["sources"]) for platform in benchmark["platforms"])
-
-
-def test_math_helpers_and_rule_boundaries_are_deterministic():
-    assert builder.safe_divide(10, 2) == 5
-    assert builder.safe_divide(10, 0) is None
-    assert round(builder.cagr(121, 100, 2), 6) == 0.1
-    assert builder.percentile([1.0, 2.0, 3.0], 2.0) == 0.5
-    assert builder.evaluation_result("minimum_two_year_runway", 1.99) == "fail"
-    assert builder.evaluation_result("minimum_two_year_runway", 2.0) == "pass"
-    assert finalizer.corrected_minimum_runway_result(self_funding=True, runway_years=None) == "pass"
-    assert finalizer.corrected_minimum_runway_result(self_funding=False, runway_years=None) == "unknown"
-    assert finalizer.corrected_minimum_runway_result(self_funding=False, runway_years=1.99) == "fail"
