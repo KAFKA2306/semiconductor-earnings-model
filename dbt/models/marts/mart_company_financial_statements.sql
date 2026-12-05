@@ -4,7 +4,32 @@
       (export_path | replace("'", "''")) ~ "' (format json, array true)"
 ] if export_path else []) }}
 
-with line_map(statement, ord, concept, label, role, sign) as (
+with raw as (
+    select * from {{ ref('stg_earnings_ledger__statement_facts') }}
+), rollup_components(target_concept, source_concept) as (
+    values
+    ('operating_expenses', 'research_and_development'),
+    ('operating_expenses', 'selling_general_admin'),
+    ('operating_expenses', 'other_operating_expense'),
+    ('other_income', 'interest_income'),
+    ('other_income', 'interest_expense'),
+    ('other_income', 'other_nonoperating_income'),
+    ('other_income', 'equity_method_income')
+), calculated as (
+    select r.* exclude (concept, value), c.target_concept as concept, sum(r.value) as value
+    from raw r join rollup_components c on r.statement = 'PL' and r.concept = c.source_concept
+    group by all
+    having count(distinct r.concept) = (
+        select count(*) from rollup_components where target_concept = c.target_concept
+    )
+), facts as (
+    select *, false as is_derived from raw
+    union all by name
+    select *, true as is_derived from calculated c
+    where not exists (
+        select 1 from raw r where r.source_id = c.source_id and r.end = c.end and r.concept = c.concept
+    )
+), line_map(statement, ord, concept, label, role, sign) as (
     values
     ('PL', 1, 'revenue', '売上高', 'revenue', 1),
     ('PL', 2, 'cost_of_revenue', '売上原価', 'component', -1),
@@ -15,31 +40,42 @@ with line_map(statement, ord, concept, label, role, sign) as (
     ('PL', 7, 'net_income', '純利益', 'profit', 1),
     ('BS', 1, 'assets', '資産合計', 'assets', 1),
     ('BS', 2, 'receivables', '&emsp;うち売掛金（純額）', 'detail', 1),
+    ('BS', 2, 'net_property_equipment', '&emsp;うち有形固定資産（純額）', 'detail', 1),
     ('BS', 3, 'liabilities', '負債合計', 'liabilities', 1),
     ('BS', 4, 'long_term_debt', '&emsp;うち長期借入債務', 'detail', 1),
+    ('BS', 4, 'customer_contract_liabilities_noncurrent', '&emsp;うち長期の顧客契約負債', 'detail', 1),
     ('BS', 5, 'equity', '株主資本', 'equity', 1),
     ('CF', 1, 'opening_cash', '期首現金及び現金同等物', 'opening', 1),
     ('CF', 2, 'operating_cf', '営業CF', 'operating', 1),
     ('CF', 3, 'investing_cf', '投資CF', 'investing', 1),
     ('CF', 4, 'capital_purchases', '&emsp;うち設備・無形資産の取得', 'detail', 1),
+    ('CF', 4, 'property_equipment_purchases', '&emsp;うち有形固定資産の取得', 'detail', 1),
     ('CF', 5, 'financing_cf', '財務CF', 'financing', 1),
     ('CF', 6, 'stock_repurchases', '&emsp;うち自社株買い', 'detail', 1),
-    ('CF', 7, 'closing_cash', '期末現金及び現金同等物', 'closing', 1)
+    ('CF', 7, 'fx_cash_effect', '為替換算の影響', 'other', 1),
+    ('CF', 8, 'closing_cash', '期末現金及び現金同等物', 'closing', 1)
 ), paired as (
     select f.company_id, f.company_name, f.fiscal_period, f.current_end,
-        f.currency, f.accounting_standard, f.scope, f.source_form, f.source_id, f.source_date,
-        f.source_url, f.update_url, f.update_note, m.statement, m.ord, m.concept, m.label, m.role,
+        f.currency, f.accounting_standard, f.scope, f.source_form, f.assurance, f.source_id, f.source_date,
+        f.source_url, f.update_url, f.update_note, m.statement, m.ord, m.concept, m.label, m.role, f.cash_scope,
+        bool_or(f.is_derived) as is_derived,
         max(concat_ws('〜', cast(f.start as varchar), cast(f.end as varchar))) filter (where f.end = f.current_end) as current_label,
         max(concat_ws('〜', cast(f.start as varchar), cast(f.end as varchar))) filter (where f.end <> f.current_end) as prior_label,
         (max(f.value * m.sign) filter (where f.end = f.current_end))::bigint as current_value,
         (max(f.value * m.sign) filter (where f.end <> f.current_end))::bigint as prior_value
-    from {{ ref('stg_earnings_ledger__statement_facts') }} f
+    from facts f
     join line_map m using (statement, concept)
     where f.currency = 'USD' and f.source_unit = 'million'
       and f.end in (f.current_end, case when m.statement = 'BS' then f.prior_fiscal_end else f.prior_year_end end)
     group by all
 ), presentation as (
-    select *, current_value - prior_value as delta,
+    select * exclude (label),
+        label || case
+            when statement = 'CF' and role in ('opening','closing') and cash_scope = 'cash_equivalents_restricted'
+                then '（制限付き現金を含む）'
+            when is_derived then '（算定値）'
+            else '' end as label,
+        current_value - prior_value as delta,
         case when statement = 'CF' and role not in ('opening', 'closing') and current_value > 0 then '+' else '' end
           || coalesce(format('{:,}', current_value), '—') as current_text,
         case when statement = 'CF' and role not in ('opening', 'closing') and prior_value > 0 then '+' else '' end
@@ -47,12 +83,12 @@ with line_map(statement, ord, concept, label, role, sign) as (
     from paired
 )
 select company_id, company_name, fiscal_period, current_end, currency, '100万米ドル' as unit,
-    accounting_standard, scope, source_form, source_id, source_date, source_url, update_url, update_note, statement,
+    accounting_standard, scope, source_form, assurance, source_id, source_date, source_url, update_url, update_note, statement,
     '| 項目 | ' || max(current_label) || ' | ' || max(prior_label) || ' |' || chr(10)
     || '| :--- | ---: | ---: |' || chr(10)
     || string_agg('| ' || label || ' <!-- fin:role=' || role || ' --> | '
         || current_text || ' | ' || prior_text || ' |', chr(10) order by ord) as markdown,
     list(struct_pack(concept := concept, label := label, delta := delta) order by ord)
-      filter (where concept in ('revenue','net_income','receivables','long_term_debt','operating_cf','stock_repurchases')) as changes
+      filter (where concept in ('revenue','net_income','receivables','long_term_debt','net_property_equipment','customer_contract_liabilities_noncurrent','operating_cf','stock_repurchases','property_equipment_purchases')) as changes
 from presentation
 group by all

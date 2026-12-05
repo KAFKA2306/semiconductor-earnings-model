@@ -42,4 +42,3 @@ def test_page_does_not_compute_unverified_growth_or_consensus():
     assert "YoY" not in text
     assert "consensus_value" not in text
     assert "estimate_value" not in text
-    assert "未確認値、推測値、監査失敗値は表示しません" in text

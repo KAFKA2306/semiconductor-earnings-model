@@ -6,7 +6,7 @@ type Change = { concept: string; label: string; delta: number };
 type Statement = {
   company_id: string; company_name: string; fiscal_period: string; current_end: string;
   currency: string; unit: string; accounting_standard: string; scope: string;
-  source_form: string; source_date: string; source_url: string; update_url?: string;
+  source_form: string; assurance: string; source_date: string; source_url: string; update_url?: string;
   update_note?: string; statement: 'PL' | 'BS' | 'CF'; markdown: string; changes: Change[];
 };
 type Row = { label: string; role: string; display: string[]; numbers: number[] };
@@ -42,6 +42,10 @@ const shortLabel: Record<string, string> = {
   'その他損益（純額）': 'その他損益', '期首現金及び現金同等物': '期首現金等',
   '期末現金及び現金同等物': '期末現金等', '法人税費用': '法人税',
 };
+const chartLabel = (label: string) => {
+  const baseLabel = label.replace(/（制限付き現金を含む）|（算定値）/g, '');
+  return shortLabel[baseLabel] ?? baseLabel;
+};
 const tone = { total: '#4d5454', up: '#176c62', down: '#a34438', diff: '#787161',
   assets: '#3b6e63', liabilities: '#a46b36', equity: '#528678', mezzanine: '#786597' };
 const unique = (rows: Row[], role: string) => {
@@ -53,14 +57,14 @@ function waterfall(rows: Row[], open: string, middle: string[], end: string): Ba
   const first = unique(rows, open);
   const last = unique(rows, end);
   let cursor = first.numbers[0];
-  const bars = [{ label: shortLabel[first.label] ?? first.label, start: 0, end: cursor, fill: tone.total }];
+  const bars = [{ label: chartLabel(first.label), start: 0, end: cursor, fill: tone.total }];
   for (const row of rows.filter(r => middle.includes(r.role))) {
     const value = row.numbers[0];
-    bars.push({ label: shortLabel[row.label] ?? row.label, start: cursor, end: cursor + value, fill: value >= 0 ? tone.up : tone.down });
+    bars.push({ label: chartLabel(row.label), start: cursor, end: cursor + value, fill: value >= 0 ? tone.up : tone.down });
     cursor += value;
   }
   bars.push({ label: 'Difference', start: cursor, end: last.numbers[0], fill: tone.diff });
-  bars.push({ label: shortLabel[last.label] ?? last.label, start: 0, end: last.numbers[0], fill: tone.total });
+  bars.push({ label: chartLabel(last.label), start: 0, end: last.numbers[0], fill: tone.total });
   return bars;
 }
 function balance(rows: Row[], dates: string[]) {
@@ -106,13 +110,13 @@ const m = model[0];
           </tr>)}</tbody>
         </table>
       </div>
-      <p class="statement-meta">出典：<a href={statement.source_url}>{statement.source_form}（{statement.source_date}、未監査）</a></p>
+      <p class="statement-meta">出典：<a href={statement.source_url}>{statement.source_form}（{statement.source_date}、{statement.assurance}）</a></p>
     </section>
   ))}
   <figure class="statement-figure">
     <svg viewBox="0 0 840 692" role="img" aria-labelledby="statement-chart-title statement-chart-desc">
       <title id="statement-chart-title">{m.company_name} 財務3図</title>
-      <desc id="statement-chart-desc">四半期純利益とキャッシュフローの増減、および当期末・前年度末の資産と負債・資本。単位は100万米ドル。</desc>
+      <desc id="statement-chart-desc">純利益とキャッシュフローの増減、および当期末・前年度末の資産と負債・資本。単位は100万米ドル。</desc>
       {panels.map((panel, index) => {
         const values = panel.groups.flatMap(group => group.bars.flatMap(bar => [bar.start, bar.end]));
         const max = Math.max(0, ...values);

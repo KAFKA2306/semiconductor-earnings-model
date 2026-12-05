@@ -879,7 +879,7 @@ jobs:
       cancel-in-progress: false
   earnings-lineage:
     name: verify-lineage
-    if: ${{ always() && !cancelled() && needs.route.result == 'success' && needs.route.outputs.earnings-lineage == 'true' }}
+    if: ${{ always() && !cancelled() && needs.route.result == 'success' && needs.route.outputs.earnings-lineage == 'true' && (github.ref != 'refs/heads/main' || needs.earnings-source-state.result == 'success') }}
     needs:
     - route
     - earnings-ledger-update
@@ -890,6 +890,7 @@ jobs:
     - verified-revenue-growth
     - verified-revenue-lineage
     - metric-accounting-basis-audit
+    - earnings-source-state
     permissions:
       contents: write
     runs-on: ubuntu-latest
@@ -951,8 +952,8 @@ jobs:
       cancel-in-progress: false
   earnings-source-state:
     name: build-source-state
-    if: ${{ always() && !cancelled() && needs.route.result == 'success' && (needs.route.outputs.earnings-source-state == 'true' || (github.ref == 'refs/heads/main' && needs.earnings-ledger-update.result
-      == 'success')) }}
+    if: ${{ always() && !cancelled() && needs.route.result == 'success' && (needs.route.outputs.earnings-source-state == 'true' || (github.ref == 'refs/heads/main' && (needs.earnings-ledger-update.result
+      == 'success' || needs.route.outputs.earnings-lineage == 'true'))) }}
     needs:
     - route
     - earnings-ledger-update
@@ -963,8 +964,6 @@ jobs:
     - verified-revenue-growth
     - verified-revenue-lineage
     - metric-accounting-basis-audit
-    - earnings-lineage
-    - earnings-cross-ledger-identity
     permissions:
       contents: write
     runs-on: ubuntu-latest
