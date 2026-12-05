@@ -1,17 +1,7 @@
 version: 2
 
 models:
-  - name: stg_canonical__events
-    description: Canonical event ledger exposed to dbt as the Silver contract.
-    columns:
-      - name: event_id
-        data_tests: [not_null, unique]
-      - name: entity_id
-        data_tests: [not_null]
-      - name: quality_flag
-        data_tests: [not_null]
-
-  - name: stg_canonical__capex_projects
+  - name: stg_infrastructure_ledger__capex_projects
     description: Canonical CapEx/project ledger exposed to dbt as the Silver contract.
     columns:
       - name: project_id
@@ -21,7 +11,7 @@ models:
       - name: quality_flag
         data_tests: [not_null]
 
-  - name: stg_canonical__customer_commitments
+  - name: stg_infrastructure_ledger__customer_commitments
     description: Canonical customer commitments exposed to dbt as the Silver contract.
     columns:
       - name: commitment_id
@@ -197,7 +187,7 @@ models:
       - name: equity_value
         data_tests: [not_null]
 
-  - name: stg_canonical__orders_backlog
+  - name: stg_infrastructure_ledger__orders_backlog
     description: 受注残台帳の各行を企業ID付きで読み込む。
     config:
       meta:
