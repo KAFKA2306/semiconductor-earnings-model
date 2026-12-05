@@ -230,49 +230,16 @@ def manual_observations(
     return rows
 
 
-def semantic_key(row: dict[str, Any]) -> tuple[Any, ...]:
-    return (
-        row.get("entity_id"),
-        row.get("concept_id"),
-        row.get("value_type"),
-        row.get("period_start"),
-        row.get("period_end"),
-        row.get("fiscal_period"),
-        row.get("scope"),
-        row.get("segment"),
-        row.get("geography"),
-        row.get("unit"),
-        row.get("source_url"),
-        row.get("accession"),
-        row.get("revision", 0),
-    )
+def observation_records(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    records = [row["record"] for row in rows if row["kind"] == "observation"]
+    ids = [row["id"] for row in records]
+    if len(ids) != len(set(ids)):
+        raise ValueError("Observation IDs are not unique")
+    return records
 
 
 def deduplicate(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    selected: dict[tuple[Any, ...], dict[str, Any]] = {}
-    for row in rows:
-        key = semantic_key(row)
-        current = selected.get(key)
-        if current is None:
-            selected[key] = row
-            continue
-        row_score = sum(value not in (None, "", [], {}) for value in row.values())
-        current_score = sum(value not in (None, "", [], {}) for value in current.values())
-        if row_score > current_score:
-            selected[key] = row
-    result = sorted(
-        selected.values(),
-        key=lambda item: (
-            item["entity_id"],
-            item.get("period_end") or "",
-            item["concept_id"],
-            item["id"],
-        ),
-    )
-    ids = [row["id"] for row in result]
-    if len(ids) != len(set(ids)):
-        raise ValueError("Observation IDs are not unique")
-    return result
+    return observation_records(run_financial_models([], rows, [], observations_only=True))
 
 
 def build_sources(observations: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -378,11 +345,13 @@ def build_audit(
     }
 
 
-def build_views(
+def run_financial_models(
     entities: list[dict[str, Any]],
     observations: list[dict[str, Any]],
     metrics: list[dict[str, Any]],
-) -> dict[str, Any]:
+    *,
+    observations_only: bool = False,
+) -> list[dict[str, Any]]:
     with TemporaryDirectory(prefix="financial-views-") as temp:
         root = Path(temp)
         source = root / "input.ndjson"
@@ -394,16 +363,27 @@ def build_views(
         subprocess.run(
             ["uv", "run", "--no-project", "--with", "dbt-duckdb==1.11.0", "dbt", "run",
              "--profiles-dir", ".", "--target-path", str(root), "--log-path", str(root),
-             "--select", "+mart_financial_database_latest", "--vars", json.dumps({
-                 "financial_views_input": str(source), "financial_views_export": str(output),
+             "--select", "+int_financial_observations" if observations_only else "+mart_financial_database_latest",
+             "--vars", json.dumps({
+                 "financial_views_input": str(source),
+                 ("financial_observations_export" if observations_only else "financial_views_export"): str(output),
              })],
             cwd=ROOT.resolve() / "dbt", check=True,
             env={**os.environ, "SEMICON_DBT_DATABASE": str(root / "views.duckdb")},
         )
-        r = json.loads(output.read_text(encoding="utf-8"))
+        return json.loads(output.read_text(encoding="utf-8"))
 
-    return {
-        "latest_actuals": [row["record"] for row in r if row["kind"] == "latest_actuals"],
+
+def build_financial_views(
+    entities: list[dict[str, Any]],
+    observations: list[dict[str, Any]],
+    metrics: list[dict[str, Any]],
+) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    r = run_financial_models(entities, observations, metrics)
+    records = observation_records(r)
+    by_id = {record["id"]: record for record in records}
+    return records, {
+        "latest_actuals": [by_id[row["record"]["id"]] for row in r if row["kind"] == "latest_actuals"],
         "latest_metrics": [row["record"] for row in r if row["kind"] == "latest_metrics"],
         "entity_lookup": {
             row["record"]["id"]: {key: row["record"][key] for key in ("name", "ticker", "role")}
@@ -599,13 +579,15 @@ def main() -> None:
     manual = load(MANUAL_PATH)
     entities = build_entities(primary, research)
     entity_ids = {item["id"] for item in entities}
-    observations = deduplicate(
+    metrics = research.get("database", {}).get("derived_metrics", [])
+    observations, views = build_financial_views(
+        entities,
         research_observations(research)
         + primary_observations(primary)
-        + manual_observations(manual, catalog, entity_ids)
+        + manual_observations(manual, catalog, entity_ids),
+        metrics,
     )
     sources = build_sources(observations)
-    metrics = research.get("database", {}).get("derived_metrics", [])
     evaluations = research.get("database", {}).get("evaluations", [])
     evidence_edges = research.get("database", {}).get("evidence_edges", [])
     audit = build_audit(entities, observations, metrics, catalog)
@@ -624,7 +606,7 @@ def main() -> None:
         "derived_metrics": metrics,
         "evaluations": evaluations,
         "evidence_edges": evidence_edges,
-        "views": build_views(entities, observations, metrics),
+        "views": views,
         "audit": audit,
     }
     payload = {

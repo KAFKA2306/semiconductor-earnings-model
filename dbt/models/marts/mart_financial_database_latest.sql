@@ -1,6 +1,9 @@
 {% set export_path = var('financial_views_export', '') %}
 {{ config(post_hook=[
-    "copy (select kind, record from {{ this }} order by kind, first_key, second_key, ordinal) to '" ~
+    "copy (select kind, record from (select * from {{ this }} union all " ~
+      "select kind, record, ordinal, record->>'entity_id', coalesce(record->>'period_end', '') from {{ ref('int_financial_observations') }}) " ~
+      "order by kind, first_key, second_key, case when kind = 'observation' then record->>'concept_id' end, " ~
+      "case when kind = 'observation' then record->>'id' end, ordinal) to '" ~
       (export_path | replace("'", "''")) ~ "' (format json, array true)"
 ] if export_path else []) }}
 
@@ -9,13 +12,13 @@ with input as (
 ), latest_actuals as (
     select 'latest_actuals' as kind, record, ordinal,
         record->>'entity_id' as first_key, record->>'concept_id' as second_key
-    from input
-    where kind = 'observation' and (record->>'value_type') = 'actual'
+    from {{ ref('int_financial_observations') }}
+    where (record->>'value_type') = 'actual'
     qualify row_number() over (
         partition by first_key, second_key
         order by coalesce(record->>'period_end', '') desc,
             coalesce(record->>'filed_at', '') desc,
-            coalesce(try_cast(record->>'revision' as integer), 0) desc, ordinal
+            coalesce(try_cast(record->>'revision' as integer), 0) desc, record->>'id', ordinal
     ) = 1
 ), latest_metrics as (
     select 'latest_metrics' as kind, record, ordinal,

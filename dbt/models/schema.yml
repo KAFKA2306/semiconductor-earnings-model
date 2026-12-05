@@ -222,7 +222,13 @@ models:
         grain: 入力種別 × 原本の行番号
 
   - name: mart_financial_database_latest
-    description: 実績は期末・開示日・訂正順、派生指標は期末順で最新値を選ぶ。同順位では原本順を使う。
+    description: 実績は期末・開示日・訂正順、派生指標は期末順で最新値を選ぶ。同順位では実績は観測ID順、派生指標は原本順を使う。
     config:
       meta:
         grain: 企業 × 勘定科目または派生指標。企業索引は企業につき1行。
+
+  - name: int_financial_observations
+    description: 同じ出典・期間・範囲の観測は、埋まった項目が多い行を残す。同順位は原本順。
+    config:
+      meta:
+        grain: 企業 × 指標 × 値の種別 × 期間 × 対象範囲 × 単位 × 出典 × 訂正番号
