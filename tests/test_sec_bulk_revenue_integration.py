@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-MODULE_PATH = ROOT / "src" / "extract_verified_sec_revenue.py"
+MODULE_PATH = ROOT / "src" / "extract_verified_sec.py"
 SPEC = importlib.util.spec_from_file_location("extract_verified_sec_revenue_bulk_test", MODULE_PATH)
 assert SPEC and SPEC.loader
 module = importlib.util.module_from_spec(SPEC)

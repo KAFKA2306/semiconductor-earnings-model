@@ -1,4 +1,4 @@
-from src.extract_verified_sec_revenue import audit, extract_event_revenue
+from src.extract_verified_sec import audit_revenue, extract_event_revenue
 
 
 def event(**overrides):
@@ -120,13 +120,13 @@ def test_does_not_extract_from_non_annual_or_quarterly_form():
 
 
 def test_audit_ignores_non_fresh_events():
-    result = audit([event(freshness="FAIL")], {707549: payload()})
+    result = audit_revenue([event(freshness="FAIL")], {707549: payload()})
     assert result["status"] == "PASS"
     assert result["eligible_events_total"] == 0
     assert result["verified_metrics_total"] == 0
 
 
 def test_audit_fails_closed_when_companyfacts_missing():
-    result = audit([event()], {})
+    result = audit_revenue([event()], {})
     assert result["status"] == "FAIL"
     assert result["issues"][0]["code"] == "MISSING_COMPANYFACTS_PAYLOAD"

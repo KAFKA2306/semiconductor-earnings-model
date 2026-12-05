@@ -5,8 +5,8 @@ import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-MODULE_PATH = Path(__file__).resolve().parents[1] / "src" / "extract_verified_sec_capex.py"
-SPEC = importlib.util.spec_from_file_location("extract_verified_sec_capex", MODULE_PATH)
+MODULE_PATH = Path(__file__).resolve().parents[1] / "src" / "extract_verified_sec.py"
+SPEC = importlib.util.spec_from_file_location("extract_verified_sec", MODULE_PATH)
 assert SPEC and SPEC.loader
 capex = importlib.util.module_from_spec(SPEC)
 sys.modules[SPEC.name] = capex
@@ -58,7 +58,7 @@ def fact(**overrides):
 
 
 def test_exact_standard_capex_fact_is_persisted():
-    result = capex.audit([event()], {1234: payload([fact()])}, NOW)
+    result = capex.audit_capex([event()], {1234: payload([fact()])}, NOW)
     assert result["status"] == "PASS"
     assert result["verified_metrics_total"] == 1
     metric = result["metrics"][0]
@@ -72,7 +72,7 @@ def test_exact_standard_capex_fact_is_persisted():
 
 def test_event_older_than_24_hours_is_skipped_without_fetch_requirement():
     stale = event(published_at=(NOW - timedelta(hours=24, microseconds=1)).isoformat())
-    result = capex.audit([stale], {}, NOW)
+    result = capex.audit_capex([stale], {}, NOW)
     assert result["status"] == "PASS"
     assert result["eligible_events_total"] == 0
     assert result["stale_events_skipped_total"] == 1
@@ -81,26 +81,26 @@ def test_event_older_than_24_hours_is_skipped_without_fetch_requirement():
 
 def test_exact_24_hour_boundary_is_live():
     boundary = event(published_at=(NOW - timedelta(hours=24)).isoformat())
-    result = capex.audit([boundary], {1234: payload([fact()])}, NOW)
+    result = capex.audit_capex([boundary], {1234: payload([fact()])}, NOW)
     assert result["status"] == "PASS"
     assert result["verified_metrics_total"] == 1
 
 
 def test_future_event_fails_closed():
     future = event(published_at=(NOW + timedelta(seconds=1)).isoformat())
-    result = capex.audit([future], {}, NOW)
+    result = capex.audit_capex([future], {}, NOW)
     assert result["status"] == "FAIL"
     assert {i["code"] for i in result["issues"]} == {"FUTURE_PUBLISHED_AT"}
 
 
 def test_missing_standard_concept_fails_closed():
-    result = capex.audit([event()], {1234: {"facts": {"us-gaap": {}}}}, NOW)
+    result = capex.audit_capex([event()], {1234: {"facts": {"us-gaap": {}}}}, NOW)
     assert result["status"] == "FAIL"
     assert {i["code"] for i in result["issues"]} == {"NO_STANDARD_CAPEX_CONCEPT"}
 
 
 def test_different_duration_contexts_are_ambiguous_even_if_value_matches():
-    result = capex.audit(
+    result = capex.audit_capex(
         [event()],
         {1234: payload([fact(), fact(start="2026-04-01")])},
         NOW,
@@ -110,12 +110,12 @@ def test_different_duration_contexts_are_ambiguous_even_if_value_matches():
 
 
 def test_wrong_accession_is_not_accepted():
-    result = capex.audit([event()], {1234: payload([fact(accn="other")])}, NOW)
+    result = capex.audit_capex([event()], {1234: payload([fact(accn="other")])}, NOW)
     assert result["status"] == "FAIL"
     assert {i["code"] for i in result["issues"]} == {"NO_VERIFIED_STANDARD_CAPEX_FACT"}
 
 
 def test_timezone_less_published_at_fails_closed():
-    result = capex.audit([event(published_at="2026-08-09T14:00:00")], {}, NOW)
+    result = capex.audit_capex([event(published_at="2026-08-09T14:00:00")], {}, NOW)
     assert result["status"] == "FAIL"
     assert {i["code"] for i in result["issues"]} == {"INVALID_PUBLISHED_AT"}

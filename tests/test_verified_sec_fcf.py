@@ -5,8 +5,8 @@ import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-MODULE_PATH = Path(__file__).resolve().parents[1] / "src" / "extract_verified_sec_fcf.py"
-SPEC = importlib.util.spec_from_file_location("extract_verified_sec_fcf", MODULE_PATH)
+MODULE_PATH = Path(__file__).resolve().parents[1] / "src" / "extract_verified_sec.py"
+SPEC = importlib.util.spec_from_file_location("extract_verified_sec", MODULE_PATH)
 assert SPEC and SPEC.loader
 fcf = importlib.util.module_from_spec(SPEC)
 sys.modules[SPEC.name] = fcf
@@ -57,7 +57,7 @@ def payload(ocf_facts=None, capex_facts=None):
 
 
 def test_exact_inputs_are_derived_and_explicitly_non_gaap():
-    result = fcf.audit([event()], {1234: payload([fact(500)], [fact(125)])}, NOW)
+    result = fcf.audit_fcf([event()], {1234: payload([fact(500)], [fact(125)])}, NOW)
     assert result["status"] == "PASS"
     assert result["verified_metrics_total"] == 1
     metric = result["metrics"][0]
@@ -69,7 +69,7 @@ def test_exact_inputs_are_derived_and_explicitly_non_gaap():
 
 def test_event_older_than_24_hours_is_skipped():
     stale = event(published_at=(NOW - timedelta(hours=24, microseconds=1)).isoformat())
-    result = fcf.audit([stale], {}, NOW)
+    result = fcf.audit_fcf([stale], {}, NOW)
     assert result["status"] == "PASS"
     assert result["eligible_events_total"] == 0
     assert result["stale_events_skipped_total"] == 1
@@ -78,32 +78,32 @@ def test_event_older_than_24_hours_is_skipped():
 
 def test_exact_24_hour_boundary_is_live():
     boundary = event(published_at=(NOW - timedelta(hours=24)).isoformat())
-    result = fcf.audit([boundary], {1234: payload([fact(500)], [fact(125)])}, NOW)
+    result = fcf.audit_fcf([boundary], {1234: payload([fact(500)], [fact(125)])}, NOW)
     assert result["status"] == "PASS"
     assert result["verified_metrics_total"] == 1
 
 
 def test_future_event_fails_closed():
     future = event(published_at=(NOW + timedelta(seconds=1)).isoformat())
-    result = fcf.audit([future], {}, NOW)
+    result = fcf.audit_fcf([future], {}, NOW)
     assert result["status"] == "FAIL"
     assert {i["code"] for i in result["issues"]} == {"FUTURE_PUBLISHED_AT"}
 
 
 def test_missing_ocf_concept_fails_closed():
-    result = fcf.audit([event()], {1234: payload(None, [fact(125)])}, NOW)
+    result = fcf.audit_fcf([event()], {1234: payload(None, [fact(125)])}, NOW)
     assert result["status"] == "FAIL"
     assert {i["code"] for i in result["issues"]} == {"NO_STANDARD_FCF_INPUT_CONCEPT"}
 
 
 def test_missing_capex_fact_fails_closed():
-    result = fcf.audit([event()], {1234: payload([fact(500)], [])}, NOW)
+    result = fcf.audit_fcf([event()], {1234: payload([fact(500)], [])}, NOW)
     assert result["status"] == "FAIL"
     assert {i["code"] for i in result["issues"]} == {"NO_VERIFIED_FCF_INPUT_FACT"}
 
 
 def test_mismatched_periods_fail_closed():
-    result = fcf.audit(
+    result = fcf.audit_fcf(
         [event()],
         {1234: payload([fact(500)], [fact(125, start="2026-04-01")])},
         NOW,
@@ -113,7 +113,7 @@ def test_mismatched_periods_fail_closed():
 
 
 def test_ambiguous_ocf_duration_fails_closed():
-    result = fcf.audit(
+    result = fcf.audit_fcf(
         [event()],
         {1234: payload([fact(500), fact(500, start="2026-04-01")], [fact(125)])},
         NOW,
@@ -123,7 +123,7 @@ def test_ambiguous_ocf_duration_fails_closed():
 
 
 def test_wrong_accession_is_not_accepted():
-    result = fcf.audit(
+    result = fcf.audit_fcf(
         [event()],
         {1234: payload([fact(500, accn="other")], [fact(125)])},
         NOW,
@@ -133,6 +133,6 @@ def test_wrong_accession_is_not_accepted():
 
 
 def test_timezone_less_published_at_fails_closed():
-    result = fcf.audit([event(published_at="2026-08-09T17:00:00")], {}, NOW)
+    result = fcf.audit_fcf([event(published_at="2026-08-09T17:00:00")], {}, NOW)
     assert result["status"] == "FAIL"
     assert {i["code"] for i in result["issues"]} == {"INVALID_PUBLISHED_AT"}
