@@ -746,9 +746,8 @@ jobs:
     - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
       with:
         python-version: '3.12'
-    - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78
-      with:
-        version: 0.8.22
+    - name: Install test dependency
+      run: python -m pip install --disable-pip-version-check pytest
     - name: Run coherence regression tests
       run: python -m pytest -q tests/test_earnings_run_coherence.py
     - name: Audit committed ledger coherence
@@ -773,8 +772,9 @@ jobs:
     - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
       with:
         python-version: '3.12'
-    - name: Install test dependency
-      run: python -m pip install --disable-pip-version-check pytest
+    - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78
+      with:
+        version: 0.8.22
     - name: Run ledger unit tests
       run: uv run --no-project --with pytest==8.4.2 python -m pytest -q tests/test_earnings_ledger.py tests/test_earnings_evidence_audit.py tests/test_earnings_semantic_duplicates.py tests/test_earnings_period_normalization.py tests/test_earnings_accounting_basis.py
         tests/test_earnings_rejection_reasons.py tests/test_earnings_published_at_audit.py tests/test_earnings_source_registry_audit.py tests/test_earnings_consensus_separation.py tests/test_earnings_ledger_publication.py
