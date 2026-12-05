@@ -8,16 +8,17 @@ OpenAIの実売上が伸びなくても、別の経路では利用量が伸び�
 | `silver_openrouter_daily` | UTC日×集計範囲×出典の分類。CSVを型付けし、重複や欠損値を止める |
 | `silver_ai_demand_observations` | 全ソースが合流する事実表。期間・対象範囲・分類・指標・単位・観測方法・出典ごとに値を持つ |
 | `gold_openrouter_monthly_lab_mix` | 事実表からOpenRouterの月次内訳を全件返す。上位だけ表示する判断はここに持ち込まない |
+| `gold_openrouter_monthly_token_price` | OpenRouterの月次実効単価。推計支出÷利用量を100万トークンあたりUSDで出す |
 | `gold_ai_demand_monthly` | 暦月ごとにOpenAIの実売上・年換算ペースとOpenRouterの利用量を別列に並べる |
 
-OpenRouterの日次データは[06.aiの集計](https://06.ai/trackers/openrouter/)（[OpenRouter公開データ](https://openrouter.ai/rankings)は[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)）。12月5日取得版から2026年8〜11月を収録した。全体と開発元別の月次値は、各集計範囲で全日付がそろったときだけ出す。日次上位50モデルから帰属した分類の `observed_days` はその分類が出典に載った日数で、観測されなかった日をゼロとみなさない。推計支出は公表単価ベースで、各社の売上ではない。OpenAIの比較指標にはオープンウェイト版も含むが、全件内訳では元の分類を保つ。
+OpenRouterの日次データは[06.aiの集計](https://06.ai/trackers/openrouter/)（[OpenRouter公開データ](https://openrouter.ai/rankings)は[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)）。12月5日取得版から2026年8〜11月を収録した。全体と開発元別の月次値は、各集計範囲で全日付がそろったときだけ出す。日次上位50モデルから帰属した分類の `observed_days` はその分類が出典に載った日数で、観測されなかった日をゼロとみなさない。推計支出は公表単価ベースで、各社の売上ではない。実効単価にはモデル構成や無料利用も反映される。モデルごとの入力・出力の公表単価とは別物。OpenAIの比較指標にはオープンウェイト版も含むが、全件内訳では元の分類を保つ。
 
 月次実売上は四半期実売上や年換算ペースから補わない。Vercelの日次シェア平均は月間トークン数に変換しない。出典の数字が割れた場合は観測値を両方残し、比較表の値は空欄にする。月次実売上が3か月分そろった場合だけ横ばいか判定する。
 
 ## 実行
 
-`analytics/dbt/` から実行する。事実表はDuckDBに1回だけ保存し、2つの出力はそこを参照するビュー。LLMは使わない。
+`analytics/dbt/` から実行する。事実表はDuckDBに1回だけ保存し、出力はそこを参照するビュー。LLMは使わない。
 
 ```sh
-uv run --with "dbt-duckdb==1.11.0" dbt run --profiles-dir . --select +gold_ai_demand_monthly +gold_openrouter_monthly_lab_mix
+uv run --with "dbt-duckdb==1.11.0" dbt run --profiles-dir . --select +gold_ai_demand_monthly +gold_openrouter_monthly_lab_mix +gold_openrouter_monthly_token_price
 ```
