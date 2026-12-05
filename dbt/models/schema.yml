@@ -227,6 +227,12 @@ models:
       meta:
         grain: 企業 × 勘定科目または派生指標。企業索引は企業につき1行。
 
+  - name: mart_semiconductor_research_comparison
+    description: 企業の耐久性判定と根拠となる指標を揃え、同業内の中央値・順位と分類別の件数を求める。
+    config:
+      meta:
+        grain: 企業 × 評価または比較指標、業種、分類
+
   - name: mart_semiconductor_resilience
     description: 通期の開示から手元資金、負債、純流動性、FCFを算定し、最新通期の下振れ条件ごとに資金余力を求める。
     config:

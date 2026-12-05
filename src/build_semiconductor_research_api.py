@@ -5,9 +5,12 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import statistics
+import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Any
 
 ROOT = Path(__file__).parents[1]
@@ -40,43 +43,12 @@ def pct_change(latest: float | int | None, previous: float | int | None) -> floa
     return float(latest) / float(previous) - 1
 
 
-def percentile(values: list[float], value: float | None) -> float | None:
-    if value is None or not values:
-        return None
-    below = sum(item < value for item in values)
-    equal = sum(item == value for item in values)
-    return round((below + 0.5 * equal) / len(values), 4)
-
-
-def median(values: list[float | int | None]) -> float | None:
-    usable = [float(value) for value in values if value is not None]
-    return statistics.median(usable) if usable else None
-
-
 def fact_id(company_id: str, period_end: str, concept: str) -> str:
     return f"fact:{company_id}:{period_end}:{concept}"
 
 
 def metric_id(company_id: str, metric: str) -> str:
     return f"metric:{company_id}:{metric}"
-
-
-def evaluation_result(rule_id: str, metric_value: float | int | None, *, self_funding: bool = False) -> str:
-    if metric_value is None:
-        return "unknown"
-    if rule_id == "severe_self_funding":
-        return "pass" if metric_value >= 0 else "fail"
-    if rule_id == "minimum_two_year_runway":
-        return "pass" if self_funding or metric_value >= 2 else "fail"
-    if rule_id == "fcf_consistency":
-        return "pass" if metric_value >= 0.6 else "fail"
-    if rule_id == "net_liquidity_nonnegative":
-        return "pass" if metric_value >= 0 else "fail"
-    if rule_id == "operating_profitability":
-        return "pass" if metric_value > 0 else "fail"
-    if rule_id == "minimum_data_quality":
-        return "pass" if metric_value >= 0.8 else "fail"
-    raise ValueError(f"Unknown rule: {rule_id}")
 
 
 def prior_year_quarter(company: dict[str, Any], latest: dict[str, Any]) -> dict[str, Any] | None:
@@ -155,23 +127,6 @@ def build_company(company: dict[str, Any], profit_company: dict[str, Any] | None
         "severe_runway_band": severe["runway_band"],
         "data_completeness": completeness,
     }
-    rule_values = {
-        "severe_self_funding": metrics["severe_stressed_fcf_usd"],
-        "minimum_two_year_runway": metrics["severe_runway_years"],
-        "fcf_consistency": metrics["positive_fcf_ratio"],
-        "net_liquidity_nonnegative": metrics["net_liquidity_usd"],
-        "operating_profitability": metrics["operating_margin"],
-        "minimum_data_quality": metrics["data_completeness"],
-    }
-    evaluations = [{"rule_id": rule_id, "value": value, "result": evaluation_result(rule_id, value, self_funding=self_funding)} for rule_id, value in rule_values.items()]
-    if severe["runway_band"] == "under_two_years":
-        classification = "vulnerable"
-    elif severe["runway_band"] in {"two_to_five_years", "five_years_plus"} or latest_fcf < 0:
-        classification = "watch"
-    elif completeness < 0.8:
-        classification = "incomplete"
-    else:
-        classification = "resilient"
     reasons = []
     reasons.append("深い下振れ後もFCF黒字" if self_funding else f"深い下振れ耐久 {severe['liquid_reserve_runway_years']}年")
     reasons.append(f"FCF黒字 {positive_fcf_years}/{len(years)}年")
@@ -194,28 +149,54 @@ def build_company(company: dict[str, Any], profit_company: dict[str, Any] | None
         quality_flags.append("prior_year_comparable_quarter_unavailable")
     return {
         "id": company["id"], "name": company["name"], "ticker": company["ticker"], "cik": str(company["cik"]),
-        "role": company["role"], "peer_group_id": company["role"], "classification": classification,
+        "role": company["role"], "peer_group_id": company["role"],
         "classification_reasons": reasons, "latest_annual_period": latest["period_end"],
         "latest_quarter_period": latest_quarter["period_end"] if latest_quarter else None,
         "history_years": len(years), "quarter_history": len(profit_company.get("quarters", [])) if profit_company else 0,
-        "metrics": metrics, "evaluations": evaluations,
+        "metrics": metrics,
         "quality": {"required_checks": required_checks, "flags": quality_flags, "selected_tags": company["selected_tags"]},
         "annual_history": years, "quarterly_history": profit_company.get("quarters", []) if profit_company else [],
         "scenarios": company["scenarios"],
     }
 
 
-def attach_peer_context(companies: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    metric_names = ["free_cash_flow_margin", "operating_margin", "revenue_yoy", "liquidity_to_revenue", "capex_intensity", "positive_fcf_ratio", "revenue_cagr", "liquidity_cagr", "fcf_margin_volatility", "data_completeness"]
+def attach_comparison(companies: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], dict[str, int]]:
+    by_id = {company["id"]: company for company in companies}
     for company in companies:
-        peers = [item for item in companies if item["peer_group_id"] == company["peer_group_id"]]
-        context = {}
-        for metric in metric_names:
-            values = [float(item["metrics"][metric]) for item in peers if item["metrics"].get(metric) is not None]
-            value = company["metrics"].get(metric)
-            context[metric] = {"peer_median": median(values), "peer_percentile": percentile(values, value), "peer_count": len(values)}
-        company["peer_context"] = context
-    return companies
+        company["evaluations"], company["peer_context"] = [], {}
+    groups: list[dict[str, Any]] = []
+    counts: dict[str, int] = {}
+    with TemporaryDirectory(prefix="semiconductor-research-") as temp:
+        work = Path(temp)
+        source, output = work / "input.json", work / "comparison.json"
+        source.write_text(json.dumps([
+            {key: company[key] for key in ("id", "peer_group_id", "metrics", "scenarios")}
+            for company in companies
+        ], ensure_ascii=False), encoding="utf-8")
+        subprocess.run(
+            ["uv", "run", "--no-project", "--with", "dbt-duckdb==1.11.0", "dbt", "run",
+             "--profiles-dir", ".", "--target-path", str(work), "--log-path", str(work),
+             "--select", "mart_semiconductor_research_comparison",
+             "--vars", json.dumps({"semiconductor_research_input": str(source),
+                                   "semiconductor_research_export": str(output)})],
+            cwd=ROOT.resolve() / "dbt",
+            env={**os.environ, "SEMICON_DBT_DATABASE": str(work / "comparison.duckdb")}, check=True,
+        )
+        for row in json.loads(output.read_text(encoding="utf-8")):
+            kind, identifier, record = row["kind"], row["entity_id"], row["record"]
+            if kind == "group":
+                groups.append(record)
+            elif kind == "count":
+                counts[identifier] = record
+            elif kind == "classification":
+                by_id[identifier]["classification"] = record
+            elif kind == "evaluation":
+                by_id[identifier]["evaluations"].append(record)
+            elif kind == "peer":
+                rank = record["peer_percentile"]
+                record["peer_percentile"] = None if rank is None else round(rank, 4)
+                by_id[identifier]["peer_context"][row["metric"]] = record
+    return groups, counts
 
 
 def normalize_database(companies: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
@@ -259,13 +240,8 @@ def main() -> None:
     resilience, profit, ontology, benchmark = load(RESILIENCE_PATH), load(PROFIT_PATH), load(ONTOLOGY_PATH), load(BENCHMARK_PATH)
     profit_by_id = {company["id"]: company for company in profit["companies"]}
     companies = [build_company(company, profit_by_id.get(company["id"])) for company in resilience["companies"] if company.get("years")]
-    companies = attach_peer_context(companies)
+    peer_groups, classification_counts = attach_comparison(companies)
     reported_facts, derived_metrics, evaluations, evidence_edges = normalize_database(companies)
-    peer_groups = []
-    for peer_group_id in sorted({company["peer_group_id"] for company in companies}):
-        members = [company for company in companies if company["peer_group_id"] == peer_group_id]
-        peer_groups.append({"id":peer_group_id,"label_ja":"半導体製造装置" if peer_group_id == "semiconductor-equipment" else "半導体","member_ids":[company["id"] for company in members],"medians":{"free_cash_flow_margin":median([company["metrics"]["free_cash_flow_margin"] for company in members]),"operating_margin":median([company["metrics"]["operating_margin"] for company in members]),"revenue_yoy":median([company["metrics"]["revenue_yoy"] for company in members]),"liquidity_to_revenue":median([company["metrics"]["liquidity_to_revenue"] for company in members]),"capex_intensity":median([company["metrics"]["capex_intensity"] for company in members]),"positive_fcf_ratio":median([company["metrics"]["positive_fcf_ratio"] for company in members])}})
-    classification_counts = {classification:sum(company["classification"] == classification for company in companies) for classification in ("resilient","watch","vulnerable","incomplete")}
     payload_core = {
         "schema_version":"semiconductor-research-workbench.v2","generated_at":datetime.now(timezone.utc).isoformat(),
         "source_api_hashes":{"resilience":resilience["content_hash"],"profit":profit["content_hash"]},
