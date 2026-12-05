@@ -238,29 +238,6 @@ def observation_records(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return records
 
 
-def build_sources(observations: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    sources: dict[str, dict[str, Any]] = {}
-    for row in observations:
-        url = row.get("source_url")
-        if not url:
-            continue
-        source_id = stable_id("source", [url])
-        sources.setdefault(
-            source_id,
-            {
-                "id": source_id,
-                "name": row.get("source_name"),
-                "tier": row.get("source_tier"),
-                "url": url,
-                "api_url": row.get("source_api_url"),
-                "document_form": row.get("document_form"),
-                "accession": row.get("accession"),
-            },
-        )
-        row["source_id"] = source_id
-    return sorted(sources.values(), key=lambda item: item["id"])
-
-
 def build_audit(
     entities: list[dict[str, Any]],
     observations: list[dict[str, Any]],
@@ -374,11 +351,12 @@ def build_financial_views(
     entities: list[dict[str, Any]],
     observations: list[dict[str, Any]],
     metrics: list[dict[str, Any]],
-) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]], dict[str, Any]]:
     r = run_financial_models(entities, observations, metrics)
     records = observation_records(r)
     by_id = {record["id"]: record for record in records}
-    return records, {
+    sources = [row["record"] for row in r if row["kind"] == "source"]
+    return records, sources, {
         "latest_actuals": [by_id[row["record"]["id"]] for row in r if row["kind"] == "latest_actuals"],
         "latest_metrics": [row["record"] for row in r if row["kind"] == "latest_metrics"],
         "nand_kpi_comparisons": [row["record"] for row in r if row["kind"] == "nand_kpi_comparisons"],

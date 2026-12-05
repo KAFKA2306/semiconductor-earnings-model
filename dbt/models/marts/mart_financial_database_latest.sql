@@ -1,7 +1,6 @@
 {% set export_path = var('financial_views_export', '') %}
 {{ config(post_hook=[
-    "copy (select kind, record from (select * from {{ this }} union all " ~
-      "select kind, record, ordinal, record->>'entity_id', coalesce(record->>'period_end', '') from {{ ref('int_financial_observations') }}) " ~
+    "copy (select kind, record from {{ this }} " ~
       "order by kind, first_key, second_key, case when kind = 'observation' then record->>'concept_id' end, " ~
       "case when kind = 'observation' then record->>'id' end, ordinal) to '" ~
       (export_path | replace("'", "''")) ~ "' (format json, array true)"
@@ -9,6 +8,24 @@
 
 with input as (
     select * from {{ ref('stg_financial_database__view_inputs') }}
+), observations as (
+    select ordinal, record, record->>'entity_id' as first_key,
+        coalesce(record->>'period_end', '') as second_key,
+        'source:' || left(sha256(nullif(record->>'source_url', '')), 24) as source_id
+    from {{ ref('int_financial_observations') }}
+), sources as (
+    select 'source' as kind,
+        json_object('id', source_id, 'name', record->'source_name', 'tier', record->'source_tier',
+            'url', record->'source_url', 'api_url', record->'source_api_url',
+            'document_form', record->'document_form', 'accession', record->'accession') as record,
+        ordinal, source_id as first_key, '' as second_key
+    from observations
+    where source_id is not null
+    qualify row_number() over (
+        partition by source_id
+        order by observations.first_key, observations.second_key,
+            observations.record->>'concept_id', observations.record->>'id', ordinal
+    ) = 1
 ), latest_actuals as (
     select 'latest_actuals' as kind, record, ordinal,
         record->>'entity_id' as first_key, record->>'concept_id' as second_key
@@ -89,3 +106,12 @@ union all
 select * from entity_lookup
 union all
 select * from nand_comparisons
+
+union all
+select * from sources
+union all
+select 'observation' as kind,
+    case when source_id is null then record
+        else json_merge_patch(record, json_object('source_id', source_id)) end as record,
+    ordinal, first_key, second_key
+from observations
