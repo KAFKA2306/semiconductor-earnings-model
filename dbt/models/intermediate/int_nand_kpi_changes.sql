@@ -1,12 +1,3 @@
-{% set export_path = var('nand_changes_export', '') %}
-{{ config(post_hook=[
-    "copy (select * from (select * from {{ this }} union all select 'observation', record, " ~
-      "row_number() over (order by record->>'entity_id', coalesce(record->>'period_end', ''), " ~
-      "record->>'concept_id', record->>'id'), null::date " ~
-      "from {{ ref('int_financial_observations') }}) order by kind, row_order, date_order) to '" ~
-      (export_path | replace("'", "''")) ~ "' (format json, array true)"
-] if export_path else []) }}
-
 with ordered as (
     select record, row_number() over (
         order by record->>'entity_id', coalesce(record->>'period_end', ''),

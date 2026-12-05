@@ -1,19 +1,8 @@
-with scored as (
-    select kind, ordinal, record, (
-        select count(*)
-        from json_each(record)
-        where cast(value as varchar) not in ('null', '""', '[]', '{}')
-    ) as completeness
-    from {{ ref('stg_financial_database__view_inputs') }}
-    where kind = 'observation'
+with records as (
+    {{ distinct_financial_observations(ref('stg_financial_database__view_inputs')) }}
 )
-select kind, ordinal, record
-from scored
-qualify row_number() over (
-    partition by record->>'entity_id', record->>'concept_id', record->>'value_type',
-        record->>'period_start', record->>'period_end', record->>'fiscal_period',
-        record->>'scope', record->>'segment', record->>'geography', record->>'unit',
-        record->>'source_url', record->>'accession',
-        case when json_exists(record, '$.revision') then record->>'revision' else '0' end
-    order by completeness desc, ordinal
-) = 1
+select kind, ordinal, case
+    when not json_exists(record, '$.id') then error('Observation requires an ID')
+    when count(*) over (partition by record->'id') > 1 then error('Observation IDs are not unique')
+    else record end as record
+from records

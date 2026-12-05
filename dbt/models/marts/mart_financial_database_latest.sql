@@ -8,11 +8,27 @@
 
 with input as (
     select * from {{ ref('stg_financial_database__view_inputs') }}
+), derived as (
+    select record, row_number() over (order by kind = 'year' desc, row_order, date_order) as ordinal
+    from {{ ref('int_nand_kpi_changes') }}
+), candidates as (
+    select kind, ordinal, record from {{ ref('int_financial_observations') }}
+    union all
+    select 'observation', ordinal + (select count(*) from input where kind = 'observation'), record
+    from derived
+), accepted as (
+    {{ distinct_financial_observations('candidates') }}
+), evidence_edges as (
+    select 'nand_evidence' as kind,
+        json_object('from_id', d.record->'id', 'relationship', 'derived_from', 'to_id', evidence.value) as record,
+        row_number() over (order by d.ordinal, cast(evidence.key as bigint)) as ordinal,
+        '' as first_key, '' as second_key
+    from derived d, lateral json_each(d.record->'evidence_ids') as evidence
 ), observations as (
     select ordinal, record, record->>'entity_id' as first_key,
         coalesce(record->>'period_end', '') as second_key,
         'source:' || left(sha256(nullif(record->>'source_url', '')), 24) as source_id
-    from {{ ref('int_financial_observations') }}
+    from accepted
 ), sources as (
     select 'source' as kind,
         json_object('id', source_id, 'name', record->'source_name', 'tier', record->'source_tier',
@@ -29,7 +45,7 @@ with input as (
 ), latest_actuals as (
     select 'latest_actuals' as kind, record, ordinal,
         record->>'entity_id' as first_key, record->>'concept_id' as second_key
-    from {{ ref('int_financial_observations') }}
+    from accepted
     where (record->>'value_type') = 'actual'
     qualify row_number() over (
         partition by first_key, second_key
@@ -94,7 +110,7 @@ with input as (
         {%- endfor %}
     ) as compact, record->>'entity_id' as entity_id, record->>'period_end' as period_end,
         record->>'concept_id' as concept, record->>'value_type' as value_type
-    from {{ ref('int_financial_observations') }}
+    from accepted
     where record->>'period_end' is not null
       and record->>'concept_id' in ('nand_asp_change_qoq', 'nand_bit_shipments_change_qoq',
           'nand_asp_change_yoy', 'nand_bit_shipments_change_yoy',
@@ -150,3 +166,7 @@ select 'observation' as kind,
         else json_merge_patch(record, json_object('source_id', source_id)) end as record,
     ordinal, first_key, second_key
 from observations
+union all
+select * from evidence_edges
+union all
+select 'nand_count', json_object('count', count(*)), 0, '', '' from derived

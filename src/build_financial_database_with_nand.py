@@ -34,22 +34,17 @@ def main():
     }
     ids = {row["id"] for records in entity_inputs.values() for row in records}
     raw=base.research_observations(research)+base.primary_observations(primary)+base.manual_observations(manual,catalog,ids)+base.manual_observations(micron_bu,catalog,ids)+base.manual_observations(micron_bu_margin,catalog,ids)+base.manual_observations(ledger,catalog,ids)
-    prepared = base.run_financial_models(
-        {"observation": raw, "observation_defaults": [base.blank_observation()]},
-        with_nand_changes=True,
-    )
-    actual = base.observation_records(prepared)
-    derived = [row["record"] for kind in ("year", "guidance") for row in prepared if row["kind"] == kind]
-    metrics=research.get("database",{}).get("derived_metrics",[]); evaluations=research.get("database",{}).get("evaluations",[]); edges=list(research.get("database",{}).get("evidence_edges",[]))
-    for r in derived: edges.extend({"from_id":r["id"],"relationship":"derived_from","to_id":e} for e in r.get("evidence_ids",[]))
-    entities, observations, sources, views = base.build_financial_views({
-        **entity_inputs, "observation": actual + derived, "metric": metrics,
+    metrics = research.get("database", {}).get("derived_metrics", [])
+    evaluations = research.get("database", {}).get("evaluations", [])
+    entities, observations, sources, nand_edges, nand_count, views = base.build_financial_views({
+        **entity_inputs, "observation": raw, "observation_defaults": [base.blank_observation()], "metric": metrics,
     })
+    edges = research.get("database", {}).get("evidence_edges", []) + nand_edges
     audit=base.build_audit(entities,observations,metrics,catalog); audit["issues"].extend(extra_audit(observations,views["nand_kpi_comparisons"]))
-    audit["counts"].update({"nand_actual_observations":sum(r.get("value_type")=="actual" and r.get("concept_id") in NAND_QOQ for r in observations),"nand_derived_observations":len(derived),"nand_comparison_periods":len(views["nand_kpi_comparisons"])}); audit["counts"]["errors"]=sum(x["severity"]=="error" for x in audit["issues"]); audit["counts"]["warnings"]=sum(x["severity"]=="warning" for x in audit["issues"]); audit["status"]="PASS" if audit["counts"]["errors"]==0 else "FAIL"
+    audit["counts"].update({"nand_actual_observations":sum(r.get("value_type")=="actual" and r.get("concept_id") in NAND_QOQ for r in observations),"nand_derived_observations":nand_count,"nand_comparison_periods":len(views["nand_kpi_comparisons"])}); audit["counts"]["errors"]=sum(x["severity"]=="error" for x in audit["issues"]); audit["counts"]["warnings"]=sum(x["severity"]=="warning" for x in audit["issues"]); audit["status"]="PASS" if audit["counts"]["errors"]==0 else "FAIL"
     core={"schema_version":"financial-database.v3","extensions":["nand-operating-kpis.v1"],"source_api_hashes":{"primary":primary.get("snapshot_hash") or primary.get("content_hash"),"semiconductor_research":research.get("content_hash"),"metric_catalog":base.canonical_hash(catalog),"manual_observations":base.canonical_hash(manual),"micron_business_unit_revenue_fy2026":base.canonical_hash(micron_bu),"micron_business_unit_operating_margin_fy2026":base.canonical_hash(micron_bu_margin),"industry_entities":base.canonical_hash(industry),"nand_kpi_observations":base.canonical_hash(ledger),"nand_kpi_collection_state":base.canonical_hash(state)},"catalog":catalog,"entities":entities,"sources":sources,"observations":observations,"derived_metrics":metrics,"evaluations":evaluations,"evidence_edges":edges,"views":views,"collection_state":{"nand_kpi":state},"audit":audit}
     payload={**core,"generated_at":datetime.now(timezone.utc).isoformat(),"content_hash":base.canonical_hash(core),"sqlite_path":"financial.db"}
     if audit["status"]!="PASS": raise AssertionError(f"Financial database NAND audit failed: {audit['issues']}")
     base.OUTPUT_DIR.mkdir(parents=True,exist_ok=True); base.JSON_PATH.write_text(json.dumps(payload,ensure_ascii=False,sort_keys=True,indent=2)+"\n",encoding="utf-8"); base.write_sqlite(payload)
-    print(f"financial_database_v3_nand=entities={len(entities)} observations={len(observations)} nand_actuals={audit['counts']['nand_actual_observations']} nand_derived={len(derived)} periods={len(views['nand_kpi_comparisons'])} hash={payload['content_hash']}")
+    print(f"financial_database_v3_nand=entities={len(entities)} observations={len(observations)} nand_actuals={audit['counts']['nand_actual_observations']} nand_derived={nand_count} periods={len(views['nand_kpi_comparisons'])} hash={payload['content_hash']}")
 if __name__=="__main__": main()

@@ -300,8 +300,6 @@ def build_audit(
 
 def run_financial_models(
     inputs: dict[str, list[dict[str, Any]]],
-    *,
-    with_nand_changes: bool = False,
 ) -> list[dict[str, Any]]:
     with TemporaryDirectory(prefix="financial-views-") as temp:
         root = Path(temp)
@@ -314,10 +312,10 @@ def run_financial_models(
         subprocess.run(
             ["uv", "run", "--no-project", "--with", "dbt-duckdb==1.11.0", "dbt", "run",
              "--profiles-dir", ".", "--target-path", str(root), "--log-path", str(root),
-             "--select", "+int_nand_kpi_changes" if with_nand_changes else "+mart_financial_database_latest",
+             "--select", "+mart_financial_database_latest",
              "--vars", json.dumps({
                  "financial_views_input": str(source),
-                 ("nand_changes_export" if with_nand_changes else "financial_views_export"): str(output),
+                 "financial_views_export": str(output),
              })],
             cwd=ROOT.resolve() / "dbt", check=True,
             env={**os.environ, "SEMICON_DBT_DATABASE": str(root / "views.duckdb")},
@@ -327,13 +325,15 @@ def run_financial_models(
 
 def build_financial_views(
     inputs: dict[str, list[dict[str, Any]]],
-) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]], dict[str, Any]]:
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]], int, dict[str, Any]]:
     r = run_financial_models(inputs)
     records = observation_records(r)
     by_id = {record["id"]: record for record in records}
     sources = [row["record"] for row in r if row["kind"] == "source"]
     entities = [row["record"] for row in r if row["kind"] == "entity"]
-    return entities, records, sources, {
+    evidence = [row["record"] for row in r if row["kind"] == "nand_evidence"]
+    nand_count, = [row["record"]["count"] for row in r if row["kind"] == "nand_count"]
+    return entities, records, sources, evidence, nand_count, {
         "latest_actuals": [by_id[row["record"]["id"]] for row in r if row["kind"] == "latest_actuals"],
         "latest_metrics": [row["record"] for row in r if row["kind"] == "latest_metrics"],
         "nand_kpi_comparisons": [row["record"] for row in r if row["kind"] == "nand_kpi_comparisons"],
