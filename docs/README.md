@@ -26,6 +26,7 @@
 | MCP | [mcp.md](mcp.md) | MCP endpoint、tool contract |
 | NAND | [nand-kpi-pipeline.md](nand-kpi-pipeline.md) | NAND KPI収集と更新 |
 | 市場需給 | [market-positioning-pipeline.md](market-positioning-pipeline.md) | 信用需給、デレバレッジ、SIA等 |
+| AI需要 | [ai-demand.md](ai-demand.md) | OpenAIの売上とゲートウェイの利用量の月次比較 |
 | Factor Lab | [factor-lab.md](factor-lab.md) | factor研究パイプライン |
 | Data lake | [central-data-lake.md](central-data-lake.md) | Hugging Face bucketの認証・公開境界 |
 | EDINET DB | [edinetdb-consumer-registry.md](edinetdb-consumer-registry.md) | consumer registry |
