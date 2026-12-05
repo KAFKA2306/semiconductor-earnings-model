@@ -7,9 +7,11 @@ import argparse
 import hashlib
 import json
 import os
+import subprocess
 import urllib.request
 from datetime import date, datetime, timezone
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Any, Iterable
 
 SEC_COMPANYFACTS = "https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json"
@@ -169,32 +171,37 @@ def synthetic_fact(entity_id: str, kind: str, period_end: str, value: int, deriv
     }
 
 
+def financial_models(periods: list[dict[str, Any]], scenarios=SCENARIOS) -> list[dict[str, Any]]:
+    if not periods:
+        return []
+    with TemporaryDirectory(prefix="semiconductor-resilience-") as temp:
+        work = Path(temp)
+        source, output = work / "input.json", work / "results.json"
+        source.write_text(json.dumps({"periods": periods, "scenarios": scenarios}), encoding="utf-8")
+        subprocess.run(
+            ["uv", "run", "--no-project", "--with", "dbt-duckdb==1.11.0", "dbt", "run",
+             "--profiles-dir", ".", "--target-path", str(work), "--log-path", str(work),
+             "--select", "mart_semiconductor_resilience",
+             "--vars", json.dumps({"semiconductor_resilience_input": str(source),
+                                   "semiconductor_resilience_export": str(output)})],
+            cwd=Path(__file__).resolve().parents[1] / "dbt",
+            env={**os.environ, "SEMICON_DBT_DATABASE": str(work / "resilience.duckdb")}, check=True,
+        )
+        return json.loads(output.read_text(encoding="utf-8"))
+
+
+def scenario_record(record: dict[str, Any]) -> dict[str, Any]:
+    runway = record["liquid_reserve_runway_years"]
+    return {**record, "liquid_reserve_runway_years": None if runway is None else round(runway, 2)}
+
+
 def scenario_result(liquid_reserve: int, operating_cash_flow: int, capex: int, scenario: dict[str, Any]) -> dict[str, Any]:
-    stressed_ocf = round(operating_cash_flow * (1 - scenario["operating_cash_flow_decline"]))
-    stressed_capex = round(capex * (1 - scenario["capital_expenditure_reduction"]))
-    stressed_fcf = stressed_ocf - stressed_capex
-    annual_burn = max(-stressed_fcf, 0)
-    runway_years = None if annual_burn == 0 else liquid_reserve / annual_burn
-    if annual_burn == 0:
-        band = "self_funding"
-    elif runway_years >= 5:
-        band = "five_years_plus"
-    elif runway_years >= 2:
-        band = "two_to_five_years"
-    else:
-        band = "under_two_years"
-    return {
-        "scenario_id": scenario["id"],
-        "stressed_operating_cash_flow_usd": stressed_ocf,
-        "stressed_capital_expenditures_usd": stressed_capex,
-        "stressed_free_cash_flow_usd": stressed_fcf,
-        "annual_cash_burn_usd": annual_burn,
-        "liquid_reserve_runway_years": None if runway_years is None else round(runway_years, 2),
-        "runway_band": band,
-    }
+    rows = financial_models([{"entity_id": "scenario", "year_ordinal": 0, "cash": liquid_reserve,
+                             "operating_cash_flow": operating_cash_flow, "capital_expenditures": capex}], [scenario])
+    return scenario_record(next(row["record"] for row in rows if row["kind"] == "scenario"))
 
 
-def build_entity(entity: dict[str, Any], user_agent: str) -> dict[str, Any]:
+def collect_entity(entity: dict[str, Any], user_agent: str) -> dict[str, Any]:
     cik = str(entity["cik"]).zfill(10)
     api_url = SEC_COMPANYFACTS.format(cik=cik)
     facts = get_json(api_url, user_agent)["facts"]["us-gaap"]
@@ -232,23 +239,6 @@ def build_entity(entity: dict[str, Any], user_agent: str) -> dict[str, Any]:
         noncurrent_debt_fact = fact_record(entity, debt_noncurrent, "debt_noncurrent", api_url, retrieved_at) if debt_noncurrent else None
         fallback_debt_fact = fact_record(entity, debt_fallback, "debt_total", api_url, retrieved_at) if debt_fallback else None
 
-        cash_value = int(cash_fact["reported_value"])
-        investment_value = int(investment_fact["reported_value"]) if investment_fact else 0
-        liquid_reserve = cash_value + investment_value
-        if current_debt_fact or noncurrent_debt_fact:
-            total_debt = int(current_debt_fact["reported_value"]) if current_debt_fact else 0
-            total_debt += int(noncurrent_debt_fact["reported_value"]) if noncurrent_debt_fact else 0
-            debt_method = "current_plus_noncurrent"
-        elif fallback_debt_fact:
-            total_debt = int(fallback_debt_fact["reported_value"])
-            debt_method = "single_reported_total"
-        else:
-            total_debt = None
-            debt_method = "unavailable"
-        ocf_value = int(ocf["reported_value"])
-        capex_value = abs(int(capex["reported_value"]))
-        free_cash_flow = ocf_value - capex_value
-
         years.append({
             "period_start": period_start,
             "period_end": period_end,
@@ -262,21 +252,9 @@ def build_entity(entity: dict[str, Any], user_agent: str) -> dict[str, Any]:
             "debt_current": current_debt_fact,
             "debt_noncurrent": noncurrent_debt_fact,
             "debt_total_reported": fallback_debt_fact,
-            "liquid_reserve": synthetic_fact(entity["id"], "liquid_reserve", period_end, liquid_reserve, "cash + short-term investments when separately reported"),
-            "total_debt": None if total_debt is None else synthetic_fact(entity["id"], "total_debt", period_end, total_debt, debt_method),
-            "net_liquidity_usd": None if total_debt is None else liquid_reserve - total_debt,
-            "free_cash_flow": synthetic_fact(entity["id"], "free_cash_flow", period_end, free_cash_flow, "operating cash flow - absolute capital expenditures"),
         })
         if len(years) == HISTORY_LIMIT:
             break
-
-    latest = years[0] if years else None
-    scenarios = []
-    if latest:
-        reserve = int(latest["liquid_reserve"]["reported_value"])
-        ocf_value = int(latest["operating_cash_flow"]["reported_value"])
-        capex_value = abs(int(latest["capital_expenditures"]["reported_value"]))
-        scenarios = [scenario_result(reserve, ocf_value, capex_value, scenario) for scenario in SCENARIOS]
 
     return {
         **entity,
@@ -294,8 +272,36 @@ def build_entity(entity: dict[str, Any], user_agent: str) -> dict[str, Any]:
             "debt_total_fallback": debt_fallback_tag,
         },
         "years": years,
-        "scenarios": scenarios,
+        "scenarios": [],
     }
+
+
+def enrich_companies(companies: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    sources = {company["id"]: company for company in companies}
+    columns = ("cash", "short_term_investments", "operating_cash_flow", "capital_expenditures",
+               "debt_current", "debt_noncurrent", "debt_total_reported")
+    periods = [
+        {"entity_id": company["id"], "year_ordinal": ordinal,
+         **{key: year[key]["reported_value"] if year[key] else None for key in columns}}
+        for company in companies for ordinal, year in enumerate(company["years"])
+    ]
+    for row in financial_models(periods):
+        entity_id = row["entity_id"]
+        company = sources[entity_id]
+        record = row["record"]
+        if row["kind"] == "scenario":
+            company["scenarios"].append(scenario_record(record))
+            continue
+        year = company["years"][row["year_ordinal"]]
+        period_end = year["period_end"]
+        year["liquid_reserve"] = synthetic_fact(entity_id, "liquid_reserve", period_end, record["liquid_reserve"],
+                                               "cash + short-term investments when separately reported")
+        year["total_debt"] = (None if record["total_debt"] is None else synthetic_fact(
+            entity_id, "total_debt", period_end, record["total_debt"], record["debt_method"]))
+        year["net_liquidity_usd"] = record["net_liquidity_usd"]
+        year["free_cash_flow"] = synthetic_fact(entity_id, "free_cash_flow", period_end, record["free_cash_flow"],
+                                               "operating cash flow - absolute capital expenditures")
+    return companies
 
 
 def content_hash(payload: dict[str, Any]) -> str:
@@ -318,7 +324,7 @@ def main() -> None:
         raise SystemExit("SEC_USER_AGENT is required; do not use an unidentified or browser-shaped identity")
 
     registry = json.loads(args.registry.read_text(encoding="utf-8"))
-    companies = [build_entity(entity, args.user_agent) for entity in registry["entities"]]
+    companies = enrich_companies([collect_entity(entity, args.user_agent) for entity in registry["entities"]])
     generated_at = datetime.now(timezone.utc).isoformat()
     payload_core = {
         "schema_version": "semiconductor-resilience-api.v1",
