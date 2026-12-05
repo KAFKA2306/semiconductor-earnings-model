@@ -234,7 +234,7 @@ models:
         grain: 企業 × 評価または比較指標、業種、分類
 
   - name: mart_semiconductor_resilience
-    description: 通期の開示から手元資金、負債、純流動性、FCFを算定し、最新通期の下振れ条件ごとに資金余力を求める。
+    description: SECの通期開示を勘定科目と期間で揃え、手元資金・負債・純流動性・FCFと下振れ時の資金余力を求める。
     config:
       meta:
         grain: 企業 × 通期、または企業 × 最新通期 × シナリオ
