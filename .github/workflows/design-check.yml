@@ -77,22 +77,8 @@ jobs:
           assert not [r for r in view['observations'] if r.get('concept_id') == 'capital_expenditures' and r.get('source_tier') == 'primary_regulatory']
           assert all(r['concept_id'] == 'cash_paid_for_property_plant_equipment' for r in view['observations'] if r.get('sec_concept') == 'PaymentsToAcquirePropertyPlantAndEquipment')
           PY
-      - name: Test integrated facts, metrics, evaluations, and peers
-        run: uv run python -m pytest tests/test_semiconductor_research_api.py::test_research_api_integrates_facts_metrics_evaluations_and_peers -q
-      - name: Test normalized research database traceability
-        run: uv run python -m pytest tests/test_semiconductor_research_api.py::test_normalized_database_is_traceable_and_has_unique_ids -q
-      - name: Test ontology and benchmark coverage
-        run: uv run python -m pytest tests/test_semiconductor_research_api.py::test_ontology_and_benchmark_expose_current_and_missing_capabilities -q
-      - name: Test deterministic math boundaries
-        run: uv run python -m pytest tests/test_semiconductor_research_api.py::test_math_helpers_and_rule_boundaries_are_deterministic -q
-      - name: Test NAND KPI parsing, comparison, JSON, and SQLite contracts
-        run: uv run python -m pytest tests/test_nand_kpi_pipeline.py -q
-      - name: Test financial database JSON and SQLite contracts
-        run: uv run python -m pytest tests/test_financial_database.py -q
-      - name: Test analytical Star Schema contract
-        run: uv run python -m pytest tests/test_star_schema.py -q
-      - name: Run legacy data contract tests
-        run: uv run python -m pytest -q --ignore=tests/test_semiconductor_research_api.py --ignore=tests/test_financial_database.py --ignore=tests/test_nand_kpi_pipeline.py --ignore=tests/test_audit_investor2_yahoo_market_cache.py
+      - name: Run data contract suite once
+        run: uv run python -m pytest -q --ignore=tests/test_audit_investor2_yahoo_market_cache.py
       - name: Verify research, NAND, and financial database counts
         run: |
           python - <<'PY'
