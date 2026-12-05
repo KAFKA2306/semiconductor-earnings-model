@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-04T18:16:01+00:00",
+  "generated_at": "2026-12-05T07:58:08+00:00",
   "observations": [
     {
       "entity": "WORLD:semiconductors",
-      "fetched_at": "2026-12-04T18:16:01+00:00",
+      "fetched_at": "2026-12-05T07:58:08+00:00",
       "frequency": "monthly",
       "metric": "monthly_sales_mom_pct",
       "observed_date": "2025-07-01",
@@ -17,7 +17,7 @@
     },
     {
       "entity": "WORLD:semiconductors",
-      "fetched_at": "2026-12-04T18:16:01+00:00",
+      "fetched_at": "2026-12-05T07:58:08+00:00",
       "frequency": "monthly",
       "metric": "monthly_sales_mom_pct",
       "observed_date": "2025-08-01",
@@ -31,7 +31,7 @@
     },
     {
       "entity": "WORLD:semiconductors",
-      "fetched_at": "2026-12-04T18:16:01+00:00",
+      "fetched_at": "2026-12-05T07:58:08+00:00",
       "frequency": "monthly",
       "metric": "monthly_sales_mom_pct",
       "observed_date": "2025-09-01",
@@ -45,7 +45,7 @@
     },
     {
       "entity": "WORLD:semiconductors",
-      "fetched_at": "2026-12-04T18:16:01+00:00",
+      "fetched_at": "2026-12-05T07:58:08+00:00",
       "frequency": "monthly",
       "metric": "monthly_sales_mom_pct",
       "observed_date": "2025-10-01",
@@ -59,7 +59,7 @@
     },
     {
       "entity": "WORLD:semiconductors",
-      "fetched_at": "2026-12-04T18:16:01+00:00",
+      "fetched_at": "2026-12-05T07:58:08+00:00",
       "frequency": "monthly",
       "metric": "monthly_sales_mom_pct",
       "observed_date": "2025-11-01",
@@ -73,7 +73,7 @@
     },
     {
       "entity": "WORLD:semiconductors",
-      "fetched_at": "2026-12-04T18:16:01+00:00",
+      "fetched_at": "2026-12-05T07:58:08+00:00",
       "frequency": "monthly",
       "metric": "monthly_sales_mom_pct",
       "observed_date": "2026-01-01",
@@ -87,7 +87,7 @@
     },
     {
       "entity": "WORLD:semiconductors",
-      "fetched_at": "2026-12-04T18:16:01+00:00",
+      "fetched_at": "2026-12-05T07:58:08+00:00",
       "frequency": "monthly",
       "metric": "monthly_sales_mom_pct",
       "observed_date": "2026-02-01",
@@ -101,7 +101,7 @@
     },
     {
       "entity": "WORLD:semiconductors",
-      "fetched_at": "2026-12-04T18:16:01+00:00",
+      "fetched_at": "2026-12-05T07:58:08+00:00",
       "frequency": "monthly",
       "metric": "monthly_sales_mom_pct",
       "observed_date": "2026-03-01",
@@ -115,7 +115,7 @@
     },
     {
       "entity": "WORLD:semiconductors",
-      "fetched_at": "2026-12-04T18:16:01+00:00",
+      "fetched_at": "2026-12-05T07:58:08+00:00",
       "frequency": "monthly",
       "metric": "monthly_sales_mom_pct",
       "observed_date": "2026-04-01",
@@ -129,7 +129,7 @@
     },
     {
       "entity": "WORLD:semiconductors",
-      "fetched_at": "2026-12-04T18:16:01+00:00",
+      "fetched_at": "2026-12-05T07:58:08+00:00",
       "frequency": "monthly",
       "metric": "monthly_sales_mom_pct",
       "observed_date": "2026-05-01",
@@ -143,7 +143,7 @@
     },
     {
       "entity": "WORLD:semiconductors",
-      "fetched_at": "2026-12-04T18:16:01+00:00",
+      "fetched_at": "2026-12-05T07:58:08+00:00",
       "frequency": "monthly",
       "metric": "monthly_sales_mom_pct",
       "observed_date": "2026-06-01",
@@ -157,7 +157,7 @@
     },
     {
       "entity": "WORLD:semiconductors",
-      "fetched_at": "2026-12-04T18:16:01+00:00",
+      "fetched_at": "2026-12-05T07:58:08+00:00",
       "frequency": "monthly",
       "metric": "monthly_sales_mom_pct",
       "observed_date": "2026-07-01",
@@ -171,7 +171,7 @@
     },
     {
       "entity": "WORLD:semiconductors",
-      "fetched_at": "2026-12-04T18:16:01+00:00",
+      "fetched_at": "2026-12-05T07:58:08+00:00",
       "frequency": "monthly",
       "metric": "monthly_sales_mom_pct",
       "observed_date": "2026-08-01",
@@ -185,7 +185,7 @@
     },
     {
       "entity": "WORLD:semiconductors",
-      "fetched_at": "2026-12-04T18:16:01+00:00",
+      "fetched_at": "2026-12-05T07:58:08+00:00",
       "frequency": "monthly",
       "metric": "monthly_sales_mom_pct",
       "observed_date": "2026-09-01",
@@ -196,6 +196,20 @@
       "source_url": "derived://sia_wsts_monthly_sales",
       "unit": "percent",
       "value": 8.07764559
+    },
+    {
+      "entity": "WORLD:semiconductors",
+      "fetched_at": "2026-12-05T07:58:08+00:00",
+      "frequency": "monthly",
+      "metric": "monthly_sales_mom_pct",
+      "observed_date": "2026-10-01",
+      "quality": "derived",
+      "raw_sha256": "ad6e029e7a764b4fa52c966c47cea71226eef3c13995cfa48e60f9fad64d56c2",
+      "schema_version": "1.0.0",
+      "source_id": "derived_market_positioning",
+      "source_url": "derived://sia_wsts_monthly_sales",
+      "unit": "percent",
+      "value": 5.85168019
     },
     {
       "entity": "WORLD:semiconductors",
@@ -269,7 +283,7 @@
     },
     {
       "entity": "WORLD:semiconductors",
-      "fetched_at": "2026-12-04T18:16:01+00:00",
+      "fetched_at": "2026-12-05T07:58:08+00:00",
       "frequency": "monthly",
       "metric": "monthly_sales_usd_bn_3mma",
       "observed_date": "2025-11-01",
@@ -283,7 +297,7 @@
     },
     {
       "entity": "WORLD:semiconductors",
-      "fetched_at": "2026-12-04T18:16:01+00:00",
+      "fetched_at": "2026-12-05T07:58:08+00:00",
       "frequency": "monthly",
       "metric": "monthly_sales_usd_bn_3mma",
       "observed_date": "2026-01-01",
@@ -297,7 +311,7 @@
     },
     {
       "entity": "WORLD:semiconductors",
-      "fetched_at": "2026-12-04T18:16:01+00:00",
+      "fetched_at": "2026-12-05T07:58:08+00:00",
       "frequency": "monthly",
       "metric": "monthly_sales_usd_bn_3mma",
       "observed_date": "2026-02-01",
@@ -311,7 +325,7 @@
     },
     {
       "entity": "WORLD:semiconductors",
-      "fetched_at": "2026-12-04T18:16:01+00:00",
+      "fetched_at": "2026-12-05T07:58:08+00:00",
       "frequency": "monthly",
       "metric": "monthly_sales_usd_bn_3mma",
       "observed_date": "2026-03-01",
@@ -325,7 +339,7 @@
     },
     {
       "entity": "WORLD:semiconductors",
-      "fetched_at": "2026-12-04T18:16:01+00:00",
+      "fetched_at": "2026-12-05T07:58:08+00:00",
       "frequency": "monthly",
       "metric": "monthly_sales_usd_bn_3mma",
       "observed_date": "2026-04-01",
@@ -339,7 +353,7 @@
     },
     {
       "entity": "WORLD:semiconductors",
-      "fetched_at": "2026-12-04T18:16:01+00:00",
+      "fetched_at": "2026-12-05T07:58:08+00:00",
       "frequency": "monthly",
       "metric": "monthly_sales_usd_bn_3mma",
       "observed_date": "2026-05-01",
@@ -353,7 +367,7 @@
     },
     {
       "entity": "WORLD:semiconductors",
-      "fetched_at": "2026-12-04T18:16:01+00:00",
+      "fetched_at": "2026-12-05T07:58:08+00:00",
       "frequency": "monthly",
       "metric": "monthly_sales_usd_bn_3mma",
       "observed_date": "2026-06-01",
@@ -367,7 +381,7 @@
     },
     {
       "entity": "WORLD:semiconductors",
-      "fetched_at": "2026-12-04T18:16:01+00:00",
+      "fetched_at": "2026-12-05T07:58:08+00:00",
       "frequency": "monthly",
       "metric": "monthly_sales_usd_bn_3mma",
       "observed_date": "2026-07-01",
@@ -381,7 +395,7 @@
     },
     {
       "entity": "WORLD:semiconductors",
-      "fetched_at": "2026-12-04T18:16:01+00:00",
+      "fetched_at": "2026-12-05T07:58:08+00:00",
       "frequency": "monthly",
       "metric": "monthly_sales_usd_bn_3mma",
       "observed_date": "2026-08-01",
@@ -395,7 +409,7 @@
     },
     {
       "entity": "WORLD:semiconductors",
-      "fetched_at": "2026-12-04T18:16:01+00:00",
+      "fetched_at": "2026-12-05T07:58:08+00:00",
       "frequency": "monthly",
       "metric": "monthly_sales_usd_bn_3mma",
       "observed_date": "2026-09-01",
@@ -406,6 +420,20 @@
       "source_url": "https://www.semiconductors.org/global-semiconductor-sales-increase-24-1-from-q2-2026-to-q3-2026/",
       "unit": "USD_billion",
       "value": 172.6
+    },
+    {
+      "entity": "WORLD:semiconductors",
+      "fetched_at": "2026-12-05T07:58:08+00:00",
+      "frequency": "monthly",
+      "metric": "monthly_sales_usd_bn_3mma",
+      "observed_date": "2026-10-01",
+      "quality": "reported",
+      "raw_sha256": "f5293d439f5d445c08830bdec8ce483a2ba88fbfc96a3f7be35c7e0492b601fd",
+      "schema_version": "1.0.0",
+      "source_id": "sia_wsts_monthly_sales",
+      "source_url": "https://www.semiconductors.org/global-semiconductor-sales-increase-5-9-month-to-month-in-october/",
+      "unit": "USD_billion",
+      "value": 182.7
     }
   ],
   "schema_version": "1.0.0",
