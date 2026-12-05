@@ -6,10 +6,45 @@ with input as (
         '{{ input_path | replace("'", "''") }}',
         columns = {kind: 'VARCHAR', ordinal: 'BIGINT', record: 'JSON'}
     )
+), source_facts as (
+    select * from input where kind in ('primary_fact', 'research_fact', 'manual_fact')
 ), facts as (
-    select *, kind = 'primary_fact' as is_primary,
+    select kind, ordinal, json_merge_patch(record, normalized.dates) as record,
+        kind = 'primary_fact' as is_primary,
         case when kind <> 'research_fact' then record->>'fiscal_period' end as fiscal_period
-    from input where kind in ('primary_fact', 'research_fact', 'manual_fact')
+    from source_facts f
+    cross join lateral (
+        select json_group_object(field, to_json(case
+            when raw_date is null or raw_date = '' then null
+            when week_date is not null and strftime(parsed, '%G-W%V-%u') = week_date
+                and year(parsed) between 1 and 9999 then cast(parsed as varchar)
+            when week_date is null and year(parsed) between 1 and 9999 then cast(parsed as varchar)
+            else error('Invalid ISO date: ' || raw_date)
+        end)) as dates
+        from (
+            select *, case
+                when week_date is not null then try_strptime(week_date, '%G-W%V-%u')::date
+                when regexp_full_match(prefix, '[0-9]{8}') then try_strptime(prefix, '%Y%m%d')::date
+                when regexp_full_match(prefix, '[0-9]{4}-[0-9]{2}-[0-9]{2}') then try_cast(prefix as date)
+            end as parsed
+            from (
+                select *, case
+                    when regexp_full_match(prefix, '[0-9]{4}-W[0-9]{2}(-[1-7])?')
+                        then case when length(prefix) = 8 then prefix || '-1' else prefix end
+                    when regexp_full_match(prefix, '[0-9]{4}W[0-9]{2}[1-7]?')
+                        then left(prefix, 4) || '-W' || substr(prefix, 6, 2) || '-' ||
+                            case when length(prefix) = 7 then '1' else right(prefix, 1) end
+                end as week_date
+                from (
+                    select field, f.record->>field as raw_date, left(f.record->>field, 10) as prefix
+                    from (values ('period_start'), ('period_end'), ('filed'), ('as_of')) as fields(field)
+                    where field in ('period_start', 'period_end')
+                        or (field = 'filed' and f.kind = 'primary_fact')
+                        or (field = 'as_of' and f.kind = 'manual_fact')
+                ) raw_dates
+            ) iso_dates
+        ) parsed_dates
+    ) normalized
 ), classified as (
     select *, case
         when record->>'period_start' is null then case when record->>'period_end' is null then 'unknown' else 'instant' end

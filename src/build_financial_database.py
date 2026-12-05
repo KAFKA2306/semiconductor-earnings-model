@@ -8,7 +8,6 @@ import json
 import os
 import sqlite3
 import subprocess
-from datetime import date
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Any
@@ -30,15 +29,6 @@ def load(path: Path) -> dict[str, Any]:
 def canonical_hash(payload: Any) -> str:
     raw = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()
-
-
-def normalize_date(value: Any) -> str | None:
-    if value in (None, ""):
-        return None
-    try:
-        return date.fromisoformat(str(value)[:10]).isoformat()
-    except ValueError as exc:
-        raise ValueError(f"Invalid ISO date: {value}") from exc
 
 
 def blank_observation() -> dict[str, Any]:
@@ -74,25 +64,12 @@ def blank_observation() -> dict[str, Any]:
 
 
 def research_facts(research: dict[str, Any]) -> list[dict[str, Any]]:
-    return [
-        {
-            **fact,
-            "period_start": normalize_date(fact.get("period_start")),
-            "period_end": normalize_date(fact.get("period_end")),
-        }
-        for fact in research.get("database", {}).get("reported_facts", [])
-    ]
+    return research.get("database", {}).get("reported_facts", [])
 
 
 def primary_facts(primary: dict[str, Any]) -> list[dict[str, Any]]:
     return [
-        {
-            **fact,
-            "issuer_id": company["id"],
-            "period_start": normalize_date(fact.get("period_start")),
-            "period_end": normalize_date(fact.get("period_end")),
-            "filed": normalize_date(fact.get("filed")),
-        }
+        {**fact, "issuer_id": company["id"]}
         for company in primary.get("companies", [])
         for fact in company.get("facts", [])
     ]
@@ -127,12 +104,7 @@ def manual_facts(
             raise ValueError(f"{raw['value_type']} requires model_id: {raw['id']}")
         if raw["value_type"] == "analyst_consensus" and not raw.get("source_name"):
             raise ValueError(f"analyst_consensus requires source_name: {raw['id']}")
-        rows.append({
-            **raw,
-            "period_start": normalize_date(raw.get("period_start")),
-            "period_end": normalize_date(raw.get("period_end")),
-            "as_of": normalize_date(raw.get("as_of")),
-        })
+        rows.append(raw)
     return rows
 
 
