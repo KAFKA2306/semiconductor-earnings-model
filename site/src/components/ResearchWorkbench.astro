@@ -26,7 +26,8 @@ const financialDoc = readOptional('site/public/api/v3/financial-database/index.j
 
 const projection = read('site/public/data/workbench-projection.json');
 const companyCoverage = new Map(projection.filter(row => row.kind === 'company_coverage').map(row => [row.id, row.record]));
-const activityTypes = new Map(projection.filter(row => row.kind === 'activity').map(row => [row.id, row.record.change_type]));
+const activityProjection = projection.filter(row => row.kind === 'activity');
+const capacityIds = new Set(projection.filter(row => row.kind === 'capacity_project').map(row => row.id));
 
 const entities = entitiesDoc.entities || [];
 const projects = projectsDoc.projects || [];
@@ -92,7 +93,7 @@ const companyRows = entities.map((e) => {
   };
 });
 
-const capacityRows = projectRows.filter((r) => r.capacity_before != null || r.capacity_after != null || r.capacity_metric);
+const capacityRows = projectRows.filter(row => capacityIds.has(row.id));
 const evidenceRows = events.map((ev) => {
   const e = entityMap.get(ev.entity_id) || {};
   const pv = prov(ev);
@@ -136,11 +137,13 @@ const financialRows = (financialDoc.views?.latest_actuals || []).map((o) => {
     raw: o,
   };
 });
-const activityRows = evidenceRows.map(row => {
-  if (!activityTypes.has(row.id)) throw new Error('Missing dbt activity classification: ' + row.id);
-  return {...row, change_type: activityTypes.get(row.id)};
-})
-  .sort((a,b) => String(b.target_date || '').localeCompare(String(a.target_date || '')) || String(b.imported_at || '').localeCompare(String(a.imported_at || '')));
+const evidenceById = new Map(evidenceRows.map(row => [row.id, row]));
+if (activityProjection.length !== evidenceById.size) throw new Error('Incomplete dbt activity projection');
+const activityRows = activityProjection.map(({id, record}) => {
+  const row = evidenceById.get(id);
+  if (!row) throw new Error('Unknown dbt activity: ' + id);
+  return {...row, change_type: record.change_type};
+});
 const qualityRows = [...projectRows, ...evidenceRows, ...facilityRows].sort((a,b) => String(a.quality || '').localeCompare(String(b.quality || '')));
 const columns = {
   projects: [

@@ -228,7 +228,7 @@ for (const marker of [
   "site/public/api/v3/financial-database/index.json",
   "linkedByEntity",
   "change_type",
-  "activityTypes",
+  "activityProjection",
   "semiconductor-workbench-export.v1",
   "icons = {",
   "set:html={icon}",

@@ -1,6 +1,6 @@
 {% set export_path = var('workbench_projection_export', '') %}
 {{ config(post_hook=[
-    "copy (select * from {{ this }} order by kind, id) to '"
+    "copy (select * from {{ this }} order by kind, cast(record->>'order' as bigint), id) to '"
     ~ (export_path | replace("'", "''")) ~ "' (format json, array true)"
 ] if export_path else []) }}
 
@@ -18,12 +18,17 @@ with projects as (
     from projects group by id
 ), event_text as (
     select e.value->>'event_id' as id,
+        row_number() over (order by
+            coalesce(nullif(e.value->>'period_end', ''), e.value->>'announcement_date', '') desc,
+            coalesce(e.value->'provenance'->0->>'imported_at', '') desc,
+            e.key::bigint
+        ) as activity_order,
         lower(concat_ws(' ', e.value->>'event_type', e.value->>'status',
             e.value->>'project_name', e.value->>'evidence_text')) as description
     from read_text('{{ var("repo_root") | replace("'", "''") }}/site/public/api/v2/events/index.json'),
         lateral json_each(content::json, '$.events') e
 ), classified as (
-    select id, case
+    select id, activity_order, case
         when regexp_matches(description, 'guidance|forecast|outlook') then 'new_guidance'
         when regexp_matches(description, 'commitment|agreement|lta|customer') then 'customer_commitment'
         when regexp_matches(description, 'capacity|wafer|production capacity') then 'capacity_change'
@@ -39,5 +44,11 @@ select 'company_coverage' as kind, id,
         'primary_evidence', primary_evidence) as record
 from coverage
 union all
-select 'activity', id, json_object('change_type', change_type)
+select 'activity', id, json_object('change_type', change_type, 'order', activity_order)
 from classified
+union all
+select 'capacity_project', record->>'project_id', json_object()
+from projects
+where record->>'capacity_before' is not null
+   or record->>'capacity_after' is not null
+   or coalesce(record->>'capacity_metric', '') <> ''
