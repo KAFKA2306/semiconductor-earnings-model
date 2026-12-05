@@ -6,11 +6,11 @@ OpenAIの実売上が伸びなくても、別の経路では利用量が伸び�
 | :--- | :--- |
 | 入力 | OpenRouterはUTC日別のCSVを出典の分類のまま保存。他の出典は実際に公表された期間をJSONLに記録する |
 | `silver_openrouter_daily` | UTC日×集計範囲×出典の分類。CSVを型付けし、重複や欠損値を止める |
-| `silver_vercel_model_daily` | UTC日×テキストモデル名×指標。Vercelが公表した支出・トークン・リクエストのシェア |
+| `silver_vercel_model_daily` | UTC日×対象モダリティ×モデル名×指標。Vercelが公表した支出・トークン・リクエストのシェア |
 | `silver_ai_demand_observations` | 全ソースが合流する事実表。期間・対象範囲・分類・指標・単位・観測方法・出典ごとに値を持つ |
 | `gold_openrouter_monthly_lab_mix` | 事実表からOpenRouterの月次内訳を全件返す。上位だけ表示する判断はここに持ち込まない |
 | `gold_openrouter_monthly_token_price` | OpenRouterの月次実効単価。推計支出÷利用量を100万トークンあたりUSDで出す |
-| `gold_vercel_model_monthly_share` | UTC月×モデル名×指標。観測日平均とカバー日数を返し、全日を観測した場合だけ通月欄を埋める |
+| `gold_vercel_model_monthly_share` | UTC月×対象モダリティ×モデル名×指標。観測日平均とカバー日数を返し、全日を観測した場合だけ通月欄を埋める |
 | `gold_ai_demand_monthly` | 暦月ごとにOpenAIの実売上・年換算ペースとOpenRouterの利用量を別列に並べる |
 
 OpenRouterの日次データは[06.aiの集計](https://06.ai/trackers/openrouter/)（[OpenRouter公開データ](https://openrouter.ai/rankings)は[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)）。12月5日取得版から2026年8〜11月を収録した。全体と開発元別の月次値は、各集計範囲で全日付がそろったときだけ出す。日次上位50モデルから帰属した分類の `observed_days` はその分類が出典に載った日数で、観測されなかった日をゼロとみなさない。推計支出は公表単価ベースで、各社の売上ではない。実効単価にはモデル構成や無料利用も反映される。モデルごとの入力・出力の公表単価とは別物。OpenAIの比較指標にはオープンウェイト版も含むが、全件内訳では元の分類を保つ。
@@ -19,7 +19,7 @@ OpenRouterの日次データは[06.aiの集計](https://06.ai/trackers/openroute
 
 ## モデルごとの支出を読む
 
-[Vercel AI Gatewayのモデル別データ](https://vercel.com/changelog/open-data-and-shareable-charts-for-ai-gateway-leaderboards)（[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)）から、2026年12月5日に取得したテキスト分類のうち対象期間に含まれる2026年10月6日〜11月30日をCSVに変換した。他のモデルが出典の `Other` に含まれる場合があるので、個別モデルに配賦しない。
+[Vercel AI Gatewayのモデル別データ](https://vercel.com/changelog/open-data-and-shareable-charts-for-ai-gateway-leaderboards)（[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)）から、2026年12月5日に取得したテキスト分類のうち対象期間に含まれる2026年10月6日〜11月30日をCSVに変換した。全モダリティは [RouterFlowのVercel公開データの日次アーカイブ](https://routerflow.vercel.app/docs/data.html#vercel_leaderboard_daily)から2026年8〜11月の確定日を復元した。対象が異なるため `vercel_gateway_text` と `vercel_gateway_all` は別系列にする。他のモデルが出典の `Other` に含まれる場合があるので、個別モデルに配賦しない。アーカイブは異なる取得版の掲載モデルを保持するので、Otherと掲載モデルの値を足して市場全体を再計算しない。
 
 日次支出シェアの算術平均は、月の支出総額で重み付けしたシェアでも、モデルの売上USDでもない。ドル実額・推計支出・シェアは別の指標とし、同じ期間に別のゲートウェイで観測したドル総額を分母にしない。
 
