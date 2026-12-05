@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Publish dbt-derived SEC revenue growth from filings or the verified actuals ledger."""
+"""Collect verified SEC revenue actuals and publish dbt-derived growth."""
 
 from __future__ import annotations
 
@@ -39,7 +39,84 @@ def load_ndjson(path: Path) -> list[dict[str, Any]]:
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
 
 
-def select_periods(metrics: list[dict[str, Any]], actuals: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def select_duration_rows(metrics: list[tuple[dict[str, Any], list[dict[str, Any]]]]) -> list[dict[str, Any]]:
+    if not metrics:
+        return []
+    with TemporaryDirectory(prefix="verified-revenue-") as temp:
+        work = Path(temp)
+        source, output = work / "candidates.ndjson", work / "actuals.json"
+        with source.open("w", encoding="utf-8") as sink:
+            for metric_ordinal, (metric, rows) in enumerate(metrics):
+                for row_ordinal, row in enumerate(rows):
+                    value = row.get("val")
+                    if not isinstance(value, (int, float)):
+                        continue
+                    start, end = sec_fact_date(row.get("start")), sec_fact_date(row.get("end"))
+                    value_key = value.as_integer_ratio() if isinstance(value, float) else (int(value), 1)
+                    sink.write(json.dumps({
+                        "metric_ordinal": metric_ordinal, "row_ordinal": row_ordinal,
+                        "company_id": metric.get("company_id"), "concept": metric.get("concept"),
+                        "start_raw": row.get("start"), "end_raw": row.get("end"),
+                        "start_date": start.isoformat() if start else None,
+                        "end_date": end.isoformat() if end else None, "value_key": str(value_key),
+                        "accession": row.get("accn"), "form": row.get("form"),
+                    }) + "\n")
+        subprocess.run(
+            ["uv", "run", "--no-project", "--with", "dbt-duckdb==1.11.0", "dbt", "run",
+             "--profiles-dir", ".", "--target-path", str(work), "--log-path", str(work),
+             "--select", "int_sec_verified_revenue_durations", "--vars", json.dumps({
+                 "verified_revenue_duration_input": str(source), "verified_revenue_duration_export": str(output),
+             })],
+            cwd=ROOT / "dbt", check=True,
+            env={**os.environ, "SEMICON_DBT_DATABASE": str(work / "actuals.duckdb")},
+            stdout=sys.stderr,
+        )
+        return json.loads(output.read_text(encoding="utf-8"))
+
+
+def build_actuals(metrics_doc: dict[str, Any], lineage_doc: dict[str, Any], payloads_by_url: dict[str, dict[str, Any]]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    issues: list[dict[str, Any]] = []
+    eligible: list[tuple[dict[str, Any], list[dict[str, Any]]]] = []
+    metrics = metrics_doc.get("metrics", [])
+    if metrics_doc.get("status") != "PASS" or metrics_doc.get("issues") or metrics_doc.get("verified_metrics_total") != len(metrics):
+        return [], [{"code": "VERIFIED_REVENUE_NOT_PASS"}]
+    if lineage_doc.get("status") != "PASS" or lineage_doc.get("issues") or lineage_doc.get("checked_metrics_total") != len(metrics):
+        return [], [{"code": "VERIFIED_REVENUE_LINEAGE_NOT_PASS"}]
+
+    for metric in metrics:
+        source_url = str(metric.get("source_url") or "")
+        parsed = urlparse(source_url)
+        if metric.get("metric") != "revenue" or metric.get("unit") != "USD" or metric.get("taxonomy") != "us-gaap" or parsed.scheme != "https" or parsed.netloc != "data.sec.gov" or not parsed.path.startswith("/api/xbrl/companyfacts/CIK"):
+            issues.append({"code": "UNSAFE_CURRENT_METRIC", "event_id": metric.get("event_id")})
+            continue
+        payload = payloads_by_url.get(source_url)
+        if payload is None:
+            issues.append({"code": "MISSING_COMPANYFACTS_PAYLOAD", "event_id": metric.get("event_id")})
+            continue
+        concept = metric.get("concept")
+        rows = payload.get("facts", {}).get("us-gaap", {}).get(concept, {}).get("units", {}).get("USD", [])
+        if not isinstance(rows, list):
+            issues.append({"code": "MISSING_REVENUE_FACTS", "event_id": metric.get("event_id")})
+            continue
+        eligible.append((metric, rows))
+
+    actuals = []
+    for selected in select_duration_rows(eligible):
+        metric, rows = eligible[selected["metric_ordinal"]]
+        row = rows[selected["row_ordinal"]]
+        actuals.append({
+            "schema_version": "verified-revenue-actual.v1",
+            "company_id": metric.get("company_id"), "ticker": metric.get("ticker"),
+            "metric": "revenue", "value": row["val"], "unit": "USD", "taxonomy": "us-gaap", "concept": metric.get("concept"),
+            "period_start": row.get("start"), "period_end": row.get("end"), "duration_days": selected["duration_days"],
+            "accession_number": row.get("accn"), "document_type": row.get("form"), "fiscal_year": row.get("fy"),
+            "fiscal_period": row.get("fp"), "filed": row.get("filed"), "frame": row.get("frame"),
+            "source": "SEC Company Facts API", "source_url": str(metric.get("source_url") or ""),
+        })
+    return actuals, issues
+
+
+def select_periods(metrics: list[dict[str, Any]], actuals: list[dict[str, Any]], *, live_sec: bool = False) -> list[dict[str, Any]]:
     with TemporaryDirectory(prefix="revenue-growth-") as temp:
         root = Path(temp)
         source = root / "input.ndjson"
@@ -54,6 +131,7 @@ def select_periods(metrics: list[dict[str, Any]], actuals: list[dict[str, Any]])
              "--select", "int_persisted_revenue_growth", "--vars", json.dumps({
                  "persisted_revenue_growth_input": str(source),
                  "persisted_revenue_growth_export": str(output),
+                 "revenue_growth_live_sec": live_sec,
              })],
             cwd=ROOT / "dbt", check=True,
             env={**os.environ, "SEMICON_DBT_DATABASE": str(root / "growth.duckdb")},
@@ -106,11 +184,11 @@ def select_sec_periods(metrics: list[dict[str, Any]], payloads: dict[str, dict[s
                     "company_id": company, "concept": concept, "unit": "USD", "source_group": group,
                     "accession_number": row.get("accn"), "document_type": row.get("form"),
                     "period_start": start.isoformat(), "period_end": end.isoformat(),
-                    "duration_days": (end - start).days, "fiscal_period": row.get("fp"),
+                    "fiscal_period": row.get("fp"),
                     "value": val, "raw": row,
                 })
         available.append({**metric, "source_group": groups[key], "requested_growth_type": growth_type, "input_index": index})
-    return {row["metric_record"]["input_index"]: row for row in select_periods(available, facts)} if available else {}
+    return {row["metric_record"]["input_index"]: row for row in select_periods(available, facts, live_sec=True)} if available else {}
 
 
 def derive_persisted_growth(metrics_doc: dict[str, Any], lineage_doc: dict[str, Any], manifest: dict[str, Any], actuals: list[dict[str, Any]]) -> dict[str, Any]:
@@ -324,7 +402,7 @@ def derive_qoq(
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=tuple(GROWTH_OUTPUTS))
+    parser.add_argument("mode", choices=("actuals", *GROWTH_OUTPUTS))
     mode = parser.parse_args().mode
     metrics_doc = load_json(METRICS_PATH)
     lineage_doc = load_json(LINEAGE_PATH)
@@ -349,6 +427,13 @@ def main() -> int:
                 if parsed.scheme != "https" or parsed.netloc != "data.sec.gov" or not parsed.path.startswith("/api/xbrl/companyfacts/CIK"):
                     raise RuntimeError(f"non-primary SEC Company Facts URL rejected: {source_url}")
                 payloads[source_url] = request_json(source_url, user_agent)
+        if mode == "actuals":
+            actuals, issues = build_actuals(metrics_doc, lineage_doc, payloads)
+            ACTUALS_PATH.write_text("".join(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n" for row in actuals), encoding="utf-8")
+            manifest = {"schema_version": "verified-revenue-actuals-manifest.v1", "run_at": iso_now(), "actuals_total": len(actuals), "issues": issues, "status": "PASS" if not issues else "FAIL", "contract": "Growth calculations consume this persisted multi-period actual ledger; SEC Company Facts is fetched only by the ledger builder."}
+            MANIFEST_PATH.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+            print(json.dumps(manifest, ensure_ascii=False))
+            return 0 if manifest["status"] == "PASS" else 1
         derive = derive_yoy if mode == "yoy" else derive_qoq
         result = derive(metrics_doc, lineage_doc, payloads)
     GROWTH_OUTPUTS[mode].write_text(

@@ -20,7 +20,11 @@ with input as (
         record->>'period_start' as start_key, record->>'period_end' as end_key,
         try_cast(record->>'period_end' as date) as end_date,
         try_cast(record->>'period_start' as date) as start_date,
+        {% if var('revenue_growth_live_sec', false) %}
+        date_diff('day', start_date, end_date) as duration_days,
+        {% else %}
         try_cast(record->>'duration_days' as integer) as duration_days,
+        {% endif %}
         try_cast(record->>'value' as decimal(32, 9)) as amount
     from input
 ), metrics as (
