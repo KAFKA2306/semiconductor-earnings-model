@@ -89,34 +89,15 @@ def blank_observation() -> dict[str, Any]:
     }
 
 
-def research_observations(research: dict[str, Any]) -> list[dict[str, Any]]:
-    rows: list[dict[str, Any]] = []
-    for fact in research.get("database", {}).get("reported_facts", []):
-        start = normalize_date(fact.get("period_start"))
-        end = normalize_date(fact.get("period_end"))
-        rows.append(
-            {
-                **blank_observation(),
-                "id": fact["id"],
-                "entity_id": fact["issuer_id"],
-                "concept_id": fact["concept_id"],
-                "value_type": "actual",
-                "value": fact.get("value"),
-                "unit": fact.get("unit"),
-                "currency": fact.get("unit") if fact.get("unit") in {"USD", "JPY", "EUR", "KRW", "TWD"} else None,
-                "period_start": start,
-                "period_end": end,
-                "period_type": fact.get("period_type") or period_type(start, end, None),
-                "as_of": end,
-                "source_tier": "primary_regulatory",
-                "source_name": "SEC EDGAR",
-                "source_url": fact.get("source_url"),
-                "document_form": fact.get("form"),
-                "accession": fact.get("accession"),
-                "source_tag": fact.get("xbrl_tag"),
-            }
-        )
-    return rows
+def research_facts(research: dict[str, Any]) -> list[dict[str, Any]]:
+    return [
+        {
+            **fact,
+            "period_start": normalize_date(fact.get("period_start")),
+            "period_end": normalize_date(fact.get("period_end")),
+        }
+        for fact in research.get("database", {}).get("reported_facts", [])
+    ]
 
 
 def primary_observations(primary: dict[str, Any]) -> list[dict[str, Any]]:
