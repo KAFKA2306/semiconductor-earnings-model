@@ -6,7 +6,12 @@
 ] if output else []) }}
 
 with incoming as (
-{% if path %}
+{% if var('market_merge_source', false) %}
+    select (j.value->>'ordinal')::bigint as ordinal, j.value->>'entity' as entity,
+        j.value->>'metric' as metric, j.value->>'observed_date' as observed_date,
+        j.value->>'source_id' as source_id
+    from market_positioning_input, lateral json_each(doc) as j
+{% elif path %}
     select * from read_ndjson('{{ path | replace("'", "''") }}',
         columns = {ordinal: 'BIGINT', entity: 'VARCHAR', metric: 'VARCHAR',
             observed_date: 'VARCHAR', source_id: 'VARCHAR'})

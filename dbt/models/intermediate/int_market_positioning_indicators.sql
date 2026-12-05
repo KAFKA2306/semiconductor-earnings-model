@@ -8,15 +8,20 @@ with candidates as (
         null::double as value, null::bigint as ordinal where false
 {% endif %}
 ), input as (
-    select * replace (coalesce(
+    select candidates.* replace (
+        {% if var('market_merge_source', false) %}s.source_order as ordinal, {% endif %}
+        coalesce(
         try_strptime(day, ['%Y-%m-%d', '%Y%m%d', '%Y/%m/%d'])::date::varchar,
         error('unsupported date: ' || day)) as day)
     from candidates
-    where (entity like 'JPX:%' and metric in ('margin_long_balance_shares', 'margin_short_balance_shares',
+    {% if var('market_merge_source', false) %}
+    join market_source_selection s using (ordinal)
+    {% endif %}
+    where value is not null and ((entity like 'JPX:%' and metric in ('margin_long_balance_shares', 'margin_short_balance_shares',
             'trading_volume_shares', 'close_price'))
        or (entity = 'KR:equity_market' and metric in ('credit_financing_total_won', 'investor_deposits_won',
             'forced_liquidation_amount_won'))
-       or (entity = 'WORLD:semiconductors' and metric = 'monthly_sales_usd_bn_3mma')
+       or (entity = 'WORLD:semiconductors' and metric = 'monthly_sales_usd_bn_3mma'))
 ), longs as (
     select *, lag(value) over series as previous, row_number() over series as row_order
     from input where entity like 'JPX:%' and metric = 'margin_long_balance_shares'

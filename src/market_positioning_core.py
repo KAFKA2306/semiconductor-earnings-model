@@ -229,52 +229,70 @@ def merge_observations(existing: Iterable[Mapping[str, Any]], new: Iterable[Mapp
     return sorted(merged.values(), key=lambda item: (item["entity"], item["metric"], item["observed_date"], item["source_id"]))
 
 
-def build_derived_observations(observations: Sequence[Mapping[str, Any]], *, fetched_at: str) -> list[dict[str, Any]]:
+def calculate_market_positioning(
+    observations: Sequence[Mapping[str, Any]], *, fetched_at: str, merge_source: bool,
+) -> tuple[list[Mapping[str, Any]], list[dict[str, Any]]]:
     candidates = [
         {"entity": item.get("entity"), "metric": item.get("metric"),
          "day": str(item.get("observed_date") or "").strip(),
-         "value": value, "ordinal": ordinal}
+         "observed_date": item.get("observed_date"), "source_id": item.get("source_id"),
+         "value": as_number(item.get("value")), "ordinal": ordinal}
         for ordinal, item in enumerate(observations)
-        if (value := as_number(item.get("value"))) is not None
     ]
     # Licensed source rows cross stdin only; do not write or spill them to disk.
     script = """
+import json
 import pathlib
 import sys
 import duckdb
 from dbt.cli.main import dbtRunner
 
 work = pathlib.Path(sys.argv[1])
+merge_source = sys.argv[2] == "1"
+models = ["int_market_positioning_indicators"]
+if merge_source:
+    models.append("int_market_positioning_publication")
 compiled = dbtRunner().invoke(["--quiet", "compile", "--profiles-dir", ".",
     "--target-path", str(work), "--log-path", str(work),
-    "--select", "int_market_positioning_indicators", "--vars", '{"market_positioning_in_memory":true}'])
+    "--vars", json.dumps({"market_positioning_in_memory": True, "market_merge_source": merge_source}),
+    "--select", *models])
 if not compiled.success:
     raise RuntimeError("dbt could not compile market positioning indicators")
 query, = work.glob("compiled/*/models/intermediate/int_market_positioning_indicators.sql")
 with duckdb.connect(":memory:", config={"temp_directory": ""}) as db:
     db.execute("create temporary table market_positioning_input as select ?::json as doc", [sys.stdin.read()])
+    indices = []
+    if merge_source:
+        publication, = work.glob("compiled/*/models/intermediate/int_market_positioning_publication.sql")
+        selection = publication.read_text(encoding="utf-8").strip().removesuffix(";")
+        db.execute("create temporary table market_source_selection as select ordinal, "
+                   "row_number() over (order by entity, metric, observed_date, source_id) as source_order "
+                   "from (" + selection + ") selected")
+        indices = [row[0] for row in db.execute(
+            "select ordinal from market_source_selection order by source_order"
+        ).fetchall()]
     results = db.execute(
         "select to_json(list(x)) from (select * exclude (series_order, metric_order, row_order) from ("
         + query.read_text(encoding="utf-8").strip().removesuffix(";") + ") "
         "order by series_order, entity, case when metric_order = 4 then 1 else 0 end, day, row_order, metric_order) x"
     ).fetchone()[0]
     print("\\n__MARKET_INDICATORS_JSON__")
-    print(results or "[]")
+    print(json.dumps({"indices": indices, "rows": json.loads(results or "[]")}))
 """
     with TemporaryDirectory(prefix="market-positioning-") as temp:
         root = Path(temp)
         result = subprocess.run(
-            ["uv", "run", "--no-project", "--with", "dbt-duckdb==1.11.0", "python", "-c", script, str(root)],
+            ["uv", "run", "--no-project", "--with", "dbt-duckdb==1.11.0", "python", "-c", script, str(root), "1" if merge_source else "0"],
             cwd=Path(__file__).resolve().parents[1] / "dbt", text=True, capture_output=True,
             input=json.dumps(candidates, ensure_ascii=False),
             env={**os.environ, "SEMICON_DBT_DATABASE": str(root / "compile.duckdb")},
         )
         if result.returncode:
             raise RuntimeError(f"Market positioning calculation failed:\n{result.stdout}{result.stderr}")
-        rows = json.loads(result.stdout.rsplit("\n__MARKET_INDICATORS_JSON__\n", 1)[-1])
+        computed = json.loads(result.stdout.rsplit("\n__MARKET_INDICATORS_JSON__\n", 1)[-1])
 
     output_rows = []
-    for row in rows:
+    for row in computed["rows"]:
         evidence = row["evidence"]
         for field in ("volume_hash", "close_hash", "base_hash"):
             if field in evidence:
@@ -284,7 +302,11 @@ with duckdb.connect(":memory:", config={"temp_directory": ""}) as db:
             round(row["value"], 8), row["unit"], row["source_url"], fetched_at, evidence,
             row["frequency"], "derived",
         ))
-    return output_rows
+    return [observations[i] for i in computed["indices"]], output_rows
+
+
+def build_derived_observations(observations: Sequence[Mapping[str, Any]], *, fetched_at: str) -> list[dict[str, Any]]:
+    return calculate_market_positioning(observations, fetched_at=fetched_at, merge_source=False)[1]
 
 
 def build_public_api(observations: Sequence[Mapping[str, Any]], generated_at: str) -> dict[str, Any]:

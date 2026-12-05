@@ -21,7 +21,7 @@ from typing import Any
 
 from market_positioning_core import (
     DataContractError,
-    build_derived_observations,
+    calculate_market_positioning,
     build_public_api,
     canonical_json_hash,
     html_text_and_links,
@@ -289,8 +289,9 @@ def main() -> int:
     existing_derived = [
         item for item in existing if item.get("source_id") == "derived_market_positioning"
     ]
-    source_for_calculation = merge_observations(existing_source, all_new)
-    new_derived = build_derived_observations(source_for_calculation, fetched_at=fetched_at)
+    source_for_calculation, new_derived = calculate_market_positioning(
+        [*existing_source, *all_new], fetched_at=fetched_at, merge_source=True,
+    )
 
     persistable_source = [
         item
