@@ -88,6 +88,9 @@ select company_id, company_name, fiscal_period, current_end, currency, '100ä¸‡ç±
     || '| :--- | ---: | ---: |' || chr(10)
     || string_agg('| ' || label || ' <!-- fin:role=' || role || ' --> | '
         || current_text || ' | ' || prior_text || ' |', chr(10) order by ord) as markdown,
+    [max(current_label), max(prior_label)] as dates,
+    list(struct_pack(label := label, role := role, display := [current_text, prior_text],
+        numbers := [current_value, prior_value]) order by ord) as rows,
     list(struct_pack(concept := concept, label := label, delta := delta) order by ord)
       filter (where concept in ('revenue','net_income','receivables','long_term_debt','net_property_equipment','customer_contract_liabilities_noncurrent','operating_cf','stock_repurchases','property_equipment_purchases')) as changes
 from presentation

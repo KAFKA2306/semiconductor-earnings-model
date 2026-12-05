@@ -7,9 +7,9 @@ type Statement = {
   company_id: string; company_name: string; fiscal_period: string; current_end: string;
   currency: string; unit: string; accounting_standard: string; scope: string;
   source_form: string; assurance: string; source_date: string; source_url: string; update_url?: string;
-  update_note?: string; statement: 'PL' | 'BS' | 'CF'; markdown: string; changes: Change[];
+  update_note?: string; statement: 'PL' | 'BS' | 'CF'; dates: string[]; rows: Row[]; changes: Change[];
 };
-type Row = { label: string; role: string; display: string[]; numbers: number[] };
+type Row = { label: string; role: string; display: string[]; numbers: (number | null)[] };
 type Bar = { label: string; start: number; end: number; fill: string };
 const { companyId } = Astro.props;
 const cwd = process.cwd();
@@ -19,18 +19,7 @@ const candidates = records.filter(row => row.company_id === companyId);
 const latest = candidates.map(row => row.current_end).sort().at(-1);
 const statements = (['PL', 'BS', 'CF'] as const).flatMap(kind => candidates.filter(row => row.current_end === latest && row.statement === kind));
 const sectionTitles = { PL: '損益計算書（PL）', BS: '貸借対照表（BS）', CF: 'キャッシュフロー計算書（CF）' };
-const parseCells = (line: string) => line.trim().slice(1, -1).split('|').map(cell => cell.trim());
-const model = statements.map(statement => {
-  const [head, , ...body] = statement.markdown.split('\n');
-  const rows: Row[] = body.map(line => {
-    const [first, ...display] = parseCells(line);
-    const match = first.match(/^(.*?)\s*<!-- fin:role=([a-z]+) -->$/);
-    if (!match || display.length !== 2) throw new Error('Invalid financial statement row');
-    return { label: match[1], role: match[2], display,
-      numbers: display.map(value => /^[+-]?\d[\d,]*$/.test(value) ? Number(value.replaceAll(',', '')) : NaN) };
-  });
-  return { ...statement, dates: parseCells(head).slice(1), rows };
-});
+const model = statements;
 if (model.length && (model.length !== 3 || model.map(item => item.statement).join('') !== 'PLBSCF'
     || model.some(item => item.currency !== model[0].currency || item.unit !== model[0].unit || item.scope !== model[0].scope
       || item.source_form !== model[0].source_form || item.rows.some(row => row.role !== 'detail' && row.numbers.some(v => !Number.isFinite(v)))))) {
@@ -56,15 +45,15 @@ const unique = (rows: Row[], role: string) => {
 function waterfall(rows: Row[], open: string, middle: string[], end: string): Bar[] {
   const first = unique(rows, open);
   const last = unique(rows, end);
-  let cursor = first.numbers[0];
+  let cursor = first.numbers[0]!;
   const bars = [{ label: chartLabel(first.label), start: 0, end: cursor, fill: tone.total }];
   for (const row of rows.filter(r => middle.includes(r.role))) {
-    const value = row.numbers[0];
+    const value = row.numbers[0]!;
     bars.push({ label: chartLabel(row.label), start: cursor, end: cursor + value, fill: value >= 0 ? tone.up : tone.down });
     cursor += value;
   }
-  bars.push({ label: 'Difference', start: cursor, end: last.numbers[0], fill: tone.diff });
-  bars.push({ label: chartLabel(last.label), start: 0, end: last.numbers[0], fill: tone.total });
+  bars.push({ label: 'Difference', start: cursor, end: last.numbers[0]!, fill: tone.diff });
+  bars.push({ label: chartLabel(last.label), start: 0, end: last.numbers[0]!, fill: tone.total });
   return bars;
 }
 function balance(rows: Row[], dates: string[]) {
@@ -74,14 +63,14 @@ function balance(rows: Row[], dates: string[]) {
   return [1, 0].flatMap(index => {
     let positive = 0, negative = 0;
     const parts = roles.map(row => {
-      const value = row.numbers[index];
+      const value = row.numbers[index]!;
       const start = value >= 0 ? positive : negative;
       if (value >= 0) positive += value; else negative += value;
       const fill = tone[row.role as 'liabilities' | 'equity' | 'mezzanine'];
       return { label: row.label, start, end: start + value, fill };
     });
     return [
-      { label: dates[index] + ' 資産', bars: [{ label: assets.label, start: 0, end: assets.numbers[index], fill: tone.assets }] },
+      { label: dates[index] + ' 資産', bars: [{ label: assets.label, start: 0, end: assets.numbers[index]!, fill: tone.assets }] },
       { label: dates[index] + ' 負債・資本', bars: parts },
     ];
   });
