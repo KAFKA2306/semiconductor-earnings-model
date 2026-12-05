@@ -11,14 +11,6 @@ with observations as (
             when scope = 'openai_company' and entity = 'openai' and metric = 'revenue_run_rate'
                 and unit = 'USD_per_year' and period_start = period_end and period_end = last_day(period_end)
                 then 'company_run_rate'
-            when scope = 'openrouter_public' and entity = 'all' and metric = 'tokens'
-                and unit = 'token' and basis = 'observed_aggregate'
-                and period_start = date_trunc('month', period_end)::date and period_end = last_day(period_end)
-                then 'openrouter_total_tokens'
-            when scope = 'openrouter_public' and entity = 'openai' and metric = 'billed_usage'
-                and unit = 'USD' and basis = 'price_estimate'
-                and period_start = date_trunc('month', period_end)::date and period_end = last_day(period_end)
-                then 'openrouter_openai_spend'
         end as series
     from {{ ref('silver_ai_demand_observations') }}
 ), unique_points as (
@@ -27,6 +19,12 @@ with observations as (
     where series is not null
     group by month, series
     having count(*) = 1
+    union all
+    select month, 'openrouter_total_tokens', tokens, source_url
+    from {{ ref('silver_openrouter_monthly') }} where population = 'total'
+    union all
+    select month, 'openrouter_openai_spend', spend_estimate_usd, source_url
+    from {{ ref('silver_openrouter_monthly') }} where population = 'lab' and entity = 'openai'
 ), months as (
     select month::date as month
     from generate_series(

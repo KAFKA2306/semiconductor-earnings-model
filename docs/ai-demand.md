@@ -1,17 +1,27 @@
-# OpenAIの売上とAI利用量を分けて読む
+# AI需要とOpenAIの月次売上
 
-OpenAIの売上が横ばいでも、利用量は別の経路で増えうる。会社の月次実売上、月末の年換算ペース、公開ゲートウェイの利用量を同じ月の行に置き、別の指標として扱う。
+OpenAIの月次実売上と年換算ペース、流通経路別のAI利用量を分ける。OpenRouterの利用量は世界全体ではない。世界推計とは別の系列として残す。
 
-2026年9月から11月に、OpenAIの月末の年換算ペースは約500億ドルから約500億ドル。OpenRouterの全モデル利用量は575.9兆から1,060.5兆トークンへ84.2%増えた。OpenAIの実売上は3か月分がそろわず、横ばい判定は出さない。OpenRouterは世界全体ではなく、[ECBの11月推計](https://www.ecb.europa.eu/press/financial-stability-publications/fsr/pdf/ecb.fsr202611~e03b919d36.en.pdf#page=48)で世界のトークン消費の約2%。
+## 入力から月次表まで
 
-## 表を出す
+| テーブル | 1行が表すもの |
+| :--- | :--- |
+| `openrouter_daily_by_region.csv` | UTC日×地域別指標。全モデル合計はこのファイルの総量列を使う |
+| `openrouter_daily_by_lab.csv` | UTC日×出典上の開発元・分類。出典の表記を保存する |
+| `silver_openrouter_daily` | UTC日×集計範囲×開発元。トークン数と推計支出USD、出典URLを持つ |
+| `silver_openrouter_monthly` | UTC月×集計範囲×開発元。総量・開発元データの日付が両方そろった月だけ集計する |
+| `silver_ai_demand_observations` | 期間×対象範囲×主体×指標×単位×観測方法。企業開示・報道や他経路の観測値を保存する |
+| `gold_ai_demand_monthly` | UTC月。OpenAIの実売上、年換算、OpenRouterの利用量を別列で比較する |
+| `gold_openrouter_monthly_lab_mix` | UTC月×開発元×指標。表示用の6社と残差を出す |
 
-`analytics/dbt/` で既存のDuckDBプロファイルを使う。
+OpenRouterの日次スナップショットは2026年8〜11月。出典は [OpenRouter](https://openrouter.ai/rankings) の公開トークンデータ（[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)）を集計した [06.aiのCSV](https://06.ai/trackers/openrouter/)。12月5日取得版から対象期間の行を抽出した。開発元への帰属は日次上位50モデルに基づき、OpenAIにはオープンウェイト版も含める。その他は総量から表示対象6社の合計を引く。推計支出は公表単価ベースで、OpenAIやOpenRouter自身の売上ではない。
+
+四半期実売上・月末の年換算ペースは月次実売上に割り振らない。Vercelの日次シェア平均は月間トークンの実数に変えない。欠けた実売上はNULLのままにし、3か月の実売上がそろったときだけ横ばいか判定する。
+
+## 実行
+
+`analytics/dbt/` で実行する。保存した入力の読み込みから月次集計まで、依存パッケージを導入済みならネット接続は不要。集計にLLMは使わない。
 
 ```sh
-uv run --with "dbt-duckdb==1.11.0" dbt run --profiles-dir . --select +gold_ai_demand_monthly
+uv run --with "dbt-duckdb==1.11.0" dbt build --profiles-dir . --select +gold_ai_demand_monthly +gold_openrouter_monthly_lab_mix
 ```
-
-`gold_ai_demand_monthly` の1行はUTCの1暦月。直近3か月の月次実売上がすべてある場合だけ横ばいか判定する。四半期実売上と年換算ペースは月次実売上に変換しない。利用量の伸びは3か月窓の最初の月と最後の月を同じ経路で比べる。
-
-元データは [AI需要の観測値](../data/canonical/ai_demand_observations.jsonl)。ゲートウェイ需要は [OpenRouterの日次データ](https://06.ai/trackers/openrouter/) と [Vercelの日次シェア](https://vercel.com/api/ai/leaderboard-export?dataset=labs) を別系列に保存し、Vercelは日次シェアの平均を絶対量に変換しない。OpenRouterデータの出典は [OpenRouter](https://openrouter.ai/rankings)、取得時点は2026年12月5日。国際比較や世界総量への外挿はしない。
