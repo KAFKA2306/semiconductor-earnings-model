@@ -6,8 +6,8 @@ from pathlib import Path
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "src"
 sys.path.insert(0, str(SCRIPTS))
-MODULE_PATH = SCRIPTS / "audit_earnings_rejection_reasons.py"
-SPEC = importlib.util.spec_from_file_location("audit_earnings_rejection_reasons", MODULE_PATH)
+MODULE_PATH = SCRIPTS / "audit_earnings_contract.py"
+SPEC = importlib.util.spec_from_file_location("audit_earnings_contract", MODULE_PATH)
 assert SPEC and SPEC.loader
 module = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(module)

@@ -3,8 +3,8 @@ from __future__ import annotations
 import importlib.util
 from pathlib import Path
 
-MODULE_PATH = Path(__file__).resolve().parents[1] / "src" / "audit_earnings_accounting_basis.py"
-SPEC = importlib.util.spec_from_file_location("audit_earnings_accounting_basis", MODULE_PATH)
+MODULE_PATH = Path(__file__).resolve().parents[1] / "src" / "audit_earnings_contract.py"
+SPEC = importlib.util.spec_from_file_location("audit_earnings_contract", MODULE_PATH)
 assert SPEC and SPEC.loader
 module = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(module)
@@ -44,6 +44,6 @@ def test_non_sec_source_remains_unverified():
 
 
 def test_unknown_sec_form_fails_closed():
-    result = module.audit([event("S-1")])
+    result = module.audit_accounting_basis([event("S-1")])
     assert result["status"] == "FAIL"
     assert result["issues"][0]["code"] == "UNCLASSIFIED_ACCOUNTING_BASIS"
