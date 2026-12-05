@@ -119,8 +119,7 @@ npm --prefix site run test:unit-audit
 ```bash
 uv run python src/build_sec_quarterly_apis.py primary
 uv run python src/build_sec_quarterly_apis.py profit
-uv run python src/build_semiconductor_resilience_api.py
-uv run python src/build_semiconductor_research_api.py
+uv run python src/build_semiconductor_resilience_api.py --with-research
 uv run python src/build_sec_quarterly_apis.py demand
 uv run python src/update_nand_kpis.py --offline
 uv run python src/build_financial_database_with_nand.py --with-star

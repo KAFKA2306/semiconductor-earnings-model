@@ -545,9 +545,7 @@ jobs:
     - name: Fetch annual resilience facts
       env:
         SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}
-      run: uv run python src/build_semiconductor_resilience_api.py
-    - name: Build ontology-backed research API
-      run: uv run python src/build_semiconductor_research_api.py
+      run: uv run python src/build_semiconductor_resilience_api.py --with-research
     - name: Build Financial Database v3 with NAND operating KPIs
       run: uv run python src/build_financial_database_with_nand.py --with-star
     - name: Build canonical AI infrastructure projection
@@ -1165,8 +1163,7 @@ jobs:
         test -n "${SEC_USER_AGENT:-}"
         uv run python src/build_sec_quarterly_apis.py primary
         uv run python src/build_sec_quarterly_apis.py profit
-        uv run python src/build_semiconductor_resilience_api.py
-        uv run python src/build_semiconductor_research_api.py
+        uv run python src/build_semiconductor_resilience_api.py --with-research
         uv run python src/build_sec_quarterly_apis.py demand
         uv run python src/build_financial_database_with_nand.py
     - name: Build live Factor Lab
@@ -2260,8 +2257,7 @@ jobs:
       run: |
         uv run python src/build_sec_quarterly_apis.py primary
         uv run python src/build_sec_quarterly_apis.py profit
-        uv run python src/build_semiconductor_resilience_api.py
-        uv run python src/build_semiconductor_research_api.py
+        uv run python src/build_semiconductor_resilience_api.py --with-research
     - name: Build Financial Database v3 with NAND KPIs
       run: |
         uv run python src/build_financial_database_with_nand.py --with-star
@@ -2364,10 +2360,7 @@ jobs:
     - name: Build semiconductor downside resilience ledger
       env:
         SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}
-      run: uv run python src/build_semiconductor_resilience_api.py
-    - name: Build ontology-backed semiconductor research API
-      run: |
-        uv run python src/build_semiconductor_research_api.py
+      run: uv run python src/build_semiconductor_resilience_api.py --with-research
     - name: Fetch normalized demand-side facts
       env:
         SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}

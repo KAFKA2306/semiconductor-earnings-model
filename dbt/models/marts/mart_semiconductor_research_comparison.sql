@@ -237,3 +237,9 @@ select 'db_evidence_edges', id, null, company_ordinal::bigint * 1000000 + 10000 
     json_object('from_id', 'evaluation:' || id || ':' || rule_id,
         'relationship', 'uses_metric', 'to_id', 'metric:' || id || ':' || metric)
 from evaluations
+union all
+select 'db_entities', company->>'id', null, ordinal::bigint,
+    json_object('id', company->'id', 'type', 'issuer', 'name', company->'name',
+        'ticker', company->'ticker', 'cik', company->'cik', 'role', company->'role',
+        'peer_group_id', company->'peer_group_id')
+from input
