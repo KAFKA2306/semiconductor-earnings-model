@@ -23,8 +23,10 @@ with observations as (
     select month, 'openrouter_total_tokens', tokens, source_url
     from {{ ref('silver_openrouter_monthly') }} where population = 'total'
     union all
-    select month, 'openrouter_openai_spend', spend_estimate_usd, source_url
-    from {{ ref('silver_openrouter_monthly') }} where population = 'lab' and entity = 'openai'
+    select month, 'openrouter_openai_spend', sum(spend_estimate_usd), min(source_url)
+    from {{ ref('silver_openrouter_monthly') }}
+    where population = 'lab' and entity in ('OpenAI', 'OpenAI open-weight')
+    group by month
 ), months as (
     select month::date as month
     from generate_series(

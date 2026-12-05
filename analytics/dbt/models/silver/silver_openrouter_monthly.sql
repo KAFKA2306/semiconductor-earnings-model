@@ -3,16 +3,7 @@ with normalized as (
         observation_date,
         date_trunc('month', observation_date)::date as month,
         population,
-        case entity
-            when 'OpenAI open-weight' then 'openai'
-            when 'OpenAI' then 'openai'
-            when 'Anthropic' then 'anthropic'
-            when 'Google' then 'google'
-            when 'xAI' then 'xai'
-            when 'Moonshot' then 'moonshot'
-            when 'DeepSeek' then 'deepseek'
-            else entity
-        end as entity,
+        entity,
         tokens, spend_estimate_usd, source_url
     from {{ ref('silver_openrouter_daily') }}
 ), complete_months as (
