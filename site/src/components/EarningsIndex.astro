@@ -1,6 +1,6 @@
 ---
 import EarningsLayout from './EarningsLayout.astro';
-import { earningsApi, hundredMillion, readEarnings } from '../lib/earnings-pages.ts';
+import { earningsApi, formatUsdMillions, readEarnings } from '../lib/earnings-pages.ts';
 
 const { previousView } = Astro.props;
 const base = import.meta.env.BASE_URL;
@@ -42,7 +42,7 @@ const analysis = [
           <input type="search" placeholder="例：NVIDIA、NVDA" autocomplete="off" />
         </label>
       </div>
-      <p class="table-note muted">各社の収録済み最新四半期 · 単位は億米ドル · 取得日 <time datetime={generatedAt}>{snapshotDate}</time></p>
+      <p class="table-note muted">各社の収録済み最新四半期 · 単位：100万米ドル（USD M） · 取得日 <time datetime={generatedAt}>{snapshotDate}</time></p>
       <div class="table-panel">
         <table class="earnings-table" aria-labelledby="companies-heading">
           <colgroup><col class="company-col" /><col class="date-col" /><col /><col /></colgroup>
@@ -70,8 +70,8 @@ const analysis = [
                       )}
                     </small>
                   </td>
-                  <td class="num">{hundredMillion.format(latest.revenue.reported_value / 100000000)}</td>
-                  <td class="num" data-negative={latest.operating_income.reported_value < 0 || undefined}>{hundredMillion.format(latest.operating_income.reported_value / 100000000)}</td>
+                  <td class="num">{formatUsdMillions(latest.revenue.reported_value)}</td>
+                  <td class="num" data-negative={latest.operating_income.reported_value < 0 || undefined}>{formatUsdMillions(latest.operating_income.reported_value)}</td>
                 </> : <td colspan="3" class="muted">対象の四半期データなし</td>}
               </tr>
             ))}

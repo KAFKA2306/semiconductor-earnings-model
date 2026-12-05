@@ -13,5 +13,5 @@ export function readEarnings() {
   return doc;
 }
 
-export const money = new Intl.NumberFormat('ja-JP');
-export const hundredMillion = new Intl.NumberFormat('ja-JP', { maximumFractionDigits: 2 });
+const wholeNumber = new Intl.NumberFormat('ja-JP', { maximumFractionDigits: 0 });
+export const formatUsdMillions = (usd: number) => wholeNumber.format(usd / 1_000_000);

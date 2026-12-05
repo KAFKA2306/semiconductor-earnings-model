@@ -1,6 +1,6 @@
 ---
 import EarningsLayout from '../../components/EarningsLayout.astro';
-import { money, readEarnings } from '../../lib/earnings-pages.ts';
+import { formatUsdMillions, readEarnings } from '../../lib/earnings-pages.ts';
 
 export function getStaticPaths() {
   return readEarnings().companies.map(company => ({ params: { company: company.id }, props: { company } }));
@@ -16,7 +16,7 @@ const facts = [['revenue', '売上高'], ['operating_income', '営業利益']];
   {company.quarters.length ? (
     <section class="history" aria-labelledby="history-heading">
       <h2 id="history-heading">四半期の実績</h2>
-      <p class="muted">単位は米ドル。各指標の下に提出日を表示しています。「10-Q」からSEC提出書類を開けます。</p>
+      <p class="muted">単位：100万米ドル（USD M）。各指標の下に提出日を表示しています。「10-Q」からSEC提出書類を開けます。</p>
       <div class="table-panel">
         <table class="earnings-table" aria-labelledby="history-heading">
           <thead><tr>
@@ -34,7 +34,7 @@ const facts = [['revenue', '売上高'], ['operating_income', '営業利益']];
                   const fact = quarter[key];
                   return (
                     <td class="num" data-negative={fact.reported_value < 0 || undefined}>
-                      {money.format(fact.reported_value)}
+                      {formatUsdMillions(fact.reported_value)}
                       <small>
                         <a href={fact.source_url} aria-label={quarter.period_end + '期 ' + label + 'のSEC提出書類 10-Q'}>10-Q</a>
                         <time datetime={fact.filed}>{fact.filed}</time>
