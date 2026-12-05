@@ -6,8 +6,23 @@ with input as (
         '{{ input_path | replace("'", "''") }}',
         columns = {kind: 'VARCHAR', ordinal: 'BIGINT', record: 'JSON'}
     )
+), primary_facts as (
+    select 'primary_fact' as kind,
+        row_number() over (order by company.ordinal, fact.key::bigint) - 1 as ordinal,
+        case when json_type(fact.value) = 'OBJECT' and company.record->>'id' is not null
+            then json_merge_patch(fact.value, json_object('issuer_id', company.record->'id'))
+            else error('Primary fact requires an object and issuer ID')
+        end as record
+    from (select * from input where kind = 'primary_entity') company,
+        lateral json_each(case
+            when not json_exists(company.record, '$.facts') then '[]'::json
+            when json_type(company.record, '$.facts') = 'ARRAY' then company.record->'facts'
+            else error('Primary company facts must be an array')
+        end) fact
 ), source_facts as (
-    select * from input where kind in ('primary_fact', 'research_fact', 'manual_fact')
+    select * from input where kind in ('research_fact', 'manual_fact')
+    union all
+    select * from primary_facts
 ), facts as (
     select kind, ordinal, json_merge_patch(record, normalized.dates) as record,
         kind = 'primary_fact' as is_primary,
@@ -114,7 +129,7 @@ with input as (
     from observation_fields
 )
 select kind, ordinal, record
-from input where kind not in ('primary_fact', 'research_fact', 'manual_fact')
+from input where kind not in ('research_fact', 'manual_fact')
 union all
 select 'observation',
     row_number() over (order by case kind when 'research_fact' then 1 when 'primary_fact' then 2 else 3 end, ordinal) - 1,

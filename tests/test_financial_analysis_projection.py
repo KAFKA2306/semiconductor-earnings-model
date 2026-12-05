@@ -4,7 +4,7 @@ import importlib.util
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-MODULE = ROOT / "src" / "build_financial_analysis_projection.py"
+MODULE = ROOT / "src" / "build_financial_database_with_nand.py"
 SPEC = importlib.util.spec_from_file_location("financial_analysis", MODULE)
 assert SPEC and SPEC.loader
 analysis = importlib.util.module_from_spec(SPEC)
@@ -17,7 +17,7 @@ def test_financial_analysis_formulas_and_basis_gate() -> None:
         {"fiscal_year":2025,"accounting_standard":"IFRS","basis":"consolidated","revenue":120.0,"operating_income":24.0,"net_income":12.0,"eps":2.0,"cf_operating":40.0,"cf_investing":-15.0},
         {"fiscal_year":2026,"accounting_standard":"IFRS","basis":"consolidated","revenue":150.0,"operating_income":45.0,"net_income":15.0,"eps":3.0,"cf_operating":50.0,"cf_investing":-20.0},
     ]}
-    rows = analysis.build(source, "fixture.json")["records"]
+    rows = analysis.build_annual_analysis(source, "fixture.json")["records"]
     assert rows[1]["revenue_yoy"] is None
     assert rows[1]["revenue_yoy_null_reason"] == "no_comparable_prior_period"
     assert rows[2]["revenue_yoy"] == 0.25

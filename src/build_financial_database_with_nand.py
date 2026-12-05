@@ -32,6 +32,40 @@ MICRON_BU_MARGIN=ROOT/"data/financial_db/micron_business_unit_operating_margin_f
 NAND_QOQ = {"nand_asp_change_qoq", "nand_bit_shipments_change_qoq"}
 
 
+ANNUAL_INPUT = ROOT / "data" / "edinetdb_projections" / "KAFKA2306__semiconductor-earnings-model" / "semiconductor-kioxia-financials.json"
+ANNUAL_OUTPUT = ROOT / "data" / "financial_analysis" / "kioxia-annual-analysis.json"
+
+ANNUAL_METRICS = {
+    "revenue_yoy": "(revenue_t / revenue_t-1) - 1; only when adjacent records share accounting_standard and basis",
+    "operating_margin": "operating_income / revenue",
+    "net_margin": "net_income / revenue",
+    "free_cash_flow": "cf_operating + cf_investing",
+}
+
+
+def build_annual_analysis(source: dict[str, Any], source_path: str) -> dict[str, Any]:
+    with TemporaryDirectory(prefix="annual-financial-analysis-") as temp:
+        work = Path(temp)
+        origin, output = work / "input.json", work / "records.json"
+        origin.write_text(json.dumps(source, ensure_ascii=False), encoding="utf-8")
+        subprocess.run(
+            ["uv", "run", "--no-project", "--with", "dbt-duckdb==1.11.0", "dbt", "run",
+             "--profiles-dir", ".", "--target-path", str(work), "--log-path", str(work),
+             "--select", "mart_kioxia_annual_financial_analysis",
+             "--vars", json.dumps({"annual_financial_analysis_input": str(origin), "annual_financial_analysis_export": str(output)})],
+            cwd=ROOT / "dbt",
+            env={**os.environ, "SEMICON_DBT_DATABASE": str(work / "analysis.duckdb")},
+            check=True,
+        )
+        out = json.loads(output.read_text(encoding="utf-8"))
+    return {
+        "schema_version": "financial-analysis.v1", "entity": "Kioxia Holdings Corporation", "frequency": "annual", "currency": "JPY", "ratio_unit": "decimal",
+        "source": {"projection_path": source_path, "provider": source.get("provider"), "source_endpoint": source.get("source_endpoint"), "request_fingerprint": source.get("request_fingerprint"), "response_sha256": source.get("response_sha256"), "fetched_at": source.get("fetched_at")},
+        "metric_definitions": ANNUAL_METRICS, "records": out,
+    }
+
+
+
 def load(path: Path) -> dict[str, Any]:
     return json.loads(path.read_text(encoding="utf-8"))
 
@@ -75,14 +109,6 @@ def blank_observation() -> dict[str, Any]:
 
 def research_facts(research: dict[str, Any]) -> list[dict[str, Any]]:
     return research.get("database", {}).get("reported_facts", [])
-
-
-def primary_facts(primary: dict[str, Any]) -> list[dict[str, Any]]:
-    return [
-        {**fact, "issuer_id": company["id"]}
-        for company in primary.get("companies", [])
-        for fact in company.get("facts", [])
-    ]
 
 
 def manual_facts(
@@ -433,7 +459,6 @@ def publish_database() -> dict[str, Any]:
     entities, observations, sources, nand_edges, nand_count, views, coverage, summary = build_financial_views({
         **entity_inputs,
         "research_fact": research_facts(research),
-        "primary_fact": primary_facts(primary),
         "manual_fact": validated_manual_facts,
         "observation_defaults": [blank_observation()],
         "metric": metrics,
@@ -682,7 +707,21 @@ def main() -> None:
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--with-star", action="store_true", help="Publish the database and its analysis tables")
     mode.add_argument("--star-only", action="store_true", help="Rebuild analysis tables from a saved financial database")
+    mode.add_argument("--annual-analysis", action="store_true", help="Publish the Kioxia annual EDINET DB analysis")
+    parser.add_argument("--input", type=Path)
+    parser.add_argument("--output", type=Path)
     args = parser.parse_args()
+    if args.annual_analysis:
+        input_path, output_path = args.input or ANNUAL_INPUT, args.output or ANNUAL_OUTPUT
+        source_path = str(input_path.relative_to(ROOT)) if input_path.is_relative_to(ROOT) else str(input_path)
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        output_path.write_text(
+            json.dumps(build_annual_analysis(load(input_path), source_path), ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8",
+        )
+        return
+    if args.input is not None or args.output is not None:
+        parser.error("--input and --output require --annual-analysis")
     if args.star_only:
         publish_star(load(JSON_PATH))
         return
