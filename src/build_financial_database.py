@@ -567,65 +567,7 @@ def write_sqlite(payload: dict[str, Any]) -> None:
     if integrity != "ok":
         raise AssertionError(f"SQLite integrity check failed: {integrity}")
 
-
-def main() -> None:
-    primary = load(PRIMARY_PATH)
-    research = load(RESEARCH_PATH)
-    catalog = load(CATALOG_PATH)
-    manual = load(MANUAL_PATH)
-    entities = build_entities(primary, research)
-    entity_ids = {item["id"] for item in entities}
-    metrics = research.get("database", {}).get("derived_metrics", [])
-    observations, views = build_financial_views(
-        entities,
-        research_observations(research)
-        + primary_observations(primary)
-        + manual_observations(manual, catalog, entity_ids),
-        metrics,
-    )
-    sources = build_sources(observations)
-    evaluations = research.get("database", {}).get("evaluations", [])
-    evidence_edges = research.get("database", {}).get("evidence_edges", [])
-    audit = build_audit(entities, observations, metrics, catalog)
-    core = {
-        "schema_version": "financial-database.v3",
-        "source_api_hashes": {
-            "primary": primary.get("snapshot_hash") or primary.get("content_hash"),
-            "semiconductor_research": research.get("content_hash"),
-            "metric_catalog": canonical_hash(catalog),
-            "manual_observations": canonical_hash(manual),
-        },
-        "catalog": catalog,
-        "entities": entities,
-        "sources": sources,
-        "observations": observations,
-        "derived_metrics": metrics,
-        "evaluations": evaluations,
-        "evidence_edges": evidence_edges,
-        "views": views,
-        "audit": audit,
-    }
-    payload = {
-        **core,
-        "generated_at": datetime.now(timezone.utc).isoformat(),
-        "content_hash": canonical_hash(core),
-        "sqlite_path": "financial.db",
-    }
-    if audit["status"] != "PASS":
-        raise AssertionError(f"Financial database audit failed: {audit['issues']}")
-    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
-    JSON_PATH.write_text(
-        json.dumps(payload, ensure_ascii=False, sort_keys=True, indent=2) + "\n",
-        encoding="utf-8",
-    )
-    write_sqlite(payload)
-    print(
-        "financial_database_v3="
-        f"entities={len(entities)} observations={len(observations)} "
-        f"metrics={len(metrics)} sources={len(sources)} "
-        f"warnings={audit['counts']['warnings']} hash={payload['content_hash']}"
-    )
-
-
 if __name__ == "__main__":
+    from build_financial_database_with_nand import main
+
     main()
