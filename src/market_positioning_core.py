@@ -287,21 +287,41 @@ with duckdb.connect(":memory:", config={"temp_directory": ""}) as db:
     return output_rows
 
 
-def latest_by_metric(observations: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
-    latest: dict[str, Mapping[str, Any]] = {}
-    for item in observations:
-        key = f"{item['entity']}::{item['metric']}"
-        if key not in latest or item["observed_date"] > latest[key]["observed_date"]:
-            latest[key] = item
-    return {key: dict(value) for key, value in sorted(latest.items())}
-
-
 def build_public_api(observations: Sequence[Mapping[str, Any]], generated_at: str) -> dict[str, Any]:
+    if any(str(item["source_id"]).startswith("jquants_v2_") for item in observations):
+        raise DataContractError("J-Quants source rows cannot enter market positioning publication")
+    retained: list[Mapping[str, Any]] = []
+    latest: dict[str, Mapping[str, Any]] = {}
+    if observations:
+        with TemporaryDirectory(prefix="market-publication-") as temp:
+            work = Path(temp)
+            source, output = work / "keys.ndjson", work / "selection.json"
+            with source.open("w", encoding="utf-8") as port:
+                for ordinal, item in enumerate(observations):
+                    port.write(json.dumps({"ordinal": ordinal, **{
+                        key: item[key] for key in ("entity", "metric", "observed_date", "source_id")
+                    }}, ensure_ascii=False) + "\n")
+            result = subprocess.run(
+                ["uv", "run", "--no-project", "--with", "dbt-duckdb==1.11.0", "dbt", "run",
+                 "--profiles-dir", ".", "--target-path", str(work), "--log-path", str(work),
+                 "--select", "int_market_positioning_publication", "--vars", json.dumps({
+                     "market_publication_input": str(source), "market_publication_export": str(output),
+                 })],
+                cwd=Path(__file__).resolve().parents[1] / "dbt", text=True, capture_output=True,
+                env={**os.environ, "SEMICON_DBT_DATABASE": str(work / "publication.duckdb")},
+            )
+            if result.returncode:
+                raise RuntimeError(f"Market positioning publication failed:\n{result.stdout}{result.stderr}")
+            for row in json.loads(output.read_text(encoding="utf-8")):
+                item = observations[row["ordinal"]]
+                retained.append(item)
+                if row["is_latest"]:
+                    latest[row["series"]] = item
     return {
         "schema_version": SCHEMA_VERSION,
         "generated_at": generated_at,
-        "observation_count": len(observations),
-        "latest": latest_by_metric(observations),
-        "observations": list(observations),
+        "observation_count": len(retained),
+        "latest": dict(sorted(latest.items())),
+        "observations": retained,
         "methodology_url": "https://github.com/KAFKA2306/semiconductor-earnings-model/blob/main/docs/market-positioning-pipeline.md",
     }

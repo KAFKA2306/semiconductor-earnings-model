@@ -291,14 +291,14 @@ def main() -> int:
     ]
     source_for_calculation = merge_observations(existing_source, all_new)
     new_derived = build_derived_observations(source_for_calculation, fetched_at=fetched_at)
-    derived = merge_observations(existing_derived, new_derived)
 
     persistable_source = [
         item
         for item in source_for_calculation
         if not str(item.get("source_id", "")).startswith("jquants_v2_")
     ]
-    merged = merge_observations(persistable_source, derived)
+    public_api = build_public_api([*persistable_source, *existing_derived, *new_derived], fetched_at)
+    merged = public_api["observations"]
 
     payload = {
         "schema_version": "1.0.0",
@@ -315,7 +315,7 @@ def main() -> int:
     }
     write_json(OBSERVATIONS_PATH, payload)
     write_json(STATE_PATH, state_payload)
-    write_json(PUBLIC_API_PATH, build_public_api(merged, fetched_at))
+    write_json(PUBLIC_API_PATH, public_api)
 
     errors = [state for state in states if state.get("status") == "error"]
     configured_source_errors = [
