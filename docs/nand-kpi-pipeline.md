@@ -73,7 +73,7 @@ This is a machine normalization convention, not an assertion that the company di
 
 ## Schedule
 
-`.github/workflows/nand-kpi-update.yml` runs twice on weekdays:
+`nand-kpi-update` ジョブ runs twice on weekdays:
 
 - 07:00 JST
 - 16:00 JST

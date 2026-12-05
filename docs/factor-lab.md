@@ -114,7 +114,7 @@ uv run python -m pytest tests/test_factor_lab.py -q
 
 ## Automation
 
-`.github/workflows/factor-lab-update.yml` が次を担当します。
+`factor-lab-update` ジョブ が次を担当します。
 
 1. Financial Database v3 を同じ canonical pipeline から再構築
 2. point-in-time factor panel を生成

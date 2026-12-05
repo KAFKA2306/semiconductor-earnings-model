@@ -7,7 +7,7 @@ from pathlib import Path
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
-WORKFLOW_PATH = ROOT / ".github/workflows/nand-kpi-update.yml"
+WORKFLOW_PATH = ROOT / ".github/workflows/hf-bucket-smoke.yml"
 SHA40_RE = re.compile(r"^[0-9a-fA-F]{40}$")
 
 
@@ -56,7 +56,7 @@ def _init_repo_with_upstream(tmp_path: Path) -> tuple[Path, Path, Path]:
 
 def test_nand_kpi_workflow_cleans_rebuild_outputs_before_guarded_retry_push() -> None:
     workflow = yaml.safe_load(WORKFLOW_PATH.read_text(encoding="utf-8"))
-    steps = workflow["jobs"]["update"]["steps"]
+    steps = workflow["jobs"]["nand-kpi-update"]["steps"]
 
     for step in steps:
         uses = step.get("uses")

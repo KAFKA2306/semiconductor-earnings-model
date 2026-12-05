@@ -1,615 +1,3107 @@
-name: Hugging Face central data lake publisher
-
-# Sole HF writer. Other repositories must not carry HF credentials or Trusted Publishers.
-on:
-  pull_request:
-    paths:
-      - data/edinetdb_projections/**
-      - data/earnings_ledger/**
-      - docs/canonical-earnings-flow.md
-      - data/financial_db/**
-      - config/project.json
-      - src/build_data_lake_bundle.py
-      - src/publish_investor2_jquants_private.py
-      - src/publish_investor2_yahoo_market_cache.py
-      - tests/test_build_data_lake_bundle.py
-      - tests/test_publish_investor2_jquants_private.py
-      - tests/test_publish_investor2_yahoo_market_cache.py
-      - docs/central-data-lake.md
-      - .github/workflows/hf-bucket-smoke.yml
+name: Semiconductor data and site
+'on':
+  push: null
+  pull_request: null
+  schedule:
+  - cron: 40 14 * * 1
+  - cron: 37 21 * * *
+  - cron: 17 3 * * 1
+  - cron: 17 */2 * * *
+  - cron: 20 23 * * *
+  - cron: 45 2 * * 1-5
+  - cron: 47 */2 * * *
+  - cron: 55 2 * * *
+  - cron: 30 22 * * 0-4
+  - cron: 30 9 * * 1-5
+  - cron: 35 1 * * *
+  - cron: 0 22 * * 0-4
+  - cron: 0 7 * * 1-5
+  - cron: 15 1 * * 1-5
+  - cron: 57 */2 * * *
+  - cron: 41 */2 * * *
+  - cron: 23 */2 * * *
   workflow_dispatch:
     inputs:
+      task:
+        description: 実行する処理
+        type: choice
+        required: true
+        default: hf-bucket-smoke
+        options:
+        - actions-safety
+        - ai-infrastructure
+        - canonical-ledger-bootstrap
+        - canonical-ledger
+        - data-platform-standard
+        - dependency-vuln
+        - design-check
+        - earnings-cross-ledger-identity
+        - earnings-ledger-coherence
+        - earnings-ledger-update
+        - earnings-lineage
+        - edinetdb-quota-owner
+        - factor-lab-update
+        - hf-bucket-smoke
+        - investor2-kioxia-universe-snapshot
+        - live-pages-audit
+        - market-positioning-update
+        - merged-branch-gc
+        - metric-accounting-basis-audit
+        - nand-kpi-update
+        - ontology-runtime
+        - pages
+        - repository-ratchet
+        - sec-bulk-acceptance
+        - secret-guard
+        - secret-scan-gitleaks
+        - verified-revenue-growth
+        - verified-revenue-lineage
+        - verified-sec-capex
+        - verified-sec-fcf
+        - verified-sec-inventory
+        - verified-sec-revenue
+        - yahoo-market-cache-stats
+      fetch:
+        description: Consume EDINETDB quota and refresh consumer projections
+        required: true
+        type: boolean
+        default: false
       expected_source_sha:
-        description: "Fail closed unless the dispatched revision matches this source SHA"
+        description: Fail closed unless the dispatched revision matches this source SHA
         required: false
         type: string
-        default: ""
-  schedule:
-    - cron: "47 */2 * * *"
-  push:
-    branches:
-      - main
-    paths:
-      - data/edinetdb_projections/**
-      - data/earnings_ledger/**
-      - docs/canonical-earnings-flow.md
-      - data/financial_db/**
-      - config/project.json
-      - src/build_data_lake_bundle.py
-      - src/publish_investor2_jquants_private.py
-      - src/publish_investor2_yahoo_market_cache.py
-      - tests/test_build_data_lake_bundle.py
-      - tests/test_publish_investor2_jquants_private.py
-      - tests/test_publish_investor2_yahoo_market_cache.py
-      - docs/central-data-lake.md
-      - .github/workflows/hf-bucket-smoke.yml
-
-permissions:
-  contents: read
-
-concurrency:
-  group: central-hf-data-lake-publisher-${{ github.event_name }}
-  cancel-in-progress: false
-
+        default: ''
+permissions: {}
 jobs:
-  validate-contract:
+  route:
+    name: Select jobs for this event
+    runs-on: ubuntu-latest
+    if: ${{ startsWith(github.workflow_ref, format('{0}/.github/workflows/hf-bucket-smoke.yml@', github.repository)) }}
+    permissions:
+      contents: read
+    outputs:
+      actions-safety: ${{ steps.select.outputs.actions-safety }}
+      ai-infrastructure: ${{ steps.select.outputs.ai-infrastructure }}
+      canonical-ledger-bootstrap: ${{ steps.select.outputs.canonical-ledger-bootstrap }}
+      canonical-ledger: ${{ steps.select.outputs.canonical-ledger }}
+      data-platform-standard: ${{ steps.select.outputs.data-platform-standard }}
+      dependency-vuln: ${{ steps.select.outputs.dependency-vuln }}
+      design-check: ${{ steps.select.outputs.design-check }}
+      earnings-cross-ledger-identity: ${{ steps.select.outputs.earnings-cross-ledger-identity }}
+      earnings-ledger-coherence: ${{ steps.select.outputs.earnings-ledger-coherence }}
+      earnings-ledger-update: ${{ steps.select.outputs.earnings-ledger-update }}
+      earnings-lineage: ${{ steps.select.outputs.earnings-lineage }}
+      earnings-source-state: ${{ steps.select.outputs.earnings-source-state }}
+      edinetdb-quota-owner: ${{ steps.select.outputs.edinetdb-quota-owner }}
+      factor-lab-update: ${{ steps.select.outputs.factor-lab-update }}
+      hf-bucket-smoke: ${{ steps.select.outputs.hf-bucket-smoke }}
+      investor2-kioxia-universe-snapshot: ${{ steps.select.outputs.investor2-kioxia-universe-snapshot }}
+      live-pages-audit: ${{ steps.select.outputs.live-pages-audit }}
+      market-positioning-update: ${{ steps.select.outputs.market-positioning-update }}
+      merged-branch-gc: ${{ steps.select.outputs.merged-branch-gc }}
+      metric-accounting-basis-audit: ${{ steps.select.outputs.metric-accounting-basis-audit }}
+      nand-kpi-update: ${{ steps.select.outputs.nand-kpi-update }}
+      ontology-runtime: ${{ steps.select.outputs.ontology-runtime }}
+      pages: ${{ steps.select.outputs.pages }}
+      repository-ratchet: ${{ steps.select.outputs.repository-ratchet }}
+      sec-bulk-acceptance: ${{ steps.select.outputs.sec-bulk-acceptance }}
+      secret-guard: ${{ steps.select.outputs.secret-guard }}
+      secret-scan-gitleaks: ${{ steps.select.outputs.secret-scan-gitleaks }}
+      unit-audit: ${{ steps.select.outputs.unit-audit }}
+      verified-revenue-growth: ${{ steps.select.outputs.verified-revenue-growth }}
+      verified-revenue-lineage: ${{ steps.select.outputs.verified-revenue-lineage }}
+      verified-sec-capex: ${{ steps.select.outputs.verified-sec-capex }}
+      verified-sec-fcf: ${{ steps.select.outputs.verified-sec-fcf }}
+      verified-sec-inventory: ${{ steps.select.outputs.verified-sec-inventory }}
+      verified-sec-revenue: ${{ steps.select.outputs.verified-sec-revenue }}
+      yahoo-market-cache-stats: ${{ steps.select.outputs.yahoo-market-cache-stats }}
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        fetch-depth: 0
+        persist-credentials: false
+      if: github.event_name == 'push' || github.event_name == 'pull_request'
+    - id: select
+      shell: bash
+      env:
+        ROUTES: '{"actions-safety":{"pull_request":{"paths":[".github/workflows/**"]},"push":{"branches":["main"],"paths":[".github/workflows/**"]},"workflow_dispatch":true},"ai-infrastructure":{"push":{"branches":["main"],"paths":["src/collect_ai_infrastructure_sec.py","src/build_ai_infrastructure_view.py","data/financial_db/ai_infrastructure_observations.json","tests/test_ai_infrastructure_observations.py",".github/workflows/hf-bucket-smoke.yml"]},"pull_request":{"paths":["src/collect_ai_infrastructure_sec.py","src/build_ai_infrastructure_view.py","data/financial_db/ai_infrastructure_observations.json","tests/test_ai_infrastructure_observations.py",".github/workflows/hf-bucket-smoke.yml"]},"schedule":["40
+          14 * * 1"],"workflow_dispatch":true},"canonical-ledger-bootstrap":{"push":{"branches":["feat/canonical-capex-ledger"],"paths":["data/raw/google_sheets_import/**","data/raw/company_ir/**","data/registry/entity_enrichment.json",".github/workflows/hf-bucket-smoke.yml"]},"workflow_dispatch":true},"canonical-ledger":{"schedule":["37
+          21 * * *"],"pull_request":{"paths":["data/registry/**","data/canonical/**","data/derived/**","data/raw/google_sheets_import/**","data/raw/company_ir/**","data/conflicts/**","dbt/**","tests/test_semicon_canonical_ledger.py","tests/test_api_v2_publication.py","docs/semiconductor-infrastructure-ledger.md",".github/workflows/hf-bucket-smoke.yml"]},"push":{"branches":["main"],"paths":["data/registry/**","data/canonical/**","data/derived/**","data/raw/google_sheets_import/**","data/conflicts/**","dbt/**","tests/test_semicon_canonical_ledger.py","tests/test_api_v2_publication.py",".github/workflows/hf-bucket-smoke.yml"]},"workflow_dispatch":true},"data-platform-standard":{"pull_request":{"paths":["config/project.json","data/earnings_ledger/**","data/canonical/**","data/financial_db/**","data/primary/**","config/*.ontology.json","data/ontology/ontology-definition.schema.json","dbt/**","docs/data-sources.md","docs/methodology.md","docs/data-quality.md","docs/mcp.md","docs/ontology-runtime.md","src/check_data_platform_standard.py","src/check_mcp_contract.py","src/data_platform.py","src/ontology_runtime.py","src/ontology_projection.py","src/data_platform_cli.py","src/data_platform_rest.py","src/mcp_server.py","tests/test_data_platform_standard.py","README.md",".github/workflows/hf-bucket-smoke.yml"]},"workflow_dispatch":true},"dependency-vuln":{"pull_request":{"paths":["**/package-lock.json","**/pnpm-lock.yaml","**/yarn.lock","**/pyproject.toml","**/poetry.lock","**/Pipfile.lock","**/requirements.txt","**/Cargo.lock","**/go.sum","**/Gemfile.lock",".github/workflows/hf-bucket-smoke.yml"]},"push":{"branches":["main"],"paths":["**/package-lock.json","**/pnpm-lock.yaml","**/yarn.lock","**/pyproject.toml","**/poetry.lock","**/Pipfile.lock","**/requirements.txt","**/Cargo.lock","**/go.sum","**/Gemfile.lock",".github/workflows/hf-bucket-smoke.yml"]},"schedule":["17
+          3 * * 1"],"workflow_dispatch":true},"design-check":{"pull_request":{"paths":["data/benchmark/**","data/ontology/**","data/financial_db/**","src/**","site/**","tests/**","docs/**","README.md",".github/workflows/hf-bucket-smoke.yml",".github/workflows/nand-kpi-update.yml"]},"workflow_dispatch":true},"earnings-cross-ledger-identity":{"pull_request":{"paths":["src/audit_earnings_cross_ledger_identity.py","tests/test_earnings_cross_ledger_identity.py",".github/workflows/hf-bucket-smoke.yml","data/earnings_ledger/events.ndjson","data/earnings_ledger/rejected.ndjson"]},"push":{"branches":["main"],"paths":["src/audit_earnings_cross_ledger_identity.py","tests/test_earnings_cross_ledger_identity.py",".github/workflows/hf-bucket-smoke.yml","data/earnings_ledger/events.ndjson","data/earnings_ledger/rejected.ndjson"]},"workflow_dispatch":true},"earnings-ledger-coherence":{"workflow_dispatch":true,"push":{"branches":["main"],"paths":[".github/workflows/hf-bucket-smoke.yml","src/audit_earnings_run_coherence.py","tests/test_earnings_run_coherence.py","data/earnings_ledger/**"]},"pull_request":{"paths":[".github/workflows/hf-bucket-smoke.yml","src/audit_earnings_run_coherence.py","tests/test_earnings_run_coherence.py","data/earnings_ledger/**"]}},"earnings-ledger-update":{"workflow_dispatch":true,"schedule":["17
+          */2 * * *"],"push":{"branches":["main"],"paths":[".github/workflows/hf-bucket-smoke.yml","src/earnings_ledger.py","src/audit_earnings_evidence.py","src/audit_earnings_semantic_duplicates.py","src/normalize_earnings_periods.py","src/audit_earnings_accounting_basis.py","src/audit_earnings_rejection_reasons.py","src/audit_earnings_published_at.py","src/audit_earnings_source_registry.py","src/audit_earnings_consensus_separation.py","src/build_earnings_ledger_publication.py","src/push_earnings_commit_with_retry.sh","tests/test_earnings_ledger.py","tests/test_earnings_evidence_audit.py","tests/test_earnings_semantic_duplicates.py","tests/test_earnings_period_normalization.py","tests/test_earnings_accounting_basis.py","tests/test_earnings_rejection_reasons.py","tests/test_earnings_published_at_audit.py","tests/test_earnings_source_registry_audit.py","tests/test_earnings_consensus_separation.py","tests/test_earnings_ledger_publication.py","tests/test_earnings_push_recovery.py","data/earnings_ledger/source_registry.json"]},"pull_request":{"paths":[".github/workflows/hf-bucket-smoke.yml","src/earnings_ledger.py","src/audit_earnings_evidence.py","src/audit_earnings_semantic_duplicates.py","src/normalize_earnings_periods.py","src/audit_earnings_accounting_basis.py","src/audit_earnings_rejection_reasons.py","src/audit_earnings_published_at.py","src/audit_earnings_source_registry.py","src/audit_earnings_consensus_separation.py","src/build_earnings_ledger_publication.py","src/push_earnings_commit_with_retry.sh","tests/test_earnings_ledger.py","tests/test_earnings_evidence_audit.py","tests/test_earnings_semantic_duplicates.py","tests/test_earnings_period_normalization.py","tests/test_earnings_accounting_basis.py","tests/test_earnings_rejection_reasons.py","tests/test_earnings_published_at_audit.py","tests/test_earnings_source_registry_audit.py","tests/test_earnings_consensus_separation.py","tests/test_earnings_ledger_publication.py","tests/test_earnings_push_recovery.py","data/earnings_ledger/source_registry.json"]}},"earnings-lineage":{"workflow_dispatch":true,"pull_request":{"paths":[".github/workflows/hf-bucket-smoke.yml","src/build_earnings_lineage_manifest.py","src/verify_earnings_lineage_manifest.py","tests/test_earnings_lineage_manifest.py","tests/test_earnings_lineage_derived_audits.py","tests/test_earnings_lineage_verifier.py","data/earnings_ledger/events.ndjson","data/earnings_ledger/rejected.ndjson","data/earnings_ledger/source_registry.json","data/earnings_ledger/state.json","data/earnings_ledger/audit_latest.json","data/earnings_ledger/publication_latest.json","data/earnings_ledger/source_state.json","data/earnings_ledger/semantic_duplicate_audit_latest.json","data/earnings_ledger/period_normalization_latest.json","data/earnings_ledger/accounting_basis_audit_latest.json","data/earnings_ledger/rejection_reason_audit_latest.json","data/earnings_ledger/published_at_audit_latest.json","data/earnings_ledger/source_registry_audit_latest.json","data/earnings_ledger/consensus_separation_audit_latest.json","data/earnings_ledger/lineage_latest.json"]},"push":{"branches":["main"],"paths":[".github/workflows/hf-bucket-smoke.yml","src/build_earnings_lineage_manifest.py","src/verify_earnings_lineage_manifest.py","tests/test_earnings_lineage_manifest.py","tests/test_earnings_lineage_derived_audits.py","tests/test_earnings_lineage_verifier.py","data/earnings_ledger/events.ndjson","data/earnings_ledger/rejected.ndjson","data/earnings_ledger/source_registry.json","data/earnings_ledger/state.json","data/earnings_ledger/audit_latest.json","data/earnings_ledger/publication_latest.json","data/earnings_ledger/source_state.json","data/earnings_ledger/semantic_duplicate_audit_latest.json","data/earnings_ledger/period_normalization_latest.json","data/earnings_ledger/accounting_basis_audit_latest.json","data/earnings_ledger/rejection_reason_audit_latest.json","data/earnings_ledger/published_at_audit_latest.json","data/earnings_ledger/source_registry_audit_latest.json","data/earnings_ledger/consensus_separation_audit_latest.json","data/earnings_ledger/lineage_latest.json"]}},"earnings-source-state":{"pull_request":{"paths":[".github/workflows/hf-bucket-smoke.yml","src/build_earnings_source_state.py","tests/test_earnings_source_state.py"]},"push":{"branches":["main"],"paths":[".github/workflows/hf-bucket-smoke.yml","src/build_earnings_source_state.py","tests/test_earnings_source_state.py"]}},"edinetdb-quota-owner":{"pull_request":{"paths":["config/project.json","src/edinetdb_quota_owner.py","src/edinetdb_quota_guard.py","src/build_financial_analysis_projection.py","tests/test_edinetdb_quota_owner.py","tests/test_edinetdb_quota_guard.py","tests/test_financial_analysis_projection.py","data/edinetdb_quota/usage.json","data/edinetdb_projections/**","data/financial_analysis/**","docs/edinetdb-quota-owner.md",".github/workflows/hf-bucket-smoke.yml"]},"push":{"branches":["main"],"paths":["config/project.json","src/edinetdb_quota_owner.py","src/edinetdb_quota_guard.py","src/build_financial_analysis_projection.py","data/edinetdb_projections/**","data/financial_analysis/**","docs/edinetdb-quota-owner.md",".github/workflows/hf-bucket-smoke.yml"]},"workflow_dispatch":true,"schedule":["20
+          23 * * *"]},"factor-lab-update":{"pull_request":{"paths":["src/factor_lab.py","src/factor_inputs.py","src/build_factor_lab_live.py","tests/test_factor_lab.py","docs/factor-lab.md",".github/workflows/hf-bucket-smoke.yml"]},"push":{"branches":["main"],"paths":["src/factor_lab.py","src/factor_inputs.py","src/build_factor_lab_live.py","tests/test_factor_lab.py","docs/factor-lab.md",".github/workflows/hf-bucket-smoke.yml"]},"schedule":["45
+          2 * * 1-5"],"workflow_dispatch":true},"hf-bucket-smoke":{"pull_request":{"paths":["data/edinetdb_projections/**","data/earnings_ledger/**","docs/canonical-earnings-flow.md","data/financial_db/**","config/project.json","src/build_data_lake_bundle.py","src/publish_investor2_jquants_private.py","src/publish_investor2_yahoo_market_cache.py","tests/test_build_data_lake_bundle.py","tests/test_publish_investor2_jquants_private.py","tests/test_publish_investor2_yahoo_market_cache.py","docs/central-data-lake.md",".github/workflows/hf-bucket-smoke.yml"]},"workflow_dispatch":true,"schedule":["47
+          */2 * * *"],"push":{"branches":["main"],"paths":["data/edinetdb_projections/**","data/earnings_ledger/**","docs/canonical-earnings-flow.md","data/financial_db/**","config/project.json","src/build_data_lake_bundle.py","src/publish_investor2_jquants_private.py","src/publish_investor2_yahoo_market_cache.py","tests/test_build_data_lake_bundle.py","tests/test_publish_investor2_jquants_private.py","tests/test_publish_investor2_yahoo_market_cache.py","docs/central-data-lake.md",".github/workflows/hf-bucket-smoke.yml"]}},"investor2-kioxia-universe-snapshot":{"push":{"branches":["main"],"paths":["data/registry/investor2_kioxia_semiconductor_universe_50_2026-08-12.json","src/investor2_kioxia_universe_snapshot.py",".github/workflows/hf-bucket-smoke.yml"]},"workflow_dispatch":true},"live-pages-audit":{"schedule":["55
+          2 * * *"],"workflow_dispatch":true},"market-positioning-update":{"schedule":["30 22 * * 0-4","30 9 * * 1-5"],"workflow_dispatch":true,"pull_request":{"paths":["src/market_positioning_core.py","src/update_market_positioning.py","tests/test_market_positioning_pipeline.py","data/market_positioning/**",".github/workflows/hf-bucket-smoke.yml"]},"push":{"branches":["main"],"paths":["src/market_positioning_core.py","src/update_market_positioning.py","tests/test_market_positioning_pipeline.py","data/market_positioning/source_registry.json",".github/workflows/hf-bucket-smoke.yml"]}},"merged-branch-gc":{"pull_request":{"paths":["src/cleanup_merged_branches.py","tests/test_cleanup_merged_branches.py",".github/workflows/hf-bucket-smoke.yml"]},"push":{"branches":["main"],"paths":["src/cleanup_merged_branches.py","tests/test_cleanup_merged_branches.py",".github/workflows/hf-bucket-smoke.yml"]},"schedule":["35
+          1 * * *"],"workflow_dispatch":true},"metric-accounting-basis-audit":{"workflow_dispatch":true,"push":{"branches":["main"],"paths":[".github/workflows/hf-bucket-smoke.yml","src/audit_verified_metric_accounting_basis.py","tests/test_verified_metric_accounting_basis_audit.py","data/earnings_ledger/verified_revenue_latest.json","data/earnings_ledger/verified_capex_latest.json","data/earnings_ledger/verified_inventory_latest.json","data/earnings_ledger/verified_fcf_latest.json","src/push_earnings_commit_with_retry.sh"]},"pull_request":{"paths":[".github/workflows/hf-bucket-smoke.yml","src/audit_verified_metric_accounting_basis.py","tests/test_verified_metric_accounting_basis_audit.py","data/earnings_ledger/verified_revenue_latest.json","data/earnings_ledger/verified_capex_latest.json","data/earnings_ledger/verified_inventory_latest.json","data/earnings_ledger/verified_fcf_latest.json"]}},"nand-kpi-update":{"schedule":["0
+          22 * * 0-4","0 7 * * 1-5"],"workflow_dispatch":true},"ontology-runtime":{"pull_request":{"paths":["config/*.ontology.json","data/ontology/ontology-definition.schema.json","data/financial_db/micron_business_unit_operating_margin_fy2026.json","data/financial_db/micron_business_unit_revenue_fy2026.json","data/financial_db/ai_infrastructure_observations.json","data/financial_db/nand_kpi_observations.json","data/financial_db/manual_observations.json","data/financial_db/metric_catalog.json","data/earnings_ledger/source_registry.json","data/financial_db/industry_entities.json","data/primary/semiconductor_entities.json","data/primary/entities.json","src/ontology_runtime.py","src/ontology_projection.py","src/check_ontology_runtime.py","tests/test_ontology_runtime.py","docs/ontology-runtime.md",".github/workflows/hf-bucket-smoke.yml"]},"workflow_dispatch":true},"pages":{"pull_request":{"paths":["data/financial_db/ai_infrastructure_observations.json","src/collect_ai_infrastructure_sec.py","src/build_ai_infrastructure_view.py","site/**","tests/test_ai_infrastructure_observations.py","tests/test_demand_aggregation_contract.py","README.md",".github/workflows/hf-bucket-smoke.yml"]},"push":{"branches":["main"],"paths":["data/**","src/**","site/**","tests/**","docs/**","README.md","pyproject.toml",".github/workflows/hf-bucket-smoke.yml",".github/workflows/nand-kpi-update.yml"]},"schedule":["15
+          1 * * 1-5"],"workflow_dispatch":true},"repository-ratchet":{"pull_request":{},"push":{"branches":["main"]},"workflow_dispatch":true},"sec-bulk-acceptance":{"pull_request":{"paths":["src/sec_bulk.py","src/sec_api_subset.py","src/extract_verified_sec_revenue.py","tests/test_sec_bulk.py","tests/test_sec_bulk_revenue_integration.py","data/earnings_ledger/source_registry.json",".github/workflows/hf-bucket-smoke.yml"]},"push":{"branches":["main"],"paths":["src/sec_bulk.py","src/sec_api_subset.py","src/extract_verified_sec_revenue.py","tests/test_sec_bulk.py","tests/test_sec_bulk_revenue_integration.py","data/earnings_ledger/source_registry.json",".github/workflows/hf-bucket-smoke.yml"]},"workflow_dispatch":true},"secret-guard":{"pull_request":{},"push":{"branches":["main","master"]},"workflow_dispatch":true},"secret-scan-gitleaks":{"push":{},"pull_request":{},"workflow_dispatch":true},"unit-audit":{"pull_request":{"paths":["src/build_primary_api.py","src/build_semiconductor_profit_api.py","src/build_demand_api.py","site/src/lib/unit-audit.js","site/scripts/audit-units.ts","site/scripts/test-unit-audit.ts","site/package.json",".github/workflows/hf-bucket-smoke.yml"]},"push":{"branches":["main"],"paths":["src/build_primary_api.py","src/build_semiconductor_profit_api.py","src/build_demand_api.py","site/src/lib/unit-audit.js","site/scripts/audit-units.ts","site/scripts/test-unit-audit.ts","site/package.json",".github/workflows/hf-bucket-smoke.yml"]}},"verified-revenue-growth":{"workflow_dispatch":true,"push":{"branches":["main"],"paths":[".github/workflows/hf-bucket-smoke.yml","src/derive_verified_revenue_growth.py","src/derive_verified_revenue_qoq.py","src/build_verified_revenue_actuals_ledger.py","src/derive_persisted_revenue_growth.py","src/audit_verified_revenue_growth_duration.py","tests/test_verified_revenue_growth.py","tests/test_verified_revenue_qoq.py","tests/test_persisted_revenue_actuals_join.py","tests/test_verified_revenue_growth_duration_audit.py","data/earnings_ledger/verified_revenue_latest.json","data/earnings_ledger/verified_revenue_lineage_audit_latest.json"]},"pull_request":{"paths":[".github/workflows/hf-bucket-smoke.yml","src/derive_verified_revenue_growth.py","src/derive_verified_revenue_qoq.py","src/build_verified_revenue_actuals_ledger.py","src/derive_persisted_revenue_growth.py","src/audit_verified_revenue_growth_duration.py","tests/test_verified_revenue_growth.py","tests/test_verified_revenue_qoq.py","tests/test_persisted_revenue_actuals_join.py","tests/test_verified_revenue_growth_duration_audit.py","data/earnings_ledger/verified_revenue_latest.json","data/earnings_ledger/verified_revenue_lineage_audit_latest.json"]}},"verified-revenue-lineage":{"pull_request":{"paths":["src/audit_earnings_evidence.py","src/audit_verified_revenue_lineage.py","tests/test_earnings_evidence_audit.py","tests/test_verified_revenue_lineage.py","data/earnings_ledger/**",".github/workflows/hf-bucket-smoke.yml"]},"push":{"branches":["main"],"paths":["src/audit_earnings_evidence.py","src/audit_verified_revenue_lineage.py","tests/test_earnings_evidence_audit.py","tests/test_verified_revenue_lineage.py","data/earnings_ledger/**",".github/workflows/hf-bucket-smoke.yml"]},"workflow_dispatch":true},"verified-sec-capex":{"workflow_dispatch":true,"schedule":["47
+          */2 * * *"],"push":{"branches":["main"],"paths":[".github/workflows/hf-bucket-smoke.yml","src/extract_verified_sec_capex.py","tests/test_verified_sec_capex.py","data/earnings_ledger/events.ndjson"]},"pull_request":{"paths":[".github/workflows/hf-bucket-smoke.yml","src/extract_verified_sec_capex.py","tests/test_verified_sec_capex.py","data/earnings_ledger/events.ndjson"]}},"verified-sec-fcf":{"workflow_dispatch":true,"schedule":["57
+          */2 * * *"],"push":{"branches":["main"],"paths":[".github/workflows/hf-bucket-smoke.yml","src/extract_verified_sec_fcf.py","tests/test_verified_sec_fcf.py","src/push_earnings_commit_with_retry.sh","tests/test_earnings_push_recovery.py","data/earnings_ledger/events.ndjson"]},"pull_request":{"paths":[".github/workflows/hf-bucket-smoke.yml","src/extract_verified_sec_fcf.py","tests/test_verified_sec_fcf.py","src/push_earnings_commit_with_retry.sh","tests/test_earnings_push_recovery.py","data/earnings_ledger/events.ndjson"]}},"verified-sec-inventory":{"workflow_dispatch":true,"schedule":["41
+          */2 * * *"],"push":{"branches":["main"],"paths":[".github/workflows/hf-bucket-smoke.yml","src/extract_verified_sec_inventory.py","src/push_earnings_commit_with_retry.sh","tests/test_verified_sec_inventory.py","tests/test_earnings_push_recovery.py","data/earnings_ledger/events.ndjson"]},"pull_request":{"paths":[".github/workflows/hf-bucket-smoke.yml","src/extract_verified_sec_inventory.py","src/push_earnings_commit_with_retry.sh","tests/test_verified_sec_inventory.py","tests/test_earnings_push_recovery.py","data/earnings_ledger/events.ndjson"]}},"verified-sec-revenue":{"workflow_dispatch":true,"schedule":["23
+          */2 * * *"],"push":{"branches":["main"],"paths":[".github/workflows/hf-bucket-smoke.yml","src/extract_verified_sec_revenue.py","tests/test_verified_sec_revenue.py"]},"pull_request":{"paths":[".github/workflows/hf-bucket-smoke.yml","src/extract_verified_sec_revenue.py","tests/test_verified_sec_revenue.py"]}},"yahoo-market-cache-stats":{"workflow_dispatch":true,"push":{"branches":["main","research/yahoo-market-cache-stats"],"paths":["config/project.json","src/audit_investor2_yahoo_market_cache.py","tests/test_audit_investor2_yahoo_market_cache.py",".github/workflows/hf-bucket-smoke.yml"]}}}'
+      run: |
+        python3 - <<'PY'
+        import json
+        import os
+        import re
+        import subprocess
+
+        def matches(pattern, item):
+            pattern = re.escape(pattern).replace(r"\*\*/", "(?:.*/)?").replace(r"\*\*", ".*").replace(r"\*", "[^/]*").replace(r"\?", "[^/]")
+            return re.fullmatch(pattern, item) is not None
+
+        def changed(event, name):
+            if name == "pull_request":
+                pr = event["pull_request"]
+                pair = pr["base"]["sha"] + "..." + pr["head"]["sha"]
+            elif name == "push" and not event.get("deleted") and set(event["before"]) != {"0"}:
+                pair = event["before"] + ".." + event["after"]
+            elif name == "push" and event.get("deleted"):
+                return []
+            else:
+                return None
+            result = subprocess.run(["git", "diff", "--name-only", "-z", "--no-renames", pair], capture_output=True)
+            if result.returncode:
+                # GitHub runs path-filtered workflows when it cannot calculate the diff.
+                print("Change list unavailable; applying branch and event filters.")
+                return None
+            return [os.fsdecode(path) for path in result.stdout.split(b"\0") if path]
+
+        def applies(rule, event, name, branch, tag, changes, task, key):
+            if name not in rule:
+                return False
+            spec = rule[name]
+            if name == "workflow_dispatch":
+                return task == key
+            if name == "schedule":
+                return event["schedule"] in spec
+            if name == "push" and event.get("deleted"):
+                return False
+            if tag:
+                return (not spec.get("branches") or "tags" in spec) and (
+                    not spec.get("tags") or any(matches(p, tag) for p in spec["tags"]))
+            if spec.get("branches") and not any(matches(p, branch) for p in spec["branches"]):
+                return False
+            return changes is None or not spec.get("paths") or any(matches(p, f) for p in spec["paths"] for f in changes)
+
+        with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as f:
+            event = json.load(f)
+        name = os.environ["GITHUB_EVENT_NAME"]
+        ref = os.environ["GITHUB_REF"]
+        branch = event["pull_request"]["base"]["ref"] if name == "pull_request" else ref.removeprefix("refs/heads/")
+        tag = ref.removeprefix("refs/tags/") if ref.startswith("refs/tags/") else ""
+        changes = changed(event, name)
+        task = event.get("inputs", {}).get("task") or "hf-bucket-smoke"
+        with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+            for key, rule in json.loads(os.environ["ROUTES"]).items():
+                enabled = applies(rule, event, name, branch, tag, changes, task, key)
+                if enabled:
+                    print(key)
+                print(f"{key}={str(enabled).lower()}", file=out)
+        PY
+  actions-safety:
+    name: safety
+    if: ${{ needs.route.outputs.actions-safety == 'true' }}
+    needs:
+    - route
+    permissions:
+      contents: read
+    uses: KAFKA2306/agent-resources/.github/workflows/actions-safety-reusable.yml@fff1a85a3bb274fafe19671e6517196c2ef2a5ad
+  ai-infrastructure:
+    name: collect
+    if: ${{ needs.route.outputs.ai-infrastructure == 'true' }}
+    needs:
+    - route
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        fetch-depth: 0
+    - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+      with:
+        python-version: '3.12'
+    - name: Require SEC user agent
+      run: test -n "${SEC_USER_AGENT:-}"
+    - name: Unit tests
+      run: python -m pip install pytest && python -m pytest -q tests/test_ai_infrastructure_observations.py
+    - name: Verify live SEC Company Facts coverage
+      if: github.event_name == 'pull_request'
+      run: |
+        python src/collect_ai_infrastructure_sec.py --output /tmp/ai-infrastructure-sec-cash-ppe.json
+        python src/build_ai_infrastructure_view.py --sec /tmp/ai-infrastructure-sec-cash-ppe.json --output-dir /tmp/ai-infrastructure-view
+        python - <<'PY'
+        import json
+        from pathlib import Path
+        view = json.loads(Path('/tmp/ai-infrastructure-view/index.json').read_text())
+        coverage = json.loads(Path('/tmp/ai-infrastructure-view/coverage.json').read_text())
+        assert view['schema_version'] == 'ai-infrastructure-view.v2'
+        assert coverage['company_count'] >= 10
+        assert {'compute', 'memory', 'network', 'power'} <= set(coverage['domains'])
+        assert not [r for r in view['observations'] if r.get('concept_id') == 'capital_expenditures' and r.get('source_tier') == 'primary_regulatory']
+        assert all(r['concept_id'] == 'cash_paid_for_property_plant_equipment' for r in view['observations'] if r.get('sec_concept') == 'PaymentsToAcquirePropertyPlantAndEquipment')
+        print(coverage)
+        PY
+    - name: Collect and publish evidence
+      if: github.event_name != 'pull_request'
+      run: |
+        python src/collect_ai_infrastructure_sec.py
+        python src/build_ai_infrastructure_view.py
+    - name: Commit changed evidence
+      if: github.event_name != 'pull_request'
+      run: |
+        if test -z "$(git status --porcelain -- data/financial_db/ai_infrastructure_sec_cash_ppe.json site/public/api/v1/ai-infrastructure)"; then
+          echo 'No AI infrastructure evidence changes.'
+          exit 0
+        fi
+        git config user.name 'github-actions[bot]'
+        git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+        git add data/financial_db/ai_infrastructure_sec_cash_ppe.json site/public/api/v1/ai-infrastructure
+        git commit -m 'data: update AI infrastructure evidence'
+        # Retry unrelated concurrent main pushes; fail closed if source or output changed.
+        PUSH_GUARD_PATHS='src/collect_ai_infrastructure_sec.py src/build_ai_infrastructure_view.py data/financial_db/ai_infrastructure_observations.json data/financial_db/ai_infrastructure_sec_cash_ppe.json site/public/api/v1/ai-infrastructure' \
+          bash src/push_earnings_commit_with_retry.sh
+  canonical-ledger-bootstrap:
+    name: bootstrap
+    if: ${{ needs.route.outputs.canonical-ledger-bootstrap == 'true' }}
+    needs:
+    - route
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        ref: ${{ github.ref_name }}
+    - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78
+      with:
+        version: 0.8.22
+    - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+      with:
+        python-version: '3.12'
+    - name: Install deterministic environment
+      run: uv sync
+    - name: Replay archived live Google Sheet into canonical ledger
+      run: |
+        source_xlsx="data/raw/google_sheets_import/1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ/a5ab21206c397dcf7d7603bb32c0a8e7cd6636d2b4efedbe3d88ff5c8a79a8dd/source.xlsx"
+        uv run python -m src.ingest_google_sheets --spreadsheet-id 1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ --xlsx "$source_xlsx"
+        uv run python -m src.ingest_primary_project_seeds
+        uv run python -m src.export_capex_project_analysis
+        uv run python -m src.validate_canonical
+        uv run python -m src.round_trip
+        uv run python -m src.source_round_trip
+        uv run python -m src.build_api_v2
+        uv run python -m src.export_google_sheets --output-json data/derived/google_sheets_projection.json
+    - name: Commit deterministic seed
+      run: |
+        set -euo pipefail
+        git config user.name "github-actions[bot]"
+        git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+        git add data/registry/entities.json data/canonical data/derived data/raw/google_sheets_import data/raw/company_ir site/public/api/v2
+        if [ -d data/conflicts ]; then git add data/conflicts; fi
+        if git diff --cached --quiet; then
+          echo "Canonical seed already current"
+          exit 0
+        fi
+        git commit -m "data: seed canonical infrastructure ledger from archived Sheet"
+        git push origin "HEAD:${GITHUB_REF_NAME}"
+  canonical-ledger:
+    name: validate
+    if: ${{ needs.route.outputs.canonical-ledger == 'true' }}
+    needs:
+    - route
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    env:
+      CAPEX_SPREADSHEET_ID: 1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ
+      GOOGLE_OAUTH_ACCESS_TOKEN: ${{ secrets.GOOGLE_OAUTH_ACCESS_TOKEN }}
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+    - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78
+      with:
+        version: 0.8.22
+    - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+      with:
+        python-version: '3.12'
+    - name: Install deterministic environment
+      run: uv sync
+    - name: Ingest source before validation
+      shell: bash
+      run: |
+        if [[ "${{ github.event_name }}" == "schedule" || "${{ github.event_name }}" == "workflow_dispatch" ]]; then
+          uv run python -m src.ingest_google_sheets --spreadsheet-id "$CAPEX_SPREADSHEET_ID" | tee /tmp/live-ingest.json
+          live_source_sha=$(uv run python -c 'import json; print(json.load(open("/tmp/live-ingest.json"))["source_sha256"])')
+          echo "LIVE_SOURCE_SHA=$live_source_sha" >> "$GITHUB_ENV"
+        else
+          source_xlsx="data/raw/google_sheets_import/1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ/a5ab21206c397dcf7d7603bb32c0a8e7cd6636d2b4efedbe3d88ff5c8a79a8dd/source.xlsx"
+          uv run python -m src.ingest_google_sheets --spreadsheet-id "$CAPEX_SPREADSHEET_ID" --xlsx "$source_xlsx"
+        fi
+        uv run python -m src.ingest_primary_project_seeds
+        uv run python -m src.export_capex_project_analysis
+    - name: Restore successful live-source state
+      if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+      id: live-source-state
+      uses: actions/cache/restore@v6
+      with:
+        path: .cache/capex-projection-success
+        key: capex-projection-success-${{ env.LIVE_SOURCE_SHA }}
+    - name: Test canonical ingest invariants
+      run: uv run python -m pytest -q tests/test_semicon_canonical_ledger.py tests/test_api_v2_publication.py
+    - name: Validate schema, provenance, duplicates and NULL policy
+      run: uv run python -m src.validate_canonical
+    - name: Validate canonical to Sheets to canonical round-trip
+      run: uv run python -m src.round_trip
+    - name: Validate original Sheet semantics after regeneration
+      run: uv run python -m src.source_round_trip
+    - name: Publish canonical API JSON
+      run: uv run python -m src.build_api_v2
+    - name: Build machine-readable hash and freshness status
+      run: uv run python -m src.audit_snapshot
+    - name: Build canonical semantic diff
+      run: uv run python -m src.semantic_diff
+    - name: Gate Canonical to Derived/Mart with dbt
+      working-directory: dbt
+      run: uv run --with "dbt-duckdb==1.11.0" dbt build --profiles-dir .
+    - name: Generate dbt lineage metadata
+      working-directory: dbt
+      run: uv run --with "dbt-duckdb==1.11.0" dbt docs generate --profiles-dir .
+    - name: Apply Sheets projection after all gates pass
+      if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && steps.live-source-state.outputs.cache-hit != 'true'
+      run: uv run python -m src.export_google_sheets --spreadsheet-id "$CAPEX_SPREADSHEET_ID" --apply
+    - name: Mark live source as successfully projected
+      if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && steps.live-source-state.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        mkdir -p .cache/capex-projection-success
+        printf '%s\n' "$LIVE_SOURCE_SHA" > .cache/capex-projection-success/source_sha256
+    - name: Persist successful live-source state
+      if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && steps.live-source-state.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v6
+      with:
+        path: .cache/capex-projection-success
+        key: capex-projection-success-${{ env.LIVE_SOURCE_SHA }}
+    - name: Preserve scheduled-run audit outputs
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: canonical-ledger-audit-${{ github.run_id }}
+        path: |
+          data/raw/google_sheets_import/${{ env.CAPEX_SPREADSHEET_ID }}/
+          data/canonical/
+          data/derived/
+          data/conflicts/
+          data/audit/canonical-ledger-status.json
+          data/audit/canonical-semantic-diff.json
+          dbt/target/manifest.json
+          dbt/target/catalog.json
+          dbt/target/run_results.json
+        if-no-files-found: error
+        retention-days: 30
+    concurrency:
+      group: canonical-ledger-${{ github.ref }}
+      cancel-in-progress: false
+  data-platform-standard:
+    name: standard
+    if: ${{ needs.route.outputs.data-platform-standard == 'true' }}
+    needs:
+    - route
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+    - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78
+      with:
+        version: 0.8.22
+    - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+      with:
+        python-version: '3.12'
+    - name: Install existing locked environment
+      run: uv sync
+    - name: Verify Data Platform Standard v1
+      run: uv run python src/check_data_platform_standard.py
+    - name: Run deterministic service tests
+      run: uv run python -m pytest tests/test_data_platform_standard.py -q
+    - name: Verify dbt Medallion contracts
+      working-directory: dbt
+      run: uv run --with "dbt-duckdb==1.11.0" dbt build --profiles-dir .
+    - name: Generate dbt docs and lineage metadata
+      working-directory: dbt
+      run: uv run --with "dbt-duckdb==1.11.0" dbt docs generate --profiles-dir .
+    - name: Upload dbt lineage evidence
+      uses: actions/upload-artifact@v4
+      with:
+        name: dbt-medallion-lineage
+        path: |
+          dbt/target/manifest.json
+          dbt/target/catalog.json
+          dbt/target/run_results.json
+    - name: Verify MCP 2026-07-28 discovery, tools and parity
+      run: uv run --with "mcp>=2,<3" python src/check_mcp_contract.py
+  dependency-vuln:
+    name: dependency-vulnerability
+    if: ${{ needs.route.outputs.dependency-vuln == 'true' }}
+    needs:
+    - route
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+    - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78
+      with:
+        version: 0.8.22
+    - name: Resolve Python dependencies in the runner
+      run: uv lock
+    - name: Scan resolved dependencies
+      shell: bash
+      run: |
+        set -euo pipefail
+        version="0.75.0"
+        archive="trivy_${version}_Linux-64bit.tar.gz"
+        checksums="trivy_${version}_checksums.txt"
+        base="https://github.com/aquasecurity/trivy/releases/download/v${version}"
+        curl -fsSLO "${base}/${archive}"
+        curl -fsSLO "${base}/${checksums}"
+        grep "  ${archive}$" "${checksums}" | sha256sum --check --strict -
+        tar -xzf "${archive}" trivy
+        ./trivy fs --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --no-progress .
+  design-check:
+    name: build-design
+    if: ${{ needs.route.outputs.design-check == 'true' }}
+    needs:
+    - route
+    permissions:
+      contents: read
+    runs-on: ubuntu-24.04
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+    - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78
+      with:
+        version: 0.8.22
+    - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+      with:
+        python-version: '3.12'
+    - name: Install deterministic Python environment
+      run: uv sync
+    - name: Verify README exposes the live GitHub Pages URL
+      env:
+        GITHUB_REPOSITORY: ${{ github.repository }}
+      run: uv run python src/check_readme_pages_link.py
+    - name: Fetch primary SEC facts
+      env:
+        SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}
+      run: uv run python src/build_primary_api.py
+    - name: Fetch direct quarterly semiconductor facts
+      env:
+        SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}
+      run: uv run python src/build_semiconductor_profit_api.py
+    - name: Fetch normalized demand-side facts
+      env:
+        SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}
+      run: uv run python src/build_demand_api.py
+    - name: Fetch annual resilience facts
+      env:
+        SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}
+      run: uv run python src/build_semiconductor_resilience_api_v2.py
+    - name: Build ontology-backed research API
+      run: uv run python src/build_semiconductor_research_api.py
+    - name: Finalize self-funding evaluation rules
+      run: uv run python src/finalize_semiconductor_research_api.py
+    - name: Build Financial Database v3 with NAND operating KPIs
+      run: uv run python src/build_financial_database_with_nand.py
+    - name: Build analytical Star Schema projection
+      run: uv run python src/build_star_schema.py
+    - name: Build canonical AI infrastructure projection
+      env:
+        SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}
+      run: |
+        test -n "${SEC_USER_AGENT:-}"
+        uv run python src/collect_ai_infrastructure_sec.py
+        uv run python src/build_ai_infrastructure_view.py
+        uv run python - <<'PY'
+        import json
+        from pathlib import Path
+        view=json.loads(Path('site/public/api/v1/ai-infrastructure/index.json').read_text())
+        assert view['schema_version'] == 'ai-infrastructure-view.v2'
+        assert not [r for r in view['observations'] if r.get('concept_id') == 'capital_expenditures' and r.get('source_tier') == 'primary_regulatory']
+        assert all(r['concept_id'] == 'cash_paid_for_property_plant_equipment' for r in view['observations'] if r.get('sec_concept') == 'PaymentsToAcquirePropertyPlantAndEquipment')
+        PY
+    - name: Run data contract suite once
+      run: uv run python -m pytest -q --ignore=tests/test_audit_investor2_yahoo_market_cache.py
+    - name: Verify research, NAND, and financial database counts
+      run: |
+        python - <<'PY'
+        import json
+        import sqlite3
+        from pathlib import Path
+
+        research = json.loads(Path('site/public/api/v2/semiconductor-research/index.json').read_text(encoding='utf-8'))
+        financial = json.loads(Path('site/public/api/v3/financial-database/index.json').read_text(encoding='utf-8'))
+        assert research['schema_version'] == 'semiconductor-research-workbench.v2'
+        assert research['summary']['company_count'] >= 12
+        assert research['summary']['reported_fact_count'] >= 250
+        assert research['summary']['evaluation_count'] >= 72
+        assert research['summary']['evidence_edge_count'] >= 100
+        assert financial['schema_version'] == 'financial-database.v3'
+        star = json.loads(Path('site/public/api/v3/financial-database/star-schema.json').read_text(encoding='utf-8'))
+        assert star['schema_version'] == 'financial-star-schema.v1'
+        assert star['source_content_hash'] == financial['content_hash']
+        assert star['audit']['counts']['fact_observations'] == len(financial['observations'])
+        assert 'nand-operating-kpis.v1' in financial['extensions']
+        assert financial['audit']['status'] == 'PASS'
+        assert financial['audit']['counts']['entities'] == len(financial['entities'])
+        assert financial['audit']['counts']['observations'] == len(financial['observations'])
+        assert financial['audit']['counts']['nand_actual_observations'] >= 8
+        assert financial['audit']['counts']['nand_derived_observations'] >= 2
+        assert len(financial['views']['nand_kpi_comparisons']) >= 4
+        db = sqlite3.connect('site/public/api/v3/financial-database/financial.db')
+        assert db.execute('PRAGMA integrity_check').fetchone()[0] == 'ok'
+        assert db.execute('SELECT COUNT(*) FROM observations').fetchone()[0] == len(financial['observations'])
+        assert db.execute('SELECT COUNT(*) FROM fact_observation').fetchone()[0] == len(financial['observations'])
+        assert db.execute("SELECT COUNT(*) FROM observations WHERE concept_id LIKE 'nand_%'").fetchone()[0] >= 10
+        db.close()
+        PY
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 22.23.4
+        cache: npm
+        cache-dependency-path: site/package-lock.json
+    - name: Build Astro from generated research data
+      working-directory: site
+      env:
+        GITHUB_REPOSITORY: ${{ github.repository }}
+        PUBLIC_BUILD_SHA: ${{ github.sha }}
+      run: |
+        npm ci
+        npm run build
+    - name: Verify ledger page live publication boundary
+      run: uv run python src/check_ledger_page_publication_boundary.py
+    - name: Verify BI workbench and supporting routes
+      run: |
+        set -euo pipefail
+        test -s site/dist/assets/bi-workbench.css
+        test -s site/dist/assets/bi-workbench.js
+        test -s site/dist/api/v1/ai-infrastructure/index.json
+        test -s site/dist/api/v3/financial-database/index.json
+        test -s site/dist/api/v3/financial-database/star-schema.json
+        test -s site/dist/api/v3/financial-database/financial.db
+        for page in \
+          site/dist/projects/index.html \
+          site/dist/companies/index.html \
+          site/dist/financials/index.html \
+          site/dist/capacity/index.html \
+          site/dist/facilities/index.html \
+          site/dist/activity/index.html \
+          site/dist/evidence/index.html \
+          site/dist/quality/index.html \
+          site/dist/model/index.html \
+          site/dist/resilience/index.html; do
+          test -s "$page"
+          grep -Fq 'data-workbench' "$page"
+          grep -Fq 'RESEARCH WORKBENCH' "$page"
+          ! grep -Fq 'pastel-watercolor.css' "$page"
+          ! grep -Fq 'research-context.js' "$page"
+          ! grep -Fq 'research-context.css' "$page"
+        done
+        grep -Fq 'data-view="projects"' site/dist/model/index.html
+        grep -Fq 'data-view="quality"' site/dist/resilience/index.html
+        grep -Fq 'data-open-columns' site/dist/projects/index.html
+        grep -Fq 'data-open-compare' site/dist/projects/index.html
+        grep -Fq 'data-open-views' site/dist/projects/index.html
+        grep -Fq 'data-command' site/dist/projects/index.html
+        grep -Fq 'data-inspector' site/dist/projects/index.html
+        grep -Fq 'data-compare-bar' site/dist/projects/index.html
+        for page in site/dist/china-ai/index.html site/dist/investment-policy/index.html site/dist/ledger/index.html; do
+          test -s "$page"
+          grep -Fq 'data-aux-workbench' "$page"
+          grep -Fq 'assets/aux-workbench.css' "$page"
+          ! grep -Fq 'pastel-watercolor.css' "$page"
+        done
+    - name: Capture responsive visual evidence
+      working-directory: site
+      run: |
+        set -euo pipefail
+        npx --yes playwright@1.55.0 install chromium
+        npm run preview -- --host 127.0.0.1 --port 4321 >/tmp/workbench-preview.log 2>&1 &
+        preview_pid=$!
+        trap 'kill "$preview_pid" 2>/dev/null || true' EXIT
+        for attempt in $(seq 1 30); do
+          if curl -fsS "http://127.0.0.1:4321/semiconductor-earnings-model/" >/dev/null; then break; fi
+          sleep 1
+        done
+        mkdir -p visual-evidence
+        row_id="$(jq -r '.projects[0].project_id' dist/api/v2/projects/index.json)"
+        encoded_row="$(python -c 'import sys,urllib.parse; print(urllib.parse.quote(sys.argv[1]))' "$row_id")"
+        url="http://127.0.0.1:4321/semiconductor-earnings-model/projects/?row=$encoded_row"
+        npx --yes playwright@1.55.0 screenshot --viewport-size="1440,900" --wait-for-timeout=900 "$url" visual-evidence/workbench-1440x900.png
+        npx --yes playwright@1.55.0 screenshot --viewport-size="1366,768" --wait-for-timeout=900 "$url" visual-evidence/workbench-1366x768.png
+        npx --yes playwright@1.55.0 screenshot --viewport-size="390,844" --wait-for-timeout=900 "http://127.0.0.1:4321/semiconductor-earnings-model/projects/" visual-evidence/workbench-390x844-grid.png
+        npx --yes playwright@1.55.0 screenshot --viewport-size="390,844" --wait-for-timeout=900 "$url" visual-evidence/workbench-390x844-inspector.png
+        test -s visual-evidence/workbench-1440x900.png
+        test -s visual-evidence/workbench-1366x768.png
+        test -s visual-evidence/workbench-390x844-grid.png
+        test -s visual-evidence/workbench-390x844-inspector.png
+    - name: Upload visual evidence
+      uses: actions/upload-artifact@v4
+      with:
+        name: workbench-visual-evidence-${{ github.sha }}
+        path: site/visual-evidence
+        if-no-files-found: error
+  earnings-cross-ledger-identity:
+    name: audit
+    if: ${{ always() && !cancelled() && needs.route.result == 'success' && needs.route.outputs.earnings-cross-ledger-identity == 'true' }}
+    needs:
+    - route
+    - earnings-ledger-update
+    - verified-sec-revenue
+    - verified-sec-inventory
+    - verified-sec-capex
+    - earnings-lineage
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        fetch-depth: 0
+    - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+      with:
+        python-version: '3.12'
+    - name: Install test dependency
+      run: python -m pip install pytest
+    - name: Run regression tests
+      run: python -m pytest -q tests/test_earnings_cross_ledger_identity.py
+    - name: Audit accepted/rejected identity exclusivity
+      run: python src/audit_earnings_cross_ledger_identity.py
+    - name: Persist audit on main
+      if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+      run: |
+        if [ -z "$(git status --porcelain -- data/earnings_ledger/cross_ledger_identity_audit_latest.json)" ]; then
+          exit 0
+        fi
+        git config user.name 'github-actions[bot]'
+        git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+        git add data/earnings_ledger/cross_ledger_identity_audit_latest.json
+        git commit -m 'data: update cross-ledger identity audit'
+        PUSH_GUARD_PATHS="data/earnings_ledger/events.ndjson data/earnings_ledger/rejected.ndjson src/audit_earnings_cross_ledger_identity.py" bash src/push_earnings_commit_with_retry.sh
+    concurrency:
+      group: ${{ github.ref == 'refs/heads/main' && 'earnings-ledger-main-writers' || format('{0}-{1}', 'earnings-cross-ledger-identity', github.ref) }}
+      cancel-in-progress: false
+  earnings-ledger-coherence:
+    name: audit
+    if: ${{ needs.route.outputs.earnings-ledger-coherence == 'true' }}
+    needs:
+    - route
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+    - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+      with:
+        python-version: '3.12'
+    - name: Install test dependency
+      run: python -m pip install --disable-pip-version-check pytest
+    - name: Run coherence regression tests
+      run: python -m pytest -q tests/test_earnings_run_coherence.py
+    - name: Audit committed ledger coherence
+      run: python src/audit_earnings_run_coherence.py
+    concurrency:
+      group: earnings-ledger-coherence-${{ github.ref }}
+      cancel-in-progress: true
+  earnings-ledger-update:
+    name: collect-audit-persist
+    if: ${{ always() && !cancelled() && needs.route.result == 'success' && needs.route.outputs.earnings-ledger-update == 'true' }}
+    needs:
+    - route
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        fetch-depth: 0
+    - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+      with:
+        python-version: '3.12'
+    - name: Install test dependency
+      run: python -m pip install --disable-pip-version-check pytest
+    - name: Run ledger unit tests
+      run: python -m pytest -q tests/test_earnings_ledger.py tests/test_earnings_evidence_audit.py tests/test_earnings_semantic_duplicates.py tests/test_earnings_period_normalization.py tests/test_earnings_accounting_basis.py
+        tests/test_earnings_rejection_reasons.py tests/test_earnings_published_at_audit.py tests/test_earnings_source_registry_audit.py tests/test_earnings_consensus_separation.py tests/test_earnings_ledger_publication.py
+        tests/test_earnings_push_recovery.py
+    - name: Audit source registry contract
+      run: python src/audit_earnings_source_registry.py
+    - name: Collect with retry
+      env:
+        SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}
+      shell: bash
+      run: |
+        set -u
+        if [ -z "${SEC_USER_AGENT:-}" ]; then
+          echo "Repository variable SEC_USER_AGENT is required."
+          exit 1
+        fi
+        ok=0
+        for attempt in 1 2 3; do
+          echo "collector attempt ${attempt}/3"
+          if python src/earnings_ledger.py; then
+            ok=1
+            break
+          fi
+          if [ "$attempt" -lt 3 ]; then
+            sleep $((attempt * 30))
+          fi
+        done
+        if [ "$ok" -ne 1 ]; then
+          echo "collector failed after 3 attempts"
+          exit 1
+        fi
+    - name: Deterministic post-collection audit
+      run: python src/earnings_ledger.py --audit-only
+    - name: Audit rejection reason taxonomy
+      run: python src/audit_earnings_rejection_reasons.py
+    - name: Reject semantic duplicate earnings events
+      run: python src/audit_earnings_semantic_duplicates.py
+    - name: Normalize primary reporting periods
+      run: python src/normalize_earnings_periods.py
+    - name: Audit GAAP/non-GAAP accounting basis
+      run: python src/audit_earnings_accounting_basis.py
+    - name: Verify SEC publication timestamps with retry
+      env:
+        SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}
+      shell: bash
+      run: |
+        set -u
+        ok=0
+        for attempt in 1 2 3; do
+          echo "published_at verification attempt ${attempt}/3"
+          if python src/audit_earnings_published_at.py; then
+            ok=1
+            break
+          fi
+          if [ "$attempt" -lt 3 ]; then
+            sleep $((attempt * 30))
+          fi
+        done
+        if [ "$ok" -ne 1 ]; then
+          echo "SEC publication timestamp verification failed after 3 attempts"
+          exit 1
+        fi
+    - name: Verify primary evidence content with retry
+      env:
+        SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}
+      shell: bash
+      run: |
+        set -u
+        ok=0
+        for attempt in 1 2 3; do
+          echo "evidence verification attempt ${attempt}/3"
+          if python src/audit_earnings_evidence.py; then
+            ok=1
+            break
+          fi
+          if [ "$attempt" -lt 3 ]; then
+            sleep $((attempt * 30))
+          fi
+        done
+        if [ "$ok" -ne 1 ]; then
+          echo "primary evidence verification failed after 3 attempts"
+          exit 1
+        fi
+    - name: Audit actual versus consensus separation
+      run: python src/audit_earnings_consensus_separation.py
+    - name: Build audited public earnings API
+      run: python src/build_earnings_ledger_publication.py
+    - name: Commit validated ledger changes
+      if: github.event_name != 'pull_request'
+      shell: bash
+      run: |
+        if [ -z "$(git status --porcelain -- data/earnings_ledger site/public/api/v1/earnings-ledger)" ]; then
+          echo "No ledger publication changes."
+          exit 0
+        fi
+        git config user.name "github-actions[bot]"
+        git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+        git add data/earnings_ledger site/public/api/v1/earnings-ledger
+        git commit -m "data: update earnings event ledger"
+        bash src/push_earnings_commit_with_retry.sh
+    concurrency:
+      group: ${{ github.ref == 'refs/heads/main' && 'earnings-ledger-main-writers' || format('{0}-{1}', 'earnings-ledger-update', github.ref) }}
+      cancel-in-progress: false
+  earnings-lineage:
+    name: verify-lineage
+    if: ${{ always() && !cancelled() && needs.route.result == 'success' && needs.route.outputs.earnings-lineage == 'true' }}
+    needs:
+    - route
+    - earnings-ledger-update
+    - verified-sec-revenue
+    - verified-sec-inventory
+    - verified-sec-capex
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        fetch-depth: 0
+    - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+      with:
+        python-version: '3.12'
+    - name: Install test dependency
+      run: python -m pip install --disable-pip-version-check pytest
+    - name: Run lineage regression tests
+      run: python -m pytest -q tests/test_earnings_lineage_manifest.py tests/test_earnings_lineage_derived_audits.py tests/test_earnings_lineage_verifier.py
+    - name: Build lineage manifest
+      run: python src/build_earnings_lineage_manifest.py
+    - name: Verify generated lineage manifest
+      run: python src/verify_earnings_lineage_manifest.py --output data/earnings_ledger/lineage_verification.json
+    - name: Upload lineage verification evidence
+      uses: actions/upload-artifact@v4
+      with:
+        name: earnings-lineage-verification-${{ github.sha }}
+        path: |
+          data/earnings_ledger/lineage_latest.json
+          data/earnings_ledger/lineage_verification.json
+        if-no-files-found: error
+        retention-days: 14
+    - name: Require current lineage manifest when pull request changes lineage inputs
+      if: github.event_name == 'pull_request'
+      shell: bash
+      run: |
+        git fetch origin main
+        if git diff --quiet origin/main...HEAD -- \
+          data/earnings_ledger \
+          ':(exclude)data/earnings_ledger/lineage_latest.json' \
+          src/build_earnings_lineage_manifest.py \
+          src/verify_earnings_lineage_manifest.py; then
+          echo 'No lineage input changes in PR; main push will refresh the manifest.'
+        else
+          git diff --exit-code -- data/earnings_ledger/lineage_latest.json
+        fi
+    - name: Commit validated lineage manifest
+      if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+      shell: bash
+      run: |
+        if [ -z "$(git status --porcelain -- data/earnings_ledger/lineage_latest.json)" ]; then
+          echo "No lineage changes."
+          exit 0
+        fi
+        git config user.name "github-actions[bot]"
+        git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+        git add data/earnings_ledger/lineage_latest.json
+        git commit -m "data: update earnings ledger lineage"
+        PUSH_GUARD_PATHS="data/earnings_ledger src/build_earnings_lineage_manifest.py src/verify_earnings_lineage_manifest.py" bash src/push_earnings_commit_with_retry.sh
+    concurrency:
+      group: ${{ github.ref == 'refs/heads/main' && 'earnings-ledger-main-writers' || format('{0}-{1}', 'earnings-lineage', github.ref) }}
+      cancel-in-progress: false
+  earnings-source-state:
+    name: build-source-state
+    if: ${{ always() && !cancelled() && needs.route.result == 'success' && (needs.route.outputs.earnings-source-state == 'true' || (github.ref == 'refs/heads/main' && needs.earnings-ledger-update.result
+      == 'success')) }}
+    needs:
+    - route
+    - earnings-ledger-update
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        ref: ${{ github.ref }}
+        fetch-depth: 0
+    - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+      with:
+        python-version: '3.12'
+    - name: Install test dependency
+      run: python -m pip install --disable-pip-version-check pytest
+    - name: Run source-state regression tests
+      run: python -m pytest -q tests/test_earnings_source_state.py
+    - name: Build fail-closed source cursor state
+      run: python src/build_earnings_source_state.py
+    - name: Commit validated source state
+      if: github.event_name != 'pull_request'
+      shell: bash
+      run: |
+        if [ -z "$(git status --porcelain -- data/earnings_ledger/source_state.json)" ]; then
+          echo "No source-state changes."
+          exit 0
+        fi
+        git config user.name "github-actions[bot]"
+        git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+        git add data/earnings_ledger/source_state.json
+        git commit -m "data: update earnings source state"
+        git pull --rebase origin main
+        git push origin HEAD:main
+    concurrency:
+      group: earnings-source-state-${{ github.event_name }}-${{ github.ref }}
+      cancel-in-progress: false
+  edinetdb-quota-owner-validate-plan:
+    name: validate-plan
+    if: ${{ needs.route.outputs.edinetdb-quota-owner == 'true' }}
+    needs:
+    - route
+    permissions:
+      actions: write
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+    - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+      with:
+        python-version: '3.12'
+    - name: Install test dependency
+      run: python -m pip install 'pytest>=8,<9'
+    - name: Print guarded quota plan without network access
+      run: python src/edinetdb_quota_guard.py --plan-only
+    - name: Test acquisition and financial-analysis contracts
+      run: python -m pytest tests/test_edinetdb_quota_owner.py tests/test_edinetdb_quota_guard.py tests/test_financial_analysis_projection.py
+  edinetdb-quota-owner-sync:
+    name: sync
+    if: ${{ needs.route.outputs.edinetdb-quota-owner == 'true' && (github.event_name == 'schedule' || github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.fetch))
+      }}
+    needs:
+    - route
+    - edinetdb-quota-owner-validate-plan
+    permissions:
+      actions: write
+      contents: write
+    runs-on: ubuntu-latest
+    concurrency:
+      group: edinetdb-quota-owner
+      cancel-in-progress: false
+    env:
+      EDINETDB_API_KEY: ${{ secrets.EDINETDB_API_KEY }}
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        fetch-depth: 0
+    - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+      with:
+        python-version: '3.12'
+    - name: Refresh consumer projections once through quota guard
+      id: fetch
+      shell: bash
+      run: |
+        if [ -z "$EDINETDB_API_KEY" ]; then
+          echo "EDINETDB_API_KEY is not configured; skipping authenticated fetch."
+          echo "ran=false" >> "$GITHUB_OUTPUT"
+          exit 0
+        fi
+        python src/edinetdb_quota_guard.py
+        echo "ran=true" >> "$GITHUB_OUTPUT"
+    - name: Build deterministic financial analysis
+      if: steps.fetch.outputs.ran == 'true'
+      run: python src/build_financial_analysis_projection.py
+    - name: Commit quota, projections and financial analysis
+      id: materialize
+      if: steps.fetch.outputs.ran == 'true'
+      shell: bash
+      run: |
+        git add data/edinetdb_quota data/edinetdb_projections data/financial_analysis
+        if git diff --cached --quiet; then
+          echo "No materialized financial-data changes."
+          echo "changed=false" >> "$GITHUB_OUTPUT"
+          exit 0
+        fi
+        git config user.name "github-actions[bot]"
+        git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+        git commit -m "data: refresh financial projections and analysis"
+        git pull --rebase origin "$GITHUB_REF_NAME"
+        git push origin "HEAD:$GITHUB_REF_NAME"
+        echo "changed=true" >> "$GITHUB_OUTPUT"
+        echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+    - name: Dispatch central Hugging Face data lake publisher
+      if: steps.materialize.outputs.changed == 'true'
+      env:
+        GH_TOKEN: ${{ github.token }}
+        EXPECTED_SOURCE_SHA: ${{ steps.materialize.outputs.sha }}
+      shell: bash
+      run: |
+        gh workflow run hf-bucket-smoke.yml \
+                    -f task=hf-bucket-smoke \
+          --ref "$GITHUB_REF_NAME" \
+          -f expected_source_sha="$EXPECTED_SOURCE_SHA"
+  factor-lab-update-contract:
+    name: contract
+    if: ${{ needs.route.outputs.factor-lab-update == 'true' }}
+    needs:
+    - route
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+    - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78
+      with:
+        version: 0.8.22
+    - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+      with:
+        python-version: '3.12'
+    - name: Install deterministic Python environment
+      run: uv sync
+    - name: Test Factor Lab math, point-in-time panel, and anti-leakage rules
+      run: uv run python -m pytest tests/test_factor_lab.py -q
+    concurrency:
+      group: factor-lab-${{ github.ref }}-contract
+      cancel-in-progress: true
+  factor-lab-update-refresh:
+    name: refresh
+    if: ${{ needs.route.outputs.factor-lab-update == 'true' && (github.event_name != 'pull_request') }}
+    needs:
+    - route
+    - factor-lab-update-contract
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+    - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78
+      with:
+        version: 0.8.22
+    - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+      with:
+        python-version: '3.12'
+    - name: Install deterministic Python environment
+      run: uv sync
+    - name: Rebuild canonical Financial Database v3
+      env:
+        SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}
+      run: |
+        set -euo pipefail
+        test -n "${SEC_USER_AGENT:-}"
+        uv run python src/build_primary_api.py
+        uv run python src/build_semiconductor_profit_api.py
+        uv run python src/build_semiconductor_resilience_api_v2.py
+        uv run python src/build_semiconductor_research_api.py
+        uv run python src/finalize_semiconductor_research_api.py
+        uv run python src/build_demand_api.py
+        uv run python src/build_financial_database_with_nand.py
+    - name: Build live Factor Lab
+      run: |
+        uv run --with pandas --with "yfinance[repair]" python src/build_factor_lab_live.py \
+          --financial-db site/public/api/v3/financial-database/index.json \
+          --output site/public/api/v3/factor-lab/index.json
+    - name: Verify Factor Lab publication contract
+      run: |
+        set -euo pipefail
+        path=site/public/api/v3/factor-lab/index.json
+        test -s "$path"
+        jq -e '.schema_version == "factor-lab.v1"' "$path" >/dev/null
+        jq -e '.audit.factor_count > 0' "$path" >/dev/null
+        jq -e '.audit.rows_with_any_forward_return > 0' "$path" >/dev/null
+        jq -e '.market_data.raw_persisted == false' "$path" >/dev/null
+        jq -e '.input_contract.raw_market_prices_persisted == false' "$path" >/dev/null
+        jq -e 'all(.factor_tests[]; (.horizon | IN("1m","3m","6m","12m")))' "$path" >/dev/null
+        jq -e 'any(.factor_tests[]; .cross_section_count > 0)' "$path" >/dev/null
+    - name: Commit refreshed Factor Lab
+      run: |-
+        set -euo pipefail
+        git config user.name "github-actions[bot]"
+        git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+        git add site/public/api/v3/factor-lab/index.json
+        if git diff --cached --quiet; then
+          echo "No Factor Lab changes"
+          exit 0
+        fi
+        git commit -m "data: refresh factor lab"
+        # Canonical rebuilders intentionally update other tracked/generated files.
+        # Keep the committed Factor Lab artifact, then discard unrelated runtime output
+        # before rebasing the one-file publication commit.
+        git reset --hard HEAD
+        git clean -fd
+        git pull --rebase origin main
+        git push origin HEAD:main
+    concurrency:
+      group: factor-lab-${{ github.ref }}-refresh
+      cancel-in-progress: true
+  hf-bucket-smoke-validate-contract:
+    name: validate-contract
+    if: ${{ needs.route.outputs.hf-bucket-smoke == 'true' }}
+    needs:
+    - route
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
-
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
-        with:
-          python-version: "3.12"
-
-      - name: Verify dispatched source revision
-        if: github.event_name == 'workflow_dispatch' && inputs.expected_source_sha != ''
-        shell: bash
-        env:
-          EXPECTED_SOURCE_SHA: ${{ inputs.expected_source_sha }}
-        run: |
-          set -euo pipefail
-          if [ "$GITHUB_SHA" != "$EXPECTED_SOURCE_SHA" ]; then
-            echo "Ref moved before publisher dispatch: expected $EXPECTED_SOURCE_SHA, got $GITHUB_SHA" >&2
-            exit 1
-          fi
-
-      - name: Validate fail-closed publish contract
-        shell: bash
-        run: |
-          set -euo pipefail
-          python -m pip install 'pytest>=8,<9'
-          python -m pytest \
-            tests/test_build_data_lake_bundle.py \
-            tests/test_publish_investor2_jquants_private.py \
-            tests/test_publish_investor2_yahoo_market_cache.py
-          python src/build_data_lake_bundle.py \
-            --source-revision "$GITHUB_SHA" \
-            --output .data_lake_bundle
-
-  publish:
-    needs: validate-contract
-    if: github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
-    timeout-minutes: 360
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        persist-credentials: false
+    - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+      with:
+        python-version: '3.12'
+    - name: Verify dispatched source revision
+      if: github.event_name == 'workflow_dispatch' && inputs.expected_source_sha != ''
+      shell: bash
+      env:
+        EXPECTED_SOURCE_SHA: ${{ inputs.expected_source_sha }}
+      run: |
+        set -euo pipefail
+        if [ "$GITHUB_SHA" != "$EXPECTED_SOURCE_SHA" ]; then
+          echo "Ref moved before publisher dispatch: expected $EXPECTED_SOURCE_SHA, got $GITHUB_SHA" >&2
+          exit 1
+        fi
+    - name: Validate fail-closed publish contract
+      shell: bash
+      run: |
+        set -euo pipefail
+        python -m pip install 'pytest>=8,<9'
+        python -m pytest \
+          tests/test_build_data_lake_bundle.py \
+          tests/test_publish_investor2_jquants_private.py \
+          tests/test_publish_investor2_yahoo_market_cache.py
+        python src/build_data_lake_bundle.py \
+          --source-revision "$GITHUB_SHA" \
+          --output .data_lake_bundle
+    concurrency:
+      group: central-hf-data-lake-publisher-${{ github.event_name }}-validate-contract
+      cancel-in-progress: false
+  hf-bucket-smoke-publish:
+    name: publish
+    if: ${{ github.ref == 'refs/heads/main' && (needs.route.outputs.hf-bucket-smoke == 'true' && (github.event_name != 'pull_request')) }}
+    needs:
+    - route
+    - hf-bucket-smoke-validate-contract
     permissions:
       contents: read
       id-token: write
       issues: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
     env:
       HF_OIDC_RESOURCE: buckets/k4fka/kafka-data-lake
       HF_BUCKET: k4fka/kafka-data-lake
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          persist-credentials: false
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        persist-credentials: false
+    - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+      with:
+        python-version: '3.12'
+    - name: Build validated publish bundle
+      shell: bash
+      run: |
+        set -euo pipefail
+        python src/build_data_lake_bundle.py \
+          --source-revision "$GITHUB_SHA" \
+          --output .data_lake_bundle
+    - name: Install pinned Hugging Face CLI
+      shell: bash
+      run: |
+        set -euo pipefail
+        python -m pip install "huggingface_hub==1.29.0"
+        python -c 'import huggingface_hub; assert huggingface_hub.__version__ == "1.29.0", huggingface_hub.__version__'
+        hf --help >/dev/null
+    - name: Verify private bucket and OIDC round trip with residue-free cleanup
+      shell: bash
+      run: |
+        set -euo pipefail
+        SRC=/tmp/hf-smoke.json
+        DST=/tmp/hf-smoke-readback.json
+        REMOTE=".smoke/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}/payload.json"
+        CLEANUP_REQUIRED=0
 
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
-        with:
-          python-version: "3.12"
-
-      - name: Build validated publish bundle
-        shell: bash
-        run: |
-          set -euo pipefail
-          python src/build_data_lake_bundle.py \
-            --source-revision "$GITHUB_SHA" \
-            --output .data_lake_bundle
-
-      - name: Install pinned Hugging Face CLI
-        shell: bash
-        run: |
-          set -euo pipefail
-          python -m pip install "huggingface_hub==1.29.0"
-          python -c 'import huggingface_hub; assert huggingface_hub.__version__ == "1.29.0", huggingface_hub.__version__'
-          hf --help >/dev/null
-
-      - name: Verify private bucket and OIDC round trip with residue-free cleanup
-        shell: bash
-        run: |
-          set -euo pipefail
-          SRC=/tmp/hf-smoke.json
-          DST=/tmp/hf-smoke-readback.json
-          REMOTE=".smoke/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}/payload.json"
-          CLEANUP_REQUIRED=0
-
-          cleanup_best_effort() {
-            if [ "$CLEANUP_REQUIRED" = "1" ]; then
-              hf buckets rm "$HF_BUCKET/$REMOTE" --yes >/dev/null 2>&1 || true
-            fi
-          }
-          trap cleanup_best_effort EXIT
-
-          printf '{"schema":"hf-bucket-smoke.v4","source":"synthetic-only","run_id":"%s","attempt":"%s"}\n' \
-            "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" > "$SRC"
-          EXPECTED_SHA=$(sha256sum "$SRC" | awk '{print $1}')
-
-          hf buckets cp "$SRC" "hf://buckets/$HF_BUCKET/$REMOTE"
-          CLEANUP_REQUIRED=1
-          hf buckets cp "hf://buckets/$HF_BUCKET/$REMOTE" "$DST"
-          ACTUAL_SHA=$(sha256sum "$DST" | awk '{print $1}')
-          test "$EXPECTED_SHA" = "$ACTUAL_SHA"
-
-          INFO=$(hf buckets info "$HF_BUCKET")
-          printf '%s\n' "$INFO"
-          printf '%s\n' "$INFO" | grep -q '"private": true'
-
-          hf buckets rm "$HF_BUCKET/$REMOTE" --yes
-          CLEANUP_REQUIRED=0
-          if hf buckets list "$HF_BUCKET/.smoke/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" -R -q | grep -q 'payload.json'; then
-            echo "Smoke object still exists after cleanup" >&2
-            exit 1
+        cleanup_best_effort() {
+          if [ "$CLEANUP_REQUIRED" = "1" ]; then
+            hf buckets rm "$HF_BUCKET/$REMOTE" --yes >/dev/null 2>&1 || true
           fi
+        }
+        trap cleanup_best_effort EXIT
 
-          echo "HF_SMOKE_RESULT=PASS"
-          echo "HF_SMOKE_SHA256=$ACTUAL_SHA"
-          echo "HF_SMOKE_CLEANUP=PASS"
+        printf '{"schema":"hf-bucket-smoke.v4","source":"synthetic-only","run_id":"%s","attempt":"%s"}\n' \
+          "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" > "$SRC"
+        EXPECTED_SHA=$(sha256sum "$SRC" | awk '{print $1}')
 
-      - name: Publish immutable investor2 Yahoo market cache once
-        id: yahoo_cache
-        shell: bash
-        run: |
-          set -euo pipefail
-          CACHE_CONFIG=config/project.json
-          python -m pip install pandas pyarrow 'yfinance[repair]'
-          python src/publish_investor2_yahoo_market_cache.py \
-            --config "$CACHE_CONFIG" \
-            | tee /tmp/yahoo-market-cache-publish.log
+        hf buckets cp "$SRC" "hf://buckets/$HF_BUCKET/$REMOTE"
+        CLEANUP_REQUIRED=1
+        hf buckets cp "hf://buckets/$HF_BUCKET/$REMOTE" "$DST"
+        ACTUAL_SHA=$(sha256sum "$DST" | awk '{print $1}')
+        test "$EXPECTED_SHA" = "$ACTUAL_SHA"
 
-      - name: Record verified Yahoo market cache evidence
-        if: steps.yahoo_cache.outcome == 'success'
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          CACHE_CONFIG=config/project.json
-          IFS=$'\t' read -r CACHE_BUCKET CACHE_PREFIX CACHE_WRITER EVIDENCE_ISSUE < <(
-            python - "$CACHE_CONFIG" <<'PY'
-          import json
-          import sys
-          from pathlib import Path
+        INFO=$(hf buckets info "$HF_BUCKET")
+        printf '%s\n' "$INFO"
+        printf '%s\n' "$INFO" | grep -q '"private": true'
 
-          config = json.loads(Path(sys.argv[1]).read_text(encoding='utf-8'))["investor2_yahoo_market_cache"]
-          issue = config.get('evidence_issue')
-          print(
-              config['bucket'],
-              config['base_prefix'],
-              config['writer_repository'],
-              '' if issue is None else issue,
-              sep='\t',
-          )
-          PY
-          )
-          test "$CACHE_BUCKET" = "$HF_BUCKET"
+        hf buckets rm "$HF_BUCKET/$REMOTE" --yes
+        CLEANUP_REQUIRED=0
+        if hf buckets list "$HF_BUCKET/.smoke/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}" -R -q | grep -q 'payload.json'; then
+          echo "Smoke object still exists after cleanup" >&2
+          exit 1
+        fi
 
-          MANIFEST=/tmp/yahoo-market-cache-manifest.json
-          hf buckets cp "hf://buckets/$CACHE_BUCKET/$CACHE_PREFIX/manifest.json" "$MANIFEST"
-          BOOTSTRAP_RESULT=$(grep '^YAHOO_MARKET_CACHE_RESULT=' /tmp/yahoo-market-cache-publish.log | tail -1 | cut -d= -f2-)
-          case "$BOOTSTRAP_RESULT" in
-            PUBLISHED|SKIP_ALREADY_PUBLISHED) ;;
-            *) echo "Unexpected Yahoo cache result: $BOOTSTRAP_RESULT" >&2; exit 1 ;;
-          esac
+        echo "HF_SMOKE_RESULT=PASS"
+        echo "HF_SMOKE_SHA256=$ACTUAL_SHA"
+        echo "HF_SMOKE_CLEANUP=PASS"
+    - name: Publish immutable investor2 Yahoo market cache once
+      id: yahoo_cache
+      shell: bash
+      run: |
+        set -euo pipefail
+        CACHE_CONFIG=config/project.json
+        python -m pip install pandas pyarrow 'yfinance[repair]'
+        python src/publish_investor2_yahoo_market_cache.py \
+          --config "$CACHE_CONFIG" \
+          | tee /tmp/yahoo-market-cache-publish.log
+    - name: Record verified Yahoo market cache evidence
+      if: steps.yahoo_cache.outcome == 'success'
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        set -euo pipefail
+        CACHE_CONFIG=config/project.json
+        IFS=$'\t' read -r CACHE_BUCKET CACHE_PREFIX CACHE_WRITER EVIDENCE_ISSUE < <(
+          python - "$CACHE_CONFIG" <<'PY'
+        import json
+        import sys
+        from pathlib import Path
 
-          python - "$MANIFEST" "$BOOTSTRAP_RESULT" "$CACHE_CONFIG" > /tmp/yahoo-market-cache-evidence.md <<'PY'
-          import hashlib
-          import json
-          import sys
-          from pathlib import Path
+        config = json.loads(Path(sys.argv[1]).read_text(encoding='utf-8'))["investor2_yahoo_market_cache"]
+        issue = config.get('evidence_issue')
+        print(
+            config['bucket'],
+            config['base_prefix'],
+            config['writer_repository'],
+            '' if issue is None else issue,
+            sep='\t',
+        )
+        PY
+        )
+        test "$CACHE_BUCKET" = "$HF_BUCKET"
 
-          manifest_path = Path(sys.argv[1])
-          bootstrap_result = sys.argv[2]
-          config = json.loads(Path(sys.argv[3]).read_text(encoding='utf-8'))["investor2_yahoo_market_cache"]
-          raw = manifest_path.read_bytes()
-          payload = json.loads(raw)
-          assert payload['schema_version'] == 'investor2.market-snapshot.v2'
-          assert payload['source'] == 'Yahoo Finance via yfinance'
-          assert payload['immutable'] is True
-          assert payload['regions'] == config['regions']
-          assert payload['start'] == config['start']
-          assert payload['end_exclusive'] == config['end_exclusive']
-          assert payload['benchmark'] == config['benchmark']
-          storage = payload['storage_contract']
-          assert storage['writer_repository'] == config['writer_repository']
-          assert storage['bucket'] == config['bucket']
-          assert storage['prefix'] == config['base_prefix']
-          files = payload['files']
-          assert isinstance(files, list) and files
-          provenance = payload.get('provenance', {})
-          print(f'YAHOO_MARKET_CACHE_BOOTSTRAP_RESULT={bootstrap_result}')
-          print('YAHOO_MARKET_CACHE_RESULT=VERIFIED')
-          print(f"YAHOO_MARKET_CACHE_TICKERS={payload['ticker_count']}")
-          print(f"YAHOO_MARKET_CACHE_FILES={len(files)}")
-          print(f"YAHOO_MARKET_CACHE_RANGE={payload['start']}..{payload['end_exclusive']}")
-          print(f"YAHOO_MARKET_CACHE_SOURCE_REVISION={provenance.get('revision', 'unknown')}")
-          print(f"YAHOO_MARKET_CACHE_PUBLISHER_REVISION={provenance.get('publisher_revision', 'unknown')}")
-          print(f"YAHOO_MARKET_CACHE_PUBLISHER_RUN_ID={provenance.get('publisher_run_id', 'unknown')}")
-          print(f'YAHOO_MARKET_CACHE_MANIFEST_SHA256={hashlib.sha256(raw).hexdigest()}')
-          print(f"YAHOO_MARKET_CACHE_PREFIX={config['base_prefix']}")
-          PY
-          printf 'EVIDENCE_RUN=https://github.com/%s/actions/runs/%s\n' "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" >> /tmp/yahoo-market-cache-evidence.md
-          cat /tmp/yahoo-market-cache-evidence.md
-          if [ -n "$EVIDENCE_ISSUE" ]; then
-            gh issue comment "$EVIDENCE_ISSUE" --repo "$GITHUB_REPOSITORY" --body-file /tmp/yahoo-market-cache-evidence.md
-          fi
+        MANIFEST=/tmp/yahoo-market-cache-manifest.json
+        hf buckets cp "hf://buckets/$CACHE_BUCKET/$CACHE_PREFIX/manifest.json" "$MANIFEST"
+        BOOTSTRAP_RESULT=$(grep '^YAHOO_MARKET_CACHE_RESULT=' /tmp/yahoo-market-cache-publish.log | tail -1 | cut -d= -f2-)
+        case "$BOOTSTRAP_RESULT" in
+          PUBLISHED|SKIP_ALREADY_PUBLISHED) ;;
+          *) echo "Unexpected Yahoo cache result: $BOOTSTRAP_RESULT" >&2; exit 1 ;;
+        esac
 
-      - name: Record Yahoo market cache failure
-        if: failure() && steps.yahoo_cache.outcome == 'failure'
-        shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          CACHE_CONFIG=config/project.json
-          EVIDENCE_ISSUE=$(python - "$CACHE_CONFIG" <<'PY'
-          import json
-          import sys
-          from pathlib import Path
+        python - "$MANIFEST" "$BOOTSTRAP_RESULT" "$CACHE_CONFIG" > /tmp/yahoo-market-cache-evidence.md <<'PY'
+        import hashlib
+        import json
+        import sys
+        from pathlib import Path
 
-          issue = json.loads(Path(sys.argv[1]).read_text(encoding='utf-8'))["investor2_yahoo_market_cache"].get('evidence_issue')
-          print('' if issue is None else issue)
-          PY
-          )
-          if [ -n "$EVIDENCE_ISSUE" ]; then
-            gh issue comment "$EVIDENCE_ISSUE" --repo "$GITHUB_REPOSITORY" --body "YAHOO_MARKET_CACHE_RESULT=FAILED
-          EVIDENCE_RUN=https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
-          fi
+        manifest_path = Path(sys.argv[1])
+        bootstrap_result = sys.argv[2]
+        config = json.loads(Path(sys.argv[3]).read_text(encoding='utf-8'))["investor2_yahoo_market_cache"]
+        raw = manifest_path.read_bytes()
+        payload = json.loads(raw)
+        assert payload['schema_version'] == 'investor2.market-snapshot.v2'
+        assert payload['source'] == 'Yahoo Finance via yfinance'
+        assert payload['immutable'] is True
+        assert payload['regions'] == config['regions']
+        assert payload['start'] == config['start']
+        assert payload['end_exclusive'] == config['end_exclusive']
+        assert payload['benchmark'] == config['benchmark']
+        storage = payload['storage_contract']
+        assert storage['writer_repository'] == config['writer_repository']
+        assert storage['bucket'] == config['bucket']
+        assert storage['prefix'] == config['base_prefix']
+        files = payload['files']
+        assert isinstance(files, list) and files
+        provenance = payload.get('provenance', {})
+        print(f'YAHOO_MARKET_CACHE_BOOTSTRAP_RESULT={bootstrap_result}')
+        print('YAHOO_MARKET_CACHE_RESULT=VERIFIED')
+        print(f"YAHOO_MARKET_CACHE_TICKERS={payload['ticker_count']}")
+        print(f"YAHOO_MARKET_CACHE_FILES={len(files)}")
+        print(f"YAHOO_MARKET_CACHE_RANGE={payload['start']}..{payload['end_exclusive']}")
+        print(f"YAHOO_MARKET_CACHE_SOURCE_REVISION={provenance.get('revision', 'unknown')}")
+        print(f"YAHOO_MARKET_CACHE_PUBLISHER_REVISION={provenance.get('publisher_revision', 'unknown')}")
+        print(f"YAHOO_MARKET_CACHE_PUBLISHER_RUN_ID={provenance.get('publisher_run_id', 'unknown')}")
+        print(f'YAHOO_MARKET_CACHE_MANIFEST_SHA256={hashlib.sha256(raw).hexdigest()}')
+        print(f"YAHOO_MARKET_CACHE_PREFIX={config['base_prefix']}")
+        PY
+        printf 'EVIDENCE_RUN=https://github.com/%s/actions/runs/%s\n' "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" >> /tmp/yahoo-market-cache-evidence.md
+        cat /tmp/yahoo-market-cache-evidence.md
+        if [ -n "$EVIDENCE_ISSUE" ]; then
+          gh issue comment "$EVIDENCE_ISSUE" --repo "$GITHUB_REPOSITORY" --body-file /tmp/yahoo-market-cache-evidence.md
+        fi
+    - name: Record Yahoo market cache failure
+      if: failure() && steps.yahoo_cache.outcome == 'failure'
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        set -euo pipefail
+        CACHE_CONFIG=config/project.json
+        EVIDENCE_ISSUE=$(python - "$CACHE_CONFIG" <<'PY'
+        import json
+        import sys
+        from pathlib import Path
 
-      - name: Publish investor2 J-Quants data to private bucket only
-        shell: bash
-        env:
-          JQUANTS_API_KEY: ${{ secrets.JQUANTS_API_KEY }}
-        run: |
-          set -euo pipefail
-          if [ -z "$JQUANTS_API_KEY" ]; then
-            echo "JQUANTS_PRIVATE_RESULT=SKIP_MISSING_SECRET"
+        issue = json.loads(Path(sys.argv[1]).read_text(encoding='utf-8'))["investor2_yahoo_market_cache"].get('evidence_issue')
+        print('' if issue is None else issue)
+        PY
+        )
+        if [ -n "$EVIDENCE_ISSUE" ]; then
+          gh issue comment "$EVIDENCE_ISSUE" --repo "$GITHUB_REPOSITORY" --body "YAHOO_MARKET_CACHE_RESULT=FAILED
+        EVIDENCE_RUN=https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+        fi
+    - name: Publish investor2 J-Quants data to private bucket only
+      shell: bash
+      env:
+        JQUANTS_API_KEY: ${{ secrets.JQUANTS_API_KEY }}
+      run: |
+        set -euo pipefail
+        if [ -z "$JQUANTS_API_KEY" ]; then
+          echo "JQUANTS_PRIVATE_RESULT=SKIP_MISSING_SECRET"
+          exit 0
+        fi
+
+        PRIVATE_ROOT="central/investor2/private/jquants"
+        LATEST_REMOTE="$PRIVATE_ROOT/latest.json"
+        RUN_REMOTE="$PRIVATE_ROOT/runs/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.json"
+        CURRENT=/tmp/investor2-jquants-current.json
+        PREVIOUS=/tmp/investor2-jquants-previous.json
+        READBACK=/tmp/investor2-jquants-readback.json
+
+        if hf buckets cp "hf://buckets/$HF_BUCKET/$LATEST_REMOTE" "$PREVIOUS" >/dev/null 2>&1; then
+          if python - "$PREVIOUS" <<'PY'
+        import json
+        import sys
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+        payload = json.load(open(sys.argv[1], encoding='utf-8'))
+        generated = datetime.fromisoformat(payload['generated_at']).astimezone(ZoneInfo('Asia/Tokyo')).date()
+        now = datetime.now(ZoneInfo('Asia/Tokyo')).date()
+        raise SystemExit(0 if generated == now else 1)
+        PY
+          then
+            echo "JQUANTS_PRIVATE_RESULT=SKIP_ALREADY_CURRENT"
             exit 0
           fi
+        fi
 
-          PRIVATE_ROOT="central/investor2/private/jquants"
-          LATEST_REMOTE="$PRIVATE_ROOT/latest.json"
-          RUN_REMOTE="$PRIVATE_ROOT/runs/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.json"
-          CURRENT=/tmp/investor2-jquants-current.json
-          PREVIOUS=/tmp/investor2-jquants-previous.json
-          READBACK=/tmp/investor2-jquants-readback.json
+        python src/publish_investor2_jquants_private.py \
+          --output "$CURRENT" \
+          --lookback-days 730 \
+          --minimum-interval-seconds 13
 
-          if hf buckets cp "hf://buckets/$HF_BUCKET/$LATEST_REMOTE" "$PREVIOUS" >/dev/null 2>&1; then
-            if python - "$PREVIOUS" <<'PY'
-          import json
-          import sys
-          from datetime import datetime
-          from zoneinfo import ZoneInfo
-          payload = json.load(open(sys.argv[1], encoding='utf-8'))
-          generated = datetime.fromisoformat(payload['generated_at']).astimezone(ZoneInfo('Asia/Tokyo')).date()
-          now = datetime.now(ZoneInfo('Asia/Tokyo')).date()
-          raise SystemExit(0 if generated == now else 1)
-          PY
-            then
-              echo "JQUANTS_PRIVATE_RESULT=SKIP_ALREADY_CURRENT"
-              exit 0
+        EXPECTED_SHA=$(sha256sum "$CURRENT" | awk '{print $1}')
+        hf buckets cp "$CURRENT" "hf://buckets/$HF_BUCKET/$RUN_REMOTE"
+        hf buckets cp "hf://buckets/$HF_BUCKET/$RUN_REMOTE" "$READBACK"
+        test "$EXPECTED_SHA" = "$(sha256sum "$READBACK" | awk '{print $1}')"
+
+        hf buckets cp "$CURRENT" "hf://buckets/$HF_BUCKET/$LATEST_REMOTE"
+        rm -f "$READBACK"
+        hf buckets cp "hf://buckets/$HF_BUCKET/$LATEST_REMOTE" "$READBACK"
+        test "$EXPECTED_SHA" = "$(sha256sum "$READBACK" | awk '{print $1}')"
+
+        python - "$CURRENT" <<'PY'
+        import json
+        import sys
+        payload = json.load(open(sys.argv[1], encoding='utf-8'))
+        assert payload['visibility_contract']['storage'] == 'private_only'
+        assert payload['visibility_contract']['public_git_storage'] is False
+        assert payload['universe']['company_count'] == 10
+        assert payload['record_count'] > 0
+        print('JQUANTS_PRIVATE_RESULT=PASS')
+        print(f"JQUANTS_PRIVATE_COMPANY_COUNT={payload['universe']['company_count']}")
+        print(f"JQUANTS_PRIVATE_RECORD_COUNT={payload['record_count']}")
+        print(f"JQUANTS_PRIVATE_SERIES_SHA256={payload['series_sha256']}")
+        PY
+        echo "JQUANTS_PRIVATE_FILE_SHA256=$EXPECTED_SHA"
+        echo "JQUANTS_PRIVATE_REMOTE=$LATEST_REMOTE"
+    - name: Publish investor2 Polymarket snapshot through hf-cache-hub
+      shell: bash
+      run: |
+        set -euo pipefail
+        INVESTOR2_DIR=/tmp/investor2
+        HF_CACHE_HUB_DIR=/tmp/hf-cache-hub
+        SNAPSHOT=/tmp/investor2-polymarket-snapshot.json
+        POINTER=/tmp/investor2-polymarket-latest.json
+        MANIFEST=/tmp/investor2-polymarket-artifacts.yaml
+        HF_CACHE_HUB_REVISION=b41ca5a6601a6ac7724cb09b3fe90554c7356d69
+
+        rm -rf "$INVESTOR2_DIR" "$HF_CACHE_HUB_DIR"
+        INVESTOR2_REVISION=b43fcb451d52728008ad1f99064d8ed78a90f25c
+        git clone --filter=blob:none --no-checkout https://github.com/KAFKA2306/investor2.git "$INVESTOR2_DIR"
+        git -C "$INVESTOR2_DIR" fetch --depth=1 origin "$INVESTOR2_REVISION"
+        git -C "$INVESTOR2_DIR" checkout --detach "$INVESTOR2_REVISION"
+        INVESTOR2_SHA=$(git -C "$INVESTOR2_DIR" rev-parse HEAD)
+        test "$INVESTOR2_SHA" = "$INVESTOR2_REVISION"
+
+        git clone --filter=blob:none --no-checkout https://github.com/KAFKA2306/hf-cache-hub.git "$HF_CACHE_HUB_DIR"
+        git -C "$HF_CACHE_HUB_DIR" fetch --depth=1 origin "$HF_CACHE_HUB_REVISION"
+        git -C "$HF_CACHE_HUB_DIR" checkout --detach "$HF_CACHE_HUB_REVISION"
+
+        python -m pip install \
+          'requests==2.32.5' \
+          'pydantic==2.12.5' \
+          'PyYAML>=6,<7' \
+          'huggingface-hub==1.29.0'
+
+        python "$INVESTOR2_DIR/scripts/polymarket_snapshot.py" \
+          --output "$SNAPSHOT" \
+          --max-markets 20 \
+          --min-liquidity 1000 \
+          >/tmp/investor2-polymarket-collector-status.json
+
+        INVESTOR2_SHA="$INVESTOR2_SHA" \
+        HF_CACHE_HUB_REVISION="$HF_CACHE_HUB_REVISION" \
+        SNAPSHOT="$SNAPSHOT" POINTER="$POINTER" MANIFEST="$MANIFEST" \
+        python - <<'PY'
+        import hashlib
+        import json
+        import os
+        from datetime import datetime
+        from pathlib import Path
+
+        import yaml
+
+        snapshot_path = Path(os.environ['SNAPSHOT'])
+        pointer_path = Path(os.environ['POINTER'])
+        manifest_path = Path(os.environ['MANIFEST'])
+        payload = json.loads(snapshot_path.read_text(encoding='utf-8'))
+
+        assert payload['schema_version'] == 'investor2.polymarket-market-snapshot.v1'
+        assert payload['source'] == 'polymarket_market_data'
+        assert payload['provenance']['storage_visibility'] == 'private-only'
+        assert payload['records']
+
+        source_revision = os.environ['INVESTOR2_SHA']
+        publisher_revision = os.environ['GITHUB_SHA']
+        hf_cache_revision = os.environ['HF_CACHE_HUB_REVISION']
+        run_id = os.environ['GITHUB_RUN_ID']
+        run_attempt = os.environ['GITHUB_RUN_ATTEMPT']
+        bucket = os.environ['HF_BUCKET']
+
+        observed = datetime.fromisoformat(payload['observed_at'].replace('Z', '+00:00'))
+        run_remote = (
+            'central/investor2/private/polymarket/observations/'
+            f"{observed:%Y/%m/%d/%H}/{run_id}-{run_attempt}.json"
+        )
+        latest_remote = 'central/investor2/private/polymarket/latest.json'
+
+        snapshot_bytes = snapshot_path.read_bytes()
+        snapshot_sha = hashlib.sha256(snapshot_bytes).hexdigest()
+
+        pointer = {
+            'schema_version': 'investor2.polymarket-cache-pointer.v1',
+            'source': 'polymarket_market_data',
+            'observed_at': payload['observed_at'],
+            'snapshot': {
+                'bucket': bucket,
+                'path': run_remote,
+                'sha256': snapshot_sha,
+                'size_bytes': len(snapshot_bytes),
+            },
+            'provenance': {
+                'repository': 'KAFKA2306/investor2',
+                'revision': source_revision,
+                'publisher_repository': 'KAFKA2306/semiconductor-earnings-model',
+                'publisher_revision': publisher_revision,
+                'run_id': run_id,
+                'run_attempt': run_attempt,
+                'hf_cache_hub_revision': hf_cache_revision,
+            },
+        }
+        pointer_text = json.dumps(pointer, ensure_ascii=False, sort_keys=True, separators=(',', ':')) + '\n'
+        pointer_path.write_text(pointer_text, encoding='utf-8')
+        pointer_bytes = pointer_text.encode('utf-8')
+        pointer_sha = hashlib.sha256(pointer_bytes).hexdigest()
+
+        manifest = {
+            'schema_version': 1,
+            'artifacts': [
+                {
+                    'id': 'investor2/polymarket/snapshot',
+                    'kind': 'dataset',
+                    'format': 'json',
+                    'storage': {
+                        'type': 'huggingface-bucket',
+                        'bucket': bucket,
+                        'path': run_remote,
+                    },
+                    'size_bytes': len(snapshot_bytes),
+                    'sha256': snapshot_sha,
+                    'provenance': {
+                        'repository': 'KAFKA2306/investor2',
+                        'revision': source_revision,
+                        'run_id': run_id,
+                    },
+                },
+                {
+                    'id': 'investor2/polymarket/latest',
+                    'kind': 'dataset',
+                    'format': 'json',
+                    'storage': {
+                        'type': 'huggingface-bucket',
+                        'bucket': bucket,
+                        'path': latest_remote,
+                    },
+                    'size_bytes': len(pointer_bytes),
+                    'sha256': pointer_sha,
+                    'provenance': {
+                        'repository': 'KAFKA2306/semiconductor-earnings-model',
+                        'revision': publisher_revision,
+                        'run_id': run_id,
+                    },
+                },
+            ],
+        }
+        manifest_path.write_text(yaml.safe_dump(manifest, sort_keys=False), encoding='utf-8')
+
+        print('POLYMARKET_CACHE_PREPARE=PASS')
+        print(f'POLYMARKET_SOURCE_REVISION={source_revision}')
+        print(f'POLYMARKET_SNAPSHOT_SHA256={snapshot_sha}')
+        print(f'POLYMARKET_REMOTE={run_remote}')
+        PY
+
+        python "$HF_CACHE_HUB_DIR/scripts/artifact_manager.py" \
+          --manifest "$MANIFEST" validate \
+          >/tmp/investor2-polymarket-manifest-validation.json
+
+        python "$HF_CACHE_HUB_DIR/scripts/artifact_manager.py" \
+          --manifest "$MANIFEST" publish "$SNAPSHOT" \
+          --id investor2/polymarket/snapshot \
+          >/tmp/investor2-polymarket-snapshot-publish.json
+
+        python "$HF_CACHE_HUB_DIR/scripts/artifact_manager.py" \
+          --manifest "$MANIFEST" publish "$POINTER" \
+          --id investor2/polymarket/latest \
+          >/tmp/investor2-polymarket-pointer-publish.json
+
+        python - <<'PY'
+        import json
+        from pathlib import Path
+
+        for path in (
+            '/tmp/investor2-polymarket-snapshot-publish.json',
+            '/tmp/investor2-polymarket-pointer-publish.json',
+        ):
+            result = json.loads(Path(path).read_text(encoding='utf-8'))
+            assert result['status'] == 'PUBLISHED'
+            assert result['remote_verified'] is True
+        print('POLYMARKET_HF_CACHE_RESULT=PASS')
+        PY
+    - name: Exact-mirror allow-listed prefixes and verify every object
+      shell: bash
+      run: |
+        set -euo pipefail
+
+        retry() {
+          local attempt=1
+          local max=3
+          until "$@"; do
+            if [ "$attempt" -ge "$max" ]; then
+              return 1
             fi
+            sleep $((attempt * 2))
+            attempt=$((attempt + 1))
+          done
+        }
+
+        python - <<'PY' > /tmp/data-lake-roots.tsv
+        import json
+        from pathlib import Path
+        manifest = json.loads(Path('.data_lake_bundle/manifest.json').read_text())
+        for item in manifest['roots']:
+            print(item['destination'])
+        PY
+
+        INDEX=0
+        while IFS= read -r DESTINATION; do
+          [ -n "$DESTINATION" ] || continue
+          INDEX=$((INDEX + 1))
+          LOCAL=".data_lake_bundle/payload/$DESTINATION"
+          REMOTE="hf://buckets/$HF_BUCKET/$DESTINATION"
+          PLAN="/tmp/data-lake-plan-$INDEX.jsonl"
+          POST_PLAN="/tmp/data-lake-post-plan-$INDEX.jsonl"
+
+          test -d "$LOCAL"
+          echo "=== preview $DESTINATION ==="
+          hf buckets sync "$LOCAL" "$REMOTE" --delete --dry-run > "$PLAN"
+          cat "$PLAN"
+
+          echo "=== apply $DESTINATION ==="
+          retry hf buckets sync "$LOCAL" "$REMOTE" --delete
+
+          hf buckets sync "$LOCAL" "$REMOTE" --delete --ignore-times --dry-run > "$POST_PLAN"
+          python - "$POST_PLAN" <<'PY'
+        import json
+        import sys
+        from pathlib import Path
+
+        changes = []
+        for raw in Path(sys.argv[1]).read_text(encoding='utf-8').splitlines():
+            if not raw.strip():
+                continue
+            item = json.loads(raw)
+            if item.get('action') in {'upload', 'download', 'delete'}:
+                changes.append(item)
+        if changes:
+            raise SystemExit(f'post-sync plan is not empty: {changes[:5]}')
+        PY
+        done < /tmp/data-lake-roots.tsv
+
+        python - <<'PY' > /tmp/data-lake-files.tsv
+        import json
+        from pathlib import Path
+        manifest = json.loads(Path('.data_lake_bundle/manifest.json').read_text())
+        for item in manifest['files']:
+            print(f"{item['bundle_path']}\t{item['remote_path']}\t{item['sha256']}")
+        PY
+
+        INDEX=0
+        while IFS=$'\t' read -r BUNDLE_PATH REMOTE_PATH EXPECTED_SHA; do
+          [ -n "$BUNDLE_PATH" ] || continue
+          INDEX=$((INDEX + 1))
+          READBACK="/tmp/data-lake-readback-$INDEX"
+          retry hf buckets cp "hf://buckets/$HF_BUCKET/$REMOTE_PATH" "$READBACK"
+          ACTUAL_SHA=$(sha256sum "$READBACK" | awk '{print $1}')
+          test "$EXPECTED_SHA" = "$ACTUAL_SHA"
+          echo "VERIFIED $REMOTE_PATH $ACTUAL_SHA"
+        done < /tmp/data-lake-files.tsv
+
+        MANIFEST=.data_lake_bundle/manifest.json
+        MANIFEST_SHA=$(sha256sum "$MANIFEST" | awk '{print $1}')
+        RUN_MANIFEST="central/manifests/runs/${GITHUB_SHA}/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.json"
+        LATEST_MANIFEST="central/manifests/latest.json"
+
+        retry hf buckets cp "$MANIFEST" "hf://buckets/$HF_BUCKET/$RUN_MANIFEST"
+        retry hf buckets cp "hf://buckets/$HF_BUCKET/$RUN_MANIFEST" /tmp/run-manifest-readback.json
+        test "$MANIFEST_SHA" = "$(sha256sum /tmp/run-manifest-readback.json | awk '{print $1}')"
+
+        retry hf buckets cp "$MANIFEST" "hf://buckets/$HF_BUCKET/$LATEST_MANIFEST"
+        retry hf buckets cp "hf://buckets/$HF_BUCKET/$LATEST_MANIFEST" /tmp/latest-manifest-readback.json
+        test "$MANIFEST_SHA" = "$(sha256sum /tmp/latest-manifest-readback.json | awk '{print $1}')"
+
+        FILE_COUNT=$(python -c "import json; print(json.load(open('$MANIFEST'))['file_count'])")
+        echo "HF_DATA_LAKE_RESULT=PASS"
+        echo "HF_DATA_LAKE_FILE_COUNT=$FILE_COUNT"
+        echo "HF_DATA_LAKE_MANIFEST_SHA256=$MANIFEST_SHA"
+    concurrency:
+      group: central-hf-data-lake-publisher-${{ github.event_name }}-publish
+      cancel-in-progress: false
+  investor2-kioxia-universe-snapshot:
+    name: snapshot
+    if: ${{ needs.route.outputs.investor2-kioxia-universe-snapshot == 'true' }}
+    needs:
+    - route
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    concurrency:
+      group: investor2-kioxia-universe-snapshot
+      cancel-in-progress: false
+    env:
+      EDINETDB_API_KEY: ${{ secrets.EDINETDB_API_KEY }}
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        fetch-depth: 0
+    - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+      with:
+        python-version: '3.12'
+    - name: Require EDINET DB credential
+      shell: bash
+      run: |
+        if [ -z "$EDINETDB_API_KEY" ]; then
+          echo "EDINETDB_API_KEY is not configured" >&2
+          exit 1
+        fi
+    - name: Build guarded 50-company fetch plan
+      shell: bash
+      run: |
+        python src/investor2_kioxia_universe_snapshot.py plan --output /tmp/investor2-kioxia-plan.json
+        python - <<'PY'
+        import json
+        from pathlib import Path
+        p = Path('/tmp/investor2-kioxia-plan.json')
+        data = json.loads(p.read_text(encoding='utf-8'))
+        data['company_master'] = {
+            'codes': [],
+            'code_consumers': {},
+            'projection_fields': data['company_master']['projection_fields'],
+        }
+        p.write_text(json.dumps(data, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+        assert len(data['requests']) == 50
+        PY
+        python src/edinetdb_quota_guard.py \
+          --plan /tmp/investor2-kioxia-plan.json \
+          --ledger data/edinetdb_quota/investor2_kioxia_universe_ledger.json \
+          --projections data/edinetdb_projections \
+          --usage data/edinetdb_quota/usage.json \
+          --registry config/project.json \
+          --plan-only
+    - name: Fetch five years of standalone quarters
+      run: |
+        python src/edinetdb_quota_guard.py \
+          --plan /tmp/investor2-kioxia-plan.json \
+          --ledger data/edinetdb_quota/investor2_kioxia_universe_ledger.json \
+          --projections data/edinetdb_projections \
+          --usage data/edinetdb_quota/usage.json \
+          --registry config/project.json
+    - name: Aggregate canonical and quarantined records
+      run: python src/investor2_kioxia_universe_snapshot.py aggregate
+    - name: Validate aggregate contract
+      shell: bash
+      run: |
+        python - <<'PY'
+        import json
+        from pathlib import Path
+        path = Path('data/financial_analysis/investor2/investor2-kioxia-semiconductor-universe-50-5y-quarterly.json')
+        data = json.loads(path.read_text(encoding='utf-8'))
+        assert data['company_count'] == 50
+        assert len(data['companies']) == 50
+        assert data['requested_years'] == 5
+        assert data['period'] == 'quarterly_standalone'
+        assert data['counts']['fetched_quarter_rows'] > 0
+        print(json.dumps(data['counts'], ensure_ascii=False))
+        PY
+    - name: Commit projection snapshot
+      shell: bash
+      run: |
+        git add \
+          data/edinetdb_quota/usage.json \
+          data/edinetdb_quota/investor2_kioxia_universe_ledger.json \
+          data/edinetdb_projections/KAFKA2306__investor2 \
+          data/financial_analysis/investor2/investor2-kioxia-semiconductor-universe-50-5y-quarterly.json
+        if git diff --cached --quiet; then
+          echo "No snapshot changes"
+          exit 0
+        fi
+        git config user.name "github-actions[bot]"
+        git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+        git commit -m "data: refresh investor2 Kioxia universe snapshot"
+        # Retry only unrelated main advances; reject concurrent source/ledger edits.
+        PUSH_GUARD_PATHS='data/registry/investor2_kioxia_semiconductor_universe_50_2026-08-12.json src/investor2_kioxia_universe_snapshot.py data/edinetdb_quota/usage.json data/edinetdb_quota/investor2_kioxia_universe_ledger.json data/edinetdb_projections/KAFKA2306__investor2 data/financial_analysis/investor2/investor2-kioxia-semiconductor-universe-50-5y-quarterly.json' \
+          bash src/push_earnings_commit_with_retry.sh
+  live-pages-audit:
+    name: live-audit
+    if: ${{ needs.route.outputs.live-pages-audit == 'true' }}
+    needs:
+    - route
+    permissions:
+      contents: read
+      deployments: read
+      pages: read
+    runs-on: ubuntu-latest
+    steps:
+    - name: Resolve the latest successful Pages deployment
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        set -euo pipefail
+        api="https://api.github.com/repos/${GITHUB_REPOSITORY}"
+        github_api() {
+          curl --fail --silent --show-error --max-time 20 \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            -H "Accept: application/vnd.github+json" \
+            -H "X-GitHub-Api-Version: 2022-11-28" "$api/$1"
+        }
+
+        pages="$(github_api pages)"
+        pages_url="$(jq -er '.html_url | select(startswith("https://"))' <<< "$pages")"
+        main_sha="$(github_api commits/main | jq -er '.sha | select(test("^[0-9a-f]{40}$"))')"
+        deployments="$(github_api 'deployments?environment=github-pages&ref=main&per_page=30' \
+          | jq -r 'sort_by(.created_at, .id) | reverse | .[] | [.id, .sha] | @tsv')"
+
+        deployed_sha=""
+        while IFS=$'\t' read -r deployment_id candidate_sha; do
+          test -n "$deployment_id" || break
+          state="$(github_api "deployments/$deployment_id/statuses?per_page=1" | jq -r '.[0].state // "unreported"')"
+          if [[ "$state" == success ]]; then
+            deployed_sha="$candidate_sha"
+            break
           fi
+          echo "Pages deployment $deployment_id has status $state"
+        done <<< "$deployments"
+        if [[ ! "$deployed_sha" =~ ^[0-9a-f]{40}$ ]]; then
+          echo '::error::No successful GitHub Pages deployment was found for main.'
+          exit 1
+        fi
 
-          python src/publish_investor2_jquants_private.py \
-            --output "$CURRENT" \
-            --lookback-days 730 \
-            --minimum-interval-seconds 13
+        printf 'PAGES_URL=%s\nDEPLOYED_SHA=%s\nMAIN_SHA=%s\n' "${pages_url%/}" "$deployed_sha" "$main_sha" >> "$GITHUB_ENV"
+        echo "Expected live build SHA: $deployed_sha (deployment $deployment_id)"
+        if [[ "$deployed_sha" != "$main_sha" ]]; then
+          echo "::notice::Pages is auditing deployed revision $deployed_sha; main is currently $main_sha."
+        fi
+    - name: Verify live research workbench, auxiliary research surfaces, and generated APIs
+      shell: bash
+      run: |
+        set -euo pipefail
+        base="$PAGES_URL"
+        tmp="$(mktemp -d)"
 
-          EXPECTED_SHA=$(sha256sum "$CURRENT" | awk '{print $1}')
-          hf buckets cp "$CURRENT" "hf://buckets/$HF_BUCKET/$RUN_REMOTE"
-          hf buckets cp "hf://buckets/$HF_BUCKET/$RUN_REMOTE" "$READBACK"
-          test "$EXPECTED_SHA" = "$(sha256sum "$READBACK" | awk '{print $1}')"
+        matched=false
+        for attempt in $(seq 1 12); do
+          if curl --fail --silent --show-error --location --max-time 20 "$base/?smoke=${GITHUB_SHA}-${attempt}" -o "$tmp/root.html" \
+            && curl --fail --silent --show-error --location --max-time 20 "$base/resilience/?smoke=${GITHUB_SHA}-${attempt}" -o "$tmp/resilience.html" \
+            && curl --fail --silent --show-error --location --max-time 20 "$base/api/v1/ai-infrastructure/index.json?smoke=${GITHUB_SHA}-${attempt}" -o "$tmp/ai.json" \
+            && curl --fail --silent --show-error --location --max-time 20 "$base/api/v1/semiconductor-resilience/index.json?smoke=${GITHUB_SHA}-${attempt}" -o "$tmp/resilience.json" \
+            && grep -Fq "data-build-sha=\"${DEPLOYED_SHA}\"" "$tmp/root.html" 2>/dev/null \
+            && grep -Fq "data-build-sha=\"${DEPLOYED_SHA}\"" "$tmp/resilience.html" 2>/dev/null \
+            && python -m json.tool "$tmp/ai.json" >/dev/null 2>&1 \
+            && python -m json.tool "$tmp/resilience.json" >/dev/null 2>&1; then
+            matched=true
+            break
+          fi
+          echo "Live Pages does not yet match deployment ${DEPLOYED_SHA} (attempt ${attempt})."
+          sleep 5
+        done
+        if [[ "$matched" != true ]]; then
+          echo "::error::Live Pages did not match successful deployment ${DEPLOYED_SHA}."
+          exit 1
+        fi
 
-          hf buckets cp "$CURRENT" "hf://buckets/$HF_BUCKET/$LATEST_REMOTE"
-          rm -f "$READBACK"
-          hf buckets cp "hf://buckets/$HF_BUCKET/$LATEST_REMOTE" "$READBACK"
-          test "$EXPECTED_SHA" = "$(sha256sum "$READBACK" | awk '{print $1}')"
+        for route in projects model resilience china-ai investment-policy ledger; do
+          curl --fail --silent --show-error --location --max-time 20 "$base/$route/?smoke=${GITHUB_SHA}" -o "$tmp/$route.html"
+          grep -Fq "data-build-sha=\"${DEPLOYED_SHA}\"" "$tmp/$route.html"
+          grep -Fq 'data-workbench' "$tmp/$route.html"
+          ! grep -Fq 'pastel-watercolor.css' "$tmp/$route.html"
+        done
 
-          python - "$CURRENT" <<'PY'
-          import json
-          import sys
-          payload = json.load(open(sys.argv[1], encoding='utf-8'))
-          assert payload['visibility_contract']['storage'] == 'private_only'
-          assert payload['visibility_contract']['public_git_storage'] is False
-          assert payload['universe']['company_count'] == 10
-          assert payload['record_count'] > 0
-          print('JQUANTS_PRIVATE_RESULT=PASS')
-          print(f"JQUANTS_PRIVATE_COMPANY_COUNT={payload['universe']['company_count']}")
-          print(f"JQUANTS_PRIVATE_RECORD_COUNT={payload['record_count']}")
-          print(f"JQUANTS_PRIVATE_SERIES_SHA256={payload['series_sha256']}")
-          PY
-          echo "JQUANTS_PRIVATE_FILE_SHA256=$EXPECTED_SHA"
-          echo "JQUANTS_PRIVATE_REMOTE=$LATEST_REMOTE"
+        for route in projects model resilience; do
+          grep -Fq 'RESEARCH WORKBENCH' "$tmp/$route.html"
+        done
+        curl --fail --silent --show-error --location --max-time 20 "$base/earnings/?smoke=${GITHUB_SHA}" -o "$tmp/earnings.html"
+        grep -Fq "data-build-sha=\"${DEPLOYED_SHA}\"" "$tmp/earnings.html"
+        grep -Fq 'data-earnings-page' "$tmp/root.html"
+        grep -Fq 'data-earnings-page' "$tmp/earnings.html"
+        grep -Fq 'data-chart-panel' "$tmp/projects.html"
+        grep -Fq 'data-workspace-dialog' "$tmp/projects.html"
+        grep -Fq 'data-watchlist-filter' "$tmp/projects.html"
+        ! grep -Fq 'pastel-watercolor.css' "$tmp/root.html"
 
-      - name: Publish investor2 Polymarket snapshot through hf-cache-hub
-        shell: bash
-        run: |
-          set -euo pipefail
-          INVESTOR2_DIR=/tmp/investor2
-          HF_CACHE_HUB_DIR=/tmp/hf-cache-hub
-          SNAPSHOT=/tmp/investor2-polymarket-snapshot.json
-          POINTER=/tmp/investor2-polymarket-latest.json
-          MANIFEST=/tmp/investor2-polymarket-artifacts.yaml
-          HF_CACHE_HUB_REVISION=b41ca5a6601a6ac7724cb09b3fe90554c7356d69
+        curl --fail --silent --show-error --location --max-time 20 "$base/api/v1/index.json?smoke=${GITHUB_SHA}" -o "$tmp/index.json"
+        curl --fail --silent --show-error --location --max-time 20 "$base/api/v1/semiconductor-profit/index.json?smoke=${GITHUB_SHA}" -o "$tmp/profit.json"
+        curl --fail --silent --show-error --location --max-time 20 "$base/api/v1/demand/index.json?smoke=${GITHUB_SHA}" -o "$tmp/demand.json"
+        curl --fail --silent --show-error --location --max-time 20 "$base/data/quant-audit.json?smoke=${GITHUB_SHA}" -o "$tmp/audit.json"
 
-          rm -rf "$INVESTOR2_DIR" "$HF_CACHE_HUB_DIR"
-          INVESTOR2_REVISION=b43fcb451d52728008ad1f99064d8ed78a90f25c
-          git clone --filter=blob:none --no-checkout https://github.com/KAFKA2306/investor2.git "$INVESTOR2_DIR"
-          git -C "$INVESTOR2_DIR" fetch --depth=1 origin "$INVESTOR2_REVISION"
-          git -C "$INVESTOR2_DIR" checkout --detach "$INVESTOR2_REVISION"
-          INVESTOR2_SHA=$(git -C "$INVESTOR2_DIR" rev-parse HEAD)
-          test "$INVESTOR2_SHA" = "$INVESTOR2_REVISION"
+        jq -e '.schema_version == "ai-infrastructure-view.v2"' "$tmp/ai.json" >/dev/null
+        jq -e '[.observations[] | select(.concept_id == "capital_expenditures" and .source_tier == "primary_regulatory")] | length == 0' "$tmp/ai.json" >/dev/null
+        jq -e 'all(.observations[] | select(.sec_concept == "PaymentsToAcquirePropertyPlantAndEquipment"); .concept_id == "cash_paid_for_property_plant_equipment")' "$tmp/ai.json" >/dev/null
+        jq -e 'any(.observations[]; .id == "microsoft:2026-06-30:capital-expenditures:actual" and .value == 41000000000)' "$tmp/ai.json" >/dev/null
+        jq -e 'any(.observations[]; .id == "microsoft:2026-09-30:capital-expenditures:guidance" and .value == 50000000000 and .qualifier == "greater_than")' "$tmp/ai.json" >/dev/null
 
-          git clone --filter=blob:none --no-checkout https://github.com/KAFKA2306/hf-cache-hub.git "$HF_CACHE_HUB_DIR"
-          git -C "$HF_CACHE_HUB_DIR" fetch --depth=1 origin "$HF_CACHE_HUB_REVISION"
-          git -C "$HF_CACHE_HUB_DIR" checkout --detach "$HF_CACHE_HUB_REVISION"
+        python -m json.tool "$tmp/index.json" >/dev/null
+        python -m json.tool "$tmp/profit.json" >/dev/null
+        python -m json.tool "$tmp/demand.json" >/dev/null
+        python -m json.tool "$tmp/audit.json" >/dev/null
 
-          python -m pip install \
-            'requests==2.32.5' \
-            'pydantic==2.12.5' \
-            'PyYAML>=6,<7' \
-            'huggingface-hub==1.29.0'
+        RESILIENCE="$tmp/resilience.json" AUDIT="$tmp/audit.json" AI="$tmp/ai.json" python - <<'PY'
+        import json
+        import os
 
-          python "$INVESTOR2_DIR/scripts/polymarket_snapshot.py" \
-            --output "$SNAPSHOT" \
-            --max-markets 20 \
-            --min-liquidity 1000 \
-            >/tmp/investor2-polymarket-collector-status.json
+        resilience = json.load(open(os.environ["RESILIENCE"], encoding="utf-8"))
+        audit = json.load(open(os.environ["AUDIT"], encoding="utf-8"))
+        ai = json.load(open(os.environ["AI"], encoding="utf-8"))
+        assert resilience["schema_version"] == "semiconductor-resilience-api.v1"
+        assert ai["schema_version"] == "ai-infrastructure-view.v2"
+        companies = [company for company in resilience["companies"] if company["years"]]
+        assert len(companies) >= 10, len(companies)
+        assert all(1 <= len(company["years"]) <= 5 for company in companies)
+        assert all(len(company["scenarios"]) == 3 for company in companies)
+        assert all(company["years"][0]["operating_cash_flow"]["source_url"].startswith("https://www.sec.gov/") for company in companies)
+        assert audit["snapshot_hash"]
+        assert audit["audit"]["findings"] is not None
 
-          INVESTOR2_SHA="$INVESTOR2_SHA" \
-          HF_CACHE_HUB_REVISION="$HF_CACHE_HUB_REVISION" \
-          SNAPSHOT="$SNAPSHOT" POINTER="$POINTER" MANIFEST="$MANIFEST" \
-          python - <<'PY'
-          import hashlib
-          import json
-          import os
-          from datetime import datetime
-          from pathlib import Path
+        print(f"SUMMARY generated_at={resilience['generated_at']} companies={len(companies)} hash={resilience['content_hash']}")
+        for company in companies:
+            annual = company["years"][0]
+            severe = next(row for row in company["scenarios"] if row["scenario_id"] == "severe")
+            print(
+                f"SEVERE {company['ticker']} period={annual['period_end']} "
+                f"liquid={annual['liquid_reserve']['reported_value']} stressed_fcf={severe['stressed_free_cash_flow_usd']} "
+                f"runway={severe['liquid_reserve_runway_years']} band={severe['runway_band']}"
+            )
+        print(json.dumps({
+            "live_build_sha": os.environ["DEPLOYED_SHA"],
+            "main_sha": os.environ["MAIN_SHA"],
+            "ai_infrastructure_observations": len(ai["observations"]),
+            "resilience_content_hash": resilience["content_hash"],
+            "companies_with_data": len(companies),
+        }, ensure_ascii=False, indent=2))
+        PY
 
-          import yaml
+        echo "Live Pages research workbench audit passed: $base/"
+  market-positioning-update:
+    name: update
+    if: ${{ needs.route.outputs.market-positioning-update == 'true' }}
+    needs:
+    - route
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        fetch-depth: 0
+    - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78
+      with:
+        version: 0.8.22
+    - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+      with:
+        python-version: '3.12'
+    - name: Install deterministic environment
+      run: uv sync
+    - name: Validate parsers and derived metrics
+      run: uv run python -m pytest tests/test_market_positioning_pipeline.py -q
+    - name: Collect official market positioning data
+      if: github.event_name != 'pull_request'
+      env:
+        JQUANTS_API_KEY: ${{ secrets.JQUANTS_API_KEY }}
+        DATA_GO_KR_SERVICE_KEY: ${{ secrets.DATA_GO_KR_SERVICE_KEY }}
+      run: uv run python src/update_market_positioning.py --strict
+    - name: Verify repository publication contract
+      run: uv run python src/check_readme_pages_link.py
+    - name: Commit ledger changes
+      if: github.event_name != 'pull_request'
+      run: |
+        set -euo pipefail
+        git config user.name "github-actions[bot]"
+        git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+        git add \
+          data/market_positioning/observations.json \
+          data/market_positioning/collection_state.json \
+          site/public/api/v1/market-positioning/index.json
+        if git diff --cached --quiet; then
+          echo "No market positioning changes"
+          exit 0
+        fi
+        git commit -m "data: update market positioning series"
+        git pull --rebase origin main
+        git push origin HEAD:main
+    concurrency:
+      group: market-positioning-update-${{ github.ref }}
+      cancel-in-progress: false
+  merged-branch-gc-validate:
+    name: validate
+    if: ${{ needs.route.outputs.merged-branch-gc == 'true' }}
+    needs:
+    - route
+    permissions:
+      contents: read
+      pull-requests: read
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+    - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+      with:
+        python-version: '3.12'
+    - name: Install test dependency
+      run: python -m pip install 'pytest>=8,<9'
+    - name: Test conservative deletion proof
+      run: python -m pytest tests/test_cleanup_merged_branches.py
+    - name: Compile branch GC
+      run: python -m py_compile src/cleanup_merged_branches.py
+    concurrency:
+      group: residue-free-merged-branch-gc-validate
+      cancel-in-progress: false
+  merged-branch-gc-cleanup:
+    name: cleanup
+    if: ${{ needs.route.outputs.merged-branch-gc == 'true' && (github.event_name != 'pull_request') }}
+    needs:
+    - route
+    - merged-branch-gc-validate
+    permissions:
+      contents: write
+      pull-requests: read
+    runs-on: ubuntu-latest
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+    - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+      with:
+        python-version: '3.12'
+    - name: Delete only proven-merged ephemeral branches
+      run: python src/cleanup_merged_branches.py --apply
+    concurrency:
+      group: residue-free-merged-branch-gc-cleanup
+      cancel-in-progress: false
+  metric-accounting-basis-audit:
+    name: audit
+    if: ${{ needs.route.outputs.metric-accounting-basis-audit == 'true' }}
+    needs:
+    - route
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        fetch-depth: 0
+    - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+      with:
+        python-version: '3.12'
+    - name: Install test dependency
+      run: python -m pip install --disable-pip-version-check pytest
+    - name: Run accounting-basis regression tests
+      run: python -m pytest -q tests/test_verified_metric_accounting_basis_audit.py
+    - name: Audit persisted metric accounting basis
+      run: python src/audit_verified_metric_accounting_basis.py
+    - name: Commit accounting-basis audit artifact
+      if: github.event_name != 'pull_request'
+      shell: bash
+      run: |
+        if [ -z "$(git status --porcelain -- data/earnings_ledger/metric_accounting_basis_audit_latest.json)" ]; then
+          echo "No accounting-basis audit changes."
+          exit 0
+        fi
+        git config user.name "github-actions[bot]"
+        git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+        git add data/earnings_ledger/metric_accounting_basis_audit_latest.json
+        git commit -m "data: update metric accounting-basis audit"
+        bash src/push_earnings_commit_with_retry.sh
+    concurrency:
+      group: verified-metric-accounting-basis-${{ github.ref }}
+      cancel-in-progress: true
+  nand-kpi-update:
+    name: update
+    if: ${{ needs.route.outputs.nand-kpi-update == 'true' }}
+    needs:
+    - route
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        fetch-depth: 0
+    - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78
+      with:
+        version: 0.8.22
+    - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+      with:
+        python-version: '3.12'
+    - name: Install deterministic environment and PDF text extractor
+      run: |
+        uv sync
+        sudo apt-get update
+        sudo apt-get install -y poppler-utils
+    - name: Check official company disclosures and update NAND ledger
+      env:
+        NAND_KPI_USER_AGENT: ${{ vars.SEC_USER_AGENT || 'KAFKA2306 NAND KPI collector' }}
+      run: uv run python src/update_nand_kpis.py
+    - name: Rebuild source financial APIs
+      env:
+        SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}
+      run: |
+        uv run python src/build_primary_api.py
+        uv run python src/build_semiconductor_profit_api.py
+        uv run python src/build_semiconductor_resilience_api_v2.py
+        uv run python src/build_semiconductor_research_api.py
+        uv run python src/finalize_semiconductor_research_api.py
+    - name: Build Financial Database v3 with NAND KPIs
+      run: |
+        uv run python src/build_financial_database_with_nand.py
+        uv run python src/build_star_schema.py
+    - name: Validate NAND collection priority, data contract, and source registry
+      env:
+        GITHUB_REPOSITORY: ${{ github.repository }}
+      run: |
+        uv run python -m pytest \
+          tests/test_nand_collection_state.py \
+          tests/test_nand_kpi_pipeline.py \
+          tests/test_nand_source_registry.py \
+          tests/test_financial_database.py \
+          tests/test_star_schema.py \
+          tests/test_nand_kpi_workflow.py \
+          tests/test_earnings_push_recovery.py \
+          -q
+        uv run python src/check_readme_pages_link.py
+    - name: Commit reviewed ledger changes
+      run: |
+        set -euo pipefail
+        git config user.name "github-actions[bot]"
+        git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+        git add data/financial_db/nand_kpi_observations.json data/financial_db/nand_kpi_collection_state.json
+        if git diff --cached --quiet; then
+          echo "No NAND KPI ledger changes"
+          exit 0
+        fi
+        git commit -m "data: update NAND industry KPIs"
+        # Canonical rebuilders intentionally update other tracked/generated API outputs
+        # that pages.yml regenerates on deploy. Discard unrelated build outputs and verify
+        # a clean working tree on HEAD before guarded push/rebase.
+        git reset --hard HEAD
+        git clean -fd
+        if [ -n "$(git status --porcelain --untracked-files=all)" ]; then
+          echo "Working tree is not clean after discarding rebuild outputs" >&2
+          git status --porcelain --untracked-files=all >&2
+          exit 1
+        fi
+        PUSH_GUARD_PATHS="data/financial_db/nand_kpi_observations.json data/financial_db/nand_kpi_collection_state.json" \
+          bash src/push_earnings_commit_with_retry.sh
+    concurrency:
+      group: nand-kpi-update
+      cancel-in-progress: false
+  ontology-runtime:
+    name: ontology-contract
+    if: ${{ needs.route.outputs.ontology-runtime == 'true' }}
+    needs:
+    - route
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+    - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78
+      with:
+        version: 0.8.22
+    - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+      with:
+        python-version: '3.12'
+    - name: Install locked environment
+      run: uv sync
+    - name: Validate ontology definition schema
+      run: uv run --with "jsonschema>=4,<5" python -m jsonschema -i data/ontology/semiconductor.ontology.json data/ontology/ontology-definition.schema.json
+    - name: Compile ontology against real repository data
+      run: uv run python src/check_ontology_runtime.py
+    - name: Run ontology contract tests
+      run: uv run python -m pytest tests/test_ontology_runtime.py tests/test_ontology_actions.py -q
+  pages-build:
+    name: build
+    if: ${{ needs.route.outputs.pages == 'true' }}
+    needs:
+    - route
+    permissions:
+      contents: read
+      pages: read
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+    - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d
+    - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78
+      with:
+        version: 0.8.22
+    - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+      with:
+        python-version: '3.12'
+    - name: Install deterministic Python environment
+      run: uv sync
+    - name: Verify README exposes the live GitHub Pages URL
+      env:
+        GITHUB_REPOSITORY: ${{ github.repository }}
+      run: uv run python src/check_readme_pages_link.py
+    - name: Fetch primary SEC facts and build static API
+      env:
+        SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}
+      run: uv run python src/build_primary_api.py
+    - name: Fetch direct semiconductor profit facts
+      env:
+        SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}
+      run: uv run python src/build_semiconductor_profit_api.py
+    - name: Build semiconductor downside resilience ledger
+      env:
+        SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}
+      run: uv run python src/build_semiconductor_resilience_api_v2.py
+    - name: Build ontology-backed semiconductor research API
+      run: |
+        uv run python src/build_semiconductor_research_api.py
+        uv run python src/finalize_semiconductor_research_api.py
+    - name: Fetch normalized demand-side facts
+      env:
+        SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}
+      run: uv run python src/build_demand_api.py
+    - name: Build Financial Database v3 with NAND operating KPIs
+      run: uv run python src/build_financial_database_with_nand.py
+    - name: Build analytical Star Schema projection
+      run: uv run python src/build_star_schema.py
+    - name: Build same-period model snapshot
+      run: uv run python src/build_model_snapshot.py
+    - name: Build live AI infrastructure canonical view
+      env:
+        SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}
+      run: |
+        test -n "${SEC_USER_AGENT:-}"
+        uv run python src/collect_ai_infrastructure_sec.py
+        uv run python src/build_ai_infrastructure_view.py
+        uv run python - <<'PY'
+        import json
+        from pathlib import Path
+        view=json.loads(Path('site/public/api/v1/ai-infrastructure/index.json').read_text())
+        assert view['schema_version'] == 'ai-infrastructure-view.v2'
+        rows=view['observations']
+        assert not [r for r in rows if r.get('concept_id') == 'capital_expenditures' and r.get('source_tier') == 'primary_regulatory']
+        cash=[r for r in rows if r.get('sec_concept') == 'PaymentsToAcquirePropertyPlantAndEquipment']
+        assert cash and all(r['concept_id'] == 'cash_paid_for_property_plant_equipment' for r in cash)
+        q4=next(r for r in rows if r['id'] == 'microsoft:2026-06-30:capital-expenditures:actual')
+        q1=next(r for r in rows if r['id'] == 'microsoft:2026-09-30:capital-expenditures:guidance')
+        assert q4['value'] == 41_000_000_000 and q4['value_type'] == 'actual'
+        assert q1['value'] == 50_000_000_000 and q1['qualifier'] == 'greater_than' and q1['value_type'] == 'company_guidance'
+        PY
+    - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+      with:
+        node-version: 22.23.4
+        cache: npm
+        cache-dependency-path: site/package-lock.json
+    - name: Run generated data contract tests
+      run: uv run python -m pytest -q
+    - name: Recalculate LangGraph audit
+      run: uv run python src/run_quant_audit.py data/quant_audit/semiconductor_latest.json --output site/public/data/quant-audit.json
+    - name: Build Astro site
+      working-directory: site
+      env:
+        GITHUB_REPOSITORY: ${{ github.repository }}
+        PUBLIC_BUILD_SHA: ${{ github.sha }}
+      run: |
+        npm ci
+        npm run build
+    - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b
+      if: github.event_name != 'pull_request'
+      with:
+        path: site/dist
+    concurrency:
+      group: pages-${{ github.ref }}-build
+      cancel-in-progress: true
+  pages-deploy:
+    name: deploy
+    if: ${{ github.ref == 'refs/heads/main' && (needs.route.outputs.pages == 'true' && (github.event_name != 'pull_request')) }}
+    needs:
+    - route
+    - pages-build
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+    - id: deployment
+      uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346
+    - name: Verify public Pages, daily AI infrastructure, research database, NAND extension, and provenance
+      env:
+        PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+        EXPECTED_BUILD_SHA: ${{ github.sha }}
+      run: |
+        set -euo pipefail
+        test -n "$PAGE_URL"
+        base="${PAGE_URL%/}"
+        test "$(curl -fsS -o /dev/null -w '%{http_code}' "$base/")" = "200"
+        test "$(curl -fsS -o /dev/null -w '%{http_code}' "$base/companies/")" = "200"
+        test "$(curl -fsS -o /dev/null -w '%{http_code}' "$base/financials/")" = "200"
+        test "$(curl -fsS -o /dev/null -w '%{http_code}' "$base/capacity/")" = "200"
+        test "$(curl -fsS -o /dev/null -w '%{http_code}' "$base/facilities/")" = "200"
+        test "$(curl -fsS -o /dev/null -w '%{http_code}' "$base/activity/")" = "200"
+        test "$(curl -fsS -o /dev/null -w '%{http_code}' "$base/evidence/")" = "200"
+        test "$(curl -fsS -o /dev/null -w '%{http_code}' "$base/quality/")" = "200"
+        test "$(curl -fsS -o /dev/null -w '%{http_code}' "$base/earnings/")" = "200"
+        test "$(curl -fsS -o /dev/null -w '%{http_code}' "$base/model/")" = "200"
+        test "$(curl -fsS -o /dev/null -w '%{http_code}' "$base/resilience/")" = "200"
+        test "$(curl -fsS -o /dev/null -w '%{http_code}' "$base/api/v1/index.json")" = "200"
+        test "$(curl -fsS -o /dev/null -w '%{http_code}' "$base/api/v1/ai-infrastructure/index.json")" = "200"
+        test "$(curl -fsS -o /dev/null -w '%{http_code}' "$base/api/v1/semiconductor-profit/index.json")" = "200"
+        test "$(curl -fsS -o /dev/null -w '%{http_code}' "$base/api/v1/semiconductor-resilience/index.json")" = "200"
+        test "$(curl -fsS -o /dev/null -w '%{http_code}' "$base/api/v1/demand/index.json")" = "200"
+        test "$(curl -fsS -o /dev/null -w '%{http_code}' "$base/api/v2/semiconductor-research/index.json")" = "200"
+        test "$(curl -fsS -o /dev/null -w '%{http_code}' "$base/api/v3/financial-database/index.json")" = "200"
+        test "$(curl -fsS -o /dev/null -w '%{http_code}' "$base/api/v3/financial-database/star-schema.json")" = "200"
+        test "$(curl -fsS -o /dev/null -w '%{http_code}' "$base/api/v3/financial-database/financial.db")" = "200"
+        test "$(curl -fsS -o /dev/null -w '%{http_code}' "$base/data/quant-audit.json")" = "200"
 
-          snapshot_path = Path(os.environ['SNAPSHOT'])
-          pointer_path = Path(os.environ['POINTER'])
-          manifest_path = Path(os.environ['MANIFEST'])
-          payload = json.loads(snapshot_path.read_text(encoding='utf-8'))
+        projects_html="$(curl -fsSL "$base/projects/")"
+        root_html="$(curl -fsSL "$base/")"
+        earnings_html="$(curl -fsSL "$base/earnings/")"
+        model_html="$(curl -fsSL "$base/model/")"
+        resilience_html="$(curl -fsSL "$base/resilience/")"
+        ai_json="$(curl -fsSL "$base/api/v1/ai-infrastructure/index.json")"
+        resilience_json="$(curl -fsSL "$base/api/v1/semiconductor-resilience/index.json")"
+        research_json="$(curl -fsSL "$base/api/v2/semiconductor-research/index.json")"
+        financial_json="$(curl -fsSL "$base/api/v3/financial-database/index.json")"
+        star_json="$(curl -fsSL "$base/api/v3/financial-database/star-schema.json")"
+        financial_hash="$(jq -er '.content_hash' <<< "$financial_json")"
+        resilience_hash="$(jq -er '.content_hash' <<< "$resilience_json")"
+        research_hash="$(jq -er '.content_hash' <<< "$research_json")"
 
-          assert payload['schema_version'] == 'investor2.polymarket-market-snapshot.v1'
-          assert payload['source'] == 'polymarket_market_data'
-          assert payload['provenance']['storage_visibility'] == 'private-only'
-          assert payload['records']
+        grep -Fq "data-earnings-page" <<< "$root_html"
+        grep -Fq "半導体企業の四半期決算" <<< "$root_html"
+        grep -Fq 'data-view="projects"' <<< "$projects_html"
+        grep -Fq "data-inspector" <<< "$projects_html"
+        grep -Fq "data-compare-bar" <<< "$projects_html"
+        grep -Fq "data-build-sha=\"$EXPECTED_BUILD_SHA\"" <<< "$root_html"
+        jq -e '.schema_version == "ai-infrastructure-view.v2"' <<< "$ai_json" >/dev/null
+        jq -e '[.observations[] | select(.concept_id == "capital_expenditures" and .source_tier == "primary_regulatory")] | length == 0' <<< "$ai_json" >/dev/null
+        jq -e 'all(.observations[] | select(.sec_concept == "PaymentsToAcquirePropertyPlantAndEquipment"); .concept_id == "cash_paid_for_property_plant_equipment")' <<< "$ai_json" >/dev/null
+        jq -e 'any(.observations[]; .id == "microsoft:2026-06-30:capital-expenditures:actual" and .value == 41000000000 and .value_type == "actual")' <<< "$ai_json" >/dev/null
+        jq -e 'any(.observations[]; .id == "microsoft:2026-09-30:capital-expenditures:guidance" and .value == 50000000000 and .qualifier == "greater_than" and .value_type == "company_guidance")' <<< "$ai_json" >/dev/null
 
-          source_revision = os.environ['INVESTOR2_SHA']
-          publisher_revision = os.environ['GITHUB_SHA']
-          hf_cache_revision = os.environ['HF_CACHE_HUB_REVISION']
-          run_id = os.environ['GITHUB_RUN_ID']
-          run_attempt = os.environ['GITHUB_RUN_ATTEMPT']
-          bucket = os.environ['HF_BUCKET']
+        grep -Fq "data-earnings-page" <<< "$earnings_html"
+        grep -Fq "半導体企業の四半期決算" <<< "$earnings_html"
+        company_id="$(jq -er '[.companies[] | select(.quarters | length > 0)][0].id' <<< "$(curl -fsSL "$base/api/v1/semiconductor-profit/index.json")")"
+        company_html="$(curl -fsSL "$base/earnings/$company_id/")"
+        grep -Fq "/earnings/$company_id/" <<< "$root_html"
+        grep -Fq "https://www.sec.gov/Archives/" <<< "$company_html"
+        grep -Fq "data-build-sha=\"$EXPECTED_BUILD_SHA\"" <<< "$company_html"
+        grep -Fq "data-build-sha=\"$EXPECTED_BUILD_SHA\"" <<< "$earnings_html"
+        grep -Fq "data-workbench" <<< "$model_html"
+        grep -Fq "Projects & Model Inputs | Semiconductor Research Workbench" <<< "$model_html"
+        grep -Fq "data-workbench" <<< "$resilience_html"
+        grep -Fq "Data Quality & Resilience | Semiconductor Research Workbench" <<< "$resilience_html"
+        ! grep -Fq "pastel-watercolor.css" <<< "$earnings_html"
+        ! grep -Fq "pastel-watercolor.css" <<< "$model_html"
+        ! grep -Fq "pastel-watercolor.css" <<< "$resilience_html"
 
-          observed = datetime.fromisoformat(payload['observed_at'].replace('Z', '+00:00'))
-          run_remote = (
-              'central/investor2/private/polymarket/observations/'
-              f"{observed:%Y/%m/%d/%H}/{run_id}-{run_attempt}.json"
-          )
-          latest_remote = 'central/investor2/private/polymarket/latest.json'
+        jq -e '.schema_version == "semiconductor-resilience-api.v1"' <<< "$resilience_json" >/dev/null
+        jq -e '[.companies[] | select(.years | length > 0)] | length >= 12' <<< "$resilience_json" >/dev/null
+        jq -e 'all(.companies[] | select(.years | length > 0); .years[0].period_end >= "2024-01-01")' <<< "$resilience_json" >/dev/null
+        jq -e '.schema_version == "semiconductor-research-workbench.v2"' <<< "$research_json" >/dev/null
+        jq -e '.summary.company_count >= 12' <<< "$research_json" >/dev/null
+        jq -e '.summary.reported_fact_count >= 250' <<< "$research_json" >/dev/null
+        jq -e '.summary.derived_metric_count >= 180' <<< "$research_json" >/dev/null
+        jq -e '.summary.evaluation_count >= 72' <<< "$research_json" >/dev/null
+        jq -e '.summary.evidence_edge_count >= 100' <<< "$research_json" >/dev/null
+        jq -e '.summary.benchmark_platform_count >= 12' <<< "$research_json" >/dev/null
+        jq -e 'all(.companies[]; (.evaluations | length) == 6 and (.peer_context | length) >= 10 and .latest_annual_period >= "2024-01-01")' <<< "$research_json" >/dev/null
+        jq -e 'all(.companies[] | select(.metrics.severe_runway_band == "self_funding"); any(.evaluations[]; .rule_id == "minimum_two_year_runway" and .result == "pass"))' <<< "$research_json" >/dev/null
+        jq -e '(.database.entities | length) == .summary.company_count' <<< "$research_json" >/dev/null
+        jq -e 'all(.database.reported_facts[]; .source_url | startswith("https://www.sec.gov/"))' <<< "$research_json" >/dev/null
+        jq -e '[.database.evidence_edges[].relationship] | index("derived_from") and index("uses_metric")' <<< "$research_json" >/dev/null
 
-          snapshot_bytes = snapshot_path.read_bytes()
-          snapshot_sha = hashlib.sha256(snapshot_bytes).hexdigest()
+        jq -e '.schema_version == "financial-database.v3"' <<< "$financial_json" >/dev/null
+        jq -e '.schema_version == "financial-star-schema.v1"' <<< "$star_json" >/dev/null
+        jq -e --arg source_hash "$financial_hash" '.source_content_hash == $source_hash' <<< "$star_json" >/dev/null
+        jq -e '.audit.status == "PASS"' <<< "$star_json" >/dev/null
+        jq -e '.audit.counts.fact_observations == .audit.counts.source_observations' <<< "$star_json" >/dev/null
+        jq -e '.extensions | index("nand-operating-kpis.v1")' <<< "$financial_json" >/dev/null
+        jq -e '.audit.status == "PASS"' <<< "$financial_json" >/dev/null
+        jq -e '.audit.counts.entities == (.entities | length)' <<< "$financial_json" >/dev/null
+        jq -e '.audit.counts.observations == (.observations | length)' <<< "$financial_json" >/dev/null
+        jq -e '.audit.counts.actual_observations > 0' <<< "$financial_json" >/dev/null
+        jq -e '.audit.counts.nand_actual_observations >= 8' <<< "$financial_json" >/dev/null
+        jq -e '.audit.counts.nand_derived_observations >= 2' <<< "$financial_json" >/dev/null
+        jq -e '(.views.nand_kpi_comparisons | length) >= 4' <<< "$financial_json" >/dev/null
+        jq -e 'all(.observations[]; (.source_url | startswith("https://")) and (.value_type | IN("actual","company_guidance","analyst_consensus","internal_estimate","scenario","market_observation")))' <<< "$financial_json" >/dev/null
+        jq -e '[.observations[].id] | length == (unique | length)' <<< "$financial_json" >/dev/null
 
-          pointer = {
-              'schema_version': 'investor2.polymarket-cache-pointer.v1',
-              'source': 'polymarket_market_data',
-              'observed_at': payload['observed_at'],
-              'snapshot': {
-                  'bucket': bucket,
-                  'path': run_remote,
-                  'sha256': snapshot_sha,
-                  'size_bytes': len(snapshot_bytes),
-              },
-              'provenance': {
-                  'repository': 'KAFKA2306/investor2',
-                  'revision': source_revision,
-                  'publisher_repository': 'KAFKA2306/semiconductor-earnings-model',
-                  'publisher_revision': publisher_revision,
-                  'run_id': run_id,
-                  'run_attempt': run_attempt,
-                  'hf_cache_hub_revision': hf_cache_revision,
-              },
-          }
-          pointer_text = json.dumps(pointer, ensure_ascii=False, sort_keys=True, separators=(',', ':')) + '\n'
-          pointer_path.write_text(pointer_text, encoding='utf-8')
-          pointer_bytes = pointer_text.encode('utf-8')
-          pointer_sha = hashlib.sha256(pointer_bytes).hexdigest()
+        echo "Published daily AI infrastructure verified: $base/"
+        echo "Published semiconductor BI workbench verified: $base/"
+        echo "Published NAND financial database verified: $base/api/v3/financial-database/index.json"
+    concurrency:
+      group: pages-${{ github.ref }}-deploy
+      cancel-in-progress: true
+  repository-ratchet:
+    name: canonical-earnings-flow
+    if: ${{ needs.route.outputs.repository-ratchet == 'true' }}
+    needs:
+    - route
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+    - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+      with:
+        python-version: '3.12'
+    - name: Verify canonical earnings flow
+      run: python src/verify_repository_ratchet.py
+    - name: Compile ratchet verifier
+      run: python -m py_compile src/verify_repository_ratchet.py
+    - name: Verify clean checkout
+      run: |
+        find . -type d -name __pycache__ -prune -exec rm -rf {} +
+        test -z "$(git status --porcelain --untracked-files=all)"
+  sec-bulk-acceptance-contracts:
+    name: contracts
+    if: ${{ needs.route.outputs.sec-bulk-acceptance == 'true' }}
+    needs:
+    - route
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+    - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+      with:
+        python-version: '3.12'
+    - run: python -m pip install --disable-pip-version-check pytest
+    - run: python -m pytest -q tests/test_sec_bulk.py tests/test_sec_bulk_revenue_integration.py
+    - run: python src/audit_earnings_source_registry.py
+    - run: python src/earnings_ledger.py --audit-only
+  sec-bulk-acceptance-live-source:
+    name: live-source
+    if: ${{ needs.route.outputs.sec-bulk-acceptance == 'true' && (github.event_name == 'workflow_dispatch') }}
+    needs:
+    - route
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        archive:
+        - companyfacts
+        - submissions
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      SEC_USER_AGENT: KAFKA2306 semiconductor-earnings-model 137051370+KAFKA2306@users.noreply.github.com
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+    - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+      with:
+        python-version: '3.12'
+    - name: Materialize bulk-first SEC source
+      run: python src/sec_api_subset.py ${{ matrix.archive }} --output-dir data/sec_bulk --user-agent "$SEC_USER_AGENT"
+    - name: Verify live manifest
+      env:
+        ARCHIVE: ${{ matrix.archive }}
+      run: |
+        python - <<'PY'
+        import json
+        import os
+        from pathlib import Path
 
-          manifest = {
-              'schema_version': 1,
-              'artifacts': [
-                  {
-                      'id': 'investor2/polymarket/snapshot',
-                      'kind': 'dataset',
-                      'format': 'json',
-                      'storage': {
-                          'type': 'huggingface-bucket',
-                          'bucket': bucket,
-                          'path': run_remote,
-                      },
-                      'size_bytes': len(snapshot_bytes),
-                      'sha256': snapshot_sha,
-                      'provenance': {
-                          'repository': 'KAFKA2306/investor2',
-                          'revision': source_revision,
-                          'run_id': run_id,
-                      },
-                  },
-                  {
-                      'id': 'investor2/polymarket/latest',
-                      'kind': 'dataset',
-                      'format': 'json',
-                      'storage': {
-                          'type': 'huggingface-bucket',
-                          'bucket': bucket,
-                          'path': latest_remote,
-                      },
-                      'size_bytes': len(pointer_bytes),
-                      'sha256': pointer_sha,
-                      'provenance': {
-                          'repository': 'KAFKA2306/semiconductor-earnings-model',
-                          'revision': publisher_revision,
-                          'run_id': run_id,
-                      },
-                  },
-              ],
-          }
-          manifest_path.write_text(yaml.safe_dump(manifest, sort_keys=False), encoding='utf-8')
+        archive = os.environ['ARCHIVE']
+        path = Path('data/sec_bulk') / archive / 'manifest.json'
+        manifest = json.loads(path.read_text())
+        assert manifest['status'] == 'PASS'
+        assert manifest['configured_sec_issuer_count'] >= 10
+        assert manifest['normalized_issuer_count'] >= 10
+        assert manifest['normalized_record_count'] > 0
+        assert len(manifest['normalized_sha256']) == 64
+        assert manifest['normalization_schema'] == 'sec-normalized-record.v1'
+        assert manifest['source_mode'] in {'bulk', 'api_subset_fallback'}
+        if manifest['source_mode'] == 'bulk':
+            assert len(manifest['source']['sha256']) == 64
+        else:
+            assert manifest['bulk_http_status'] == 403
+            assert manifest['request_policy']['requests_made'] == manifest['configured_sec_issuer_count']
+            assert manifest['request_policy']['max_requests_per_second'] == 10.0
+            assert len(manifest['sources']) == manifest['configured_sec_issuer_count']
+            assert all(source['http_status'] == 200 and len(source['sha256']) == 64 for source in manifest['sources'])
+        print(json.dumps({
+            'archive': archive,
+            'source_mode': manifest['source_mode'],
+            'bulk_http_status': manifest.get('bulk_http_status'),
+            'configured_sec_issuer_count': manifest['configured_sec_issuer_count'],
+            'normalized_issuer_count': manifest['normalized_issuer_count'],
+            'normalized_record_count': manifest['normalized_record_count'],
+            'normalized_sha256': manifest['normalized_sha256'],
+        }, sort_keys=True))
+        PY
+    - name: Regenerate existing verified revenue JSON from materialized Company Facts
+      if: matrix.archive == 'companyfacts'
+      run: |
+        python src/extract_verified_sec_revenue.py
+        python - <<'PY'
+        import json
+        from pathlib import Path
 
-          print('POLYMARKET_CACHE_PREPARE=PASS')
-          print(f'POLYMARKET_SOURCE_REVISION={source_revision}')
-          print(f'POLYMARKET_SNAPSHOT_SHA256={snapshot_sha}')
-          print(f'POLYMARKET_REMOTE={run_remote}')
-          PY
+        result = json.loads(Path('data/earnings_ledger/verified_revenue_latest.json').read_text())
+        manifest = json.loads(Path('data/sec_bulk/companyfacts/manifest.json').read_text())
+        assert result['status'] == 'PASS'
+        assert result['verified_metrics_total'] > 0
+        allowed = {'bulk', 'api_subset_fallback', 'api_freshness_delta'}
+        assert all(metric.get('source_kind') in allowed for metric in result['metrics'])
+        expected_base_kind = manifest['source_mode']
+        assert any(metric.get('source_kind') == expected_base_kind for metric in result['metrics'])
+        print(json.dumps({
+            'verified_metrics_total': result['verified_metrics_total'],
+            'materialized_source_mode': expected_base_kind,
+            'source_kinds': sorted({metric.get('source_kind') for metric in result['metrics']}),
+        }, sort_keys=True))
+        PY
+    - name: Upload compact acceptance evidence
+      uses: actions/upload-artifact@v4
+      with:
+        name: sec-source-${{ matrix.archive }}-acceptance
+        path: data/sec_bulk/${{ matrix.archive }}/manifest.json
+        if-no-files-found: error
+        retention-days: 7
+  secret-guard:
+    name: Reject credential-shaped literals
+    if: ${{ needs.route.outputs.secret-guard == 'true' }}
+    needs:
+    - route
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        fetch-depth: 1
+    - name: Scan tracked text files
+      shell: python
+      run: |
+        import pathlib
+        import re
+        import subprocess
+        import sys
 
-          python "$HF_CACHE_HUB_DIR/scripts/artifact_manager.py" \
-            --manifest "$MANIFEST" validate \
-            >/tmp/investor2-polymarket-manifest-validation.json
+        line_patterns = {
+            "OpenAI": re.compile(r"(?<![A-Za-z0-9])sk-(?:proj-[A-Za-z0-9_-]{20,}|[A-Za-z0-9]{32,})(?![A-Za-z0-9])"),
+            "Anthropic": re.compile(r"(?<![A-Za-z0-9])sk-ant-[A-Za-z0-9_-]{20,}"),
+            "GitHub": re.compile(r"(?:github_pat_[A-Za-z0-9_]{20,}|gh[pousr]_[A-Za-z0-9]{20,})"),
+            "AWS": re.compile(r"AKIA[0-9A-Z]{16}"),
+            "Google API": re.compile(r"AIza[0-9A-Za-z_-]{30,}"),
+            "Google OAuth secret": re.compile(r"GOCSPX-[0-9A-Za-z_-]{20,}"),
+            "Hugging Face": re.compile(r"(?<![A-Za-z0-9])hf_[A-Za-z0-9]{20,}"),
+            "Slack": re.compile(r"xox[baprs]-[0-9A-Za-z-]{20,}"),
+            "Stripe": re.compile(r"(?:sk|rk)_live_[0-9A-Za-z]{16,}"),
+            "Supabase service role": re.compile(r"SUPABASE_SERVICE_ROLE_KEY\s*=\s*[\"']?eyJ[A-Za-z0-9._-]{40,}"),
+        }
+        private_key = re.compile(
+            r"-----BEGIN [A-Z ]*PRIVATE KEY-----\s+[A-Za-z0-9+/=\r\n]{80,}-----END [A-Z ]*PRIVATE KEY-----",
+            re.MULTILINE,
+        )
+        polymarket = re.compile(
+            r"^Polymarket_(?:apiKey|secret|passphrase)\s*=\s*(?!your_|example|placeholder|$).+",
+            re.IGNORECASE,
+        )
 
-          python "$HF_CACHE_HUB_DIR/scripts/artifact_manager.py" \
-            --manifest "$MANIFEST" publish "$SNAPSHOT" \
-            --id investor2/polymarket/snapshot \
-            >/tmp/investor2-polymarket-snapshot-publish.json
+        files = subprocess.check_output(["git", "ls-files", "-z"]).decode().split("\0")
+        findings = []
+        for name in files:
+            if not name:
+                continue
+            p = pathlib.Path(name)
+            try:
+                if p.stat().st_size > 2_000_000:
+                    continue
+                raw = p.read_bytes()
+                if b"\x00" in raw:
+                    continue
+                text = raw.decode("utf-8", errors="ignore")
+            except OSError:
+                continue
 
-          python "$HF_CACHE_HUB_DIR/scripts/artifact_manager.py" \
-            --manifest "$MANIFEST" publish "$POINTER" \
-            --id investor2/polymarket/latest \
-            >/tmp/investor2-polymarket-pointer-publish.json
+            for lineno, line in enumerate(text.splitlines(), 1):
+                for label, rx in line_patterns.items():
+                    if rx.search(line):
+                        findings.append((name, lineno, label))
+                if p.name in {".env.example", ".env.sample"} and polymarket.search(line):
+                    findings.append((name, lineno, "Polymarket credential"))
 
-          python - <<'PY'
-          import json
-          from pathlib import Path
+            if private_key.search(text):
+                findings.append((name, 1, "Private key block"))
 
-          for path in (
-              '/tmp/investor2-polymarket-snapshot-publish.json',
-              '/tmp/investor2-polymarket-pointer-publish.json',
-          ):
-              result = json.loads(Path(path).read_text(encoding='utf-8'))
-              assert result['status'] == 'PUBLISHED'
-              assert result['remote_verified'] is True
-          print('POLYMARKET_HF_CACHE_RESULT=PASS')
-          PY
+        if findings:
+            print("Credential-shaped literals found. Values are intentionally not printed.")
+            for name, line, label in findings:
+                print(f"{name}:{line}: {label}")
+            sys.exit(1)
 
-      - name: Exact-mirror allow-listed prefixes and verify every object
-        shell: bash
-        run: |
-          set -euo pipefail
+        print("Secret Guard: no credential-shaped literals found.")
+  secret-scan-gitleaks:
+    name: secret-scan
+    if: ${{ needs.route.outputs.secret-scan-gitleaks == 'true' }}
+    needs:
+    - route
+    permissions:
+      contents: read
+    uses: KAFKA2306/agent-resources/.github/workflows/gitleaks-reusable.yml@3922970942b49d8d173da4fd8f073d32593b7092
+  unit-audit:
+    name: unit-contract
+    if: ${{ needs.route.outputs.unit-audit == 'true' }}
+    needs:
+    - route
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 22.23.4
+    - name: Test monetary unit conversion and mismatch rejection
+      working-directory: site
+      run: npm run test:unit-audit
+    - name: Compile demand API generator
+      run: python -m py_compile src/build_demand_api.py
+  verified-revenue-growth:
+    name: derive-growth
+    if: ${{ needs.route.outputs.verified-revenue-growth == 'true' }}
+    needs:
+    - route
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        fetch-depth: 0
+    - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+      with:
+        python-version: '3.12'
+    - name: Install test dependency
+      run: python -m pip install --disable-pip-version-check pytest
+    - name: Regression tests
+      run: python -m pytest -q tests/test_verified_revenue_growth.py tests/test_verified_revenue_qoq.py tests/test_persisted_revenue_actuals_join.py tests/test_verified_revenue_growth_duration_audit.py
+    - name: Build persisted verified actual ledger with retry
+      env:
+        SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}
+      shell: bash
+      run: |
+        set -u
+        if [ -z "${SEC_USER_AGENT:-}" ]; then
+          echo "Repository variable SEC_USER_AGENT is required."
+          exit 1
+        fi
+        ok=0
+        for attempt in 1 2 3; do
+          echo "Verified revenue actual ledger attempt ${attempt}/3"
+          if python src/build_verified_revenue_actuals_ledger.py; then
+            ok=1
+            break
+          fi
+          if [ "$attempt" -lt 3 ]; then sleep $((attempt * 30)); fi
+        done
+        if [ "$ok" -ne 1 ]; then exit 1; fi
+    - name: Derive persisted-ledger QoQ and YoY without network access
+      run: python src/derive_persisted_revenue_growth.py
+    - name: Derive verified YoY with retry
+      env:
+        SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}
+      shell: bash
+      run: |
+        set -u
+        ok=0
+        for attempt in 1 2 3; do
+          echo "Verified revenue YoY attempt ${attempt}/3"
+          if python src/derive_verified_revenue_growth.py; then ok=1; break; fi
+          if [ "$attempt" -lt 3 ]; then sleep $((attempt * 30)); fi
+        done
+        if [ "$ok" -ne 1 ]; then exit 1; fi
+    - name: Audit YoY duration and provenance contract
+      run: python src/audit_verified_revenue_growth_duration.py
+    - name: Derive verified QoQ with retry
+      env:
+        SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}
+      shell: bash
+      run: |
+        set -u
+        ok=0
+        for attempt in 1 2 3; do
+          echo "Verified revenue QoQ attempt ${attempt}/3"
+          if python src/derive_verified_revenue_qoq.py; then ok=1; break; fi
+          if [ "$attempt" -lt 3 ]; then sleep $((attempt * 30)); fi
+        done
+        if [ "$ok" -ne 1 ]; then exit 1; fi
+    - name: Persist verified growth artifacts on main
+      if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+      shell: bash
+      run: |
+        paths=(
+          data/earnings_ledger/verified_revenue_growth_latest.json
+          data/earnings_ledger/verified_revenue_growth_duration_audit_latest.json
+          data/earnings_ledger/verified_revenue_qoq_latest.json
+          data/earnings_ledger/verified_revenue_actuals.ndjson
+          data/earnings_ledger/verified_revenue_actuals_manifest.json
+          data/earnings_ledger/verified_revenue_persisted_growth_latest.json
+        )
+        if [ -z "$(git status --porcelain -- "${paths[@]}")" ]; then
+          echo "No verified growth changes."
+          exit 0
+        fi
+        git config user.name github-actions[bot]
+        git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+        git add "${paths[@]}"
+        git commit -m "data: update verified revenue growth"
+        git push
+    - name: Clean checkout gate
+      if: github.event_name == 'pull_request'
+      run: |
+        git checkout -- data/earnings_ledger/verified_revenue_growth_latest.json \
+                        data/earnings_ledger/verified_revenue_growth_duration_audit_latest.json \
+                        data/earnings_ledger/verified_revenue_qoq_latest.json \
+                        data/earnings_ledger/verified_revenue_actuals.ndjson \
+                        data/earnings_ledger/verified_revenue_actuals_manifest.json \
+                        data/earnings_ledger/verified_revenue_persisted_growth_latest.json
+        git status --porcelain --untracked-files=all
+        test -z "$(git status --porcelain --untracked-files=all)"
+    concurrency:
+      group: verified-revenue-growth-${{ github.ref }}
+      cancel-in-progress: true
+  verified-revenue-lineage:
+    name: audit
+    if: ${{ needs.route.outputs.verified-revenue-lineage == 'true' }}
+    needs:
+    - route
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+    - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+      with:
+        python-version: '3.12'
+    - name: Install test dependency
+      run: python -m pip install pytest
+    - name: Regression tests
+      run: python -m pytest -q tests/test_earnings_evidence_audit.py tests/test_verified_revenue_lineage.py
+    - name: Refresh required primary evidence
+      env:
+        SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}
+      run: |
+        if [ -z "${SEC_USER_AGENT:-}" ]; then
+          echo "Repository variable SEC_USER_AGENT is required." >&2
+          exit 1
+        fi
+        python src/audit_earnings_evidence.py
+    - name: Audit verified revenue lineage
+      run: python src/audit_verified_revenue_lineage.py
+    - name: Persist audit artifact on main
+      if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+      run: |
+        if [ -n "$(git status --porcelain -- data/earnings_ledger/verified_revenue_lineage_audit_latest.json)" ]; then
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add data/earnings_ledger/verified_revenue_lineage_audit_latest.json
+          git commit -m "data: update verified revenue lineage audit"
+          git push
+        fi
+  verified-sec-capex:
+    name: extract-verified-capex
+    if: ${{ always() && !cancelled() && needs.route.result == 'success' && needs.route.outputs.verified-sec-capex == 'true' }}
+    needs:
+    - route
+    - earnings-ledger-update
+    - verified-sec-revenue
+    - verified-sec-inventory
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        fetch-depth: 0
+    - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+      with:
+        python-version: '3.12'
+    - name: Install test dependency
+      run: python -m pip install --disable-pip-version-check pytest
+    - name: Run CapEx regression tests
+      run: python -m pytest -q tests/test_verified_sec_capex.py
+    - name: Extract verified live SEC XBRL CapEx with retry
+      env:
+        SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}
+      shell: bash
+      run: |
+        set -u
+        if [ -z "${SEC_USER_AGENT:-}" ]; then
+          echo "Repository variable SEC_USER_AGENT is required."
+          exit 1
+        fi
+        ok=0
+        for attempt in 1 2 3; do
+          echo "Company Facts CapEx extraction attempt ${attempt}/3"
+          if python src/extract_verified_sec_capex.py; then
+            ok=1
+            break
+          fi
+          if [ "$attempt" -lt 3 ]; then
+            sleep $((attempt * 30))
+          fi
+        done
+        if [ "$ok" -ne 1 ]; then
+          echo "verified SEC CapEx extraction failed after 3 attempts"
+          exit 1
+        fi
+    - name: Commit verified CapEx artifact
+      if: github.event_name != 'pull_request'
+      shell: bash
+      run: |
+        if [ -z "$(git status --porcelain -- data/earnings_ledger/verified_capex_latest.json)" ]; then
+          echo "No verified CapEx changes."
+          exit 0
+        fi
+        git config user.name "github-actions[bot]"
+        git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+        git add data/earnings_ledger/verified_capex_latest.json
+        git commit -m "data: update verified SEC CapEx"
+        PUSH_GUARD_PATHS="data/earnings_ledger/events.ndjson src/extract_verified_sec_capex.py" bash src/push_earnings_commit_with_retry.sh
+    concurrency:
+      group: ${{ github.ref == 'refs/heads/main' && 'earnings-ledger-main-writers' || format('{0}-{1}', 'verified-sec-capex', github.ref) }}
+      cancel-in-progress: false
+  verified-sec-fcf:
+    name: extract-verified-fcf
+    if: ${{ needs.route.outputs.verified-sec-fcf == 'true' }}
+    needs:
+    - route
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        fetch-depth: 0
+    - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+      with:
+        python-version: '3.12'
+    - name: Install test dependency
+      run: python -m pip install --disable-pip-version-check pytest
+    - name: Run FCF regression tests
+      run: python -m pytest -q tests/test_verified_sec_fcf.py tests/test_earnings_push_recovery.py
+    - name: Extract verified live SEC XBRL FCF
+      env:
+        SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}
+      run: |
+        : "${SEC_USER_AGENT:?Repository variable SEC_USER_AGENT is required}"
+        python src/extract_verified_sec_fcf.py
+    - name: Commit verified FCF artifact
+      if: github.event_name != 'pull_request'
+      shell: bash
+      run: |
+        if [ -z "$(git status --porcelain -- data/earnings_ledger/verified_fcf_latest.json)" ]; then
+          echo "No verified FCF changes."
+          exit 0
+        fi
+        git config user.name "github-actions[bot]"
+        git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+        git add data/earnings_ledger/verified_fcf_latest.json
+        git commit -m "data: update verified SEC FCF"
+        bash src/push_earnings_commit_with_retry.sh
+    concurrency:
+      group: verified-sec-fcf-${{ github.ref }}
+      cancel-in-progress: true
+  verified-sec-inventory:
+    name: extract-verified-inventory
+    if: ${{ always() && !cancelled() && needs.route.result == 'success' && needs.route.outputs.verified-sec-inventory == 'true' }}
+    needs:
+    - route
+    - earnings-ledger-update
+    - verified-sec-revenue
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        fetch-depth: 0
+    - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+      with:
+        python-version: '3.12'
+    - name: Install test dependency
+      run: python -m pip install --disable-pip-version-check pytest
+    - name: Run regression tests
+      run: python -m pytest -q tests/test_verified_sec_inventory.py tests/test_earnings_push_recovery.py
+    - name: Extract verified SEC XBRL inventory with retry
+      env:
+        SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}
+      shell: bash
+      run: |
+        set -u
+        if [ -z "${SEC_USER_AGENT:-}" ]; then
+          echo "Repository variable SEC_USER_AGENT is required."
+          exit 1
+        fi
+        ok=0
+        for attempt in 1 2 3; do
+          echo "Company Facts inventory extraction attempt ${attempt}/3"
+          if python src/extract_verified_sec_inventory.py; then
+            ok=1
+            break
+          fi
+          if [ "$attempt" -lt 3 ]; then
+            sleep $((attempt * 30))
+          fi
+        done
+        if [ "$ok" -ne 1 ]; then
+          echo "verified SEC inventory extraction failed after 3 attempts"
+          exit 1
+        fi
+    - name: Commit verified inventory artifact
+      if: github.event_name != 'pull_request'
+      shell: bash
+      run: |
+        if [ -z "$(git status --porcelain -- data/earnings_ledger/verified_inventory_latest.json)" ]; then
+          echo "No verified inventory changes."
+          exit 0
+        fi
+        git config user.name "github-actions[bot]"
+        git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+        git add data/earnings_ledger/verified_inventory_latest.json
+        git commit -m "data: update verified SEC inventory"
+        PUSH_GUARD_PATHS="data/earnings_ledger/events.ndjson src/extract_verified_sec_inventory.py" bash src/push_earnings_commit_with_retry.sh
+    concurrency:
+      group: ${{ github.ref == 'refs/heads/main' && 'earnings-ledger-main-writers' || format('{0}-{1}', 'verified-sec-inventory', github.ref) }}
+      cancel-in-progress: false
+  verified-sec-revenue:
+    name: extract-verified-revenue
+    if: ${{ always() && !cancelled() && needs.route.result == 'success' && needs.route.outputs.verified-sec-revenue == 'true' }}
+    needs:
+    - route
+    - earnings-ledger-update
+    permissions:
+      contents: write
+      actions: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        fetch-depth: 0
+    - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+      with:
+        python-version: '3.12'
+    - name: Install test dependency
+      run: python -m pip install --disable-pip-version-check pytest
+    - name: Run regression tests
+      run: python -m pytest -q tests/test_verified_sec_revenue.py tests/test_earnings_evidence_audit.py tests/test_verified_revenue_lineage.py
+    - name: Extract verified SEC XBRL revenue with retry
+      env:
+        SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}
+      shell: bash
+      run: |
+        set -u
+        if [ -z "${SEC_USER_AGENT:-}" ]; then
+          echo "Repository variable SEC_USER_AGENT is required."
+          exit 1
+        fi
+        ok=0
+        for attempt in 1 2 3; do
+          echo "Company Facts extraction attempt ${attempt}/3"
+          if python src/extract_verified_sec_revenue.py; then
+            ok=1
+            break
+          fi
+          if [ "$attempt" -lt 3 ]; then
+            sleep $((attempt * 30))
+          fi
+        done
+        if [ "$ok" -ne 1 ]; then
+          echo "verified SEC revenue extraction failed after 3 attempts"
+          exit 1
+        fi
+    - name: Refresh primary evidence for extracted metrics
+      env:
+        SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}
+      run: python src/audit_earnings_evidence.py
+    - name: Audit extracted revenue lineage
+      run: python src/audit_verified_revenue_lineage.py
+    - name: Commit verified revenue, evidence and lineage atomically
+      id: persist
+      if: github.event_name != 'pull_request'
+      shell: bash
+      run: |
+        paths=(
+          data/earnings_ledger/verified_revenue_latest.json
+          data/earnings_ledger/evidence_latest.json
+          data/earnings_ledger/verified_revenue_lineage_audit_latest.json
+        )
+        if [ -z "$(git status --porcelain -- "${paths[@]}")" ]; then
+          echo "Verified revenue, evidence and lineage are unchanged."
+          echo "pushed=false" >> "$GITHUB_OUTPUT"
+          exit 0
+        fi
+        git config user.name "github-actions[bot]"
+        git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+        git add -- "${paths[@]}"
+        git commit -m "data: update verified SEC revenue and lineage together"
+        # If another writer changes any ledger input, refuse to publish a stale audit.
+        export PUSH_GUARD_PATHS="data/earnings_ledger src/extract_verified_sec_revenue.py src/audit_earnings_evidence.py src/audit_verified_revenue_lineage.py"
+        bash src/push_earnings_commit_with_retry.sh
+        echo "pushed=true" >> "$GITHUB_OUTPUT"
+    - name: Rebuild Pages after verified revenue changes
+      if: github.ref == 'refs/heads/main' && steps.persist.outputs.pushed == 'true'
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: gh workflow run hf-bucket-smoke.yml --ref main -f task=pages
+    concurrency:
+      group: ${{ github.ref == 'refs/heads/main' && 'earnings-ledger-main-writers' || format('{0}-{1}', 'verified-sec-revenue', github.ref) }}
+      cancel-in-progress: false
+  yahoo-market-cache-stats:
+    name: audit
+    if: ${{ github.ref == 'refs/heads/main' && (needs.route.outputs.yahoo-market-cache-stats == 'true') }}
+    needs:
+    - route
+    permissions:
+      contents: read
+      id-token: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        persist-credentials: false
+    - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+      with:
+        python-version: '3.12'
+    - name: Load market-cache audit contract
+      shell: bash
+      run: |
+        set -euo pipefail
+        python - <<'PY' >> "$GITHUB_ENV"
+        import os
+        from pathlib import Path
+        from src.project_settings import section
 
-          retry() {
-            local attempt=1
-            local max=3
-            until "$@"; do
-              if [ "$attempt" -ge "$max" ]; then
-                return 1
-              fi
-              sleep $((attempt * 2))
-              attempt=$((attempt + 1))
-            done
-          }
-
-          python - <<'PY' > /tmp/data-lake-roots.tsv
-          import json
-          from pathlib import Path
-          manifest = json.loads(Path('.data_lake_bundle/manifest.json').read_text())
-          for item in manifest['roots']:
-              print(item['destination'])
-          PY
-
-          INDEX=0
-          while IFS= read -r DESTINATION; do
-            [ -n "$DESTINATION" ] || continue
-            INDEX=$((INDEX + 1))
-            LOCAL=".data_lake_bundle/payload/$DESTINATION"
-            REMOTE="hf://buckets/$HF_BUCKET/$DESTINATION"
-            PLAN="/tmp/data-lake-plan-$INDEX.jsonl"
-            POST_PLAN="/tmp/data-lake-post-plan-$INDEX.jsonl"
-
-            test -d "$LOCAL"
-            echo "=== preview $DESTINATION ==="
-            hf buckets sync "$LOCAL" "$REMOTE" --delete --dry-run > "$PLAN"
-            cat "$PLAN"
-
-            echo "=== apply $DESTINATION ==="
-            retry hf buckets sync "$LOCAL" "$REMOTE" --delete
-
-            hf buckets sync "$LOCAL" "$REMOTE" --delete --ignore-times --dry-run > "$POST_PLAN"
-            python - "$POST_PLAN" <<'PY'
-          import json
-          import sys
-          from pathlib import Path
-
-          changes = []
-          for raw in Path(sys.argv[1]).read_text(encoding='utf-8').splitlines():
-              if not raw.strip():
-                  continue
-              item = json.loads(raw)
-              if item.get('action') in {'upload', 'download', 'delete'}:
-                  changes.append(item)
-          if changes:
-              raise SystemExit(f'post-sync plan is not empty: {changes[:5]}')
-          PY
-          done < /tmp/data-lake-roots.tsv
-
-          python - <<'PY' > /tmp/data-lake-files.tsv
-          import json
-          from pathlib import Path
-          manifest = json.loads(Path('.data_lake_bundle/manifest.json').read_text())
-          for item in manifest['files']:
-              print(f"{item['bundle_path']}\t{item['remote_path']}\t{item['sha256']}")
-          PY
-
-          INDEX=0
-          while IFS=$'\t' read -r BUNDLE_PATH REMOTE_PATH EXPECTED_SHA; do
-            [ -n "$BUNDLE_PATH" ] || continue
-            INDEX=$((INDEX + 1))
-            READBACK="/tmp/data-lake-readback-$INDEX"
-            retry hf buckets cp "hf://buckets/$HF_BUCKET/$REMOTE_PATH" "$READBACK"
-            ACTUAL_SHA=$(sha256sum "$READBACK" | awk '{print $1}')
-            test "$EXPECTED_SHA" = "$ACTUAL_SHA"
-            echo "VERIFIED $REMOTE_PATH $ACTUAL_SHA"
-          done < /tmp/data-lake-files.tsv
-
-          MANIFEST=.data_lake_bundle/manifest.json
-          MANIFEST_SHA=$(sha256sum "$MANIFEST" | awk '{print $1}')
-          RUN_MANIFEST="central/manifests/runs/${GITHUB_SHA}/${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.json"
-          LATEST_MANIFEST="central/manifests/latest.json"
-
-          retry hf buckets cp "$MANIFEST" "hf://buckets/$HF_BUCKET/$RUN_MANIFEST"
-          retry hf buckets cp "hf://buckets/$HF_BUCKET/$RUN_MANIFEST" /tmp/run-manifest-readback.json
-          test "$MANIFEST_SHA" = "$(sha256sum /tmp/run-manifest-readback.json | awk '{print $1}')"
-
-          retry hf buckets cp "$MANIFEST" "hf://buckets/$HF_BUCKET/$LATEST_MANIFEST"
-          retry hf buckets cp "hf://buckets/$HF_BUCKET/$LATEST_MANIFEST" /tmp/latest-manifest-readback.json
-          test "$MANIFEST_SHA" = "$(sha256sum /tmp/latest-manifest-readback.json | awk '{print $1}')"
-
-          FILE_COUNT=$(python -c "import json; print(json.load(open('$MANIFEST'))['file_count'])")
-          echo "HF_DATA_LAKE_RESULT=PASS"
-          echo "HF_DATA_LAKE_FILE_COUNT=$FILE_COUNT"
-          echo "HF_DATA_LAKE_MANIFEST_SHA256=$MANIFEST_SHA"
+        config = section(Path('config/project.json'), 'investor2_yahoo_market_cache')
+        audit = config.get('audit')
+        if not isinstance(audit, dict):
+            raise SystemExit('market-cache config has no audit contract')
+        if config['bucket'] != os.environ['HF_BUCKET']:
+            raise SystemExit('market-cache bucket disagrees with authenticated workflow bucket')
+        manifest_sha = audit.get('canonical_manifest_sha256')
+        if not isinstance(manifest_sha, str) or len(manifest_sha) != 64:
+            raise SystemExit('invalid canonical_manifest_sha256')
+        print(f"CACHE_PREFIX={config['base_prefix']}")
+        print(f"EVIDENCE_PREFIX={audit['evidence_prefix']}")
+        print(f"CANONICAL_MANIFEST_SHA256={manifest_sha}")
+        PY
+    - name: Install audit dependencies
+      shell: bash
+      run: |
+        set -euo pipefail
+        python -m pip install 'pytest>=8,<9' pandas pyarrow "huggingface_hub==1.29.0"
+        python -c 'import huggingface_hub; assert huggingface_hub.__version__ == "1.29.0", huggingface_hub.__version__'
+        hf --help >/dev/null
+    - name: Unit test stats contract
+      shell: bash
+      run: |
+        set -euo pipefail
+        python -m pytest tests/test_audit_investor2_yahoo_market_cache.py
+    - name: Read back canonical cache and compute empirical stats
+      shell: bash
+      run: |
+        set -euo pipefail
+        CACHE_ROOT=/tmp/yahoo-market-cache
+        STATS=/tmp/yahoo-market-cache-stats.json
+        REMOTE="hf://buckets/$HF_BUCKET/$CACHE_PREFIX"
+        mkdir -p "$CACHE_ROOT"
+        hf buckets sync "$REMOTE" "$CACHE_ROOT"
+        python src/audit_investor2_yahoo_market_cache.py \
+          --root "$CACHE_ROOT" \
+          --expected-manifest-sha256 "$CANONICAL_MANIFEST_SHA256" \
+          --output "$STATS" \
+          | tee /tmp/yahoo-market-cache-stats.log
+        echo "YAHOO_MARKET_CACHE_STATS_SHA256=$(sha256sum "$STATS" | awk '{print $1}')"
+    - name: Persist stats outside immutable cache and verify readback
+      shell: bash
+      run: |
+        set -euo pipefail
+        STATS=/tmp/yahoo-market-cache-stats.json
+        READBACK=/tmp/yahoo-market-cache-stats-readback.json
+        STATS_SHA=$(sha256sum "$STATS" | awk '{print $1}')
+        REMOTE="hf://buckets/$HF_BUCKET/$EVIDENCE_PREFIX/$CANONICAL_MANIFEST_SHA256/cache_stats.json"
+        hf buckets cp "$STATS" "$REMOTE"
+        hf buckets cp "$REMOTE" "$READBACK"
+        READBACK_SHA=$(sha256sum "$READBACK" | awk '{print $1}')
+        test "$STATS_SHA" = "$READBACK_SHA"
+        echo "YAHOO_MARKET_CACHE_STATS_RESULT=VERIFIED"
+        echo "YAHOO_MARKET_CACHE_STATS_SHA256=$STATS_SHA"
+        echo "YAHOO_MARKET_CACHE_STATS_REMOTE=$EVIDENCE_PREFIX/$CANONICAL_MANIFEST_SHA256/cache_stats.json"
+    - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      with:
+        name: yahoo-market-cache-stats
+        path: /tmp/yahoo-market-cache-stats.json
+        if-no-files-found: error
+    env:
+      HF_OIDC_RESOURCE: buckets/k4fka/kafka-data-lake
+      HF_BUCKET: k4fka/kafka-data-lake

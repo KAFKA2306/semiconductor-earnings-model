@@ -74,7 +74,7 @@ SIA公式リリース内で、対象月、年、世界売上額（十億米ド�
 
 ## CI
 
-`.github/workflows/market-positioning-update.yml` は次に実行します。
+`market-positioning-update` ジョブ は次に実行します。
 
 - 平日07:30 JST: 韓国統計と海外月次リリースの反映
 - 平日18:30 JST: JPX当日データ公開後の反映

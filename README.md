@@ -9,9 +9,8 @@ tags:
 
 # 半導体決算・財務データ研究基盤
 
-[![Publish earnings model](https://github.com/KAFKA2306/semiconductor-earnings-model/actions/workflows/pages.yml/badge.svg)](https://github.com/KAFKA2306/semiconductor-earnings-model/actions/workflows/pages.yml)
-[![Audit live semiconductor earnings Pages](https://github.com/KAFKA2306/semiconductor-earnings-model/actions/workflows/live-pages-audit.yml/badge.svg)](https://github.com/KAFKA2306/semiconductor-earnings-model/actions/workflows/live-pages-audit.yml)
-[![Data Platform Standard v1](https://github.com/KAFKA2306/semiconductor-earnings-model/actions/workflows/data-platform-standard.yml/badge.svg)](https://github.com/KAFKA2306/semiconductor-earnings-model/actions/workflows/data-platform-standard.yml)
+[GitHub Actions](https://github.com/KAFKA2306/semiconductor-earnings-model/actions/workflows/hf-bucket-smoke.yml)
+
 
 **半導体企業の「利益」を追いかけると、決算書だけでは終わらない。NANDのASP、ビット出荷、設備投資、データセンター電力、信用需給までつながってくる。**
 
@@ -20,6 +19,8 @@ tags:
 **公開サイト:** https://kafka2306.github.io/semiconductor-earnings-model/
 
 実績、会社予想、アナリスト予想、独自推計、シナリオ、株価観測を混ぜず、すべての計算を元データまで追跡できる形で公開します。
+
+[目的と完了条件](MISSION.md)
 
 ## 設計・運用ドキュメント
 

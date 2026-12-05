@@ -117,7 +117,7 @@ def test_reservation_counts_attempts_even_before_result() -> None:
 
 def test_hf_publish_requires_materialized_financial_data_change() -> None:
     workflow = (
-        ROOT / ".github" / "workflows" / "edinetdb-quota-owner.yml"
+        ROOT / ".github" / "workflows" / "hf-bucket-smoke.yml"
     ).read_text(encoding="utf-8")
     assert "id: materialize" in workflow
     assert 'echo "changed=false" >> "$GITHUB_OUTPUT"' in workflow
@@ -127,7 +127,7 @@ def test_hf_publish_requires_materialized_financial_data_change() -> None:
 
 def test_hf_publish_is_bound_to_materialized_source_revision() -> None:
     quota_workflow = (
-        ROOT / ".github" / "workflows" / "edinetdb-quota-owner.yml"
+        ROOT / ".github" / "workflows" / "hf-bucket-smoke.yml"
     ).read_text(encoding="utf-8")
     publisher_workflow = (
         ROOT / ".github" / "workflows" / "hf-bucket-smoke.yml"

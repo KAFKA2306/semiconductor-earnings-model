@@ -26,7 +26,7 @@ correctionで値が不明になった場合は `null_reason` を付けてnull状
 
 ## CI contract
 
-`.github/workflows/data-platform-standard.yml` は以下をfail-closeで検証します。
+`data-platform-standard` ジョブ は以下をfail-closeで検証します。
 
 - provenance fieldの完全性
 - `source_hash` と正本artifact SHA-256の一致
