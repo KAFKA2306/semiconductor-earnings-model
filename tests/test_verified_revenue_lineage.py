@@ -1,7 +1,7 @@
 import json
 from pathlib import Path
 
-from src.audit_verified_revenue_lineage import audit
+from src.audit_earnings_contract import audit_verified_revenue_lineage as audit
 
 
 def write_json(path: Path, value: dict) -> None:
