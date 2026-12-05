@@ -15,8 +15,11 @@ with input as (
 ), projected as (
     select *, record->>'company_id' as issuer, record->>'concept' as concept,
         record->>'accession_number' as accession, record->>'document_type' as form,
+        record->>'source_group' as source_group, record->>'requested_growth_type' as requested_growth_type,
+        record->>'fiscal_period' as fiscal_period,
         record->>'period_start' as start_key, record->>'period_end' as end_key,
         try_cast(record->>'period_end' as date) as end_date,
+        try_cast(record->>'period_start' as date) as start_date,
         try_cast(record->>'duration_days' as integer) as duration_days,
         try_cast(record->>'value' as decimal(32, 9)) as amount
     from input
@@ -29,6 +32,9 @@ with input as (
         a.duration_days as current_duration, a.amount as current_amount
     from metrics m
     join actuals a on a.issuer is not distinct from m.issuer and a.concept is not distinct from m.concept
+        and a.source_group is not distinct from m.source_group
+        and (m.requested_growth_type is null or (a.start_date is not null and a.end_date is not null
+            and (m.requested_growth_type <> 'QoQ' or a.duration_days > 0)))
         and a.accession is not distinct from m.accession and a.form is not distinct from m.form
         and a.end_key is not distinct from m.end_key and a.amount is not distinct from m.amount
     qualify row_number() over (
@@ -42,6 +48,7 @@ with input as (
     group by event_order
 ), current_state as (
     select m.ordinal as event_order, m.record as metric_record, m.issuer, m.concept, m.accession,
+        m.source_group, m.requested_growth_type, m.form, m.fiscal_period,
         c.current_fact, c.current_end, c.current_duration, c.current_amount,
         coalesce(c.matches, 0) as matches
     from metrics m left join current_pick c on m.ordinal = c.event_order
@@ -49,12 +56,20 @@ with input as (
     select * from (values (1, 'QoQ', 'QUARTER', 70, 110), (2, 'YoY', 'YEAR', 350, 380))
         as s(growth_order, growth_type, comparison_label, min_gap, max_gap)
 ), comparisons as (
-    select * from current_state cross join specs where matches = 1 and current_end is not null
+    select * from current_state cross join specs
+    where matches = 1 and current_end is not null
+        and (requested_growth_type is null or requested_growth_type = growth_type)
 ), prior_facts as (
     select c.event_order, c.growth_order, a.record as prior_fact, a.amount as prior_amount
     from comparisons c
     join actuals a on a.issuer is not distinct from c.issuer and a.concept is not distinct from c.concept
+        and a.source_group is not distinct from c.source_group
         and (c.growth_type = 'QoQ' or a.accession is not distinct from c.accession)
+        and (c.requested_growth_type is null or (a.amount is not null and (
+            (c.growth_type = 'QoQ' and a.duration_days > 0 and a.form in ('10-Q', '10-K'))
+            or (c.growth_type = 'YoY' and a.form is not distinct from c.form
+                and (nullif(c.fiscal_period, '') is null or a.fiscal_period is null or a.fiscal_period = c.fiscal_period))
+        )))
         and c.current_end - a.end_date between c.min_gap and c.max_gap
         and abs(c.current_duration - a.duration_days) <= 7
         and (c.growth_type <> 'QoQ' or c.current_duration between 70 and 110)

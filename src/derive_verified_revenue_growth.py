@@ -9,11 +9,15 @@ import sys
 import time
 import urllib.error
 import urllib.request
-from datetime import date, datetime, timezone
-from decimal import Decimal, ROUND_HALF_UP
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
+
+if __package__:
+    from .derive_persisted_revenue_growth import sec_metric_is_eligible, select_sec_periods
+else:
+    from derive_persisted_revenue_growth import sec_metric_is_eligible, select_sec_periods
 
 ROOT = Path(__file__).resolve().parents[1]
 LEDGER_DIR = ROOT / "data" / "earnings_ledger"
@@ -53,72 +57,6 @@ def request_json(url: str, user_agent: str, retries: int = 3, timeout: int = 30)
     raise last
 
 
-def parse_date(value: Any) -> date | None:
-    if not isinstance(value, str):
-        return None
-    try:
-        return date.fromisoformat(value)
-    except ValueError:
-        return None
-
-
-def _period_rows(metric: dict[str, Any], payload: dict[str, Any]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    concept = metric.get("concept")
-    units = payload.get("facts", {}).get("us-gaap", {}).get(concept, {}).get("units", {}).get("USD", [])
-    if not isinstance(units, list):
-        return [], []
-
-    accession = metric.get("accession_number")
-    form = metric.get("document_type")
-    end = metric.get("period_end")
-    value = metric.get("value")
-    current = [
-        row for row in units
-        if row.get("accn") == accession
-        and row.get("form") == form
-        and row.get("end") == end
-        and row.get("val") == value
-        and parse_date(row.get("start")) is not None
-        and parse_date(row.get("end")) is not None
-    ]
-
-    current_unique = {
-        (row.get("start"), row.get("end"), row.get("val")): row
-        for row in current
-    }
-    current_rows = list(current_unique.values())
-    if len(current_rows) != 1:
-        return current_rows, []
-
-    cur = current_rows[0]
-    cur_start = parse_date(cur["start"])
-    cur_end = parse_date(cur["end"])
-    assert cur_start is not None and cur_end is not None
-    cur_duration = (cur_end - cur_start).days
-    fiscal_period = metric.get("fiscal_period")
-
-    prior: list[dict[str, Any]] = []
-    for row in units:
-        if row.get("accn") != accession or row.get("form") != form:
-            continue
-        if fiscal_period and row.get("fp") not in {None, fiscal_period}:
-            continue
-        prior_start = parse_date(row.get("start"))
-        prior_end = parse_date(row.get("end"))
-        if prior_start is None or prior_end is None or not isinstance(row.get("val"), (int, float)):
-            continue
-        end_gap = (cur_end - prior_end).days
-        duration_gap = abs(cur_duration - (prior_end - prior_start).days)
-        if 350 <= end_gap <= 380 and duration_gap <= 7:
-            prior.append(row)
-
-    prior_unique = {
-        (row.get("start"), row.get("end"), row.get("val")): row
-        for row in prior
-    }
-    return current_rows, list(prior_unique.values())
-
-
 def derive_yoy(
     metrics_doc: dict[str, Any],
     lineage_doc: dict[str, Any],
@@ -138,19 +76,11 @@ def derive_yoy(
     if lineage_doc.get("checked_metrics_total") != len(metrics):
         issues.append({"code": "LINEAGE_COUNT_MISMATCH"})
 
-    for metric in metrics:
+    selections = select_sec_periods(metrics, payloads_by_url, "YoY")
+    for metric_index, metric in enumerate(metrics):
         event_id = metric.get("event_id")
         source_url = metric.get("source_url")
-        parsed = urlparse(source_url or "")
-        if (
-            metric.get("metric") != "revenue"
-            or metric.get("unit") != "USD"
-            or metric.get("taxonomy") != "us-gaap"
-            or not isinstance(metric.get("value"), (int, float))
-            or parsed.scheme != "https"
-            or parsed.netloc != "data.sec.gov"
-            or not parsed.path.startswith("/api/xbrl/companyfacts/CIK")
-        ):
+        if not sec_metric_is_eligible(metric, "YoY"):
             issues.append({"code": "UNSAFE_CURRENT_METRIC", "event_id": event_id})
             continue
         payload = payloads_by_url.get(source_url)
@@ -158,31 +88,24 @@ def derive_yoy(
             issues.append({"code": "MISSING_COMPANYFACTS_PAYLOAD", "event_id": event_id})
             continue
 
-        current_rows, prior_rows = _period_rows(metric, payload)
-        if len(current_rows) != 1:
-            issues.append({"code": "AMBIGUOUS_CURRENT_DURATION_FACT", "event_id": event_id, "count": len(current_rows)})
+        choice = selections[metric_index]
+        if choice["issue_code"] == "AMBIGUOUS_CURRENT_PERSISTED_ACTUAL":
+            issues.append({"code": "AMBIGUOUS_CURRENT_DURATION_FACT", "event_id": event_id, "count": choice["issue_count"]})
             continue
-        if not prior_rows:
-            not_calculated.append({
-                "event_id": event_id,
-                "growth_type": "YoY",
-                "reason": "NO_COMPARABLE_PRIOR_YEAR_FACT_IN_SAME_FILING",
-            })
+        if choice["gap_reason"]:
+            reason = choice["gap_reason"] if choice["gap_reason"] == "CURRENT_FACT_NOT_STANDALONE_QUARTER" else "NO_COMPARABLE_PRIOR_YEAR_FACT_IN_SAME_FILING"
+            not_calculated.append({"event_id": event_id, "growth_type": "YoY", "reason": reason})
             continue
-        if len(prior_rows) != 1:
-            issues.append({"code": "AMBIGUOUS_PRIOR_YEAR_FACT", "event_id": event_id, "count": len(prior_rows)})
+        if choice["issue_count"] is not None:
+            issues.append({"code": "AMBIGUOUS_PRIOR_YEAR_FACT", "event_id": event_id, "count": choice["issue_count"]})
             continue
-
-        current = current_rows[0]
-        prior = prior_rows[0]
-        prior_value = Decimal(str(prior["val"]))
-        if prior_value == 0:
+        if choice["percent"] is None:
             issues.append({"code": "ZERO_PRIOR_VALUE", "event_id": event_id})
             continue
-        current_value = Decimal(str(metric["value"]))
-        yoy = ((current_value - prior_value) / abs(prior_value) * Decimal("100")).quantize(
-            Decimal("0.0001"), rounding=ROUND_HALF_UP
-        )
+
+        current = choice["current_fact"]["raw"]
+        prior = choice["prior_fact"]["raw"]
+        yoy = choice["percent"]
         growth.append({
             "event_id": event_id,
             "company_id": metric.get("company_id"),

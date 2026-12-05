@@ -7,7 +7,7 @@ import json
 import os
 import subprocess
 import sys
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Any
@@ -55,6 +55,57 @@ def select_periods(metrics: list[dict[str, Any]], actuals: list[dict[str, Any]])
             stdout=sys.stderr,
         )
         return json.loads(output.read_text(encoding="utf-8"))
+
+
+def sec_fact_date(value: Any) -> date | None:
+    try:
+        return date.fromisoformat(value) if isinstance(value, str) else None
+    except ValueError:
+        return None
+
+
+def sec_metric_is_eligible(metric: dict[str, Any], growth_type: str) -> bool:
+    source_url = metric.get("source_url")
+    if not isinstance(source_url, str):
+        return False
+    parsed = urlparse(source_url)
+    return (metric.get("metric") == "revenue" and metric.get("unit") == "USD"
+            and metric.get("taxonomy") == "us-gaap" and isinstance(metric.get("value"), (int, float))
+            and (growth_type != "QoQ" or metric.get("document_type") in {"10-Q", "10-K"})
+            and parsed.scheme == "https" and parsed.netloc == "data.sec.gov"
+            and parsed.path.startswith("/api/xbrl/companyfacts/CIK"))
+
+
+def select_sec_periods(metrics: list[dict[str, Any]], payloads: dict[str, dict[str, Any]], growth_type: str) -> dict[int, dict[str, Any]]:
+    available = []
+    facts = []
+    groups: dict[tuple[Any, Any, Any], str] = {}
+    for index, metric in enumerate(metrics):
+        source_url = metric.get("source_url")
+        if not sec_metric_is_eligible(metric, growth_type):
+            continue
+        payload = payloads.get(source_url)
+        if payload is None:
+            continue
+        company, concept = metric.get("company_id"), metric.get("concept")
+        key = (source_url, company, concept)
+        if key not in groups:
+            group = groups[key] = str(len(groups))
+            units = payload.get("facts", {}).get("us-gaap", {}).get(concept, {}).get("units", {}).get("USD", [])
+            for row in units if isinstance(units, list) else ():
+                start, end = sec_fact_date(row.get("start")), sec_fact_date(row.get("end"))
+                val = row.get("val")
+                if start is None or end is None or not isinstance(val, (int, float)):
+                    continue
+                facts.append({
+                    "company_id": company, "concept": concept, "unit": "USD", "source_group": group,
+                    "accession_number": row.get("accn"), "document_type": row.get("form"),
+                    "period_start": start.isoformat(), "period_end": end.isoformat(),
+                    "duration_days": (end - start).days, "fiscal_period": row.get("fp"),
+                    "value": val, "raw": row,
+                })
+        available.append({**metric, "source_group": groups[key], "requested_growth_type": growth_type, "input_index": index})
+    return {row["metric_record"]["input_index"]: row for row in select_periods(available, facts)} if available else {}
 
 
 def derive_persisted_growth(metrics_doc: dict[str, Any], lineage_doc: dict[str, Any], manifest: dict[str, Any], actuals: list[dict[str, Any]]) -> dict[str, Any]:
