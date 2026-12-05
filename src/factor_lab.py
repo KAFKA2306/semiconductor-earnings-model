@@ -6,9 +6,8 @@ import json
 import math
 import os
 import subprocess
-from collections import defaultdict
 from pathlib import Path
-from statistics import mean, pstdev, stdev
+from statistics import mean
 from tempfile import TemporaryDirectory
 from typing import Any, Iterable, Sequence
 
@@ -53,16 +52,6 @@ def spearman(x: Sequence[float], y: Sequence[float]) -> float | None:
     if len(x) != len(y) or len(x) < 2:
         return None
     return pearson(_rank(x), _rank(y))
-
-
-def zscores(values: Sequence[float]) -> list[float]:
-    if not values:
-        return []
-    sigma = pstdev(values)
-    if sigma == 0:
-        return [0.0] * len(values)
-    mu = mean(values)
-    return [(value - mu) / sigma for value in values]
 
 
 def quantile_labels(values: Sequence[float], bins: int) -> list[int]:
@@ -129,80 +118,33 @@ with duckdb.connect(":memory:", config={"temp_directory": ""}) as db:
         return attached
 
 
-def _bucket_rows(rows: Iterable[dict[str, Any]], horizon: str) -> dict[tuple[str, str], list[dict[str, Any]]]:
-    grouped: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
-    for row in rows:
-        forward_return = _finite(row.get("forward_returns", {}).get(horizon))
-        value = _finite(row.get("value"))
-        if forward_return is None or value is None:
-            continue
-        grouped[(str(row["factor_name"]), str(row["as_of"])[:10])].append(
-            {**row, "_return": forward_return, "_value": value}
+def factor_statistics(attached: list[dict[str, Any]], horizons: dict[str, int], bins: int,
+                      min_cross_section: int) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    if not attached:
+        return [], []
+    with TemporaryDirectory(prefix="factor-statistics-") as temp:
+        work = Path(temp)
+        source, output = work / "derived-input.json", work / "statistics.json"
+        source.write_text(json.dumps({"horizons": list(horizons), "rows": [
+            {"factor_name": row.get("factor_name"), "as_of": row["as_of"], "value": _finite(row.get("value")),
+             "forward_returns": {key: _finite(value) for key, value in row.get("forward_returns", {}).items()}}
+            for row in attached
+        ]}, ensure_ascii=False), encoding="utf-8")
+        result = subprocess.run(
+            ["uv", "run", "--no-project", "--with", "dbt-duckdb==1.11.0", "dbt", "run",
+             "--profiles-dir", ".", "--target-path", str(work), "--log-path", str(work),
+             "--select", "mart_factor_lab_statistics", "--vars", json.dumps({
+                 "factor_statistics_input": str(source), "factor_statistics_export": str(output),
+                 "factor_statistics_bins": bins, "factor_statistics_min_cross_section": min_cross_section,
+             })],
+            cwd=Path(__file__).resolve().parents[1] / "dbt", text=True, capture_output=True,
+            env={**os.environ, "SEMICON_DBT_DATABASE": str(work / "statistics.duckdb")},
         )
-    return grouped
-
-
-def evaluate_factor(
-    attached_rows: Sequence[dict[str, Any]],
-    factor_name: str,
-    horizon: str,
-    bins: int = 5,
-    min_cross_section: int = 3,
-) -> dict[str, Any]:
-    groups = _bucket_rows((row for row in attached_rows if row.get("factor_name") == factor_name), horizon)
-    cross_sections: list[dict[str, Any]] = []
-    pooled_x: list[float] = []
-    pooled_y: list[float] = []
-    quantile_returns: dict[int, list[float]] = defaultdict(list)
-
-    for (_, as_of), rows in sorted(groups.items()):
-        if len(rows) < min_cross_section:
-            continue
-        values = [row["_value"] for row in rows]
-        returns = [row["_return"] for row in rows]
-        rank_ic = spearman(values, returns)
-        ic = pearson(values, returns)
-        labels = quantile_labels(values, min(bins, len(rows)))
-        for label, forward_return in zip(labels, returns, strict=True):
-            quantile_returns[label].append(forward_return)
-        pooled_x.extend(values)
-        pooled_y.extend(returns)
-        cross_sections.append({"as_of": as_of, "sample_size": len(rows), "ic": ic, "rank_ic": rank_ic})
-
-    rank_ics = [float(row["rank_ic"]) for row in cross_sections if row["rank_ic"] is not None]
-    quantiles = {str(key): mean(values) for key, values in sorted(quantile_returns.items()) if values}
-    spread = None
-    monotonicity = None
-    if quantiles:
-        low, high = str(min(map(int, quantiles))), str(max(map(int, quantiles)))
-        spread = quantiles[high] - quantiles[low]
-        ordered = sorted((int(key), value) for key, value in quantiles.items())
-        if len(ordered) >= 2:
-            monotonicity = spearman([float(key) for key, _ in ordered], [value for _, value in ordered])
-
-    rank_ic_mean = mean(rank_ics) if rank_ics else None
-    rank_ic_std = stdev(rank_ics) if len(rank_ics) > 1 else None
-    rank_ic_ir = None if not rank_ic_std else rank_ic_mean / rank_ic_std
-    rank_ic_tstat = None
-    if rank_ic_std and rank_ics:
-        rank_ic_tstat = rank_ic_mean / (rank_ic_std / math.sqrt(len(rank_ics)))
-    return {
-        "factor_name": factor_name,
-        "horizon": horizon,
-        "sample_size": len(pooled_x),
-        "cross_section_count": len(cross_sections),
-        "pooled_ic": pearson(pooled_x, pooled_y),
-        "pooled_rank_ic": spearman(pooled_x, pooled_y),
-        "rank_ic_mean": rank_ic_mean,
-        "rank_ic_std": rank_ic_std,
-        "rank_ic_ir": rank_ic_ir,
-        "rank_ic_tstat": rank_ic_tstat,
-        "rank_ic_positive_ratio": (sum(value > 0 for value in rank_ics) / len(rank_ics)) if rank_ics else None,
-        "quantile_mean_returns": quantiles,
-        "quantile_monotonicity": monotonicity,
-        "top_minus_bottom": spread,
-        "cross_sections": cross_sections,
-    }
+        if result.returncode:
+            raise RuntimeError(f"Factor statistics calculation failed:\n{result.stdout}{result.stderr}")
+        rows = json.loads(output.read_text(encoding="utf-8"))
+    return ([row["record"] for row in rows if row["kind"] == "test"],
+            [row["record"] for row in rows if row["kind"] == "normalized"])
 
 
 def build_factor_lab(
@@ -214,35 +156,23 @@ def build_factor_lab(
 ) -> dict[str, Any]:
     horizons = horizons or HORIZON_DAYS
     attached = attach_forward_returns(factor_rows, price_rows, horizons=horizons)
-    factors = sorted({str(row.get("factor_name")) for row in attached if row.get("factor_name")})
-    tests = [
-        evaluate_factor(attached, factor, horizon, bins=bins, min_cross_section=min_cross_section)
-        for factor in factors
-        for horizon in horizons
-    ]
+    tests, normalization = factor_statistics(attached, horizons, bins, min_cross_section)
     normalized = []
-    for factor in factors:
-        subset = [row for row in attached if row.get("factor_name") == factor and _finite(row.get("value")) is not None]
-        by_day: dict[str, list[dict[str, Any]]] = defaultdict(list)
-        for row in subset:
-            by_day[str(row["as_of"])[:10]].append(row)
-        for day, rows in sorted(by_day.items()):
-            values = [float(row["value"]) for row in rows]
-            zs = zscores(values)
-            for row, zscore in zip(rows, zs, strict=True):
-                normalized.append({
-                    "entity_id": row["entity_id"],
-                    "factor_name": factor,
-                    "as_of": day,
-                    "known_at": row.get("known_at"),
-                    "age_days": row.get("age_days"),
-                    "unit": row.get("unit"),
-                    "source_type": row.get("source_type"),
-                    "raw_value": row["value"],
-                    "zscore": zscore,
-                    "forward_returns": row.get("forward_returns", {}),
-                    "evidence_ids": row.get("evidence_ids", []),
-                })
+    for item in normalization:
+        row = attached[item["ordinal"]]
+        normalized.append({
+            "entity_id": row["entity_id"],
+            "factor_name": row["factor_name"],
+            "as_of": item["day"],
+            "known_at": row.get("known_at"),
+            "age_days": row.get("age_days"),
+            "unit": row.get("unit"),
+            "source_type": row.get("source_type"),
+            "raw_value": row["value"],
+            "zscore": item["zscore"],
+            "forward_returns": row.get("forward_returns", {}),
+            "evidence_ids": row.get("evidence_ids", []),
+        })
     payload = {
         "schema_version": "factor-lab.v1",
         "methodology": {
@@ -260,7 +190,7 @@ def build_factor_lab(
         "audit": {
             "factor_row_count": len(factor_rows),
             "attached_row_count": len(attached),
-            "factor_count": len(factors),
+            "factor_count": len({row["factor_name"] for row in tests}),
             "test_count": len(tests),
             "rows_without_start_price": sum(row.get("missing_reason") == "no_start_price_within_lag" for row in attached),
             "rows_with_any_forward_return": sum(any(value is not None for value in row.get("forward_returns", {}).values()) for row in attached),
