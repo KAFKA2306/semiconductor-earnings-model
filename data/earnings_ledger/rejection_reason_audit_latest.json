@@ -54,7 +54,7 @@
     "SCHEDULE 13G/A": 1,
     "TDNET_DISCLOSURE": 16
   },
-  "generated_at": "2026-12-05T21:23:15.989144Z",
+  "generated_at": "2026-12-05T21:55:07.417183Z",
   "issues": [],
   "policy": {
     "accepted_rejected_collision_fails_closed": true,
