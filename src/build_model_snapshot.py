@@ -16,9 +16,6 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Any, TypedDict
 
-from langgraph.graph import END, StateGraph
-
-
 logger = logging.getLogger("primary_facts_graph")
 GRAPH_VERSION = "primary-facts-graph.v1"
 
@@ -161,26 +158,11 @@ def finish(state: AuditState) -> AuditState:
     }
 
 
-def _route_after_validation(state: AuditState) -> str:
-    return "normalize" if state["audit"]["valid_input"] else "finish"
-
-
-def build_graph(checkpointer: Any = None):
-    graph = StateGraph(AuditState)
-    graph.add_node("validate", validate_snapshot)
-    graph.add_node("normalize", normalize_metrics)
-    graph.add_node("audit_node", audit_facts)
-    graph.add_node("finish", finish)
-    graph.set_entry_point("validate")
-    graph.add_conditional_edges("validate", _route_after_validation, {"normalize": "normalize", "finish": "finish"})
-    graph.add_edge("normalize", "audit_node")
-    graph.add_edge("audit_node", "finish")
-    graph.add_edge("finish", END)
-    return graph.compile(checkpointer=checkpointer)
-
-
-def run_audit(snapshot: dict[str, Any], thread_id: str = "primary-facts") -> AuditState:
-    return build_graph().invoke({"snapshot": snapshot, "events": []}, {"configurable": {"thread_id": thread_id}})
+def run_audit(snapshot: dict[str, Any]) -> AuditState:
+    state = validate_snapshot({"snapshot": snapshot, "events": []})
+    if state["audit"]["valid_input"]:
+        state = audit_facts(normalize_metrics(state))
+    return finish(state)
 
 
 def select_facts(api: dict[str, Any]) -> tuple[dict[str, str], list[dict[str, Any]]]:

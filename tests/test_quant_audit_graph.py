@@ -10,8 +10,8 @@ def snapshot() -> dict:
 
 
 def test_same_snapshot_is_reproducible():
-    first = run_audit(snapshot(), "run-a")
-    second = run_audit(snapshot(), "run-b")
+    first = run_audit(snapshot())
+    second = run_audit(snapshot())
     assert stable_hash(first) == stable_hash(second)
     assert first["snapshot_hash"] == second["snapshot_hash"]
 
@@ -48,7 +48,7 @@ def test_input_update_changes_snapshot_and_metrics():
     assert first["normalized"]["operating_cash_flow_total_usd"] != second["normalized"]["operating_cash_flow_total_usd"]
 
 
-def test_missing_primary_field_blocks_the_graph():
+def test_missing_primary_field_blocks_the_audit():
     invalid = snapshot()
     invalid["sources"][0].pop("capital_expenditures_fact_tag")
     result = run_audit(invalid)
@@ -57,7 +57,7 @@ def test_missing_primary_field_blocks_the_graph():
     assert any("primary fields" in error for error in result["audit"]["errors"])
 
 
-def test_ambiguous_period_blocks_the_graph():
+def test_ambiguous_period_blocks_the_audit():
     invalid = snapshot()
     invalid["sources"][1]["period_end"] = "2026-03-30"
     result = run_audit(invalid)
