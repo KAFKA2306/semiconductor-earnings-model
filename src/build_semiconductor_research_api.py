@@ -31,14 +31,6 @@ def safe_divide(numerator: float | int | None, denominator: float | int | None) 
     return float(numerator) / float(denominator)
 
 
-def fact_id(company_id: str, period_end: str, concept: str) -> str:
-    return f"fact:{company_id}:{period_end}:{concept}"
-
-
-def metric_id(company_id: str, metric: str) -> str:
-    return f"metric:{company_id}:{metric}"
-
-
 def build_company(company: dict[str, Any], profit_company: dict[str, Any] | None) -> dict[str, Any]:
     years = company["years"]
     margins = [safe_divide(year["free_cash_flow"]["reported_value"], year["revenue"]["reported_value"]) for year in years]
@@ -84,12 +76,15 @@ def company_comparison_record(company: dict[str, Any], results: dict[str, Any]) 
     company.pop("fcf_margin_volatility")
 
 
-def attach_comparison(companies: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], dict[str, int]]:
+def attach_comparison(companies: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], dict[str, int], dict[str, list[dict[str, Any]]]]:
     by_id = {company["id"]: company for company in companies}
     for company in companies:
         company["evaluations"], company["peer_context"] = [], {}
     groups: list[dict[str, Any]] = []
     counts: dict[str, int] = {}
+    database: dict[str, list[dict[str, Any]]] = {key: [] for key in (
+        "reported_facts", "derived_metrics", "evaluations", "evidence_edges"
+    )}
     with TemporaryDirectory(prefix="semiconductor-research-") as temp:
         work = Path(temp)
         source, output = work / "input.json", work / "comparison.json"
@@ -108,7 +103,9 @@ def attach_comparison(companies: list[dict[str, Any]]) -> tuple[list[dict[str, A
         )
         for row in json.loads(output.read_text(encoding="utf-8")):
             kind, identifier, record = row["kind"], row["entity_id"], row["record"]
-            if kind == "group":
+            if kind.startswith("db_"):
+                database[kind.removeprefix("db_")].append(record)
+            elif kind == "group":
                 groups.append(record)
             elif kind == "count":
                 counts[identifier] = record
@@ -120,39 +117,7 @@ def attach_comparison(companies: list[dict[str, Any]]) -> tuple[list[dict[str, A
                 rank = record["peer_percentile"]
                 record["peer_percentile"] = None if rank is None else round(rank, 4)
                 by_id[identifier]["peer_context"][row["metric"]] = record
-    return groups, counts
-
-
-def normalize_database(companies: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
-    reported_facts, derived_metrics, evaluations, evidence_edges = [], [], [], []
-    fact_fields = {"revenue":"revenue", "operating_cash_flow":"operating_cash_flow", "capital_expenditures":"capital_expenditures", "cash":"cash", "short_term_investments":"short_term_investments", "retained_earnings":"retained_earnings"}
-    for company in companies:
-        for year in company["annual_history"]:
-            for concept, field in fact_fields.items():
-                fact = year.get(field)
-                if not fact:
-                    continue
-                identifier = fact_id(company["id"], year["period_end"], concept)
-                reported_facts.append({"id":identifier,"issuer_id":company["id"],"concept_id":concept,"xbrl_tag":fact.get("fact_tag"),"value":fact.get("reported_value"),"unit":fact.get("unit","USD"),"period_start":fact.get("period_start"),"period_end":fact.get("period_end"),"period_type":"instant" if fact.get("period_start") is None else "duration","form":fact.get("form"),"accession":fact.get("accession"),"source_url":fact.get("source_url")})
-            if year.get("total_debt"):
-                derived_metrics.append({"id":f"metric:{company['id']}:{year['period_end']}:total_debt","issuer_id":company["id"],"metric_id":"total_debt","value":year["total_debt"]["reported_value"],"unit":"USD","period_end":year["period_end"],"formula":year["total_debt"].get("derivation")})
-            for metric_name, source_concepts in {"free_cash_flow":["operating_cash_flow","capital_expenditures"],"liquid_reserve":["cash","short_term_investments"]}.items():
-                value = year[metric_name]["reported_value"]
-                derived_identifier = f"metric:{company['id']}:{year['period_end']}:{metric_name}"
-                derived_metrics.append({"id":derived_identifier,"issuer_id":company["id"],"metric_id":metric_name,"value":value,"unit":"USD","period_end":year["period_end"],"formula":year[metric_name].get("derivation")})
-                for concept in source_concepts:
-                    source = year.get(concept)
-                    if source:
-                        evidence_edges.append({"from_id":derived_identifier,"relationship":"derived_from","to_id":fact_id(company["id"],year["period_end"],concept)})
-        for name, value in company["metrics"].items():
-            if isinstance(value, (int, float)) or value is None:
-                derived_metrics.append({"id":metric_id(company["id"],name),"issuer_id":company["id"],"metric_id":name,"value":value,"unit":"USD" if name.endswith("_usd") else "basis_points" if name.endswith("_bps") else "ratio","period_end":company["latest_annual_period"]})
-        rule_metric = {"severe_self_funding":"severe_stressed_fcf_usd","minimum_two_year_runway":"severe_runway_years","fcf_consistency":"positive_fcf_ratio","net_liquidity_nonnegative":"net_liquidity_usd","operating_profitability":"operating_margin","minimum_data_quality":"data_completeness"}
-        for evaluation in company["evaluations"]:
-            evaluation_identifier = f"evaluation:{company['id']}:{evaluation['rule_id']}"
-            evaluations.append({"id":evaluation_identifier,"issuer_id":company["id"],**evaluation})
-            evidence_edges.append({"from_id":evaluation_identifier,"relationship":"uses_metric","to_id":metric_id(company["id"],rule_metric[evaluation["rule_id"]])})
-    return reported_facts, derived_metrics, evaluations, evidence_edges
+    return groups, counts, database
 
 
 def content_hash(payload: dict[str, Any]) -> str:
@@ -164,8 +129,10 @@ def main() -> None:
     resilience, profit, ontology, benchmark = load(RESILIENCE_PATH), load(PROFIT_PATH), load(ONTOLOGY_PATH), load(BENCHMARK_PATH)
     profit_by_id = {company["id"]: company for company in profit["companies"]}
     companies = [build_company(company, profit_by_id.get(company["id"])) for company in resilience["companies"] if company.get("years")]
-    peer_groups, classification_counts = attach_comparison(companies)
-    reported_facts, derived_metrics, evaluations, evidence_edges = normalize_database(companies)
+    peer_groups, classification_counts, database = attach_comparison(companies)
+    reported_facts, derived_metrics, evaluations, evidence_edges = (
+        database[key] for key in ("reported_facts", "derived_metrics", "evaluations", "evidence_edges")
+    )
     payload_core = {
         "schema_version":"semiconductor-research-workbench.v2","generated_at":datetime.now(timezone.utc).isoformat(),
         "source_api_hashes":{"resilience":resilience["content_hash"],"profit":profit["content_hash"]},

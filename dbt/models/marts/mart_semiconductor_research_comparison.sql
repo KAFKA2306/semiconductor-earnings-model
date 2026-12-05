@@ -1,7 +1,7 @@
 {% set input_path = var('semiconductor_research_input', '') %}
 {% set export_path = var('semiconductor_research_export', '') %}
 {{ config(post_hook=[
-    "copy (select kind, entity_id, metric, record from {{ this }} order by kind, entity_id, ordinal) to '"
+    "copy (select kind, entity_id, metric, record from {{ this }} order by kind, case when starts_with(kind, 'db_') then '' else entity_id end, ordinal) to '"
     ~ (export_path | replace("'", "''")) ~ "' (format json, array true)"
 ] if export_path else []) }}
 
@@ -130,7 +130,7 @@ with input as (
 ), members as (
     select peer_group_id, list(id order by ordinal) as member_ids from companies group by peer_group_id
 ), evaluations as (
-    select c.id, r.ordinal, r.rule_id, c.metrics->r.metric as original,
+    select c.id, c.ordinal as company_ordinal, r.ordinal, r.rule_id, r.metric, c.metrics->r.metric as original,
         original::double as value,
         case when value is null then 'unknown'
             when rule_id = 'minimum_two_year_runway' and c.self_funding then 'pass'
@@ -145,6 +145,38 @@ with input as (
         (4, 'operating_profitability', 'operating_margin', 0),
         (5, 'minimum_data_quality', 'data_completeness', 0.8)
     ) r(ordinal, rule_id, metric, cutoff)
+), annual_records as (
+    select c.id as entity_id, c.ordinal::bigint * 1000000 + y.key::integer * 100 as ord,
+        y.value->>'period_end' as period_end, y.value as year
+    from companies c, lateral json_each(c.company->'annual_history') y
+), reported_facts as (
+    select entity_id, ord + f.position as ordinal, f.concept, year->f.concept as fact, period_end
+    from annual_records cross join (values
+        (0, 'revenue'), (1, 'operating_cash_flow'), (2, 'capital_expenditures'),
+        (3, 'cash'), (4, 'short_term_investments'), (5, 'retained_earnings')
+    ) f(position, concept)
+    where (year->>f.concept) is not null
+), annual_metrics as (
+    select entity_id, ord + m.position as ordinal, m.metric, year->m.metric as fact, period_end,
+        'metric:' || entity_id || ':' || period_end || ':' || m.metric as metric_id
+    from annual_records cross join (values
+        (0, 'total_debt'), (1, 'free_cash_flow'), (2, 'liquid_reserve')
+    ) m(position, metric)
+    where (year->>m.metric) is not null
+), annual_edges as (
+    select am.entity_id, am.ordinal + m.position * 10 as ordinal, am.metric_id as from_id,
+        'fact:' || am.entity_id || ':' || am.period_end || ':' || rf.concept as to_id
+    from annual_metrics am
+    join (values ('free_cash_flow', 'operating_cash_flow', 0), ('free_cash_flow','capital_expenditures', 1),
+        ('liquid_reserve', 'cash', 2), ('liquid_reserve', 'short_term_investments', 3)
+    ) m(metric, concept, position) on m.metric = am.metric
+    join reported_facts rf on rf.entity_id = am.entity_id and rf.period_end = am.period_end
+        and rf.concept = m.concept and rf.ordinal // 100 = am.ordinal // 100
+), metric_records as (
+    select c.id as entity_id, c.ordinal::bigint * 1000000 + 10000 + m.id as ordinal,
+        m.key as metric, m.value as value, c.latest->'period_end' as period_end
+    from companies c, lateral json_each(c.metrics) m
+    where json_type(m.value) in ('NULL', 'BIGINT', 'UBIGINT', 'DOUBLE')
 )
 select 'peer' as kind, id as entity_id, metric, ordinal,
     json_object('peer_median', peer_median, 'peer_count', peer_count, 'peer_percentile', peer_percentile) as record
@@ -168,3 +200,37 @@ select 'count', category, null, 0, to_json(count(id))
 from (values ('resilient'), ('watch'), ('vulnerable'), ('incomplete')) s(category)
 left join companies on classification = category
 group by category
+
+union all
+select 'db_reported_facts', entity_id, null, ordinal, json_object(
+    'id', 'fact:' || entity_id || ':' || period_end || ':' || concept,
+    'issuer_id', entity_id, 'concept_id', concept, 'xbrl_tag', fact->'fact_tag', 'value', fact->'reported_value',
+    'unit', case when json_exists(fact, '$.unit') then fact->'unit' else '"USD"'::json end,
+    'period_start', fact->'period_start', 'period_end', fact->'period_end',
+    'period_type', case when (fact->>'period_start') is null then 'instant' else 'duration' end,
+    'form', fact->'form', 'accession', fact->'accession', 'source_url', fact->'source_url')
+from reported_facts
+union all
+select 'db_derived_metrics', entity_id, null, ordinal, json_object(
+    'id', metric_id, 'issuer_id', entity_id, 'metric_id', metric, 'value', fact->'reported_value',
+    'unit', 'USD', 'period_end', period_end, 'formula', fact->'derivation')
+from annual_metrics
+union all
+select 'db_derived_metrics', entity_id, null, ordinal, json_object(
+    'id', 'metric:' || entity_id || ':' || metric, 'issuer_id', entity_id, 'metric_id', metric, 'value', value,
+    'unit', case when ends_with(metric, '_usd') then 'USD' when ends_with(metric, '_bps') then 'basis_points' else 'ratio' end,
+    'period_end', period_end)
+from metric_records
+union all
+select 'db_evaluations', id, null, company_ordinal::bigint * 1000000 + ordinal, json_object(
+    'id', 'evaluation:' || id || ':' || rule_id, 'issuer_id', id, 'rule_id', rule_id, 'value', original, 'result', result)
+from evaluations
+union all
+select 'db_evidence_edges', entity_id, null, ordinal,
+    json_object('from_id', from_id, 'relationship', 'derived_from', 'to_id', to_id)
+from annual_edges
+union all
+select 'db_evidence_edges', id, null, company_ordinal::bigint * 1000000 + 10000 + ordinal,
+    json_object('from_id', 'evaluation:' || id || ':' || rule_id,
+        'relationship', 'uses_metric', 'to_id', 'metric:' || id || ':' || metric)
+from evaluations
