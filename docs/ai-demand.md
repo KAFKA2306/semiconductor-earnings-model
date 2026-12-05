@@ -23,5 +23,5 @@ OpenRouterの日次スナップショットは2026年8〜11月。出典は [Open
 `analytics/dbt/` で実行する。保存した入力の読み込みから月次集計まで、依存パッケージを導入済みならネット接続は不要。集計にLLMは使わない。
 
 ```sh
-uv run --with "dbt-duckdb==1.11.0" dbt build --profiles-dir . --select +gold_ai_demand_monthly +gold_openrouter_monthly_lab_mix
+uv run --with "dbt-duckdb==1.11.0" dbt run --profiles-dir . --select +gold_ai_demand_monthly +gold_openrouter_monthly_lab_mix
 ```
