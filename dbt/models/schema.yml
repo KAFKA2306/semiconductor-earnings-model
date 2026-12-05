@@ -1,6 +1,9 @@
 version: 2
 
 models:
+  - name: mart_earnings_semantic_duplicates
+    description: SEC開示の企業・一次資料の報告日・書類種別から重複を判定し、キーが欠けた開示を集計する。
+
   - name: mart_google_sheets_projection
     description: 設備投資台帳を配布するGoogle Sheets各タブの行。出典は資料IDとURLの組み合わせで一行にまとめる。
     columns:

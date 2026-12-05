@@ -1,13 +1,6 @@
 from __future__ import annotations
 
-import importlib.util
-from pathlib import Path
-
-MODULE_PATH = Path(__file__).resolve().parents[1] / "src" / "audit_earnings_contract.py"
-SPEC = importlib.util.spec_from_file_location("audit_earnings_contract", MODULE_PATH)
-assert SPEC and SPEC.loader
-mod = importlib.util.module_from_spec(SPEC)
-SPEC.loader.exec_module(mod)
+from src import audit_earnings_contract as mod
 
 
 def sec_event(event_id: str, report_date: str | None = "2026-06-30", document_type: str = "10-Q"):
@@ -21,7 +14,7 @@ def sec_event(event_id: str, report_date: str | None = "2026-06-30", document_ty
 
 
 def test_semantic_key_uses_primary_report_date_without_fiscal_inference():
-    assert mod.semantic_key(sec_event("a")) == "amd|2026-06-30|10-Q"
+    assert mod.audit_semantic_duplicates([sec_event("a"), sec_event("b")])["duplicates"][0]["semantic_key"] == "amd|2026-06-30|10-Q"
 
 
 def test_same_company_period_and_document_type_fails_even_with_different_event_ids():
@@ -67,7 +60,6 @@ def test_non_sec_event_is_outside_this_gate():
         "report_date": "2026-06-30",
     }
     result = mod.audit_semantic_duplicates([event])
-    assert mod.semantic_key(event) is None
     assert result["status"] == "PASS"
     assert result["sec_events_total"] == 0
     assert result["unkeyable_sec_event_count"] == 0

@@ -10,6 +10,7 @@ from collections import Counter
 from collections.abc import Callable
 from datetime import datetime, timezone
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Any
 from urllib.parse import parse_qs, urlparse
 
@@ -122,80 +123,33 @@ def audit_accounting_basis(events: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
-def semantic_key(row: dict[str, Any]) -> str | None:
-    """Return a deterministic SEC earnings identity when the reporting period is proven.
-
-    The SEC submissions feed supplies reportDate as primary-source metadata. We do not
-    infer a fiscal quarter or fiscal year from calendar dates. If any primary identity
-    component is absent, no semantic key is fabricated.
-    """
-
-    if row.get("source_adapter") != "sec_edgar":
-        return None
-    company_id = row.get("company_id")
-    report_date = row.get("report_date")
-    document_type = row.get("document_type")
-    if not company_id or not report_date or not document_type:
-        return None
-    return f"{company_id}|{report_date}|{document_type}"
-
-
 def audit_semantic_duplicates(events: list[dict[str, Any]]) -> dict[str, Any]:
-    seen: dict[str, str] = {}
-    duplicates: list[dict[str, str]] = []
-    unkeyable_sec_events: list[dict[str, Any]] = []
-    keyed_events = 0
-    sec_events = 0
+    if __package__:
+        from .build_earnings_ledger_publication import _dbt_export
+    else:
+        from build_earnings_ledger_publication import _dbt_export
 
-    for row in events:
-        if row.get("source_adapter") == "sec_edgar":
-            sec_events += 1
-
-        key = semantic_key(row)
-        if key is None:
-            if row.get("source_adapter") == "sec_edgar":
-                missing_fields = [
-                    field
-                    for field in ("company_id", "report_date", "document_type")
-                    if not row.get(field)
-                ]
-                unkeyable_sec_events.append(
-                    {
-                        "code": "UNKEYABLE_SEC_EARNINGS_EVENT",
-                        "event_id": str(row.get("event_id") or ""),
-                        "missing_fields": missing_fields,
-                    }
-                )
-            continue
-
-        keyed_events += 1
-        event_id = str(row.get("event_id") or "")
-        previous = seen.get(key)
-        if previous is not None and previous != event_id:
-            duplicates.append(
-                {
-                    "code": "DUPLICATE_SEMANTIC_EARNINGS_EVENT",
-                    "semantic_key": key,
-                    "first_event_id": previous,
-                    "duplicate_event_id": event_id,
+    with TemporaryDirectory(prefix="earnings-semantic-") as directory:
+        work = Path(directory)
+        source, output = work / "events.ndjson", work / "report.json"
+        with source.open("w", encoding="utf-8") as stream:
+            for ordinal, event in enumerate(events):
+                row = {
+                    "ordinal": ordinal,
+                    "event_id": str(event.get("event_id") or ""),
+                    **{field: str(event[field]) if event.get(field) else None
+                       for field in ("source_adapter", "company_id", "report_date", "document_type")},
                 }
-            )
-        else:
-            seen[key] = event_id
-
-    issues = [*unkeyable_sec_events, *duplicates]
+                stream.write(json.dumps(row, ensure_ascii=False) + "\n")
+        variables = {"earnings_semantic_export": str(output)}
+        if events:
+            variables["earnings_semantic_input"] = str(source)
+        _dbt_export("mart_earnings_semantic_duplicates", work, **variables)
+        report, = json.loads(output.read_text(encoding="utf-8"))
     return {
         "schema_version": "earnings-semantic-duplicate-audit.v2",
         "run_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
-        "events_total": len(events),
-        "sec_events_total": sec_events,
-        "events_with_primary_period_key": keyed_events,
-        "unkeyable_sec_event_count": len(unkeyable_sec_events),
-        "unkeyable_sec_events": unkeyable_sec_events,
-        "duplicate_count": len(duplicates),
-        "duplicates": duplicates,
-        "issues": issues,
-        "status": "PASS" if not issues else "FAIL",
+        **report,
         "key_contract": (
             "Every accepted SEC event must have company_id + primary-source report_date + "
             "document_type; missing identity fields fail closed and no fiscal-period inference is allowed"
