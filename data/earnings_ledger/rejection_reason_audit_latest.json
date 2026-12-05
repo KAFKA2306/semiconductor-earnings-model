@@ -13,7 +13,7 @@
     "UNVERIFIED_NUMBER"
   ],
   "detail_reason_counts": {
-    "NOT_EARNINGS_RELATED": 744,
+    "NOT_EARNINGS_RELATED": 748,
     "SOURCE_FETCH_FAILED": 18
   },
   "discovery_detail_reasons": [
@@ -23,17 +23,17 @@
   ],
   "document_type_counts": {
     "13F-HR": 6,
-    "144": 130,
+    "144": 131,
     "144/A": 3,
     "25-NSE": 1,
     "3": 6,
-    "4": 468,
+    "4": 469,
     "424B2": 8,
     "424B3": 1,
     "424B5": 15,
     "6-K": 18,
     "8-A12B": 3,
-    "8-K": 38,
+    "8-K": 39,
     "8-K/A": 4,
     "ARS": 2,
     "CERT": 3,
@@ -44,6 +44,7 @@
     "EFFECT": 1,
     "FWP": 11,
     "N-PX": 2,
+    "NT 10-Q": 1,
     "PX14A6G": 5,
     "S-3ASR": 4,
     "S-4": 1,
@@ -53,7 +54,7 @@
     "SCHEDULE 13G/A": 1,
     "TDNET_DISCLOSURE": 16
   },
-  "generated_at": "2026-12-04T19:05:07.620342Z",
+  "generated_at": "2026-12-05T02:27:11.687081Z",
   "issues": [],
   "policy": {
     "accepted_rejected_collision_fails_closed": true,
@@ -68,16 +69,16 @@
     "unknown_reason_fails_closed": true
   },
   "raw_reason_counts": {
-    "NOT_EARNINGS_RELATED": 744,
+    "NOT_EARNINGS_RELATED": 748,
     "SOURCE_FETCH_FAILED": 18
   },
-  "rejected_events_total": 762,
+  "rejected_events_total": 766,
   "rejection_stage_counts": {
-    "DISCOVERY_FILTER": 762
+    "DISCOVERY_FILTER": 766
   },
   "schema_version": "earnings-rejection-reason-audit.v3",
   "source_adapter_counts": {
-    "sec_edgar": 746,
+    "sec_edgar": 750,
     "tdnet_public": 16
   },
   "status": "PASS"
