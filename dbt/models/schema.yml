@@ -239,6 +239,12 @@ models:
       meta:
         grain: 企業 × 通期、または企業 × 最新通期 × シナリオ
 
+  - name: mart_primary_facts_snapshot
+    description: 営業CFと設備投資を同じ四半期に直接開示した企業を数え、対象企業が最多の期間と一次資料を返す。同率の期間はすべて残す。
+    config:
+      meta:
+        grain: 比較候補の四半期、または選択した四半期の開示企業
+
   - name: mart_semiconductor_profit_quarters
     description: SECの10-Qから売上高と営業利益の直接開示を同じ単独四半期で揃え、最も多くの企業が比較できる期間を求める。同率の期間は候補として残す。
     config:

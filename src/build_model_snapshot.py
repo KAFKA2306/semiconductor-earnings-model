@@ -5,9 +5,38 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
+import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Any
+
+
+def select_facts(api: dict[str, Any]) -> tuple[dict[str, str], list[dict[str, Any]]]:
+    with TemporaryDirectory(prefix="primary-facts-snapshot-") as temp:
+        work = Path(temp)
+        source, output = work / "primary.json", work / "selection.json"
+        source.write_text(json.dumps(api, ensure_ascii=False), encoding="utf-8")
+        subprocess.run(
+            ["uv", "run", "--no-project", "--with", "dbt-duckdb==1.11.0", "dbt", "run",
+             "--profiles-dir", ".", "--target-path", str(work), "--log-path", str(work),
+             "--select", "mart_primary_facts_snapshot",
+             "--vars", json.dumps({"primary_snapshot_input": str(source),
+                                   "primary_snapshot_export": str(output)})],
+            cwd=Path(__file__).resolve().parents[1] / "dbt", check=True,
+            env={**os.environ, "SEMICON_DBT_DATABASE": str(work / "snapshot.duckdb")},
+        )
+        rows = json.loads(output.read_text(encoding="utf-8"))
+    periods = [row["record"] for row in rows if row["kind"] == "period"]
+    if not periods:
+        raise SystemExit("no common reported quarter")
+    if len(periods) != 1:
+        raise SystemExit(f"ambiguous common quarters: {[(r['start'], r['end']) for r in periods]}")
+    sources = [row["record"] for row in rows if row["kind"] == "source"]
+    if not sources:
+        raise SystemExit("no primary facts selected")
+    return periods[0], sources
 
 
 def main() -> None:
@@ -17,74 +46,20 @@ def main() -> None:
     args = parser.parse_args()
 
     api = json.loads(args.api.read_text(encoding="utf-8"))
-    eligible = [
-        company for company in api["companies"]
-        if company["class"] == "public" and company["quantitative_status"] == "reported_facts_same_period"
-    ]
-    period_counts: dict[tuple[str, str], int] = {}
-    for company in eligible:
-        periods = {
-            (fact["period_start"], fact["period_end"])
-            for fact in company["facts"]
-            if fact["kind"] in {"operating_cash_flow", "capital_expenditures"}
-        }
-        for period in periods:
-            if all(
-                any(fact["kind"] == kind and (fact["period_start"], fact["period_end"]) == period for fact in company["facts"])
-                for kind in ("operating_cash_flow", "capital_expenditures")
-            ):
-                period_counts[period] = period_counts.get(period, 0) + 1
-    if not period_counts:
-        raise SystemExit("no common reported quarter")
-    largest = max(period_counts.values())
-    winners = [period for period, count in period_counts.items() if count == largest]
-    if len(winners) != 1:
-        raise SystemExit(f"ambiguous common quarters: {sorted(winners)}")
-    period = winners[0]
-
-    sources: list[dict[str, Any]] = []
-    for company in eligible:
-        facts = {
-            fact["kind"]: fact
-            for fact in company["facts"]
-            if (fact["period_start"], fact["period_end"]) == period
-        }
-        if set(facts) != {"operating_cash_flow", "capital_expenditures"}:
-            continue
-        ocf = facts["operating_cash_flow"]
-        capex = facts["capital_expenditures"]
-        sources.append({
-            "id": company["id"],
-            "label": company["name"],
-            "ticker": company["ticker"],
-            "period_start": period[0],
-            "period_end": period[1],
-            "operating_cash_flow_usd": ocf["reported_value"],
-            "capital_expenditures_usd": capex["reported_value"],
-            "operating_cash_flow_fact_tag": ocf["fact_tag"],
-            "capital_expenditures_fact_tag": capex["fact_tag"],
-            "operating_cash_flow_accession": ocf["accession"],
-            "capital_expenditures_accession": capex["accession"],
-            "operating_cash_flow_source_url": ocf["source_url"],
-            "capital_expenditures_source_url": capex["source_url"],
-            "source_api_url": capex["source_api_url"],
-            "source_kind": "SEC EDGAR Companyfacts / 10-Q",
-        })
-    if not sources:
-        raise SystemExit("no primary facts selected")
+    period, sources = select_facts(api)
 
     snapshot = {
         "schema_version": "primary-facts-snapshot.v1",
         "as_of": datetime.now(timezone.utc).isoformat(),
         "primary_api_generated_at": api["generated_at"],
         "primary_api_content_hash": api["content_hash"],
-        "primary_period": {"start": period[0], "end": period[1]},
+        "primary_period": period,
         "sources": sources,
         "selection_rule": "one unique largest cohort of public companies with exact quarterly primary facts; ambiguous cohorts stop the build",
     }
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(snapshot, ensure_ascii=False, sort_keys=True, indent=2) + "\n", encoding="utf-8")
-    print(f"facts_snapshot_sources={len(sources)} period={period[0]}..{period[1]}")
+    print(f"facts_snapshot_sources={len(sources)} period={period['start']}..{period['end']}")
 
 
 if __name__ == "__main__":
