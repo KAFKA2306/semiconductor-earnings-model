@@ -17,6 +17,31 @@ PUBLIC = ROOT / "site" / "public" / "api" / "v1" / "earnings-ledger" / "index.js
 SNAPSHOT = LEDGER / "publication_latest.json"
 CROSS_LEDGER_IDENTITY_OUTPUT = LEDGER / "cross_ledger_identity_audit_latest.json"
 
+COHERENCE_ARTIFACTS = (
+    "source_registry_audit_latest.json",
+    "audit_latest.json",
+    "rejection_reason_audit_latest.json",
+    "semantic_duplicate_audit_latest.json",
+    "period_normalization_latest.json",
+    "accounting_basis_audit_latest.json",
+    "published_at_audit_latest.json",
+    "evidence_latest.json",
+    "consensus_separation_audit_latest.json",
+    "publication_latest.json",
+)
+
+# These artifacts already expose a timezone-aware run_at and are produced in the same
+# ledger workflow as audit_latest.json. Artifacts without run_at remain covered by the
+# existing existence/schema/PASS/issues checks rather than fabricating a timestamp.
+RUN_BOUND = (
+    "semantic_duplicate_audit_latest.json",
+    "period_normalization_latest.json",
+    "accounting_basis_audit_latest.json",
+    "published_at_audit_latest.json",
+)
+MAX_RUN_SKEW_SECONDS = 300
+
+
 AUDITS = {
     "ledger": "audit_latest.json",
     "semantic_duplicates": "semantic_duplicate_audit_latest.json",
@@ -366,16 +391,146 @@ def write_cross_ledger_identity() -> int:
     return 0 if result["status"] == "PASS" else 1
 
 
+def parse_coherence_timestamp(value: object, *, field: str) -> datetime:
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError(f"missing timestamp: {field}")
+    raw = value.strip()
+    if raw.endswith("Z"):
+        raw = raw[:-1] + "+00:00"
+    parsed = datetime.fromisoformat(raw)
+    if parsed.tzinfo is None:
+        raise ValueError(f"timezone missing: {field}")
+    return parsed.astimezone(timezone.utc)
+
+
+def coherence_count(value: object) -> dict[str, int | str] | None:
+    return {"value": int(value), "label": str(value)} if isinstance(value, int) else None
+
+
+def audit_run_coherence(ledger: Path = LEDGER) -> dict:
+    issues: list[str] = []
+    artifacts: list[dict] = []
+    payloads: dict[str, dict] = {}
+
+    for name in COHERENCE_ARTIFACTS:
+        path = ledger / name
+        if not path.is_file():
+            issues.append(f"MISSING_ARTIFACT:{name}")
+            continue
+        try:
+            payload = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            issues.append(f"INVALID_JSON:{name}:{type(exc).__name__}")
+            continue
+        payloads[name] = payload
+
+        status = payload.get("status", payload.get("audit_status"))
+        artifact_issues = payload.get("issues", [])
+        schema_version = payload.get("schema_version")
+        if status != "PASS":
+            issues.append(f"NON_PASS_STATUS:{name}:{status}")
+        if not isinstance(artifact_issues, list):
+            issues.append(f"INVALID_ISSUES_FIELD:{name}")
+        elif artifact_issues:
+            issues.append(f"ARTIFACT_HAS_ISSUES:{name}:{len(artifact_issues)}")
+        if not isinstance(schema_version, str) or not schema_version:
+            issues.append(f"MISSING_SCHEMA_VERSION:{name}")
+
+        artifacts.append(
+            {
+                "artifact": name,
+                "schema_version": schema_version,
+                "status": status,
+                "issues_total": len(artifact_issues) if isinstance(artifact_issues, list) else None,
+            }
+        )
+
+    ledger_audit = payloads.get("audit_latest.json")
+    publication = payloads.get("publication_latest.json")
+    state: dict[str, Any] = {"run_bound": [], "max_skew_seconds": MAX_RUN_SKEW_SECONDS}
+    if ledger_audit is not None:
+        ledger_run_at_raw = ledger_audit.get("run_at")
+        try:
+            ledger_run_at = parse_coherence_timestamp(ledger_run_at_raw, field="audit_latest.json.run_at")
+        except (TypeError, ValueError) as exc:
+            issues.append(f"INVALID_LEDGER_RUN_AT:{exc}")
+        else:
+            state["ledger_run_at"] = ledger_run_at.isoformat()
+            for name in RUN_BOUND:
+                if (payload := payloads.get(name)) is None:
+                    continue
+                try:
+                    run_at = parse_coherence_timestamp(payload.get("run_at"), field=f"{name}.run_at")
+                except (TypeError, ValueError) as exc:
+                    state["run_bound"].append({"name": name, "error": f"INVALID_ARTIFACT_RUN_AT:{name}:{exc}"})
+                else:
+                    state["run_bound"].append({"name": name, "run_at": run_at.isoformat()})
+
+        if publication is not None:
+            source_run_at = publication.get("generated_from_run_at")
+            state["publication"] = {
+                "accepted": coherence_count(ledger_audit.get("accepted_events_total")),
+                "source_total": coherence_count(publication.get(
+                    "ledger_accepted_events_total",
+                    publication.get("events_total", publication.get("accepted_events_total")),
+                )),
+                "published": coherence_count(publication.get("accepted_events_total")),
+                "expired": coherence_count(publication.get("expired_events_total", 0)),
+                "ledger_run_at": ledger_run_at_raw if isinstance(ledger_run_at_raw, str) and ledger_run_at_raw else None,
+                "source_run_at": source_run_at if isinstance(source_run_at, str) and source_run_at else None,
+            }
+
+    if state["run_bound"] or "publication" in state:
+        with TemporaryDirectory(prefix="earnings-coherence-") as temp:
+            work = Path(temp)
+            source, output = work / "runs.json", work / "issues.json"
+            source.write_text(json.dumps(state, ensure_ascii=False), encoding="utf-8")
+            _dbt_export(
+                "mart_earnings_run_coherence", work,
+                earnings_coherence_input=str(source), earnings_coherence_export=str(output),
+            )
+            issues.extend(row["issue"] for row in json.loads(output.read_text(encoding="utf-8")))
+
+    return {
+        "schema_version": "earnings-run-coherence-audit.v2",
+        "required_artifacts": list(COHERENCE_ARTIFACTS),
+        "required_artifacts_total": len(COHERENCE_ARTIFACTS),
+        "checked_artifacts_total": len(artifacts),
+        "run_bound_artifacts": list(RUN_BOUND),
+        "max_run_skew_seconds": MAX_RUN_SKEW_SECONDS,
+        "artifacts": artifacts,
+        "issues": issues,
+        "status": "PASS" if not issues else "FAIL",
+        "contract": (
+            "A ledger run is publishable only when every required audit artifact exists, parses as JSON, "
+            "declares a schema version, reports PASS, contains zero audit issues, every timestamped run-bound "
+            "derived audit was generated within 300 seconds of the audited ledger run, and the publication is "
+            "bound to the exact same ledger run_at. The publication may omit events older than 24 hours, but "
+            "its fresh plus expired counts must reconcile exactly to the audited ledger count."
+        ),
+    }
+
+
+def write_run_coherence() -> int:
+    result = audit_run_coherence()
+    (LEDGER / "run_coherence_audit_latest.json").write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps(result, ensure_ascii=False, sort_keys=True))
+    return 0 if result["status"] == "PASS" else 1
+
+
 def main() -> int | None:
     parser = argparse.ArgumentParser(description="Publish the earnings ledger and its supporting artifacts")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--source-state", action="store_true")
     mode.add_argument("--cross-ledger-identity", action="store_true")
+    mode.add_argument("--run-coherence", action="store_true")
     args = parser.parse_args()
     if args.source_state:
         return write_source_state()
     if args.cross_ledger_identity:
         return write_cross_ledger_identity()
+    if args.run_coherence:
+        return write_run_coherence()
     payload = build_publication()
     text = json.dumps(payload, ensure_ascii=False, indent=2) + "\n"
     SNAPSHOT.write_text(text, encoding="utf-8")

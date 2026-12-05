@@ -1,7 +1,12 @@
 import json
 from pathlib import Path
 
-from src.audit_earnings_run_coherence import MAX_RUN_SKEW_SECONDS, REQUIRED, RUN_BOUND, audit
+from src.build_earnings_ledger_publication import (
+    COHERENCE_ARTIFACTS as REQUIRED,
+    MAX_RUN_SKEW_SECONDS,
+    RUN_BOUND,
+    audit_run_coherence as audit,
+)
 
 
 RUN_AT = "2026-08-09T00:00:00Z"
