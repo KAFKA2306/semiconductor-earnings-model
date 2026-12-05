@@ -1,9 +1,12 @@
 from __future__ import annotations
 
 import json
+import os
+import subprocess
 import sys
 from datetime import date, datetime, timezone
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -11,10 +14,6 @@ LEDGER_DIR = ROOT / "data" / "earnings_ledger"
 EVENTS_PATH = LEDGER_DIR / "events.ndjson"
 OUTPUT_PATH = LEDGER_DIR / "period_normalization_latest.json"
 ELIGIBLE_SEC_FORMS = {"10-K", "10-Q"}
-PERIOD_KIND_BY_SEC_FORM = {
-    "10-K": "ANNUAL_REPORT_PERIOD_END",
-    "10-Q": "INTERIM_REPORT_PERIOD_END",
-}
 
 
 def load_ndjson(path: Path) -> list[dict[str, Any]]:
@@ -40,7 +39,7 @@ def parse_utc_timestamp(value: Any, *, event_id: Any) -> datetime:
     return parsed.astimezone(timezone.utc)
 
 
-def normalize_period(row: dict[str, Any]) -> dict[str, Any] | None:
+def checked_candidate(row: dict[str, Any]) -> dict[str, Any] | None:
     """Normalize only verified primary-source SEC reporting-period facts.
 
     SEC submissions exposes reportDate as filing metadata. We preserve that date as
@@ -81,49 +80,58 @@ def normalize_period(row: dict[str, Any]) -> dict[str, Any] | None:
     if not accession_number:
         raise ValueError(f"missing SEC accession_number for {event_id}")
 
-    period_kind = PERIOD_KIND_BY_SEC_FORM.get(str(document_type))
-    if not period_kind:
-        raise ValueError(f"unmapped SEC reporting form for {event_id}: {document_type}")
-
     return {
-        "event_id": event_id,
-        "company_id": row.get("company_id"),
-        "document_type": document_type,
-        "accession_number": accession_number,
-        "period_end": parsed.isoformat(),
-        "period_source": "SEC submissions reportDate",
-        "period_kind": period_kind,
-        "period_kind_source": "SEC form type",
-        "fiscal_year": None,
-        "fiscal_quarter": None,
-        "normalization_status": "PRIMARY_PERIOD_END_AND_REPORT_KIND_ONLY",
+        "event_id": event_id, "company_id": row.get("company_id"), "document_type": document_type,
+        "accession_number": accession_number, "period_end": parsed.isoformat(),
     }
 
 
+def normalized_rows(candidates: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    if not candidates:
+        return []
+    with TemporaryDirectory(prefix="earnings-periods-") as temp:
+        work = Path(temp)
+        source, output = work / "events.ndjson", work / "periods.json"
+        source.write_text("".join(json.dumps(row, ensure_ascii=False) + "\n" for row in candidates), encoding="utf-8")
+        run = subprocess.run(
+            ["uv", "run", "--no-project", "--with", "dbt-duckdb==1.11.0", "dbt", "run",
+             "--profiles-dir", ".", "--target-path", str(work), "--log-path", str(work),
+             "--select", "int_earnings_ledger_reporting_periods",
+             "--vars", json.dumps({"earnings_reporting_periods_input": str(source),
+                                   "earnings_reporting_periods_export": str(output)})],
+            cwd=ROOT / "dbt", text=True, capture_output=True,
+            env={**os.environ, "SEMICON_DBT_DATABASE": str(work / "periods.duckdb")},
+        )
+        if run.returncode:
+            raise RuntimeError(f"dbt reporting period transformation failed:\n{run.stdout}{run.stderr}")
+        return json.loads(output.read_text(encoding="utf-8"))
+
+
+def normalize_period(row: dict[str, Any]) -> dict[str, Any] | None:
+    candidate = checked_candidate(row)
+    if candidate is None:
+        return None
+    result = normalized_rows([{"ordinal": 0, "event_key": str(candidate["event_id"] or "single"), "record": candidate}])
+    return result[0]["record"]
+
+
 def audit(events: list[dict[str, Any]]) -> dict[str, Any]:
-    normalized: list[dict[str, Any]] = []
-    issues: list[dict[str, Any]] = []
-    seen: set[str] = set()
-
-    for row in events:
+    candidates: list[dict[str, Any]] = []
+    guarded_issues: list[tuple[int, dict[str, Any]]] = []
+    for ordinal, row in enumerate(events):
         try:
-            item = normalize_period(row)
+            item = checked_candidate(row)
         except ValueError as exc:
-            issues.append({"code": "INVALID_PRIMARY_PERIOD", "event_id": row.get("event_id"), "detail": str(exc)})
+            guarded_issues.append((ordinal, {"code": "INVALID_PRIMARY_PERIOD", "event_id": row.get("event_id"),
+                                             "detail": str(exc)}))
             continue
-        if item is None:
-            continue
-        event_id = str(item.get("event_id") or "")
-        if not event_id:
-            issues.append({"code": "MISSING_EVENT_ID"})
-            continue
-        if event_id in seen:
-            issues.append({"code": "DUPLICATE_NORMALIZED_EVENT", "event_id": event_id})
-            continue
-        seen.add(event_id)
-        normalized.append(item)
+        if item is not None:
+            candidates.append({"ordinal": ordinal, "record": item, "event_key": str(item["event_id"] or "")})
 
-    normalized.sort(key=lambda x: (x["period_end"], x["event_id"]))
+    rows = normalized_rows(candidates)
+    normalized = [row["record"] for row in rows if row["kind"] == "period"]
+    guarded_issues.extend((row["ordinal"], row["record"]) for row in rows if row["kind"] == "issue")
+    issues = [item for _, item in sorted(guarded_issues, key=lambda pair: pair[0])]
     return {
         "schema_version": "earnings-period-normalization.v2",
         "run_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),

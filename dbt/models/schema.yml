@@ -263,6 +263,12 @@ models:
       meta:
         grain: 公開テーブル × 参照または明細1行
 
+  - name: int_earnings_ledger_reporting_periods
+    description: 公表日と出典が確認されたSECの10-K・10-Qに報告期間を付け、イベントIDの重複は発生順に返す。
+    config:
+      meta:
+        grain: SEC開示イベントまたは同じイベントの重複行
+
   - name: int_financial_observations
     description: 同じ出典・期間・範囲の観測は、埋まった項目が多い行を残す。同順位は原本順。
     config:
