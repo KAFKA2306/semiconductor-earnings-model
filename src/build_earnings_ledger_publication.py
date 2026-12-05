@@ -4,15 +4,18 @@ import argparse
 import json
 import os
 import subprocess
+import sys
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Any
+from urllib.parse import urlsplit, urlunsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 LEDGER = ROOT / "data" / "earnings_ledger"
 PUBLIC = ROOT / "site" / "public" / "api" / "v1" / "earnings-ledger" / "index.json"
 SNAPSHOT = LEDGER / "publication_latest.json"
+CROSS_LEDGER_IDENTITY_OUTPUT = LEDGER / "cross_ledger_identity_audit_latest.json"
 
 AUDITS = {
     "ledger": "audit_latest.json",
@@ -61,8 +64,9 @@ def _dbt_export(model: str, work: Path, **variables: str) -> None:
         ["uv", "run", "--no-project", "--with", "dbt-duckdb==1.11.0", "dbt", "run",
          "--profiles-dir", ".", "--target-path", str(work), "--log-path", str(work),
          "--select", model, "--vars", json.dumps(variables)],
-        cwd=ROOT / "dbt", check=True,
-        env={**os.environ, "SEMICON_DBT_DATABASE": str(work / "publication.duckdb")},
+        cwd=ROOT / "dbt", check=True, stdout=sys.stderr,
+        env={**os.environ, "SEMICON_DBT_DATABASE": str(work / "publication.duckdb"),
+             "DBT_SEND_ANONYMOUS_USAGE_STATS": "false"},
     )
 
 
@@ -270,12 +274,108 @@ def write_source_state() -> int:
     return 0
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description="Publish the earnings ledger or update its source cursor")
-    parser.add_argument("--source-state", action="store_true")
-    if parser.parse_args().source_state:
-        write_source_state()
-        return
+def load_identity_ledger(path: Path) -> list[dict[str, Any]]:
+    if not path.exists():
+        return []
+    rows: list[dict[str, Any]] = []
+    for line_number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+        if not line.strip():
+            continue
+        value = json.loads(line)
+        if not isinstance(value, dict):
+            raise ValueError(f"{path.name}:{line_number} must be a JSON object")
+        rows.append(value)
+    return rows
+
+
+def normalize_url(value: object) -> str | None:
+    if not isinstance(value, str) or not value.strip():
+        return None
+    parts = urlsplit(value.strip())
+    if parts.scheme not in {"http", "https"} or not parts.netloc:
+        return None
+    return urlunsplit((parts.scheme.lower(), parts.netloc.lower(), parts.path, parts.query, ""))
+
+
+def identity_keys(row: dict[str, Any]) -> set[str]:
+    keys: set[str] = set()
+
+    event_id = row.get("event_id")
+    if isinstance(event_id, str) and event_id.strip():
+        keys.add(f"event_id:{event_id.strip()}")
+
+    source_adapter = row.get("source_adapter")
+    accession = row.get("accession_number")
+    if source_adapter == "sec_edgar" and isinstance(accession, str) and accession.strip():
+        normalized_accession = accession.replace("-", "").strip()
+        if normalized_accession:
+            keys.add(f"sec_accession:{normalized_accession}")
+
+    source_url = normalize_url(row.get("source_url"))
+    if source_url:
+        keys.add(f"source_url:{source_url}")
+
+    return keys
+
+
+def audit_cross_ledger_identity(accepted: list[dict], rejected: list[dict]) -> dict:
+    with TemporaryDirectory(prefix="earnings-identity-") as temp:
+        work = Path(temp)
+        source, output = work / "events.ndjson", work / "identity.json"
+        with source.open("w", encoding="utf-8") as port:
+            for ledger, rows in (("accepted", accepted), ("rejected", rejected)):
+                for ordinal, row in enumerate(rows, start=1):
+                    event_id = row.get("event_id")
+                    port.write(json.dumps({
+                        "ledger": ledger,
+                        "ordinal": ordinal,
+                        "event_id": event_id if isinstance(event_id, str) and event_id.strip() else None,
+                        "identities": sorted(identity_keys(row)),
+                    }, ensure_ascii=False) + "\n")
+        _dbt_export(
+            "mart_earnings_cross_ledger_identity", work,
+            earnings_identity_input=str(source), earnings_identity_export=str(output),
+        )
+        result, = json.loads(output.read_text(encoding="utf-8"))
+    return {
+        "schema_version": "earnings-cross-ledger-identity-audit.v1",
+        "run_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+        **result,
+        "contract": (
+            "an event identity may exist in exactly one ledger state; event_id, SEC accession, "
+            "and normalized primary-source URL are checked without inventing missing identifiers"
+        ),
+    }
+
+
+def write_cross_ledger_identity() -> int:
+    try:
+        result = audit_cross_ledger_identity(
+            load_identity_ledger(LEDGER / "events.ndjson"),
+            load_identity_ledger(LEDGER / "rejected.ndjson"),
+        )
+    except (json.JSONDecodeError, ValueError) as exc:
+        result = {
+            "schema_version": "earnings-cross-ledger-identity-audit.v1",
+            "run_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+            "issues": [{"code": "LEDGER_PARSE_ERROR", "detail": str(exc)}],
+            "status": "FAIL",
+        }
+    CROSS_LEDGER_IDENTITY_OUTPUT.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps(result, ensure_ascii=False))
+    return 0 if result["status"] == "PASS" else 1
+
+
+def main() -> int | None:
+    parser = argparse.ArgumentParser(description="Publish the earnings ledger and its supporting artifacts")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--source-state", action="store_true")
+    mode.add_argument("--cross-ledger-identity", action="store_true")
+    args = parser.parse_args()
+    if args.source_state:
+        return write_source_state()
+    if args.cross_ledger_identity:
+        return write_cross_ledger_identity()
     payload = build_publication()
     text = json.dumps(payload, ensure_ascii=False, indent=2) + "\n"
     SNAPSHOT.write_text(text, encoding="utf-8")
@@ -288,4 +388,4 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
