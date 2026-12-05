@@ -3,7 +3,7 @@ name: Data Platform Standard v1
 on:
   pull_request:
     paths:
-      - "config/data_platform_standard.json"
+      - "config/project.json"
       - "data/earnings_ledger/**"
       - "data/canonical/**"
       - "data/financial_db/**"

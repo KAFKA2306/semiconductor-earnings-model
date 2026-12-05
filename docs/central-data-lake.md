@@ -36,7 +36,7 @@ Each publish run:
 
 1. validates the publish policy and regression tests
 2. clones remote public allow-listed repositories without credentials
-3. builds the generic bundle only from `config/data_lake_publish.json`
+3. builds the generic bundle only from the `data_lake_publish` section of `config/project.json`
 4. rejects EDINET DB fields/endpoints not present in the quota-owner allow-list
 5. proves OIDC write/read access with a synthetic object and removes it, then confirms cleanup
 6. processes the configured investor2 Yahoo market-cache base and safe completed-year extension
@@ -109,7 +109,7 @@ EDINET DB full/raw API responses remain forbidden by the quota-owner contract. E
 
 Events are read from `KAFKA2306/cast_event_cal`, not `vrc_cast_event_calender`, because the latter explicitly identifies itself as a projection/deploy-only repository and identifies `cast_event_cal` as the canonical source.
 
-Adding another public source requires one explicit `publish_roots` entry in `config/data_lake_publish.json`. No Hugging Face authentication change is required as long as the same central writer and bucket are used. Specialized private generated datasets use separately owned prefixes and explicit contracts while preserving the same sole-writer/OIDC/readback boundary.
+Adding another public source requires one explicit `publish_roots` entry in the `data_lake_publish` section of `config/project.json`. No Hugging Face authentication change is required as long as the same central writer and bucket are used. Specialized private generated datasets use separately owned prefixes and explicit contracts while preserving the same sole-writer/OIDC/readback boundary.
 
 ## Storage layout
 

@@ -195,7 +195,7 @@ NAND ASPとビット出荷量は、次を明示して保存します。
 - [Methodology / deterministic replay](docs/methodology.md)
 - [Data quality / correction policy](docs/data-quality.md)
 - [MCP 2026-07-28 / tool catalog](docs/mcp.md)
-- [Machine-readable standard contract](config/data_platform_standard.json)
+- [Machine-readable standard contract](config/project.json)
 
 主要recordは `canonical_id`、source URL/hash、freshness、null reason、derivation、basis、provenanceを保持します。欠損を0/falseへ補完せず、source不明・basis不明・矛盾はfail-closeします。
 

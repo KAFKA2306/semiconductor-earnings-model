@@ -1,0 +1,224 @@
+{
+  "schema_version": "semiconductor-project-config.v1",
+  "data_platform_standard": {
+    "schema_version": "data-platform-standard.v1",
+    "protocol_version": "2026-07-28",
+    "canonical_root": "data/earnings_ledger",
+    "mcp_endpoint": "/mcp",
+    "data_layers": {
+      "raw/bronze": [
+        "data/earnings_ledger/rejected.ndjson",
+        "data/earnings_ledger/source_registry.json",
+        "data/earnings_ledger/source_state.json"
+      ],
+      "normalized/silver": [
+        "data/earnings_ledger/events.ndjson",
+        "data/earnings_ledger/*audit_latest.json",
+        "data/earnings_ledger/lineage_latest.json",
+        "data/ontology_runtime/action_state.json",
+        "data/ontology_runtime/action_log.jsonl"
+      ],
+      "public/gold": [
+        "data/earnings_ledger/publication_latest.json",
+        "site/public/api/**"
+      ]
+    },
+    "provenance_required_fields": [
+      "canonical_id",
+      "schema_version",
+      "data_layer",
+      "data_as_of",
+      "generated_at",
+      "source_type",
+      "source_id",
+      "source_doc_id",
+      "source_url",
+      "source_observed_at",
+      "source_hash",
+      "freshness",
+      "stale",
+      "null_reason",
+      "derivation_method",
+      "basis",
+      "provenance"
+    ],
+    "mcp_tools": [
+      "search_companies",
+      "get_company_earnings",
+      "get_earnings_history",
+      "get_evidence",
+      "get_lineage",
+      "get_audit_status",
+      "get_publication_snapshot",
+      "get_data_quality",
+      "get_ontology_definition",
+      "get_ontology_snapshot",
+      "search_ontology_objects",
+      "get_ontology_object",
+      "get_ontology_neighbors",
+      "get_ontology_action_status",
+      "get_ontology_action_log",
+      "execute_ontology_action",
+      "rollback_ontology_action"
+    ],
+    "determinism": {
+      "llm_overwrites_primary_facts": false,
+      "point_in_time_hashes_required": true,
+      "null_is_not_defaulted": true,
+      "fail_closed": true
+    },
+    "security": {
+      "read_only": false,
+      "secrets": "environment-only",
+      "request_body_limit_bytes": 65536,
+      "host_allowlist_env": "MCP_ALLOWED_HOSTS",
+      "origin_allowlist_env": "MCP_ALLOWED_ORIGINS",
+      "rate_limit_policy": "Enforce at the deployment ingress; default production policy is 60 requests per minute per client identity or source IP.",
+      "stateless_http": true,
+      "canonical_sources_read_only": true,
+      "write_mode": "ontology_overlay_only",
+      "action_enable_env": "ONTOLOGY_ACTIONS_ENABLED",
+      "action_actor_env": "ONTOLOGY_ACTION_ACTOR",
+      "action_role_env": "ONTOLOGY_ACTION_ROLE",
+      "action_token_env": "ONTOLOGY_ACTION_TOKEN"
+    },
+    "rest_api": {
+      "base_path": "/api/data-platform/v1",
+      "read_only": false,
+      "routes": {
+        "search_companies": "GET /api/data-platform/v1/companies?q={query}",
+        "get_company_earnings": "GET /api/data-platform/v1/companies/{company_id}/earnings",
+        "get_earnings_history": "GET /api/data-platform/v1/companies/{company_id}/history",
+        "get_evidence": "GET /api/data-platform/v1/evidence?event_id={event_id}",
+        "get_lineage": "GET /api/data-platform/v1/lineage",
+        "get_audit_status": "GET /api/data-platform/v1/audit",
+        "get_publication_snapshot": "GET /api/data-platform/v1/publication",
+        "get_data_quality": "GET /api/data-platform/v1/quality",
+        "get_ontology_definition": "GET /api/data-platform/v1/ontology",
+        "get_ontology_snapshot": "GET /api/data-platform/v1/ontology/snapshot",
+        "search_ontology_objects": "GET /api/data-platform/v1/ontology/objects?type={object_type}&q={query}&limit={limit}",
+        "get_ontology_object": "GET /api/data-platform/v1/ontology/objects/{object_type}/{primary_key}",
+        "get_ontology_neighbors": "GET /api/data-platform/v1/ontology/objects/{object_type}/{primary_key}/neighbors?link_type={link_type}",
+        "get_ontology_action_status": "GET /api/data-platform/v1/ontology/actions/status",
+        "get_ontology_action_log": "GET /api/data-platform/v1/ontology/actions/log?limit={limit}",
+        "execute_ontology_action": "POST /api/data-platform/v1/ontology/actions/execute",
+        "rollback_ontology_action": "POST /api/data-platform/v1/ontology/actions/rollback"
+      }
+    }
+  },
+  "data_lake_publish": {
+    "schema_version": "data-lake-publish.v1",
+    "bucket": "k4fka/kafka-data-lake",
+    "destination_prefix": "central",
+    "publish_roots": [
+      {
+        "source": "data/edinetdb_projections",
+        "destination": "edinetdb/projections",
+        "required": false,
+        "extensions": [
+          ".json"
+        ],
+        "exclude": [
+          "KAFKA2306__investor2/investor2-kioxia-semiconductor-universe-50-5y-quarterly.json",
+          "KAFKA2306__investor2/investor2-kioxia-universe-*-quarterly-5y.json"
+        ]
+      },
+      {
+        "source": "data/financial_analysis",
+        "destination": "finance/analysis",
+        "required": false,
+        "extensions": [
+          ".json"
+        ]
+      },
+      {
+        "source": "data/earnings_ledger",
+        "destination": "semiconductor/earnings-ledger",
+        "required": true,
+        "extensions": [
+          ".json",
+          ".ndjson",
+          ".md"
+        ]
+      },
+      {
+        "source": "data/financial_db",
+        "destination": "finance/semiconductor",
+        "required": true,
+        "extensions": [
+          ".json"
+        ]
+      },
+      {
+        "repository": "KAFKA2306/factory",
+        "ref": "main",
+        "source": "data",
+        "destination": "factory",
+        "required": true,
+        "extensions": [
+          ".json",
+          ".jsonl"
+        ]
+      },
+      {
+        "repository": "KAFKA2306/books",
+        "ref": "main",
+        "source": "data",
+        "destination": "books",
+        "required": true,
+        "extensions": [
+          ".json",
+          ".ndjson"
+        ],
+        "include": [
+          "catalog.json",
+          "catalog.schema.json",
+          "issue-1-books.json",
+          "isbn-enrichments.json",
+          "kindle/manifest.json",
+          "kindle/records-*.ndjson"
+        ]
+      },
+      {
+        "repository": "KAFKA2306/cast_event_cal",
+        "ref": "main",
+        "source": "public",
+        "destination": "events",
+        "required": true,
+        "extensions": [
+          ".json",
+          ".ics"
+        ],
+        "include": [
+          "events.json",
+          "calendar.ics",
+          "health.json",
+          "event-ontology.json",
+          "category-ontology.json",
+          "event-link-audit.json",
+          "official-asset-audit.json",
+          "ontology-match-audit.json",
+          "registration-count-audit.json",
+          "audit/**"
+        ]
+      },
+      {
+        "repository": "KAFKA2306/investor2",
+        "ref": "main",
+        "source": "data/market_snapshots",
+        "destination": "investor2/market-snapshots",
+        "required": true,
+        "extensions": [
+          ".json"
+        ]
+      }
+    ],
+    "policy": {
+      "allow_list_only": true,
+      "raw_provider_responses": false,
+      "manifest_required": true,
+      "sha256_readback_required": true,
+      "consumer_repository_authentication": false
+    }
+  }
+}

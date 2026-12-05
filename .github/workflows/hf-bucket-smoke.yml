@@ -6,8 +6,10 @@ on:
     paths:
       - data/edinetdb_projections/**
       - data/earnings_ledger/**
+      - docs/earnings-daily-*.md
+      - docs/canonical-earnings-flow.md
       - data/financial_db/**
-      - config/data_lake_publish.json
+      - config/project.json
       - config/edinetdb_quota_plan.json
       - config/investor2_yahoo_market_cache.json
       - scripts/build_data_lake_bundle.py
@@ -33,8 +35,10 @@ on:
     paths:
       - data/edinetdb_projections/**
       - data/earnings_ledger/**
+      - docs/earnings-daily-*.md
+      - docs/canonical-earnings-flow.md
       - data/financial_db/**
-      - config/data_lake_publish.json
+      - config/project.json
       - config/edinetdb_quota_plan.json
       - config/investor2_yahoo_market_cache.json
       - scripts/build_data_lake_bundle.py

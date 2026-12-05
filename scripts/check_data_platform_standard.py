@@ -13,7 +13,7 @@ from src.data_platform import DataPlatformService
 from src.data_platform_cli import execute as cli_execute
 from src.data_platform_rest import dispatch_rest
 
-CONFIG_PATH = ROOT / "config" / "data_platform_standard.json"
+CONFIG_PATH = ROOT / "config" / "project.json"
 
 EXPECTED_TOOLS = {
     "search_companies",
@@ -62,7 +62,7 @@ def assert_envelope(record: dict, required_fields: set[str], root: Path) -> None
 
 
 def main() -> None:
-    config = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
+    config = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))["data_platform_standard"]
     assert config["schema_version"] == "data-platform-standard.v1"
     assert config["protocol_version"] == "2026-07-28"
     assert config["mcp_endpoint"] == "/mcp"

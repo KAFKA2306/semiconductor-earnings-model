@@ -13,7 +13,7 @@ from pathlib import Path, PurePosixPath
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_CONFIG = ROOT / "config" / "data_lake_publish.json"
+DEFAULT_CONFIG = ROOT / "config" / "project.json"
 DEFAULT_OUTPUT = ROOT / ".data_lake_bundle"
 EDINETDB_PLAN_REL = Path("config/edinetdb_quota_plan.json")
 ALLOWED_REMOTE_REPOSITORY = re.compile(r"^KAFKA2306/[A-Za-z0-9_.-]+$")
@@ -405,13 +405,34 @@ def collect_files(
                 edinetdb_plan = load_json(ROOT / EDINETDB_PLAN_REL)
 
             root_files: list[dict[str, Any]] = []
-            for path in selected_files(source, entry):
+            selected = [(path, path.relative_to(source)) for path in selected_files(source, entry)]
+            if repository is None and source_rel.as_posix() == "data/earnings_ledger" and ".md" in entry.get("extensions", []):
+                # Keep the established published paths while the Markdown sources live in docs/.
+                docs = repository_root / "docs"
+                readme = docs / "canonical-earnings-flow.md"
+                aliases = [(readme, Path("README.md"))]
+                aliases.extend(
+                    (report, Path("reports") / report.name.removeprefix("earnings-daily-"))
+                    for report in sorted(docs.glob("earnings-daily-????-??-??.md"))
+                )
+                includes, excludes = entry.get("include", []), entry.get("exclude", [])
+                selected.extend(
+                    (path, relative)
+                    for path, relative in aliases
+                    if path.is_file()
+                    and (not includes or any(pattern_matches(relative.as_posix(), pattern) for pattern in includes))
+                    and not any(pattern_matches(relative.as_posix(), pattern) for pattern in excludes)
+                )
+            seen_destinations: set[Path] = set()
+            for path, relative in selected:
+                if path.is_symlink() or relative in seen_destinations:
+                    raise ValueError(f"invalid or duplicate publish source: {path}")
+                seen_destinations.add(relative)
                 ensure_inside(path, repository_root, label="publish file")
                 if repository is None and source_rel.as_posix() == "data/edinetdb_projections":
                     assert edinetdb_plan is not None
                     validate_edinetdb_projection(path, edinetdb_plan)
 
-                relative = path.relative_to(source)
                 remote_path = (
                     PurePosixPath(prefix)
                     / destination
@@ -423,7 +444,7 @@ def collect_files(
                 item = {
                     "source_repository": origin_repository,
                     "source_revision": revision,
-                    "source_path": (source_rel / relative).as_posix(),
+                    "source_path": path.relative_to(repository_root).as_posix(),
                     "bundle_path": local_copy.relative_to(output).as_posix(),
                     "remote_path": remote_path.as_posix(),
                     "size_bytes": local_copy.stat().st_size,
@@ -464,6 +485,8 @@ def build_bundle(
     generated_at: str | None = None,
 ) -> dict[str, Any]:
     config = load_json(config_path)
+    if config.get("schema_version") == "semiconductor-project-config.v1":
+        config = config["data_lake_publish"]
     validate_config(config)
     if output.exists():
         shutil.rmtree(output)
