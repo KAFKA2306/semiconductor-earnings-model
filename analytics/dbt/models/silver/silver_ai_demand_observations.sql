@@ -51,3 +51,8 @@ with source_observations as (
 select * from reported
 union all
 select * from openrouter_observations
+union all
+select 'vercel_gateway_text', 'model', model, metric || '_share', 'pct', 'reported_gateway_share',
+    'day', observation_date, observation_date, share_pct::decimal(38,4),
+    'https://vercel.com/api/ai/leaderboard-export?dataset=models&modality=text', 1::bigint
+from {{ ref('silver_vercel_model_daily') }}

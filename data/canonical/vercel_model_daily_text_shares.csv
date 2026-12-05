@@ -1,0 +1,1527 @@
+date,model,metric,share_pct
+2026-10-06,Other,requests,70.4094
+2026-10-06,GPT-6 Luna,requests,10.9004
+2026-10-06,DeepSeek V4.1 Flash,requests,7.7994
+2026-10-06,GLM 5.3 Flash,requests,3.8736
+2026-10-06,Gemini 3.8 Flash,requests,3.7179
+2026-10-06,Claude Opus 5.5,requests,1.7032
+2026-10-06,Claude Sonnet 5.5,requests,1.5961
+2026-10-06,Other,spend,62.2648
+2026-10-06,Claude Opus 5.5,spend,16.8982
+2026-10-06,Kimi K3,spend,11.2644
+2026-10-06,GPT-6.1 Sol,spend,4.6494
+2026-10-06,Claude Sonnet 5.5,spend,3.8908
+2026-10-06,Grok 4.7,spend,1.0324
+2026-10-06,Other,tokens,49.9892
+2026-10-06,DeepSeek V4.1 Flash,tokens,21.476
+2026-10-06,GPT-6 Luna,tokens,8.1
+2026-10-06,GLM 5.3 Flash,tokens,7.7362
+2026-10-06,Claude Opus 5.5,tokens,6.5824
+2026-10-06,GPT-6.1 Sol,tokens,3.9817
+2026-10-06,Claude Sonnet 5.5,tokens,2.1345
+2026-10-07,Other,requests,68.2084
+2026-10-07,GPT-6 Luna,requests,10.4249
+2026-10-07,DeepSeek V4.1 Flash,requests,8.8768
+2026-10-07,GLM 5.3 Flash,requests,4.9032
+2026-10-07,Gemini 3.8 Flash,requests,3.798
+2026-10-07,Claude Opus 5.5,requests,1.8191
+2026-10-07,Claude Sonnet 5.5,requests,1.7441
+2026-10-07,Claude Haiku 5.5,requests,0.2255
+2026-10-07,Other,spend,64.3556
+2026-10-07,Claude Opus 5.5,spend,16.9647
+2026-10-07,Kimi K3,spend,8.4575
+2026-10-07,GPT-6.1 Sol,spend,5.0367
+2026-10-07,Claude Sonnet 5.5,spend,4.3592
+2026-10-07,Grok 4.7,spend,0.8263
+2026-10-07,Other,tokens,47.3556
+2026-10-07,DeepSeek V4.1 Flash,tokens,23.4762
+2026-10-07,GLM 5.3 Flash,tokens,9.0583
+2026-10-07,GPT-6 Luna,tokens,7.576
+2026-10-07,Claude Opus 5.5,tokens,6.498
+2026-10-07,GPT-6.1 Sol,tokens,3.4894
+2026-10-07,Claude Sonnet 5.5,tokens,2.1862
+2026-10-07,Claude Haiku 5.5,tokens,0.3603
+2026-10-08,Other,requests,64.8881
+2026-10-08,DeepSeek V4.1 Flash,requests,10.2387
+2026-10-08,GPT-6 Luna,requests,10.1876
+2026-10-08,GLM 5.3 Flash,requests,5.6328
+2026-10-08,Gemini 3.8 Flash,requests,3.499
+2026-10-08,Claude Haiku 5.5,requests,1.9695
+2026-10-08,Claude Sonnet 5.5,requests,1.8093
+2026-10-08,Claude Opus 5.5,requests,1.7749
+2026-10-08,Other,spend,64.9071
+2026-10-08,Claude Opus 5.5,spend,15.9009
+2026-10-08,Kimi K3,spend,9.5402
+2026-10-08,Claude Sonnet 5.5,spend,3.9104
+2026-10-08,GPT-6.1 Sol,spend,3.8572
+2026-10-08,Grok 4.7,spend,1.8843
+2026-10-08,Other,tokens,44.9868
+2026-10-08,DeepSeek V4.1 Flash,tokens,26.8357
+2026-10-08,GLM 5.3 Flash,tokens,8.5756
+2026-10-08,GPT-6 Luna,tokens,6.8435
+2026-10-08,Claude Opus 5.5,tokens,6.831
+2026-10-08,GPT-6.1 Sol,tokens,2.7464
+2026-10-08,Claude Sonnet 5.5,tokens,2.2381
+2026-10-08,Claude Haiku 5.5,tokens,0.9428
+2026-10-09,Other,requests,62.1417
+2026-10-09,DeepSeek V4.1 Flash,requests,11.7014
+2026-10-09,GPT-6 Luna,requests,10.6667
+2026-10-09,GLM 5.3 Flash,requests,6.9595
+2026-10-09,Gemini 3.8 Flash,requests,2.9946
+2026-10-09,Claude Haiku 5.5,requests,1.9365
+2026-10-09,Claude Opus 5.5,requests,1.8694
+2026-10-09,Claude Sonnet 5.5,requests,1.7303
+2026-10-09,Other,spend,61.0959
+2026-10-09,Claude Opus 5.5,spend,16.9336
+2026-10-09,Kimi K3,spend,11.5221
+2026-10-09,GPT-6.1 Sol,spend,4.9397
+2026-10-09,Claude Sonnet 5.5,spend,4.13
+2026-10-09,Grok 4.7,spend,1.3787
+2026-10-09,Other,tokens,39.6854
+2026-10-09,DeepSeek V4.1 Flash,tokens,27.815
+2026-10-09,GLM 5.3 Flash,tokens,11.6484
+2026-10-09,GPT-6 Luna,tokens,7.9478
+2026-10-09,Claude Opus 5.5,tokens,6.7694
+2026-10-09,GPT-6.1 Sol,tokens,2.9936
+2026-10-09,Claude Sonnet 5.5,tokens,2.2184
+2026-10-09,Claude Haiku 5.5,tokens,0.922
+2026-10-10,Other,requests,58.3553
+2026-10-10,DeepSeek V4.1 Flash,requests,14.817
+2026-10-10,GPT-6 Luna,requests,9.7535
+2026-10-10,GLM 5.3 Flash,requests,8.4785
+2026-10-10,Gemini 3.8 Flash,requests,3.2132
+2026-10-10,Claude Sonnet 5.5,requests,2.0274
+2026-10-10,Claude Opus 5.5,requests,1.7678
+2026-10-10,Claude Haiku 5.5,requests,1.5874
+2026-10-10,Other,spend,59.7891
+2026-10-10,Claude Opus 5.5,spend,16.6444
+2026-10-10,Kimi K3,spend,13.5418
+2026-10-10,Claude Sonnet 5.5,spend,4.3457
+2026-10-10,GPT-6.1 Sol,spend,3.9591
+2026-10-10,Grok 4.7,spend,1.7199
+2026-10-10,Other,tokens,36.1787
+2026-10-10,DeepSeek V4.1 Flash,tokens,34.3179
+2026-10-10,GLM 5.3 Flash,tokens,11.9113
+2026-10-10,Claude Opus 5.5,tokens,6.4861
+2026-10-10,GPT-6 Luna,tokens,5.911
+2026-10-10,GPT-6.1 Sol,tokens,2.2911
+2026-10-10,Claude Sonnet 5.5,tokens,1.9361
+2026-10-10,Claude Haiku 5.5,tokens,0.9678
+2026-10-11,Other,requests,62.2018
+2026-10-11,DeepSeek V4.1 Flash,requests,13.4429
+2026-10-11,GPT-6 Luna,requests,8.7557
+2026-10-11,GLM 5.3 Flash,requests,7.7728
+2026-10-11,Gemini 3.8 Flash,requests,3.3513
+2026-10-11,Claude Sonnet 5.5,requests,1.6949
+2026-10-11,Claude Haiku 5.5,requests,1.5308
+2026-10-11,Claude Opus 5.5,requests,1.2498
+2026-10-11,Other,spend,63.2128
+2026-10-11,Claude Opus 5.5,spend,12.1189
+2026-10-11,Grok 4.7,spend,10.2449
+2026-10-11,Kimi K3,spend,7.0099
+2026-10-11,Claude Sonnet 5.5,spend,3.9351
+2026-10-11,GPT-6.1 Sol,spend,3.4784
+2026-10-11,Other,tokens,43.6023
+2026-10-11,DeepSeek V4.1 Flash,tokens,31.4241
+2026-10-11,GLM 5.3 Flash,tokens,11.2447
+2026-10-11,GPT-6 Luna,tokens,5.1607
+2026-10-11,Claude Opus 5.5,tokens,4.4397
+2026-10-11,GPT-6.1 Sol,tokens,1.7166
+2026-10-11,Claude Sonnet 5.5,tokens,1.7089
+2026-10-11,Claude Haiku 5.5,tokens,0.703
+2026-10-12,Other,requests,63.807
+2026-10-12,DeepSeek V4.1 Flash,requests,10.5851
+2026-10-12,GPT-6 Luna,requests,10.3315
+2026-10-12,GLM 5.3 Flash,requests,6.3266
+2026-10-12,Gemini 3.8 Flash,requests,3.3267
+2026-10-12,Claude Haiku 5.5,requests,1.9786
+2026-10-12,Claude Sonnet 5.5,requests,1.862
+2026-10-12,Claude Opus 5.5,requests,1.7824
+2026-10-12,Other,spend,64.3835
+2026-10-12,Claude Opus 5.5,spend,17.1793
+2026-10-12,Kimi K3,spend,5.8664
+2026-10-12,GPT-6.1 Sol,spend,5.3074
+2026-10-12,Claude Sonnet 5.5,spend,4.6621
+2026-10-12,Grok 4.7,spend,2.6012
+2026-10-12,Other,tokens,40.2423
+2026-10-12,DeepSeek V4.1 Flash,tokens,28.6085
+2026-10-12,GLM 5.3 Flash,tokens,10.3235
+2026-10-12,Claude Opus 5.5,tokens,7.5223
+2026-10-12,GPT-6 Luna,tokens,7.0242
+2026-10-12,Claude Sonnet 5.5,tokens,2.506
+2026-10-12,GPT-6.1 Sol,tokens,2.4875
+2026-10-12,Claude Haiku 5.5,tokens,1.2857
+2026-10-13,Other,requests,61.2985
+2026-10-13,DeepSeek V4.1 Flash,requests,11.9253
+2026-10-13,GPT-6 Luna,requests,11.7255
+2026-10-13,GLM 5.3 Flash,requests,5.4828
+2026-10-13,Gemini 3.8 Flash,requests,3.359
+2026-10-13,Claude Haiku 5.5,requests,2.1534
+2026-10-13,Claude Sonnet 5.5,requests,2.1472
+2026-10-13,Claude Opus 5.5,requests,1.9065
+2026-10-13,Nemotron 3.5 Lightning Free,requests,0.0018
+2026-10-13,Other,spend,65.3023
+2026-10-13,Claude Opus 5.5,spend,16.0026
+2026-10-13,Kimi K3,spend,8.471
+2026-10-13,Claude Sonnet 5.5,spend,4.4627
+2026-10-13,GPT-6.1 Sol,spend,3.5011
+2026-10-13,Grok 4.7,spend,2.2604
+2026-10-13,Other,tokens,44.4459
+2026-10-13,DeepSeek V4.1 Flash,tokens,26.1589
+2026-10-13,GPT-6 Luna,tokens,8.0634
+2026-10-13,GLM 5.3 Flash,tokens,7.6112
+2026-10-13,Claude Opus 5.5,tokens,7.3236
+2026-10-13,Claude Sonnet 5.5,tokens,2.8277
+2026-10-13,GPT-6.1 Sol,tokens,2.4981
+2026-10-13,Claude Haiku 5.5,tokens,1.0697
+2026-10-13,Nemotron 3.5 Lightning Free,tokens,0.0015
+2026-10-14,Other,requests,61.3301
+2026-10-14,GPT-6 Luna,requests,12.3408
+2026-10-14,DeepSeek V4.1 Flash,requests,10.2803
+2026-10-14,GLM 5.3 Flash,requests,5.6356
+2026-10-14,Gemini 3.8 Flash,requests,3.1246
+2026-10-14,Claude Sonnet 5.5,requests,2.4369
+2026-10-14,Claude Opus 5.5,requests,2.3967
+2026-10-14,Claude Haiku 5.5,requests,2.1733
+2026-10-14,Nemotron 3.5 Lightning Free,requests,0.2818
+2026-10-14,Other,spend,65.8912
+2026-10-14,Claude Opus 5.5,spend,17.9765
+2026-10-14,Kimi K3,spend,5.0984
+2026-10-14,Claude Sonnet 5.5,spend,4.6059
+2026-10-14,GPT-6.1 Sol,spend,4.0301
+2026-10-14,Grok 4.7,spend,2.3978
+2026-10-14,Other,tokens,44.1119
+2026-10-14,DeepSeek V4.1 Flash,tokens,22.3443
+2026-10-14,Claude Opus 5.5,tokens,8.9515
+2026-10-14,GPT-6 Luna,tokens,8.2928
+2026-10-14,GLM 5.3 Flash,tokens,8.1673
+2026-10-14,Claude Sonnet 5.5,tokens,3.2867
+2026-10-14,GPT-6.1 Sol,tokens,3.2545
+2026-10-14,Claude Haiku 5.5,tokens,1.1534
+2026-10-14,Nemotron 3.5 Lightning Free,tokens,0.4377
+2026-10-15,Other,requests,61.8288
+2026-10-15,GPT-6 Luna,requests,11.6481
+2026-10-15,DeepSeek V4.1 Flash,requests,10.01
+2026-10-15,GLM 5.3 Flash,requests,6.3114
+2026-10-15,Gemini 3.8 Flash,requests,3.0002
+2026-10-15,Claude Sonnet 5.5,requests,2.488
+2026-10-15,Claude Opus 5.5,requests,2.1683
+2026-10-15,Claude Haiku 5.5,requests,2.0893
+2026-10-15,Nemotron 3.5 Lightning Free,requests,0.4559
+2026-10-15,Other,spend,65.4718
+2026-10-15,Claude Opus 5.5,spend,15.5566
+2026-10-15,Grok 4.7,spend,6.0108
+2026-10-15,Kimi K3,spend,4.9732
+2026-10-15,Claude Sonnet 5.5,spend,4.2029
+2026-10-15,GPT-6.1 Sol,spend,3.7847
+2026-10-15,Other,tokens,46.0079
+2026-10-15,DeepSeek V4.1 Flash,tokens,19.1639
+2026-10-15,GLM 5.3 Flash,tokens,10.0927
+2026-10-15,Claude Opus 5.5,tokens,8.5502
+2026-10-15,GPT-6 Luna,tokens,8.0617
+2026-10-15,Claude Sonnet 5.5,tokens,3.2537
+2026-10-15,GPT-6.1 Sol,tokens,2.9569
+2026-10-15,Claude Haiku 5.5,tokens,1.3132
+2026-10-15,Nemotron 3.5 Lightning Free,tokens,0.5998
+2026-10-16,Other,requests,59.773
+2026-10-16,DeepSeek V4.1 Flash,requests,12.01
+2026-10-16,GPT-6 Luna,requests,11.9531
+2026-10-16,GLM 5.3 Flash,requests,6.6138
+2026-10-16,Claude Sonnet 5.5,requests,2.6435
+2026-10-16,Gemini 3.8 Flash,requests,2.464
+2026-10-16,Claude Haiku 5.5,requests,2.1709
+2026-10-16,Claude Opus 5.5,requests,2.13
+2026-10-16,Nemotron 3.5 Lightning Free,requests,0.2418
+2026-10-16,Other,spend,64.6509
+2026-10-16,Claude Opus 5.5,spend,16.0512
+2026-10-16,Grok 4.7,spend,5.8278
+2026-10-16,Claude Sonnet 5.5,spend,4.7633
+2026-10-16,Kimi K3,spend,4.5922
+2026-10-16,GPT-6.1 Sol,spend,4.1146
+2026-10-16,Other,tokens,42.7255
+2026-10-16,DeepSeek V4.1 Flash,tokens,26.691
+2026-10-16,GLM 5.3 Flash,tokens,8.8661
+2026-10-16,Claude Opus 5.5,tokens,7.5834
+2026-10-16,GPT-6 Luna,tokens,6.6869
+2026-10-16,Claude Sonnet 5.5,tokens,3.0634
+2026-10-16,GPT-6.1 Sol,tokens,2.7195
+2026-10-16,Claude Haiku 5.5,tokens,1.2275
+2026-10-16,Nemotron 3.5 Lightning Free,tokens,0.4368
+2026-10-17,Other,requests,53.896
+2026-10-17,DeepSeek V4.1 Flash,requests,14.9583
+2026-10-17,GPT-6 Luna,requests,10.596
+2026-10-17,GLM 5.3 Flash,requests,10.0499
+2026-10-17,Gemini 3.8 Flash,requests,2.9653
+2026-10-17,Claude Sonnet 5.5,requests,2.3543
+2026-10-17,Claude Haiku 5.5,requests,2.3469
+2026-10-17,Claude Opus 5.5,requests,1.6027
+2026-10-17,DeepSeek V4.1 Flash 1017,requests,0.8598
+2026-10-17,Nemotron 3.5 Lightning Free,requests,0.3708
+2026-10-17,Other,spend,66.5415
+2026-10-17,Claude Opus 5.5,spend,15.7953
+2026-10-17,Kimi K3,spend,6.9493
+2026-10-17,Claude Sonnet 5.5,spend,5.3528
+2026-10-17,GPT-6.1 Sol,spend,3.247
+2026-10-17,Grok 4.7,spend,1.998
+2026-10-17,DeepSeek V4.1 Flash 1017,spend,0.1162
+2026-10-17,Other,tokens,37.7741
+2026-10-17,DeepSeek V4.1 Flash,tokens,33.012
+2026-10-17,GLM 5.3 Flash,tokens,10.2334
+2026-10-17,Claude Opus 5.5,tokens,5.2974
+2026-10-17,GPT-6 Luna,tokens,5.0705
+2026-10-17,Claude Sonnet 5.5,tokens,2.2966
+2026-10-17,DeepSeek V4.1 Flash 1017,tokens,2.085
+2026-10-17,Claude Haiku 5.5,tokens,1.7643
+2026-10-17,GPT-6.1 Sol,tokens,1.7593
+2026-10-17,Nemotron 3.5 Lightning Free,tokens,0.7073
+2026-10-18,Other,requests,56.3598
+2026-10-18,DeepSeek V4.1 Flash,requests,13.979
+2026-10-18,GPT-6 Luna,requests,10.638
+2026-10-18,GLM 5.3 Flash,requests,6.7082
+2026-10-18,DeepSeek V4.1 Flash 1017,requests,3.5851
+2026-10-18,Gemini 3.8 Flash,requests,3.0091
+2026-10-18,Claude Haiku 5.5,requests,2.0316
+2026-10-18,Claude Sonnet 5.5,requests,1.9077
+2026-10-18,Claude Opus 5.5,requests,1.4528
+2026-10-18,Nemotron 3.5 Lightning Free,requests,0.3286
+2026-10-18,Other,spend,65.5106
+2026-10-18,Claude Opus 5.5,spend,14.6216
+2026-10-18,Kimi K3,spend,8.4158
+2026-10-18,Claude Sonnet 5.5,spend,4.405
+2026-10-18,Grok 4.7,spend,3.3177
+2026-10-18,GPT-6.1 Sol,spend,3.1932
+2026-10-18,DeepSeek V4.1 Flash 1017,spend,0.5362
+2026-10-18,Other,tokens,39.6205
+2026-10-18,DeepSeek V4.1 Flash,tokens,26.9533
+2026-10-18,DeepSeek V4.1 Flash 1017,tokens,11.4426
+2026-10-18,GLM 5.3 Flash,tokens,7.4817
+2026-10-18,Claude Opus 5.5,tokens,4.6488
+2026-10-18,GPT-6 Luna,tokens,4.5344
+2026-10-18,Claude Sonnet 5.5,tokens,1.9765
+2026-10-18,GPT-6.1 Sol,tokens,1.5815
+2026-10-18,Claude Haiku 5.5,tokens,1.114
+2026-10-18,Nemotron 3.5 Lightning Free,tokens,0.6467
+2026-10-19,Other,requests,57.3883
+2026-10-19,GPT-6 Luna,requests,11.7757
+2026-10-19,DeepSeek V4.1 Flash,requests,10.1105
+2026-10-19,DeepSeek V4.1 Flash 1017,requests,6.1969
+2026-10-19,GLM 5.3 Flash,requests,4.9027
+2026-10-19,Gemini 3.8 Flash,requests,2.7275
+2026-10-19,Claude Sonnet 5.5,requests,2.4641
+2026-10-19,Claude Haiku 5.5,requests,2.2082
+2026-10-19,Claude Opus 5.5,requests,1.8945
+2026-10-19,Nemotron 3.5 Lightning Free,requests,0.3317
+2026-10-19,Other,spend,55.6093
+2026-10-19,Claude Opus 5.5,spend,17.6338
+2026-10-19,Kimi K3,spend,13.9699
+2026-10-19,Claude Sonnet 5.5,spend,5.7266
+2026-10-19,GPT-6.1 Sol,spend,3.7127
+2026-10-19,Grok 4.7,spend,2.0941
+2026-10-19,DeepSeek V4.1 Flash 1017,spend,1.2537
+2026-10-19,Other,tokens,37.6601
+2026-10-19,DeepSeek V4.1 Flash,tokens,21.7867
+2026-10-19,DeepSeek V4.1 Flash 1017,tokens,15.7548
+2026-10-19,GLM 5.3 Flash,tokens,6.4275
+2026-10-19,Claude Opus 5.5,tokens,6.0568
+2026-10-19,GPT-6 Luna,tokens,5.6732
+2026-10-19,Claude Sonnet 5.5,tokens,2.76
+2026-10-19,GPT-6.1 Sol,tokens,1.9188
+2026-10-19,Claude Haiku 5.5,tokens,1.3107
+2026-10-19,Nemotron 3.5 Lightning Free,tokens,0.6514
+2026-10-20,Other,requests,55.6339
+2026-10-20,GPT-6 Luna,requests,10.8701
+2026-10-20,DeepSeek V4.1 Flash,requests,8.0582
+2026-10-20,DeepSeek V4.1 Flash 1017,requests,7.8219
+2026-10-20,Claude Haiku 5.5,requests,5.9056
+2026-10-20,GLM 5.3 Flash,requests,3.5963
+2026-10-20,Gemini 3.8 Flash,requests,2.9738
+2026-10-20,Claude Sonnet 5.5,requests,2.9386
+2026-10-20,Claude Opus 5.5,requests,1.8515
+2026-10-20,Nemotron 3.5 Lightning Free,requests,0.3502
+2026-10-20,Other,spend,52.1725
+2026-10-20,Claude Opus 5.5,spend,15.7469
+2026-10-20,Grok 4.7,spend,13.624
+2026-10-20,Kimi K3,spend,8.1428
+2026-10-20,Claude Sonnet 5.5,spend,5.2725
+2026-10-20,GPT-6.1 Sol,spend,3.1189
+2026-10-20,DeepSeek V4.1 Flash 1017,spend,1.9223
+2026-10-20,Other,tokens,47.9759
+2026-10-20,DeepSeek V4.1 Flash 1017,tokens,18.2093
+2026-10-20,DeepSeek V4.1 Flash,tokens,13.063
+2026-10-20,Claude Opus 5.5,tokens,5.1595
+2026-10-20,GPT-6 Luna,tokens,4.6534
+2026-10-20,GLM 5.3 Flash,tokens,4.4132
+2026-10-20,Claude Sonnet 5.5,tokens,2.2549
+2026-10-20,Claude Haiku 5.5,tokens,2.0793
+2026-10-20,GPT-6.1 Sol,tokens,1.6051
+2026-10-20,Nemotron 3.5 Lightning Free,tokens,0.5864
+2026-10-21,Other,requests,57.2778
+2026-10-21,GPT-6 Luna,requests,12.0081
+2026-10-21,DeepSeek V4.1 Flash,requests,7.9533
+2026-10-21,DeepSeek V4.1 Flash 1017,requests,7.7176
+2026-10-21,GLM 5.3 Flash,requests,3.7595
+2026-10-21,Gemini 3.8 Flash,requests,3.1434
+2026-10-21,Claude Haiku 5.5,requests,2.7263
+2026-10-21,Claude Sonnet 5.5,requests,2.3785
+2026-10-21,Claude Opus 5.5,requests,2.1141
+2026-10-21,Nemotron 3.5 Lightning Free,requests,0.9214
+2026-10-21,Other,spend,51.3958
+2026-10-21,Claude Opus 5.5,spend,17.8043
+2026-10-21,Grok 4.7,spend,13.2295
+2026-10-21,Kimi K3,spend,6.5032
+2026-10-21,Claude Sonnet 5.5,spend,5.3403
+2026-10-21,GPT-6.1 Sol,spend,4.0818
+2026-10-21,DeepSeek V4.1 Flash 1017,spend,1.6451
+2026-10-21,Other,tokens,47.6878
+2026-10-21,DeepSeek V4.1 Flash 1017,tokens,18.2883
+2026-10-21,DeepSeek V4.1 Flash,tokens,12.9119
+2026-10-21,GPT-6 Luna,tokens,5.1935
+2026-10-21,Claude Opus 5.5,tokens,5.1486
+2026-10-21,GLM 5.3 Flash,tokens,3.9194
+2026-10-21,Claude Sonnet 5.5,tokens,2.2971
+2026-10-21,GPT-6.1 Sol,tokens,1.9665
+2026-10-21,Claude Haiku 5.5,tokens,1.3185
+2026-10-21,Nemotron 3.5 Lightning Free,tokens,1.2684
+2026-10-22,Other,requests,54.6641
+2026-10-22,GPT-6 Luna,requests,12.9628
+2026-10-22,DeepSeek V4.1 Flash,requests,7.7642
+2026-10-22,GLM 5.3 Flash,requests,7.0653
+2026-10-22,DeepSeek V4.1 Flash 1017,requests,6.3984
+2026-10-22,Claude Haiku 5.5,requests,2.868
+2026-10-22,Gemini 3.8 Flash,requests,2.7104
+2026-10-22,Claude Sonnet 5.5,requests,2.4538
+2026-10-22,Claude Opus 5.5,requests,2.1251
+2026-10-22,Nemotron 3.5 Lightning Free,requests,0.9879
+2026-10-22,Other,spend,54.9147
+2026-10-22,Claude Opus 5.5,spend,18.6324
+2026-10-22,Grok 4.7,spend,8.3239
+2026-10-22,Kimi K3,spend,6.5225
+2026-10-22,Claude Sonnet 5.5,spend,5.691
+2026-10-22,GPT-6.1 Sol,spend,4.4273
+2026-10-22,DeepSeek V4.1 Flash 1017,spend,1.4882
+2026-10-22,Other,tokens,45.8462
+2026-10-22,DeepSeek V4.1 Flash 1017,tokens,16.3572
+2026-10-22,DeepSeek V4.1 Flash,tokens,10.1262
+2026-10-22,GLM 5.3 Flash,tokens,8.4803
+2026-10-22,Claude Opus 5.5,tokens,6.1083
+2026-10-22,GPT-6 Luna,tokens,5.8637
+2026-10-22,Claude Sonnet 5.5,tokens,2.4174
+2026-10-22,GPT-6.1 Sol,tokens,2.0896
+2026-10-22,Nemotron 3.5 Lightning Free,tokens,1.4143
+2026-10-22,Claude Haiku 5.5,tokens,1.2968
+2026-10-23,Other,requests,48.6682
+2026-10-23,GLM 5.3 Flash,requests,13.1752
+2026-10-23,GPT-6 Luna,requests,11.3766
+2026-10-23,DeepSeek V4.1 Flash,requests,9.0683
+2026-10-23,DeepSeek V4.1 Flash 1017,requests,6.7142
+2026-10-23,Claude Haiku 5.5,requests,2.8216
+2026-10-23,Gemini 3.8 Flash,requests,2.3793
+2026-10-23,Claude Sonnet 5.5,requests,2.3307
+2026-10-23,Claude Opus 5.5,requests,2.2472
+2026-10-23,Nemotron 3.5 Lightning Free,requests,1.2189
+2026-10-23,Other,spend,57.4162
+2026-10-23,Claude Opus 5.5,spend,20.8429
+2026-10-23,Kimi K3,spend,7.3433
+2026-10-23,Claude Sonnet 5.5,spend,5.8223
+2026-10-23,GPT-6.1 Sol,spend,5.2089
+2026-10-23,Grok 4.7,spend,1.8515
+2026-10-23,DeepSeek V4.1 Flash 1017,spend,1.5148
+2026-10-23,Other,tokens,36.929
+2026-10-23,DeepSeek V4.1 Flash 1017,tokens,16.4301
+2026-10-23,GLM 5.3 Flash,tokens,13.5231
+2026-10-23,DeepSeek V4.1 Flash,tokens,11.9785
+2026-10-23,Claude Opus 5.5,tokens,6.8481
+2026-10-23,GPT-6 Luna,tokens,5.864
+2026-10-23,Claude Sonnet 5.5,tokens,2.6427
+2026-10-23,GPT-6.1 Sol,tokens,2.366
+2026-10-23,Nemotron 3.5 Lightning Free,tokens,1.8698
+2026-10-23,Claude Haiku 5.5,tokens,1.5488
+2026-10-24,Other,requests,49.7073
+2026-10-24,GLM 5.3 Flash,requests,14.0641
+2026-10-24,DeepSeek V4.1 Flash,requests,11.2232
+2026-10-24,GPT-6 Luna,requests,8.6325
+2026-10-24,DeepSeek V4.1 Flash 1017,requests,5.8762
+2026-10-24,Claude Haiku 5.5,requests,3.0304
+2026-10-24,Gemini 3.8 Flash,requests,2.2004
+2026-10-24,Claude Sonnet 5.5,requests,1.8491
+2026-10-24,Nemotron 3.5 Lightning Free,requests,1.7493
+2026-10-24,Claude Opus 5.5,requests,1.6673
+2026-10-24,Other,spend,62.295
+2026-10-24,Claude Opus 5.5,spend,16.9231
+2026-10-24,Kimi K3,spend,8.6643
+2026-10-24,Claude Sonnet 5.5,spend,5.046
+2026-10-24,GPT-6.1 Sol,spend,3.7253
+2026-10-24,Grok 4.7,spend,1.9122
+2026-10-24,DeepSeek V4.1 Flash 1017,spend,1.4342
+2026-10-24,Other,tokens,40.6173
+2026-10-24,DeepSeek V4.1 Flash 1017,tokens,15.6393
+2026-10-24,GLM 5.3 Flash,tokens,14.7359
+2026-10-24,DeepSeek V4.1 Flash,tokens,13.6584
+2026-10-24,Claude Opus 5.5,tokens,4.3667
+2026-10-24,GPT-6 Luna,tokens,3.8768
+2026-10-24,Nemotron 3.5 Lightning Free,tokens,2.5019
+2026-10-24,Claude Sonnet 5.5,tokens,1.782
+2026-10-24,GPT-6.1 Sol,tokens,1.474
+2026-10-24,Claude Haiku 5.5,tokens,1.3477
+2026-10-25,Other,requests,51.7736
+2026-10-25,DeepSeek V4.1 Flash,requests,13.6811
+2026-10-25,GPT-6 Luna,requests,11.0368
+2026-10-25,DeepSeek V4.1 Flash 1017,requests,7.7949
+2026-10-25,Claude Haiku 5.5,requests,4.2654
+2026-10-25,Gemini 3.8 Flash,requests,3.3099
+2026-10-25,GLM 5.3 Flash,requests,2.839
+2026-10-25,Claude Sonnet 5.5,requests,1.8597
+2026-10-25,Claude Opus 5.5,requests,1.727
+2026-10-25,Nemotron 3.5 Lightning Free,requests,1.7126
+2026-10-25,Other,spend,59.395
+2026-10-25,Claude Opus 5.5,spend,15.8161
+2026-10-25,Grok 4.7,spend,7.7678
+2026-10-25,Kimi K3,spend,6.2612
+2026-10-25,Claude Sonnet 5.5,spend,4.7382
+2026-10-25,GPT-6.1 Sol,spend,3.8259
+2026-10-25,DeepSeek V4.1 Flash 1017,spend,2.1959
+2026-10-25,Other,tokens,45.0103
+2026-10-25,DeepSeek V4.1 Flash 1017,tokens,20.2903
+2026-10-25,DeepSeek V4.1 Flash,tokens,15.4104
+2026-10-25,Claude Opus 5.5,tokens,4.5114
+2026-10-25,GPT-6 Luna,tokens,4.3047
+2026-10-25,GLM 5.3 Flash,tokens,2.9428
+2026-10-25,Nemotron 3.5 Lightning Free,tokens,2.4647
+2026-10-25,Claude Haiku 5.5,tokens,1.7827
+2026-10-25,Claude Sonnet 5.5,tokens,1.6591
+2026-10-25,GPT-6.1 Sol,tokens,1.6238
+2026-10-26,Other,requests,49.987
+2026-10-26,GPT-6 Luna,requests,13.3653
+2026-10-26,DeepSeek V4.1 Flash,requests,12.0992
+2026-10-26,DeepSeek V4.1 Flash 1017,requests,7.3136
+2026-10-26,Claude Haiku 5.5,requests,4.5799
+2026-10-26,GLM 5.3 Flash,requests,3.649
+2026-10-26,Gemini 3.8 Flash,requests,2.952
+2026-10-26,Claude Sonnet 5.5,requests,2.4354
+2026-10-26,Claude Opus 5.5,requests,2.3072
+2026-10-26,Nemotron 3.5 Lightning Free,requests,1.3114
+2026-10-26,Other,spend,57.123
+2026-10-26,Claude Opus 5.5,spend,21.9036
+2026-10-26,Claude Sonnet 5.5,spend,6.3982
+2026-10-26,GPT-6.1 Sol,spend,5.1604
+2026-10-26,Kimi K3,spend,4.9205
+2026-10-26,DeepSeek V4.1 Flash 1017,spend,2.2904
+2026-10-26,Grok 4.7,spend,2.2039
+2026-10-26,Other,tokens,38.029
+2026-10-26,DeepSeek V4.1 Flash 1017,tokens,20.6327
+2026-10-26,DeepSeek V4.1 Flash,tokens,14.5239
+2026-10-26,Claude Opus 5.5,tokens,6.636
+2026-10-26,GPT-6 Luna,tokens,5.8405
+2026-10-26,GLM 5.3 Flash,tokens,4.7667
+2026-10-26,Claude Sonnet 5.5,tokens,2.6452
+2026-10-26,Claude Haiku 5.5,tokens,2.4597
+2026-10-26,GPT-6.1 Sol,tokens,2.3344
+2026-10-26,Nemotron 3.5 Lightning Free,tokens,2.1319
+2026-10-27,Other,requests,49.654
+2026-10-27,GPT-6 Luna,requests,12.8986
+2026-10-27,GLM 5.3 Flash,requests,8.8485
+2026-10-27,DeepSeek V4.1 Flash,requests,8.261
+2026-10-27,DeepSeek V4.1 Flash 1017,requests,6.3636
+2026-10-27,Claude Haiku 5.5,requests,5.3731
+2026-10-27,Gemini 3.8 Flash,requests,2.6674
+2026-10-27,Claude Sonnet 5.5,requests,2.5268
+2026-10-27,Claude Opus 5.5,requests,2.4195
+2026-10-27,Nemotron 3.5 Lightning Free,requests,0.9875
+2026-10-27,Other,spend,52.5512
+2026-10-27,Claude Opus 5.5,spend,21.2494
+2026-10-27,Grok 4.7,spend,9.4314
+2026-10-27,Claude Sonnet 5.5,spend,6.1285
+2026-10-27,GPT-6.1 Sol,spend,4.5861
+2026-10-27,Kimi K3,spend,4.4816
+2026-10-27,DeepSeek V4.1 Flash 1017,spend,1.5719
+2026-10-27,Other,tokens,41.2036
+2026-10-27,DeepSeek V4.1 Flash 1017,tokens,17.1382
+2026-10-27,GLM 5.3 Flash,tokens,11.4351
+2026-10-27,DeepSeek V4.1 Flash,tokens,9.8367
+2026-10-27,Claude Opus 5.5,tokens,6.1438
+2026-10-27,GPT-6 Luna,tokens,5.4382
+2026-10-27,Claude Sonnet 5.5,tokens,2.5261
+2026-10-27,Claude Haiku 5.5,tokens,2.372
+2026-10-27,GPT-6.1 Sol,tokens,2.1848
+2026-10-27,Nemotron 3.5 Lightning Free,tokens,1.7215
+2026-10-28,Other,requests,50.5119
+2026-10-28,GPT-6 Luna,requests,12.5112
+2026-10-28,GLM 5.3 Flash,requests,9.1684
+2026-10-28,DeepSeek V4.1 Flash,requests,8.9382
+2026-10-28,DeepSeek V4.1 Flash 1017,requests,6.2775
+2026-10-28,Claude Haiku 5.5,requests,2.9324
+2026-10-28,Gemini 3.8 Flash,requests,2.8383
+2026-10-28,Claude Sonnet 5.5,requests,2.5961
+2026-10-28,Claude Opus 5.5,requests,2.402
+2026-10-28,Nemotron 3.5 Lightning Free,requests,1.8241
+2026-10-28,Other,spend,47.7039
+2026-10-28,Claude Opus 5.5,spend,17.1995
+2026-10-28,Grok 4.7,spend,15.9938
+2026-10-28,Kimi K3,spend,8.9303
+2026-10-28,Claude Sonnet 5.5,spend,5.1531
+2026-10-28,GPT-6.1 Sol,spend,3.6569
+2026-10-28,DeepSeek V4.1 Flash 1017,spend,1.3624
+2026-10-28,Other,tokens,47.2721
+2026-10-28,DeepSeek V4.1 Flash 1017,tokens,13.7174
+2026-10-28,DeepSeek V4.1 Flash,tokens,11.5738
+2026-10-28,GLM 5.3 Flash,tokens,10.5451
+2026-10-28,Claude Opus 5.5,tokens,5.4568
+2026-10-28,GPT-6 Luna,tokens,4.5257
+2026-10-28,Claude Sonnet 5.5,tokens,2.2275
+2026-10-28,GPT-6.1 Sol,tokens,1.7061
+2026-10-28,Nemotron 3.5 Lightning Free,tokens,1.5598
+2026-10-28,Claude Haiku 5.5,tokens,1.4158
+2026-10-29,Other,requests,50.36
+2026-10-29,GPT-6 Luna,requests,13.1689
+2026-10-29,GLM 5.3 Flash,requests,8.1532
+2026-10-29,DeepSeek V4.1 Flash,requests,7.3547
+2026-10-29,DeepSeek V4.1 Flash 1017,requests,6.0195
+2026-10-29,Gemini 3.8 Flash,requests,3.4167
+2026-10-29,Claude Haiku 5.5,requests,3.3268
+2026-10-29,Nemotron 3.5 Lightning Free,requests,2.8231
+2026-10-29,Claude Opus 5.5,requests,2.7512
+2026-10-29,Claude Sonnet 5.5,requests,2.6259
+2026-10-29,Other,spend,44.3208
+2026-10-29,Claude Opus 5.5,spend,20.8426
+2026-10-29,Kimi K3,spend,11.6706
+2026-10-29,Grok 4.7,spend,11.551
+2026-10-29,Claude Sonnet 5.5,spend,5.7381
+2026-10-29,GPT-6.1 Sol,spend,4.3918
+2026-10-29,DeepSeek V4.1 Flash 1017,spend,1.4852
+2026-10-29,Other,tokens,47.0056
+2026-10-29,DeepSeek V4.1 Flash 1017,tokens,14.7611
+2026-10-29,GLM 5.3 Flash,tokens,9.5406
+2026-10-29,DeepSeek V4.1 Flash,tokens,8.8038
+2026-10-29,Claude Opus 5.5,tokens,6.6859
+2026-10-29,GPT-6 Luna,tokens,5.3087
+2026-10-29,Claude Sonnet 5.5,tokens,2.388
+2026-10-29,GPT-6.1 Sol,tokens,2.1616
+2026-10-29,Nemotron 3.5 Lightning Free,tokens,1.8885
+2026-10-29,Claude Haiku 5.5,tokens,1.456
+2026-10-30,Other,requests,51.5279
+2026-10-30,GPT-6 Luna,requests,11.039
+2026-10-30,GLM 5.3 Flash,requests,9.0296
+2026-10-30,DeepSeek V4.1 Flash,requests,8.3955
+2026-10-30,DeepSeek V4.1 Flash 1017,requests,7.4769
+2026-10-30,Claude Haiku 5.5,requests,3.5152
+2026-10-30,Gemini 3.8 Flash,requests,3.0216
+2026-10-30,Claude Sonnet 5.5,requests,2.7303
+2026-10-30,Claude Opus 5.5,requests,2.4632
+2026-10-30,Nemotron 3.5 Lightning Free,requests,0.8007
+2026-10-30,Other,spend,46.3473
+2026-10-30,Claude Opus 5.5,spend,19.6145
+2026-10-30,Grok 4.7,spend,18.0919
+2026-10-30,Claude Sonnet 5.5,spend,5.2892
+2026-10-30,GPT-6.1 Sol,spend,4.6539
+2026-10-30,Kimi K3,spend,4.102
+2026-10-30,DeepSeek V4.1 Flash 1017,spend,1.9011
+2026-10-30,Other,tokens,49.0559
+2026-10-30,DeepSeek V4.1 Flash 1017,tokens,15.4274
+2026-10-30,GLM 5.3 Flash,tokens,9.9116
+2026-10-30,DeepSeek V4.1 Flash,tokens,8.819
+2026-10-30,Claude Opus 5.5,tokens,5.6708
+2026-10-30,GPT-6 Luna,tokens,4.1434
+2026-10-30,Claude Sonnet 5.5,tokens,2.0586
+2026-10-30,GPT-6.1 Sol,tokens,2.0549
+2026-10-30,Claude Haiku 5.5,tokens,1.5201
+2026-10-30,Nemotron 3.5 Lightning Free,tokens,1.3382
+2026-10-31,Other,requests,48.1871
+2026-10-31,DeepSeek V4.1 Flash,requests,13.728
+2026-10-31,GPT-6 Luna,requests,10.4552
+2026-10-31,DeepSeek V4.1 Flash 1017,requests,9.3607
+2026-10-31,GLM 5.3 Flash,requests,6.7081
+2026-10-31,Claude Haiku 5.5,requests,3.2503
+2026-10-31,Claude Sonnet 5.5,requests,2.6329
+2026-10-31,Gemini 3.8 Flash,requests,2.3025
+2026-10-31,Claude Opus 5.5,requests,2.2744
+2026-10-31,Nemotron 3.5 Lightning Free,requests,1.1008
+2026-10-31,Other,spend,46.6736
+2026-10-31,Claude Opus 5.5,spend,19.7896
+2026-10-31,Grok 4.7,spend,12.7619
+2026-10-31,Kimi K3,spend,8.3929
+2026-10-31,Claude Sonnet 5.5,spend,5.825
+2026-10-31,GPT-6.1 Sol,spend,3.9761
+2026-10-31,DeepSeek V4.1 Flash 1017,spend,2.5808
+2026-10-31,Other,tokens,48.0132
+2026-10-31,DeepSeek V4.1 Flash 1017,tokens,17.489
+2026-10-31,DeepSeek V4.1 Flash,tokens,13.4321
+2026-10-31,GLM 5.3 Flash,tokens,6.6283
+2026-10-31,Claude Opus 5.5,tokens,4.8058
+2026-10-31,GPT-6 Luna,tokens,3.3711
+2026-10-31,Claude Sonnet 5.5,tokens,1.8699
+2026-10-31,Nemotron 3.5 Lightning Free,tokens,1.6139
+2026-10-31,GPT-6.1 Sol,tokens,1.4295
+2026-10-31,Claude Haiku 5.5,tokens,1.3471
+2026-11-01,Other,requests,48.0732
+2026-11-01,GPT-6 Luna,requests,12.497
+2026-11-01,DeepSeek V4.1 Flash,requests,11.8082
+2026-11-01,DeepSeek V4.1 Flash 1017,requests,9.1542
+2026-11-01,GLM 5.3 Flash,requests,7.36
+2026-11-01,Claude Haiku 5.5,requests,3.3417
+2026-11-01,Gemini 3.8 Flash,requests,2.4422
+2026-11-01,Claude Sonnet 5.5,requests,2.247
+2026-11-01,Claude Opus 5.5,requests,1.9778
+2026-11-01,Nemotron 3.5 Lightning Free,requests,1.0987
+2026-11-01,Other,spend,47.0477
+2026-11-01,Grok 4.7,spend,18.2024
+2026-11-01,Claude Opus 5.5,spend,17.5952
+2026-11-01,Kimi K3,spend,5.6831
+2026-11-01,Claude Sonnet 5.5,spend,5.5748
+2026-11-01,GPT-6.1 Sol,spend,3.6435
+2026-11-01,DeepSeek V4.1 Flash 1017,spend,2.2533
+2026-11-01,Other,tokens,46.4816
+2026-11-01,DeepSeek V4.1 Flash 1017,tokens,16.3187
+2026-11-01,DeepSeek V4.1 Flash,tokens,13.3657
+2026-11-01,GLM 5.3 Flash,tokens,9.0184
+2026-11-01,GPT-6 Luna,tokens,4.1998
+2026-11-01,Claude Opus 5.5,tokens,4.0052
+2026-11-01,Nemotron 3.5 Lightning Free,tokens,1.9827
+2026-11-01,Claude Sonnet 5.5,tokens,1.7321
+2026-11-01,Claude Haiku 5.5,tokens,1.5651
+2026-11-01,GPT-6.1 Sol,tokens,1.3306
+2026-11-02,Other,requests,44.7785
+2026-11-02,GPT-6 Luna,requests,14.9362
+2026-11-02,DeepSeek V4.1 Flash,requests,11.5792
+2026-11-02,DeepSeek V4.1 Flash 1017,requests,7.9837
+2026-11-02,GLM 5.3 Flash,requests,7.9238
+2026-11-02,Claude Haiku 5.5,requests,3.5362
+2026-11-02,Claude Opus 5.5,requests,2.8799
+2026-11-02,Gemini 3.8 Flash,requests,2.7472
+2026-11-02,Claude Sonnet 5.5,requests,2.6184
+2026-11-02,Nemotron 3.5 Lightning Free,requests,1.017
+2026-11-02,Other,spend,37.8997
+2026-11-02,Grok 4.7,spend,23.9891
+2026-11-02,Claude Opus 5.5,spend,21.4841
+2026-11-02,Claude Sonnet 5.5,spend,5.7533
+2026-11-02,GPT-6.1 Sol,spend,4.6438
+2026-11-02,Kimi K3,spend,4.4147
+2026-11-02,DeepSeek V4.1 Flash 1017,spend,1.8153
+2026-11-02,Other,tokens,39.565
+2026-11-02,DeepSeek V4.1 Flash,tokens,15.7535
+2026-11-02,DeepSeek V4.1 Flash 1017,tokens,15.0658
+2026-11-02,GLM 5.3 Flash,tokens,10.0384
+2026-11-02,GPT-6 Luna,tokens,5.9882
+2026-11-02,Claude Opus 5.5,tokens,5.742
+2026-11-02,Claude Sonnet 5.5,tokens,2.217
+2026-11-02,GPT-6.1 Sol,tokens,2.0201
+2026-11-02,Claude Haiku 5.5,tokens,1.8478
+2026-11-02,Nemotron 3.5 Lightning Free,tokens,1.7621
+2026-11-03,Other,requests,48.0367
+2026-11-03,GPT-6 Luna,requests,16.288
+2026-11-03,DeepSeek V4.1 Flash 1017,requests,7.342
+2026-11-03,DeepSeek V4.1 Flash,requests,7.2307
+2026-11-03,GLM 5.3 Flash,requests,7.0074
+2026-11-03,Claude Haiku 5.5,requests,3.5995
+2026-11-03,Claude Opus 5.5,requests,3.2424
+2026-11-03,Gemini 3.8 Flash,requests,3.1692
+2026-11-03,Claude Sonnet 5.5,requests,3.092
+2026-11-03,Nemotron 3.5 Lightning Free,requests,0.992
+2026-11-03,Other,spend,39.9661
+2026-11-03,Claude Opus 5.5,spend,23.819
+2026-11-03,Grok 4.7,spend,16.662
+2026-11-03,Kimi K3,spend,6.9379
+2026-11-03,Claude Sonnet 5.5,spend,6.4759
+2026-11-03,GPT-6.1 Sol,spend,4.5203
+2026-11-03,DeepSeek V4.1 Flash 1017,spend,1.6188
+2026-11-03,Other,tokens,43.8248
+2026-11-03,DeepSeek V4.1 Flash 1017,tokens,14.9615
+2026-11-03,GLM 5.3 Flash,tokens,9.2022
+2026-11-03,DeepSeek V4.1 Flash,tokens,8.3694
+2026-11-03,GPT-6 Luna,tokens,7.3267
+2026-11-03,Claude Opus 5.5,tokens,7.2801
+2026-11-03,Claude Sonnet 5.5,tokens,2.8094
+2026-11-03,GPT-6.1 Sol,tokens,2.3623
+2026-11-03,Claude Haiku 5.5,tokens,1.9941
+2026-11-03,Nemotron 3.5 Lightning Free,tokens,1.8695
+2026-11-04,Other,requests,48.1062
+2026-11-04,GPT-6 Luna,requests,17.8383
+2026-11-04,DeepSeek V4.1 Flash 1017,requests,8.0585
+2026-11-04,DeepSeek V4.1 Flash,requests,7.1515
+2026-11-04,GLM 5.3 Flash,requests,4.1801
+2026-11-04,Claude Haiku 5.5,requests,3.7975
+2026-11-04,Claude Sonnet 5.5,requests,3.3453
+2026-11-04,Claude Opus 5.5,requests,3.2909
+2026-11-04,Gemini 3.8 Flash,requests,3.2419
+2026-11-04,Nemotron 3.5 Lightning Free,requests,0.9899
+2026-11-04,Other,spend,41.4422
+2026-11-04,Claude Opus 5.5,spend,28.8438
+2026-11-04,Kimi K3,spend,11.1745
+2026-11-04,Claude Sonnet 5.5,spend,8.3759
+2026-11-04,GPT-6.1 Sol,spend,6.4629
+2026-11-04,DeepSeek V4.1 Flash 1017,spend,2.0522
+2026-11-04,Grok 4.7,spend,1.6485
+2026-11-04,Other,tokens,43.3013
+2026-11-04,DeepSeek V4.1 Flash 1017,tokens,16.3011
+2026-11-04,DeepSeek V4.1 Flash,tokens,8.5277
+2026-11-04,GPT-6 Luna,tokens,8.3983
+2026-11-04,Claude Opus 5.5,tokens,8.1821
+2026-11-04,GLM 5.3 Flash,tokens,4.3792
+2026-11-04,Claude Sonnet 5.5,tokens,3.4287
+2026-11-04,GPT-6.1 Sol,tokens,2.956
+2026-11-04,Claude Haiku 5.5,tokens,2.5823
+2026-11-04,Nemotron 3.5 Lightning Free,tokens,1.9432
+2026-11-05,Other,requests,48.2566
+2026-11-05,GPT-6 Luna,requests,16.2671
+2026-11-05,DeepSeek V4.1 Flash 1017,requests,9.7827
+2026-11-05,DeepSeek V4.1 Flash,requests,6.0841
+2026-11-05,GLM 5.3 Flash,requests,5.1404
+2026-11-05,Claude Haiku 5.5,requests,4.1178
+2026-11-05,Claude Opus 5.5,requests,3.3296
+2026-11-05,Claude Sonnet 5.5,requests,3.1355
+2026-11-05,Gemini 3.8 Flash,requests,2.9593
+2026-11-05,Nemotron 3.5 Lightning Free,requests,0.927
+2026-11-05,Other,spend,39.0666
+2026-11-05,Claude Opus 5.5,spend,24.8268
+2026-11-05,Kimi K3,spend,17.6041
+2026-11-05,Claude Sonnet 5.5,spend,6.7427
+2026-11-05,GPT-6.1 Sol,spend,6.3733
+2026-11-05,DeepSeek V4.1 Flash 1017,spend,2.7294
+2026-11-05,Grok 4.7,spend,2.6571
+2026-11-05,Other,tokens,46.9844
+2026-11-05,DeepSeek V4.1 Flash 1017,tokens,18.7266
+2026-11-05,Claude Opus 5.5,tokens,7.746
+2026-11-05,GPT-6 Luna,tokens,7.1707
+2026-11-05,DeepSeek V4.1 Flash,tokens,4.8867
+2026-11-05,GLM 5.3 Flash,tokens,4.4155
+2026-11-05,GPT-6.1 Sol,tokens,3.2682
+2026-11-05,Claude Sonnet 5.5,tokens,2.795
+2026-11-05,Claude Haiku 5.5,tokens,2.2679
+2026-11-05,Nemotron 3.5 Lightning Free,tokens,1.7391
+2026-11-06,Other,requests,47.9212
+2026-11-06,GPT-6 Luna,requests,14.2426
+2026-11-06,DeepSeek V4.1 Flash 1017,requests,9.22
+2026-11-06,DeepSeek V4.1 Flash,requests,7.4943
+2026-11-06,GLM 5.3 Flash,requests,6.8572
+2026-11-06,Claude Haiku 5.5,requests,4.1031
+2026-11-06,Claude Opus 5.5,requests,3.3933
+2026-11-06,Claude Sonnet 5.5,requests,3.0591
+2026-11-06,Gemini 3.8 Flash,requests,2.754
+2026-11-06,Nemotron 3.5 Lightning Free,requests,0.9552
+2026-11-06,Other,spend,46.0356
+2026-11-06,Claude Opus 5.5,spend,27.929
+2026-11-06,GPT-6.1 Sol,spend,7.4893
+2026-11-06,Claude Sonnet 5.5,spend,7.413
+2026-11-06,Kimi K3,spend,5.6049
+2026-11-06,Grok 4.7,spend,3.0336
+2026-11-06,DeepSeek V4.1 Flash 1017,spend,2.4946
+2026-11-06,Other,tokens,44.5679
+2026-11-06,DeepSeek V4.1 Flash 1017,tokens,17.4184
+2026-11-06,Claude Opus 5.5,tokens,7.8317
+2026-11-06,DeepSeek V4.1 Flash,tokens,6.8535
+2026-11-06,GLM 5.3 Flash,tokens,6.5068
+2026-11-06,GPT-6 Luna,tokens,6.3472
+2026-11-06,GPT-6.1 Sol,tokens,3.4323
+2026-11-06,Claude Sonnet 5.5,tokens,2.8145
+2026-11-06,Claude Haiku 5.5,tokens,2.4712
+2026-11-06,Nemotron 3.5 Lightning Free,tokens,1.7565
+2026-11-07,Other,requests,47.5628
+2026-11-07,DeepSeek V4.1 Flash 1017,requests,13.8548
+2026-11-07,GPT-6 Luna,requests,12.4072
+2026-11-07,DeepSeek V4.1 Flash,requests,9.1105
+2026-11-07,GLM 5.3 Flash,requests,4.1955
+2026-11-07,Claude Haiku 5.5,requests,3.7153
+2026-11-07,Gemini 3.8 Flash,requests,2.925
+2026-11-07,Claude Opus 5.5,requests,2.5441
+2026-11-07,Claude Sonnet 5.5,requests,2.5356
+2026-11-07,Nemotron 3.5 Lightning Free,requests,1.149
+2026-11-07,Other,spend,50.3932
+2026-11-07,Claude Opus 5.5,spend,23.3282
+2026-11-07,Claude Sonnet 5.5,spend,6.4009
+2026-11-07,GPT-6.1 Sol,spend,6.155
+2026-11-07,Kimi K3,spend,5.3643
+2026-11-07,Grok 4.7,spend,4.2114
+2026-11-07,DeepSeek V4.1 Flash 1017,spend,4.1471
+2026-11-07,Other,tokens,50.3815
+2026-11-07,DeepSeek V4.1 Flash 1017,tokens,21.4631
+2026-11-07,DeepSeek V4.1 Flash,tokens,6.7576
+2026-11-07,Claude Opus 5.5,tokens,5.078
+2026-11-07,GPT-6 Luna,tokens,4.6245
+2026-11-07,GLM 5.3 Flash,tokens,4.0676
+2026-11-07,GPT-6.1 Sol,tokens,2.1999
+2026-11-07,Claude Sonnet 5.5,tokens,1.997
+2026-11-07,Nemotron 3.5 Lightning Free,tokens,1.8692
+2026-11-07,Claude Haiku 5.5,tokens,1.5615
+2026-11-08,Other,requests,50.1833
+2026-11-08,GPT-6 Luna,requests,16.5666
+2026-11-08,DeepSeek V4.1 Flash 1017,requests,7.4417
+2026-11-08,DeepSeek V4.1 Flash,requests,6.5232
+2026-11-08,Claude Haiku 5.5,requests,5.0612
+2026-11-08,GLM 5.3 Flash,requests,3.8504
+2026-11-08,Gemini 3.8 Flash,requests,3.5998
+2026-11-08,Claude Opus 5.5,requests,2.7418
+2026-11-08,Claude Sonnet 5.5,requests,2.6918
+2026-11-08,Nemotron 3.5 Lightning Free,requests,1.3402
+2026-11-08,Other,spend,46.853
+2026-11-08,Claude Opus 5.5,spend,29.9693
+2026-11-08,Claude Sonnet 5.5,spend,8.3312
+2026-11-08,GPT-6.1 Sol,spend,7.3282
+2026-11-08,Kimi K3,spend,3.6685
+2026-11-08,DeepSeek V4.1 Flash 1017,spend,2.0886
+2026-11-08,Grok 4.7,spend,1.7612
+2026-11-08,Other,tokens,57.8752
+2026-11-08,DeepSeek V4.1 Flash 1017,tokens,14.4368
+2026-11-08,GPT-6 Luna,tokens,6.3392
+2026-11-08,Claude Opus 5.5,tokens,5.7194
+2026-11-08,GLM 5.3 Flash,tokens,3.7974
+2026-11-08,DeepSeek V4.1 Flash,tokens,2.9466
+2026-11-08,Claude Sonnet 5.5,tokens,2.2878
+2026-11-08,GPT-6.1 Sol,tokens,2.261
+2026-11-08,Claude Haiku 5.5,tokens,2.1788
+2026-11-08,Nemotron 3.5 Lightning Free,tokens,2.1579
+2026-11-09,Other,requests,49.6311
+2026-11-09,GPT-6 Luna,requests,16.527
+2026-11-09,DeepSeek V4.1 Flash 1017,requests,9.3891
+2026-11-09,DeepSeek V4.1 Flash,requests,6.4414
+2026-11-09,Claude Haiku 5.5,requests,3.6164
+2026-11-09,Claude Sonnet 5.5,requests,3.5027
+2026-11-09,Gemini 3.8 Flash,requests,3.2861
+2026-11-09,Claude Opus 5.5,requests,3.2322
+2026-11-09,GLM 5.3 Flash,requests,3.0732
+2026-11-09,Nemotron 3.5 Lightning Free,requests,1.3009
+2026-11-09,Other,spend,44.7554
+2026-11-09,Claude Opus 5.5,spend,28.6137
+2026-11-09,Claude Sonnet 5.5,spend,8.554
+2026-11-09,GPT-6.1 Sol,spend,7.7419
+2026-11-09,Kimi K3,spend,4.9636
+2026-11-09,DeepSeek V4.1 Flash 1017,spend,2.6286
+2026-11-09,Grok 4.7,spend,1.8466
+2026-11-09,Claude Fable 5.2,spend,0.8962
+2026-11-09,Other,tokens,52.0888
+2026-11-09,DeepSeek V4.1 Flash 1017,tokens,16.3639
+2026-11-09,GPT-6 Luna,tokens,7.3216
+2026-11-09,Claude Opus 5.5,tokens,7.1961
+2026-11-09,DeepSeek V4.1 Flash,tokens,4.527
+2026-11-09,Claude Sonnet 5.5,tokens,3.1453
+2026-11-09,GPT-6.1 Sol,tokens,3.0749
+2026-11-09,GLM 5.3 Flash,tokens,2.7787
+2026-11-09,Nemotron 3.5 Lightning Free,tokens,2.0097
+2026-11-09,Claude Haiku 5.5,tokens,1.494
+2026-11-10,Other,requests,52.0774
+2026-11-10,GPT-6 Luna,requests,13.9649
+2026-11-10,DeepSeek V4.1 Flash 1017,requests,7.3162
+2026-11-10,DeepSeek V4.1 Flash,requests,7.0189
+2026-11-10,Claude Haiku 5.5,requests,4.2303
+2026-11-10,GLM 5.3 Flash,requests,4.1444
+2026-11-10,Claude Sonnet 5.5,requests,3.3125
+2026-11-10,Claude Opus 5.5,requests,3.2199
+2026-11-10,Gemini 3.8 Flash,requests,2.7336
+2026-11-10,Nemotron 3.5 Lightning Free,requests,1.9819
+2026-11-10,Other,spend,44.6851
+2026-11-10,Claude Opus 5.5,spend,24.6721
+2026-11-10,Kimi K3,spend,8.8053
+2026-11-10,Claude Sonnet 5.5,spend,6.7212
+2026-11-10,GPT-6.1 Sol,spend,6.3404
+2026-11-10,Claude Fable 5.2,spend,4.6448
+2026-11-10,Grok 4.7,spend,2.1284
+2026-11-10,DeepSeek V4.1 Flash 1017,spend,2.0025
+2026-11-10,Other,tokens,54.473
+2026-11-10,DeepSeek V4.1 Flash 1017,tokens,13.8736
+2026-11-10,Claude Opus 5.5,tokens,6.8007
+2026-11-10,DeepSeek V4.1 Flash,tokens,5.8526
+2026-11-10,GPT-6 Luna,tokens,5.536
+2026-11-10,GLM 5.3 Flash,tokens,3.5562
+2026-11-10,GPT-6.1 Sol,tokens,2.8872
+2026-11-10,Claude Sonnet 5.5,tokens,2.7001
+2026-11-10,Nemotron 3.5 Lightning Free,tokens,2.5065
+2026-11-10,Claude Haiku 5.5,tokens,1.8141
+2026-11-11,Other,requests,51.7168
+2026-11-11,GPT-6 Luna,requests,13.5148
+2026-11-11,DeepSeek V4.1 Flash 1017,requests,7.0172
+2026-11-11,DeepSeek V4.1 Flash,requests,6.4701
+2026-11-11,GLM 5.3 Flash,requests,5.8286
+2026-11-11,Claude Haiku 5.5,requests,5.0731
+2026-11-11,Claude Opus 5.5,requests,3.7565
+2026-11-11,Claude Sonnet 5.5,requests,2.8256
+2026-11-11,Gemini 3.8 Flash,requests,2.564
+2026-11-11,Nemotron 3.5 Lightning Free,requests,1.2332
+2026-11-11,Other,spend,46.7836
+2026-11-11,Claude Opus 5.5,spend,25.2355
+2026-11-11,Claude Sonnet 5.5,spend,5.6331
+2026-11-11,Kimi K3,spend,5.6325
+2026-11-11,Grok 4.7,spend,5.1679
+2026-11-11,GPT-6.1 Sol,spend,5.1444
+2026-11-11,Claude Fable 5.2,spend,4.5383
+2026-11-11,DeepSeek V4.1 Flash 1017,spend,1.8648
+2026-11-11,Other,tokens,53.6957
+2026-11-11,DeepSeek V4.1 Flash 1017,tokens,14.0732
+2026-11-11,Claude Opus 5.5,tokens,6.7372
+2026-11-11,GLM 5.3 Flash,tokens,5.8004
+2026-11-11,GPT-6 Luna,tokens,5.4507
+2026-11-11,DeepSeek V4.1 Flash,tokens,4.8442
+2026-11-11,GPT-6.1 Sol,tokens,2.6637
+2026-11-11,Claude Sonnet 5.5,tokens,2.6256
+2026-11-11,Claude Haiku 5.5,tokens,2.3739
+2026-11-11,Nemotron 3.5 Lightning Free,tokens,1.7353
+2026-11-12,Other,requests,47.607
+2026-11-12,GPT-6 Luna,requests,13.4187
+2026-11-12,DeepSeek V4.1 Flash 1017,requests,9.2031
+2026-11-12,GLM 5.3 Flash,requests,9.1243
+2026-11-12,DeepSeek V4.1 Flash,requests,5.3331
+2026-11-12,Claude Haiku 5.5,requests,4.9234
+2026-11-12,Claude Opus 5.5,requests,4.1201
+2026-11-12,Claude Sonnet 5.5,requests,2.9597
+2026-11-12,Gemini 3.8 Flash,requests,2.5601
+2026-11-12,Nemotron 3.5 Lightning Free,requests,0.7507
+2026-11-12,Other,spend,47.7828
+2026-11-12,Claude Opus 5.5,spend,23.9764
+2026-11-12,Kimi K3,spend,7.33
+2026-11-12,Claude Sonnet 5.5,spend,5.3591
+2026-11-12,Claude Fable 5.2,spend,4.4939
+2026-11-12,Grok 4.7,spend,4.3358
+2026-11-12,GPT-6.1 Sol,spend,4.0427
+2026-11-12,DeepSeek V4.1 Flash 1017,spend,2.6793
+2026-11-12,Other,tokens,52.9803
+2026-11-12,DeepSeek V4.1 Flash 1017,tokens,15.8648
+2026-11-12,GLM 5.3 Flash,tokens,7.1936
+2026-11-12,Claude Opus 5.5,tokens,6.4088
+2026-11-12,GPT-6 Luna,tokens,4.9141
+2026-11-12,DeepSeek V4.1 Flash,tokens,4.2796
+2026-11-12,Claude Sonnet 5.5,tokens,2.527
+2026-11-12,Claude Haiku 5.5,tokens,2.3406
+2026-11-12,GPT-6.1 Sol,tokens,2.2523
+2026-11-12,Nemotron 3.5 Lightning Free,tokens,1.2389
+2026-11-13,Other,requests,47.5678
+2026-11-13,GPT-6 Luna,requests,11.7207
+2026-11-13,GLM 5.3 Flash,requests,10.9415
+2026-11-13,DeepSeek V4.1 Flash 1017,requests,8.567
+2026-11-13,DeepSeek V4.1 Flash,requests,5.569
+2026-11-13,Claude Opus 5.5,requests,4.6914
+2026-11-13,Claude Haiku 5.5,requests,4.5731
+2026-11-13,Claude Sonnet 5.5,requests,3.2476
+2026-11-13,Gemini 3.8 Flash,requests,2.37
+2026-11-13,Nemotron 3.5 Lightning Free,requests,0.7518
+2026-11-13,Other,spend,42.0165
+2026-11-13,Claude Opus 5.5,spend,26.6162
+2026-11-13,Kimi K3,spend,9.275
+2026-11-13,Claude Sonnet 5.5,spend,6.3471
+2026-11-13,Claude Fable 5.2,spend,4.9951
+2026-11-13,GPT-6.1 Sol,spend,4.9938
+2026-11-13,Grok 4.7,spend,3.457
+2026-11-13,DeepSeek V4.1 Flash 1017,spend,2.2992
+2026-11-13,Other,tokens,50.7043
+2026-11-13,DeepSeek V4.1 Flash 1017,tokens,16.894
+2026-11-13,GLM 5.3 Flash,tokens,9.0311
+2026-11-13,Claude Opus 5.5,tokens,7.1171
+2026-11-13,GPT-6 Luna,tokens,4.3757
+2026-11-13,GPT-6.1 Sol,tokens,2.6875
+2026-11-13,Claude Haiku 5.5,tokens,2.6374
+2026-11-13,DeepSeek V4.1 Flash,tokens,2.626
+2026-11-13,Claude Sonnet 5.5,tokens,2.5834
+2026-11-13,Nemotron 3.5 Lightning Free,tokens,1.3434
+2026-11-14,Other,requests,49.4587
+2026-11-14,GLM 5.3 Flash,requests,11.4284
+2026-11-14,GPT-6 Luna,requests,9.8212
+2026-11-14,DeepSeek V4.1 Flash 1017,requests,9.3172
+2026-11-14,DeepSeek V4.1 Flash,requests,5.5426
+2026-11-14,Claude Opus 5.5,requests,4.5656
+2026-11-14,Claude Haiku 5.5,requests,3.372
+2026-11-14,Claude Sonnet 5.5,requests,3.0477
+2026-11-14,Gemini 3.8 Flash,requests,2.5608
+2026-11-14,Nemotron 3.5 Lightning Free,requests,0.8857
+2026-11-14,Other,spend,42.8469
+2026-11-14,Claude Opus 5.5,spend,28.1292
+2026-11-14,Claude Sonnet 5.5,spend,6.1203
+2026-11-14,GPT-6.1 Sol,spend,5.7256
+2026-11-14,Kimi K3,spend,5.2074
+2026-11-14,Grok 4.7,spend,4.8954
+2026-11-14,Claude Fable 5.2,spend,4.7053
+2026-11-14,DeepSeek V4.1 Flash 1017,spend,2.37
+2026-11-14,Other,tokens,52.6433
+2026-11-14,DeepSeek V4.1 Flash 1017,tokens,17.8848
+2026-11-14,GLM 5.3 Flash,tokens,10.1176
+2026-11-14,Claude Opus 5.5,tokens,5.6951
+2026-11-14,GPT-6 Luna,tokens,3.4638
+2026-11-14,GPT-6.1 Sol,tokens,2.7757
+2026-11-14,DeepSeek V4.1 Flash,tokens,2.6061
+2026-11-14,Claude Sonnet 5.5,tokens,1.9719
+2026-11-14,Claude Haiku 5.5,tokens,1.4641
+2026-11-14,Nemotron 3.5 Lightning Free,tokens,1.3776
+2026-11-15,Other,requests,50.3925
+2026-11-15,GPT-6 Luna,requests,12.3896
+2026-11-15,DeepSeek V4.1 Flash 1017,requests,9.1192
+2026-11-15,GLM 5.3 Flash,requests,8.2187
+2026-11-15,DeepSeek V4.1 Flash,requests,6.3841
+2026-11-15,Claude Haiku 5.5,requests,3.5075
+2026-11-15,Claude Opus 5.5,requests,3.4434
+2026-11-15,Gemini 3.8 Flash,requests,3.0422
+2026-11-15,Claude Sonnet 5.5,requests,2.5675
+2026-11-15,Nemotron 3.5 Lightning Free,requests,0.9352
+2026-11-15,Other,spend,46.4186
+2026-11-15,Claude Opus 5.5,spend,23.0856
+2026-11-15,GPT-6.1 Sol,spend,8.7674
+2026-11-15,Claude Sonnet 5.5,spend,6.4044
+2026-11-15,Claude Fable 5.2,spend,5.7658
+2026-11-15,Grok 4.7,spend,3.6159
+2026-11-15,Kimi K3,spend,3.4042
+2026-11-15,DeepSeek V4.1 Flash 1017,spend,2.538
+2026-11-15,Other,tokens,51.6275
+2026-11-15,DeepSeek V4.1 Flash 1017,tokens,18.8108
+2026-11-15,GLM 5.3 Flash,tokens,6.7512
+2026-11-15,GPT-6 Luna,tokens,5.7596
+2026-11-15,Claude Opus 5.5,tokens,4.7129
+2026-11-15,DeepSeek V4.1 Flash,tokens,3.94
+2026-11-15,GPT-6.1 Sol,tokens,3.6153
+2026-11-15,Claude Sonnet 5.5,tokens,1.964
+2026-11-15,Nemotron 3.5 Lightning Free,tokens,1.6097
+2026-11-15,Claude Haiku 5.5,tokens,1.2092
+2026-11-16,Other,requests,45.2238
+2026-11-16,GPT-6 Luna,requests,14.2138
+2026-11-16,DeepSeek V4.1 Flash 1017,requests,10.253
+2026-11-16,GLM 5.3 Flash,requests,8.6498
+2026-11-16,DeepSeek V4.1 Flash,requests,5.6478
+2026-11-16,Claude Opus 5.5,requests,4.7722
+2026-11-16,Claude Haiku 5.5,requests,4.1197
+2026-11-16,Claude Sonnet 5.5,requests,3.5836
+2026-11-16,Gemini 3.8 Flash,requests,2.5937
+2026-11-16,Nemotron 3.5 Lightning Free,requests,0.9426
+2026-11-16,Other,spend,39.1107
+2026-11-16,Claude Opus 5.5,spend,26.771
+2026-11-16,Kimi K3,spend,8.819
+2026-11-16,GPT-6.1 Sol,spend,8.4578
+2026-11-16,Claude Sonnet 5.5,spend,8.0266
+2026-11-16,Claude Fable 5.2,spend,4.6728
+2026-11-16,DeepSeek V4.1 Flash 1017,spend,2.4498
+2026-11-16,Grok 4.7,spend,1.6923
+2026-11-16,Other,tokens,45.6814
+2026-11-16,DeepSeek V4.1 Flash 1017,tokens,21.7148
+2026-11-16,GLM 5.3 Flash,tokens,7.2386
+2026-11-16,Claude Opus 5.5,tokens,6.6609
+2026-11-16,GPT-6 Luna,tokens,5.648
+2026-11-16,GPT-6.1 Sol,tokens,3.7535
+2026-11-16,DeepSeek V4.1 Flash,tokens,3.0042
+2026-11-16,Claude Sonnet 5.5,tokens,2.9139
+2026-11-16,Claude Haiku 5.5,tokens,1.9401
+2026-11-16,Nemotron 3.5 Lightning Free,tokens,1.4446
+2026-11-17,Other,requests,46.5103
+2026-11-17,GPT-6 Luna,requests,13.6451
+2026-11-17,DeepSeek V4.1 Flash 1017,requests,11.6425
+2026-11-17,GLM 5.3 Flash,requests,8.9761
+2026-11-17,DeepSeek V4.1 Flash,requests,4.379
+2026-11-17,Claude Haiku 5.5,requests,4.1824
+2026-11-17,Claude Opus 5.5,requests,3.6235
+2026-11-17,Claude Sonnet 5.5,requests,3.6207
+2026-11-17,Gemini 3.8 Flash,requests,2.4421
+2026-11-17,Nemotron 3.5 Lightning Free,requests,0.9783
+2026-11-17,Other,spend,37.6909
+2026-11-17,Claude Opus 5.5,spend,23.0618
+2026-11-17,Kimi K3,spend,13.2174
+2026-11-17,GPT-6.1 Sol,spend,7.9651
+2026-11-17,Claude Sonnet 5.5,spend,7.7567
+2026-11-17,Claude Fable 5.2,spend,4.9095
+2026-11-17,DeepSeek V4.1 Flash 1017,spend,2.7188
+2026-11-17,Grok 4.7,spend,1.9894
+2026-11-17,GPT-6.2 Astra,spend,0.4938
+2026-11-17,GPT-6.2 Sol,spend,0.1965
+2026-11-17,Other,tokens,44.8557
+2026-11-17,DeepSeek V4.1 Flash 1017,tokens,22.4266
+2026-11-17,GLM 5.3 Flash,tokens,8.6436
+2026-11-17,Claude Opus 5.5,tokens,5.9798
+2026-11-17,GPT-6 Luna,tokens,5.4822
+2026-11-17,GPT-6.1 Sol,tokens,3.5963
+2026-11-17,Claude Sonnet 5.5,tokens,2.9369
+2026-11-17,DeepSeek V4.1 Flash,tokens,2.4297
+2026-11-17,Claude Haiku 5.5,tokens,2.1817
+2026-11-17,Nemotron 3.5 Lightning Free,tokens,1.4674
+2026-11-18,Other,requests,45.515
+2026-11-18,GLM 5.3 Flash,requests,13.6945
+2026-11-18,GPT-6 Luna,requests,12.601
+2026-11-18,DeepSeek V4.1 Flash 1017,requests,10.0423
+2026-11-18,DeepSeek V4.1 Flash,requests,3.8764
+2026-11-18,Claude Opus 5.5,requests,3.7904
+2026-11-18,Claude Haiku 5.5,requests,3.6757
+2026-11-18,Claude Sonnet 5.5,requests,3.5474
+2026-11-18,Gemini 3.8 Flash,requests,2.3376
+2026-11-18,Nemotron 3.5 Lightning Free,requests,0.9198
+2026-11-18,Other,spend,38.0455
+2026-11-18,Claude Opus 5.5,spend,21.5433
+2026-11-18,Kimi K3,spend,15.1654
+2026-11-18,GPT-6.1 Sol,spend,7.1909
+2026-11-18,Claude Sonnet 5.5,spend,6.6853
+2026-11-18,Claude Fable 5.2,spend,4.4587
+2026-11-18,Grok 4.7,spend,2.0975
+2026-11-18,DeepSeek V4.1 Flash 1017,spend,2.0704
+2026-11-18,GPT-6.2 Astra,spend,1.4704
+2026-11-18,GPT-6.2 Sol,spend,1.0506
+2026-11-18,Gemini 4 Neon,spend,0.222
+2026-11-18,Other,tokens,49.1025
+2026-11-18,DeepSeek V4.1 Flash 1017,tokens,18.7959
+2026-11-18,GLM 5.3 Flash,tokens,9.3947
+2026-11-18,Claude Opus 5.5,tokens,6.0951
+2026-11-18,GPT-6 Luna,tokens,5.7661
+2026-11-18,GPT-6.1 Sol,tokens,2.926
+2026-11-18,Claude Sonnet 5.5,tokens,2.6602
+2026-11-18,DeepSeek V4.1 Flash,tokens,2.0587
+2026-11-18,Claude Haiku 5.5,tokens,1.7892
+2026-11-18,Nemotron 3.5 Lightning Free,tokens,1.4115
+2026-11-19,Other,requests,45.6947
+2026-11-19,GLM 5.3 Flash,requests,16.5817
+2026-11-19,GPT-6 Luna,requests,11.5624
+2026-11-19,DeepSeek V4.1 Flash 1017,requests,7.7154
+2026-11-19,Claude Sonnet 5.5,requests,4.2309
+2026-11-19,Claude Opus 5.5,requests,3.9232
+2026-11-19,Claude Haiku 5.5,requests,3.7359
+2026-11-19,DeepSeek V4.1 Flash,requests,3.3629
+2026-11-19,Gemini 3.8 Flash,requests,2.2845
+2026-11-19,Nemotron 3.5 Lightning Free,requests,0.9085
+2026-11-19,Other,spend,31.5595
+2026-11-19,Claude Opus 5.5,spend,22.974
+2026-11-19,GPT-6.1 Sol,spend,10.4594
+2026-11-19,Grok 4.7,spend,9.1759
+2026-11-19,Kimi K3,spend,8.7051
+2026-11-19,Claude Sonnet 5.5,spend,6.9998
+2026-11-19,Claude Fable 5.2,spend,3.9956
+2026-11-19,GPT-6.2 Astra,spend,3.2153
+2026-11-19,GPT-6.2 Sol,spend,1.2356
+2026-11-19,DeepSeek V4.1 Flash 1017,spend,1.1498
+2026-11-19,Gemini 4 Neon,spend,0.53
+2026-11-19,Other,tokens,50.2398
+2026-11-19,DeepSeek V4.1 Flash 1017,tokens,13.0786
+2026-11-19,GLM 5.3 Flash,tokens,9.616
+2026-11-19,Claude Opus 5.5,tokens,6.8879
+2026-11-19,GPT-6.1 Sol,tokens,6.7334
+2026-11-19,GPT-6 Luna,tokens,5.3065
+2026-11-19,Claude Sonnet 5.5,tokens,3.1595
+2026-11-19,DeepSeek V4.1 Flash,tokens,2.0619
+2026-11-19,Claude Haiku 5.5,tokens,1.5413
+2026-11-19,Nemotron 3.5 Lightning Free,tokens,1.3752
+2026-11-20,Other,requests,44.7737
+2026-11-20,GPT-6 Luna,requests,12.8175
+2026-11-20,GLM 5.3 Flash,requests,11.6564
+2026-11-20,DeepSeek V4.1 Flash 1017,requests,10.686
+2026-11-20,Claude Sonnet 5.5,requests,5.0587
+2026-11-20,Claude Opus 5.5,requests,4.0181
+2026-11-20,Claude Haiku 5.5,requests,3.9032
+2026-11-20,DeepSeek V4.1 Flash,requests,3.8934
+2026-11-20,Gemini 3.8 Flash,requests,2.1699
+2026-11-20,Nemotron 3.5 Lightning Free,requests,1.0231
+2026-11-20,Other,spend,29.924
+2026-11-20,Claude Opus 5.5,spend,19.4853
+2026-11-20,Kimi K3,spend,12.5211
+2026-11-20,Grok 4.7,spend,12.1427
+2026-11-20,Claude Sonnet 5.5,spend,8.8583
+2026-11-20,GPT-6.1 Sol,spend,5.9207
+2026-11-20,Claude Fable 5.2,spend,3.8959
+2026-11-20,GPT-6.2 Astra,spend,2.819
+2026-11-20,DeepSeek V4.1 Flash 1017,spend,2.0079
+2026-11-20,GPT-6.2 Sol,spend,1.5922
+2026-11-20,Gemini 4 Neon,spend,0.8329
+2026-11-20,Other,tokens,51.3941
+2026-11-20,DeepSeek V4.1 Flash 1017,tokens,16.0049
+2026-11-20,GLM 5.3 Flash,tokens,9.9461
+2026-11-20,Claude Opus 5.5,tokens,6.4389
+2026-11-20,GPT-6 Luna,tokens,4.7413
+2026-11-20,GPT-6.1 Sol,tokens,3.184
+2026-11-20,Claude Sonnet 5.5,tokens,3.0604
+2026-11-20,DeepSeek V4.1 Flash,tokens,2.2256
+2026-11-20,Claude Haiku 5.5,tokens,1.6272
+2026-11-20,Nemotron 3.5 Lightning Free,tokens,1.3776
+2026-11-21,Other,requests,47.0531
+2026-11-21,DeepSeek V4.1 Flash 1017,requests,12.1964
+2026-11-21,GPT-6 Luna,requests,11.0928
+2026-11-21,GLM 5.3 Flash,requests,8.8845
+2026-11-21,Claude Sonnet 5.5,requests,5.0586
+2026-11-21,DeepSeek V4.1 Flash,requests,4.7107
+2026-11-21,Claude Haiku 5.5,requests,3.4919
+2026-11-21,Claude Opus 5.5,requests,3.3428
+2026-11-21,Gemini 3.8 Flash,requests,2.6896
+2026-11-21,Nemotron 3.5 Lightning Free,requests,1.4796
+2026-11-21,Other,spend,32.669
+2026-11-21,Kimi K3,spend,19.1098
+2026-11-21,Claude Opus 5.5,spend,17.3146
+2026-11-21,Claude Sonnet 5.5,spend,9.9972
+2026-11-21,Grok 4.7,spend,6.3456
+2026-11-21,Claude Fable 5.2,spend,5.5039
+2026-11-21,GPT-6.1 Sol,spend,3.4992
+2026-11-21,DeepSeek V4.1 Flash 1017,spend,2.2434
+2026-11-21,Gemini 4 Neon,spend,1.4732
+2026-11-21,GPT-6.2 Sol,spend,0.9458
+2026-11-21,GPT-6.2 Astra,spend,0.8983
+2026-11-21,Other,tokens,52.3371
+2026-11-21,DeepSeek V4.1 Flash 1017,tokens,20.5203
+2026-11-21,GLM 5.3 Flash,tokens,8.6874
+2026-11-21,Claude Opus 5.5,tokens,4.9801
+2026-11-21,GPT-6 Luna,tokens,3.8789
+2026-11-21,Claude Sonnet 5.5,tokens,2.6435
+2026-11-21,DeepSeek V4.1 Flash,tokens,2.1386
+2026-11-21,Nemotron 3.5 Lightning Free,tokens,1.8944
+2026-11-21,GPT-6.1 Sol,tokens,1.6295
+2026-11-21,Claude Haiku 5.5,tokens,1.2902
+2026-11-22,Other,requests,43.7989
+2026-11-22,DeepSeek V4.1 Flash 1017,requests,16.8939
+2026-11-22,GPT-6 Luna,requests,11.3299
+2026-11-22,GLM 5.3 Flash,requests,8.8743
+2026-11-22,Claude Sonnet 5.5,requests,4.6236
+2026-11-22,DeepSeek V4.1 Flash,requests,4.5384
+2026-11-22,Claude Haiku 5.5,requests,3.2837
+2026-11-22,Claude Opus 5.5,requests,2.7238
+2026-11-22,Gemini 3.8 Flash,requests,2.5087
+2026-11-22,Nemotron 3.5 Lightning Free,requests,1.4249
+2026-11-22,Other,spend,33.6418
+2026-11-22,Claude Opus 5.5,spend,18.1344
+2026-11-22,Kimi K3,spend,13.0566
+2026-11-22,Claude Sonnet 5.5,spend,12.2025
+2026-11-22,Grok 4.7,spend,5.4444
+2026-11-22,Claude Fable 5.2,spend,5.4306
+2026-11-22,GPT-6.1 Sol,spend,4.601
+2026-11-22,DeepSeek V4.1 Flash 1017,spend,4.1384
+2026-11-22,GPT-6.2 Sol,spend,1.1925
+2026-11-22,Gemini 4 Neon,spend,1.0809
+2026-11-22,GPT-6.2 Astra,spend,1.0769
+2026-11-22,Other,tokens,41.5582
+2026-11-22,DeepSeek V4.1 Flash 1017,tokens,31.1253
+2026-11-22,GLM 5.3 Flash,tokens,8.4069
+2026-11-22,Claude Opus 5.5,tokens,4.3408
+2026-11-22,GPT-6 Luna,tokens,4.1419
+2026-11-22,Claude Sonnet 5.5,tokens,2.953
+2026-11-22,DeepSeek V4.1 Flash,tokens,2.1844
+2026-11-22,GPT-6.1 Sol,tokens,2.0592
+2026-11-22,Nemotron 3.5 Lightning Free,tokens,1.9993
+2026-11-22,Claude Haiku 5.5,tokens,1.231
+2026-11-23,Other,requests,41.2017
+2026-11-23,DeepSeek V4.1 Flash 1017,requests,15.2516
+2026-11-23,GPT-6 Luna,requests,14.0239
+2026-11-23,GLM 5.3 Flash,requests,8.3342
+2026-11-23,Claude Sonnet 5.5,requests,5.0047
+2026-11-23,DeepSeek V4.1 Flash,requests,4.9186
+2026-11-23,Claude Haiku 5.5,requests,3.7733
+2026-11-23,Claude Opus 5.5,requests,3.2283
+2026-11-23,Gemini 3.8 Flash,requests,2.7558
+2026-11-23,Nemotron 3.5 Lightning Free,requests,1.5079
+2026-11-23,Other,spend,35.2535
+2026-11-23,Claude Opus 5.5,spend,23.2448
+2026-11-23,Claude Sonnet 5.5,spend,12.9108
+2026-11-23,Claude Fable 5.2,spend,7.2467
+2026-11-23,Kimi K3,spend,7.0409
+2026-11-23,GPT-6.1 Sol,spend,4.6162
+2026-11-23,DeepSeek V4.1 Flash 1017,spend,3.4924
+2026-11-23,Grok 4.7,spend,2.0295
+2026-11-23,Gemini 4 Neon,spend,1.5868
+2026-11-23,GPT-6.2 Sol,spend,1.5215
+2026-11-23,GPT-6.2 Astra,spend,1.0569
+2026-11-23,Other,tokens,35.9234
+2026-11-23,DeepSeek V4.1 Flash 1017,tokens,29.843
+2026-11-23,GLM 5.3 Flash,tokens,8.784
+2026-11-23,Claude Opus 5.5,tokens,5.7829
+2026-11-23,GPT-6 Luna,tokens,5.7731
+2026-11-23,Claude Sonnet 5.5,tokens,4.2099
+2026-11-23,DeepSeek V4.1 Flash,tokens,3.4736
+2026-11-23,Nemotron 3.5 Lightning Free,tokens,2.5985
+2026-11-23,GPT-6.1 Sol,tokens,2.0351
+2026-11-23,Claude Haiku 5.5,tokens,1.5766
+2026-11-24,Other,requests,44.6874
+2026-11-24,GPT-6 Luna,requests,13.4361
+2026-11-24,DeepSeek V4.1 Flash 1017,requests,11.8946
+2026-11-24,GLM 5.3 Flash,requests,9.935
+2026-11-24,DeepSeek V4.1 Flash,requests,5.1856
+2026-11-24,Claude Sonnet 5.5,requests,4.0567
+2026-11-24,Claude Haiku 5.5,requests,3.5045
+2026-11-24,Claude Opus 5.5,requests,3.2
+2026-11-24,Gemini 3.8 Flash,requests,2.5447
+2026-11-24,Nemotron 3.5 Lightning Free,requests,1.5555
+2026-11-24,Other,spend,30.7371
+2026-11-24,Claude Opus 5.5,spend,20.5717
+2026-11-24,Kimi K3,spend,19.5612
+2026-11-24,Claude Sonnet 5.5,spend,8.6442
+2026-11-24,Claude Fable 5.2,spend,7.7784
+2026-11-24,GPT-6.1 Sol,spend,4.2411
+2026-11-24,DeepSeek V4.1 Flash 1017,spend,1.9282
+2026-11-24,Gemini 4 Neon,spend,1.6618
+2026-11-24,GPT-6.2 Astra,spend,1.6515
+2026-11-24,Grok 4.7,spend,1.649
+2026-11-24,GPT-6.2 Sol,spend,1.5758
+2026-11-24,Other,tokens,37.8636
+2026-11-24,DeepSeek V4.1 Flash 1017,tokens,27.8734
+2026-11-24,GLM 5.3 Flash,tokens,9.405
+2026-11-24,Claude Opus 5.5,tokens,6.1982
+2026-11-24,GPT-6 Luna,tokens,5.4434
+2026-11-24,Claude Sonnet 5.5,tokens,3.4345
+2026-11-24,DeepSeek V4.1 Flash,tokens,3.1941
+2026-11-24,Nemotron 3.5 Lightning Free,tokens,2.7974
+2026-11-24,GPT-6.1 Sol,tokens,2.226
+2026-11-24,Claude Haiku 5.5,tokens,1.5644
+2026-11-25,Other,requests,43.7274
+2026-11-25,GPT-6 Luna,requests,14.8121
+2026-11-25,DeepSeek V4.1 Flash 1017,requests,12.5151
+2026-11-25,GLM 5.3 Flash,requests,9.0128
+2026-11-25,DeepSeek V4.1 Flash,requests,4.5585
+2026-11-25,Claude Haiku 5.5,requests,4.1065
+2026-11-25,Claude Sonnet 5.5,requests,3.424
+2026-11-25,Claude Opus 5.5,requests,3.3924
+2026-11-25,Gemini 3.8 Flash,requests,2.7283
+2026-11-25,Nemotron 3.5 Lightning Free,requests,1.7228
+2026-11-25,Other,spend,33.7032
+2026-11-25,Claude Opus 5.5,spend,25.1555
+2026-11-25,Kimi K3,spend,9.8677
+2026-11-25,Claude Sonnet 5.5,spend,8.1361
+2026-11-25,Claude Fable 5.2,spend,5.8948
+2026-11-25,GPT-6.1 Sol,spend,4.464
+2026-11-25,GPT-6.2 Sol,spend,3.7218
+2026-11-25,Gemini 4 Neon,spend,3.2834
+2026-11-25,DeepSeek V4.1 Flash 1017,spend,2.6482
+2026-11-25,Grok 4.7,spend,2.0898
+2026-11-25,GPT-6.2 Astra,spend,1.0354
+2026-11-25,Other,tokens,37.4953
+2026-11-25,DeepSeek V4.1 Flash 1017,tokens,27.2142
+2026-11-25,GLM 5.3 Flash,tokens,9.8818
+2026-11-25,Claude Opus 5.5,tokens,7.1728
+2026-11-25,GPT-6 Luna,tokens,5.9624
+2026-11-25,Claude Sonnet 5.5,tokens,3.2925
+2026-11-25,Nemotron 3.5 Lightning Free,tokens,3.0687
+2026-11-25,DeepSeek V4.1 Flash,tokens,2.2713
+2026-11-25,GPT-6.1 Sol,tokens,2.0254
+2026-11-25,Claude Haiku 5.5,tokens,1.6157
+2026-11-26,Other,requests,40.7907
+2026-11-26,GPT-6 Luna,requests,13.9153
+2026-11-26,GLM 5.3 Flash,requests,13.0322
+2026-11-26,DeepSeek V4.1 Flash 1017,requests,11.6021
+2026-11-26,DeepSeek V4.1 Flash,requests,4.4131
+2026-11-26,Claude Haiku 5.5,requests,4.3507
+2026-11-26,Claude Opus 5.5,requests,3.8942
+2026-11-26,Claude Sonnet 5.5,requests,3.2396
+2026-11-26,Nemotron 3.5 Lightning Free,requests,2.3896
+2026-11-26,Gemini 3.8 Flash,requests,2.3724
+2026-11-26,Other,spend,32.3846
+2026-11-26,Claude Opus 5.5,spend,29.3268
+2026-11-26,Claude Sonnet 5.5,spend,8.7335
+2026-11-26,Claude Fable 5.2,spend,6.5233
+2026-11-26,Kimi K3,spend,5.2602
+2026-11-26,Gemini 4 Neon,spend,5.1626
+2026-11-26,GPT-6.1 Sol,spend,4.2947
+2026-11-26,GPT-6.2 Sol,spend,3.2972
+2026-11-26,DeepSeek V4.1 Flash 1017,spend,2.4368
+2026-11-26,GPT-6.2 Astra,spend,1.4088
+2026-11-26,Grok 4.7,spend,1.1716
+2026-11-26,Other,tokens,34.1107
+2026-11-26,DeepSeek V4.1 Flash 1017,tokens,24.9146
+2026-11-26,GLM 5.3 Flash,tokens,13.263
+2026-11-26,Claude Opus 5.5,tokens,7.7188
+2026-11-26,GPT-6 Luna,tokens,6.1251
+2026-11-26,Nemotron 3.5 Lightning Free,tokens,4.9614
+2026-11-26,Claude Sonnet 5.5,tokens,3.1236
+2026-11-26,DeepSeek V4.1 Flash,tokens,2.3307
+2026-11-26,Claude Haiku 5.5,tokens,1.7435
+2026-11-26,GPT-6.1 Sol,tokens,1.7086
+2026-11-27,Other,requests,40.067
+2026-11-27,GPT-6 Luna,requests,12.7598
+2026-11-27,DeepSeek V4.1 Flash 1017,requests,12.4013
+2026-11-27,GLM 5.3 Flash,requests,12.13
+2026-11-27,Claude Opus 5.5,requests,5.2132
+2026-11-27,DeepSeek V4.1 Flash,requests,4.6757
+2026-11-27,Claude Haiku 5.5,requests,3.8438
+2026-11-27,Claude Sonnet 5.5,requests,3.6227
+2026-11-27,Nemotron 3.5 Lightning Free,requests,3.1984
+2026-11-27,Gemini 3.8 Flash,requests,2.0882
+2026-11-27,Other,spend,32.5788
+2026-11-27,Claude Opus 5.5,spend,32.1396
+2026-11-27,Claude Sonnet 5.5,spend,8.7562
+2026-11-27,Kimi K3,spend,5.8382
+2026-11-27,Claude Fable 5.2,spend,5.6774
+2026-11-27,GPT-6.1 Sol,spend,3.9576
+2026-11-27,GPT-6.2 Sol,spend,3.0264
+2026-11-27,DeepSeek V4.1 Flash 1017,spend,2.5967
+2026-11-27,Grok 4.7,spend,2.1743
+2026-11-27,Gemini 4 Neon,spend,2.1161
+2026-11-27,GPT-6.2 Astra,spend,1.1389
+2026-11-27,Other,tokens,31.8136
+2026-11-27,DeepSeek V4.1 Flash 1017,tokens,27.7948
+2026-11-27,GLM 5.3 Flash,tokens,12.0962
+2026-11-27,Claude Opus 5.5,tokens,8.7281
+2026-11-27,Nemotron 3.5 Lightning Free,tokens,6.3801
+2026-11-27,GPT-6 Luna,tokens,5.068
+2026-11-27,Claude Sonnet 5.5,tokens,2.9807
+2026-11-27,DeepSeek V4.1 Flash,tokens,2.2205
+2026-11-27,Claude Haiku 5.5,tokens,1.6071
+2026-11-27,GPT-6.1 Sol,tokens,1.3108
+2026-11-28,Other,requests,41.4375
+2026-11-28,GLM 5.3 Flash,requests,11.9197
+2026-11-28,DeepSeek V4.1 Flash 1017,requests,11.9159
+2026-11-28,GPT-6 Luna,requests,10.5405
+2026-11-28,DeepSeek V4.1 Flash,requests,5.4758
+2026-11-28,Claude Opus 5.5,requests,5.1066
+2026-11-28,Nemotron 3.5 Lightning Free,requests,4.5018
+2026-11-28,Claude Haiku 5.5,requests,3.4001
+2026-11-28,Claude Sonnet 5.5,requests,2.9968
+2026-11-28,Gemini 3.8 Flash,requests,2.7053
+2026-11-28,Other,spend,35.6667
+2026-11-28,Claude Opus 5.5,spend,31.3418
+2026-11-28,Claude Sonnet 5.5,spend,8.66
+2026-11-28,Claude Fable 5.2,spend,5.7716
+2026-11-28,Kimi K3,spend,4.9871
+2026-11-28,Gemini 4 Neon,spend,3.5633
+2026-11-28,GPT-6.1 Sol,spend,3.0048
+2026-11-28,DeepSeek V4.1 Flash 1017,spend,2.3515
+2026-11-28,GPT-6.2 Sol,spend,2.015
+2026-11-28,GPT-6.2 Astra,spend,1.4698
+2026-11-28,Grok 4.7,spend,1.1686
+2026-11-28,Other,tokens,35.0393
+2026-11-28,DeepSeek V4.1 Flash 1017,tokens,21.8116
+2026-11-28,GLM 5.3 Flash,tokens,13.3438
+2026-11-28,Nemotron 3.5 Lightning Free,tokens,8.819
+2026-11-28,Claude Opus 5.5,tokens,8.2429
+2026-11-28,GPT-6 Luna,tokens,4.4656
+2026-11-28,Claude Sonnet 5.5,tokens,2.8125
+2026-11-28,DeepSeek V4.1 Flash,tokens,2.7969
+2026-11-28,Claude Haiku 5.5,tokens,1.6726
+2026-11-28,GPT-6.1 Sol,tokens,0.9957
+2026-11-29,Other,requests,42.0741
+2026-11-29,GPT-6 Luna,requests,12.9893
+2026-11-29,DeepSeek V4.1 Flash 1017,requests,10.8804
+2026-11-29,GLM 5.3 Flash,requests,7.9181
+2026-11-29,DeepSeek V4.1 Flash,requests,7.1108
+2026-11-29,Claude Opus 5.5,requests,4.8684
+2026-11-29,Nemotron 3.5 Lightning Free,requests,4.1375
+2026-11-29,Claude Haiku 5.5,requests,4.0351
+2026-11-29,Gemini 3.8 Flash,requests,3.0005
+2026-11-29,Claude Sonnet 5.5,requests,2.9858
+2026-11-29,Other,spend,33.8725
+2026-11-29,Claude Opus 5.5,spend,32.7094
+2026-11-29,Claude Sonnet 5.5,spend,9.6179
+2026-11-29,Claude Fable 5.2,spend,6.695
+2026-11-29,GPT-6.1 Sol,spend,3.533
+2026-11-29,GPT-6.2 Astra,spend,3.1189
+2026-11-29,Gemini 4 Neon,spend,3.0496
+2026-11-29,Kimi K3,spend,2.216
+2026-11-29,GPT-6.2 Sol,spend,2.2062
+2026-11-29,DeepSeek V4.1 Flash 1017,spend,2.1111
+2026-11-29,Grok 4.7,spend,0.8705
+2026-11-29,Other,tokens,35.6346
+2026-11-29,DeepSeek V4.1 Flash 1017,tokens,18.7127
+2026-11-29,GLM 5.3 Flash,tokens,11.4142
+2026-11-29,Nemotron 3.5 Lightning Free,tokens,9.3899
+2026-11-29,Claude Opus 5.5,tokens,8.3952
+2026-11-29,GPT-6 Luna,tokens,5.9967
+2026-11-29,DeepSeek V4.1 Flash,tokens,4.163
+2026-11-29,Claude Sonnet 5.5,tokens,3.2205
+2026-11-29,Claude Haiku 5.5,tokens,1.798
+2026-11-29,GPT-6.1 Sol,tokens,1.2752
+2026-11-30,Other,requests,42.8548
+2026-11-30,GPT-6 Luna,requests,16.759
+2026-11-30,DeepSeek V4.1 Flash 1017,requests,9.5863
+2026-11-30,Claude Opus 5.5,requests,7.9
+2026-11-30,Claude Sonnet 5.5,requests,5.0202
+2026-11-30,DeepSeek V4.1 Flash,requests,4.9496
+2026-11-30,Claude Haiku 5.5,requests,3.7423
+2026-11-30,GLM 5.3 Flash,requests,3.2526
+2026-11-30,Gemini 3.8 Flash,requests,3.0356
+2026-11-30,Nemotron 3.5 Lightning Free,requests,2.8995
+2026-11-30,Claude Opus 5.5,spend,36.1425
+2026-11-30,Other,spend,31.5713
+2026-11-30,Claude Sonnet 5.5,spend,11.0766
+2026-11-30,Claude Fable 5.2,spend,5.4139
+2026-11-30,GPT-6.1 Sol,spend,4.8898
+2026-11-30,GPT-6.2 Astra,spend,3.4272
+2026-11-30,Gemini 4 Neon,spend,2.7944
+2026-11-30,GPT-6.2 Sol,spend,2.6336
+2026-11-30,DeepSeek V4.1 Flash 1017,spend,1.4418
+2026-11-30,Grok 4.7,spend,0.3306
+2026-11-30,Kimi K3,spend,0.2784
+2026-11-30,Other,tokens,34.2593
+2026-11-30,DeepSeek V4.1 Flash 1017,tokens,17.6278
+2026-11-30,Claude Opus 5.5,tokens,13.9159
+2026-11-30,Nemotron 3.5 Lightning Free,tokens,9.1922
+2026-11-30,GPT-6 Luna,tokens,8.3879
+2026-11-30,Claude Sonnet 5.5,tokens,5.0765
+2026-11-30,GLM 5.3 Flash,tokens,3.9091
+2026-11-30,DeepSeek V4.1 Flash,tokens,2.6892
+2026-11-30,GPT-6.1 Sol,tokens,2.5869
+2026-11-30,Claude Haiku 5.5,tokens,2.3552
