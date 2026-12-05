@@ -5,11 +5,15 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import os
 import re
+import subprocess
+import sys
 from collections.abc import Iterable, Mapping, Sequence
 from datetime import date, datetime, timezone
 from html.parser import HTMLParser
-from statistics import fmean
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Any
 
 SCHEMA_VERSION = "1.0.0"
@@ -226,59 +230,50 @@ def merge_observations(existing: Iterable[Mapping[str, Any]], new: Iterable[Mapp
     return sorted(merged.values(), key=lambda item: (item["entity"], item["metric"], item["observed_date"], item["source_id"]))
 
 
-def _series(observations: Sequence[Mapping[str, Any]], entity: str, metric: str) -> list[tuple[str, float]]:
-    out = [(normalize_date(item["observed_date"]), value) for item in observations if item.get("entity") == entity and item.get("metric") == metric and (value := as_number(item.get("value"))) is not None]
-    return sorted(out)
-
-
-def _derived(entity: str, metric: str, day: str, value: float, unit: str, fetched_at: str, raw: Any, frequency: str, url: str) -> dict[str, Any]:
-    return _obs("derived_market_positioning", entity, metric, day, round(value, 8), unit, url, fetched_at, raw, frequency, "derived")
-
-
 def build_derived_observations(observations: Sequence[Mapping[str, Any]], *, fetched_at: str) -> list[dict[str, Any]]:
-    out: list[dict[str, Any]] = []
-    entities = sorted({str(item.get("entity")) for item in observations if str(item.get("entity", "")).startswith("JPX:")})
-    for entity in entities:
-        longs = _series(observations, entity, "margin_long_balance_shares")
-        shorts = dict(_series(observations, entity, "margin_short_balance_shares"))
-        volumes = _series(observations, entity, "trading_volume_shares")
-        for index, (day, long_value) in enumerate(longs):
-            short_value = shorts.get(day)
-            if short_value and short_value > 0:
-                out.append(_derived(entity, "margin_buy_to_sell_ratio", day, long_value / short_value, "ratio", fetched_at, {"long": long_value, "short": short_value}, "weekly", "derived://jquants_v2_margin_interest"))
-            if index and longs[index - 1][1]:
-                previous = longs[index - 1][1]
-                out.append(_derived(entity, "margin_long_wow_pct", day, (long_value / previous - 1) * 100, "percent", fetched_at, {"current": long_value, "previous": previous}, "weekly", "derived://jquants_v2_margin_interest"))
-            window = [value for volume_day, value in volumes if volume_day <= day][-20:]
-            if window and fmean(window) > 0:
-                out.append(_derived(entity, "margin_long_to_20_observation_volume_days", day, long_value / fmean(window), "trading_days", fetched_at, {"long": long_value, "volume_hash": canonical_json_hash(window)}, "weekly", "derived://jquants_v2"))
-        bases: dict[str, float] = {}
-        for day, close in _series(observations, entity, "close_price"):
-            bases.setdefault(day[:4], close)
-            if bases[day[:4]] > 0:
-                out.append(_derived(entity, "calendar_year_close_index_base100", day, close / bases[day[:4]] * 100, "index", fetched_at, {"year": day[:4], "close_hash": canonical_json_hash(close), "base_hash": canonical_json_hash(bases[day[:4]])}, "daily", "derived://jquants_v2_daily_bars"))
+    jpx_metrics = {"margin_long_balance_shares", "margin_short_balance_shares", "trading_volume_shares", "close_price"}
+    kr_metrics = {"credit_financing_total_won", "investor_deposits_won", "forced_liquidation_amount_won"}
+    with TemporaryDirectory(prefix="market-positioning-") as temp:
+        root = Path(temp)
+        source, output = root / "input.ndjson", root / "market.json"
+        with source.open("w", encoding="utf-8") as port:
+            for ordinal, item in enumerate(observations):
+                entity, metric = item.get("entity"), item.get("metric")
+                usable = (
+                    str(entity).startswith("JPX:") and metric in jpx_metrics
+                    or entity == "KR:equity_market" and metric in kr_metrics
+                    or entity == "WORLD:semiconductors" and metric == "monthly_sales_usd_bn_3mma"
+                )
+                value = as_number(item.get("value")) if usable else None
+                if value is not None:
+                    port.write(json.dumps({
+                        "entity": entity, "metric": metric, "day": normalize_date(item["observed_date"]),
+                        "value": value, "ordinal": ordinal,
+                    }) + "\n")
+        subprocess.run(
+            ["uv", "run", "--no-project", "--with", "dbt-duckdb==1.11.0", "dbt", "run",
+             "--profiles-dir", ".", "--target-path", str(root), "--log-path", str(root),
+             "--select", "int_market_positioning_indicators", "--vars", json.dumps({
+                 "market_positioning_input": str(source), "market_positioning_export": str(output),
+             })],
+            cwd=Path(__file__).resolve().parents[1] / "dbt", check=True,
+            env={**os.environ, "SEMICON_DBT_DATABASE": str(root / "market.duckdb")},
+            stdout=sys.stderr,
+        )
+        rows = json.loads(output.read_text(encoding="utf-8"))
 
-    credit = dict(_series(observations, "KR:equity_market", "credit_financing_total_won"))
-    deposits = dict(_series(observations, "KR:equity_market", "investor_deposits_won"))
-    for day in sorted(set(credit) & set(deposits)):
-        if deposits[day] > 0:
-            out.append(_derived("KR:equity_market", "credit_to_investor_deposits_ratio", day, credit[day] / deposits[day], "ratio", fetched_at, {"credit": credit[day], "deposits": deposits[day]}, "daily", "derived://data_go_kr_kofia"))
-    credit_series = sorted(credit.items())
-    for index, (day, value) in enumerate(credit_series):
-        window = [v for _, v in credit_series[max(0, index - 59): index + 1]]
-        if window and max(window) > 0:
-            out.append(_derived("KR:equity_market", "credit_drawdown_from_60_observation_peak_pct", day, (1 - value / max(window)) * 100, "percent", fetched_at, {"value": value, "peak": max(window)}, "daily", "derived://data_go_kr_kofia"))
-    forced = _series(observations, "KR:equity_market", "forced_liquidation_amount_won")
-    for index, (day, _) in enumerate(forced):
-        window = [v for _, v in forced[max(0, index - 4): index + 1]]
-        out.append(_derived("KR:equity_market", "forced_liquidation_5_observation_average_won", day, fmean(window), "KRW", fetched_at, {"window": window}, "daily", "derived://data_go_kr_kofia"))
-    sales = _series(observations, "WORLD:semiconductors", "monthly_sales_usd_bn_3mma")
-    for index in range(1, len(sales)):
-        day, value = sales[index]
-        previous = sales[index - 1][1]
-        if previous:
-            out.append(_derived("WORLD:semiconductors", "monthly_sales_mom_pct", day, (value / previous - 1) * 100, "percent", fetched_at, {"current": value, "previous": previous}, "monthly", "derived://sia_wsts_monthly_sales"))
-    return out
+    output_rows = []
+    for row in rows:
+        evidence = row["evidence"]
+        for field in ("volume_hash", "close_hash", "base_hash"):
+            if field in evidence:
+                evidence[field] = canonical_json_hash(evidence[field])
+        output_rows.append(_obs(
+            "derived_market_positioning", row["entity"], row["metric"], row["day"],
+            round(row["value"], 8), row["unit"], row["source_url"], fetched_at, evidence,
+            row["frequency"], "derived",
+        ))
+    return output_rows
 
 
 def latest_by_metric(observations: Sequence[Mapping[str, Any]]) -> dict[str, Any]:

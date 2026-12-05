@@ -244,3 +244,9 @@ models:
     config:
       meta:
         grain: 開示イベント × 比較方法
+
+  - name: int_market_positioning_indicators
+    description: 信用残・売買高・株価・預託金・半導体売上の時系列から市場需給指標を求める。
+    config:
+      meta:
+        grain: 対象 × 指標 × 観測日
