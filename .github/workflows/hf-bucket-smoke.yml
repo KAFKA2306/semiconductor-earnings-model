@@ -324,10 +324,8 @@ jobs:
         source_xlsx="data/raw/google_sheets_import/1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ/a5ab21206c397dcf7d7603bb32c0a8e7cd6636d2b4efedbe3d88ff5c8a79a8dd/source.xlsx"
         uv run python -m src.ingest_google_sheets --spreadsheet-id 1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ --xlsx "$source_xlsx"
         uv run python -m src.ingest_primary_project_seeds
-        uv run python -m src.export_capex_project_analysis
-        uv run python -m src.validate_canonical
-        uv run python -m src.round_trip
-        uv run python -m src.source_round_trip
+        uv run python -m src.build_api_v2 --analysis-only
+        uv run python -m src.validate_canonical --with-round-trip
         uv run python -m src.build_api_v2
         uv run python -m src.export_google_sheets --output-json data/derived/google_sheets_projection.json
     - name: Commit deterministic seed
@@ -379,7 +377,7 @@ jobs:
           uv run python -m src.ingest_google_sheets --spreadsheet-id "$CAPEX_SPREADSHEET_ID" --xlsx "$source_xlsx"
         fi
         uv run python -m src.ingest_primary_project_seeds
-        uv run python -m src.export_capex_project_analysis
+        uv run python -m src.build_api_v2 --analysis-only
     - name: Restore successful live-source state
       if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
       id: live-source-state
@@ -389,18 +387,10 @@ jobs:
         key: capex-projection-success-${{ env.LIVE_SOURCE_SHA }}
     - name: Test canonical ingest invariants
       run: uv run python -m pytest -q tests/test_semicon_canonical_ledger.py tests/test_api_v2_publication.py
-    - name: Validate schema, provenance, duplicates and NULL policy
-      run: uv run python -m src.validate_canonical
-    - name: Validate canonical to Sheets to canonical round-trip
-      run: uv run python -m src.round_trip
-    - name: Validate original Sheet semantics after regeneration
-      run: uv run python -m src.source_round_trip
-    - name: Publish canonical API JSON
-      run: uv run python -m src.build_api_v2
-    - name: Build machine-readable hash and freshness status
-      run: uv run python -m src.audit_snapshot
-    - name: Build canonical semantic diff
-      run: uv run python -m src.semantic_diff
+    - name: Validate ledger and Sheets round trips
+      run: uv run python -m src.validate_canonical --with-round-trip
+    - name: Publish canonical API and change metadata
+      run: uv run python -m src.build_api_v2 --with-metadata
     - name: Gate Canonical to Derived/Mart with dbt
       working-directory: dbt
       run: uv run --with "dbt-duckdb==1.11.0" dbt build --profiles-dir .

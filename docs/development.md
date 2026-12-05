@@ -65,16 +65,14 @@ uv run python -m pytest -q \
 ### Semiconductor infrastructure / CapEx canonical ledger
 
 ```bash
-uv run python -m src.validate_canonical
-uv run python -m src.round_trip
-uv run python -m src.source_round_trip
+uv run python -m src.validate_canonical --with-round-trip
 uv run python -m pytest -q tests/test_semicon_canonical_ledger.py
 ```
 
 派生/APIを変更した場合:
 
 ```bash
-uv run python -m src.export_capex_project_analysis
+uv run python -m src.build_api_v2 --analysis-only
 uv run python -m src.build_api_v2
 ```
 

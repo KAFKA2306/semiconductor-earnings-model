@@ -28,11 +28,9 @@ Archived workbooks use the same parser with `--xlsx /path/to/workbook.xlsx`.
 
 Derived/API/validation:
 ```bash
-uv run python -m src.export_capex_project_analysis
+uv run python -m src.build_api_v2 --analysis-only
 uv run python -m src.build_api_v2
-uv run python -m src.validate_canonical
-uv run python -m src.round_trip
-uv run python -m src.source_round_trip
+uv run python -m src.validate_canonical --with-round-trip
 uv run python -m pytest -q tests/test_semicon_canonical_ledger.py
 ```
 
@@ -46,8 +44,8 @@ GOOGLE_OAUTH_ACCESS_TOKEN=... uv run python -m src.export_google_sheets \
   --apply
 ```
 
-`src.round_trip` checks canonical -> generated Sheet projection -> canonical.
-`src.source_round_trip` independently checks that the archived original live Sheet's
+The canonical round-trip check verifies canonical -> generated Sheet projection -> canonical.
+The archived-source round-trip check separately verifies that the archived original live Sheet's
 entity/index/CapEx/source semantics survive canonicalization and regeneration.
 
 The deterministic projection contains Company_Master, Annual_Financials, CapEx_Projects, Facilities, Orders_Backlog, Customer_Commitments, Project_Lifecycle, Project_Economics, Decision_Evidence, Sources and Coverage. Authenticated application of this payload to Google Sheets belongs at the connected Google Drive/Sheets boundary.

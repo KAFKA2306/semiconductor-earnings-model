@@ -2,13 +2,11 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from src.export_capex_project_analysis import build as export_capex_project_analysis
+from src.build_api_v2 import build_project_analysis
 from src.export_google_sheets import GENERATED_TABS, apply_projection, build_projection
 from src.ingest_google_sheets import build_import, classify_sheet, persist_import
 from src.infrastructure_ledger import DERIVED_METRICS, dedupe_or_conflict, write_json
-from src.round_trip import validate_round_trip
-from src.source_round_trip import validate_source_round_trip
-from src.validate_canonical import validate
+from src.validate_canonical import validate, validate_round_trip, validate_source_round_trip
 
 
 def empty_root(tmp_path: Path) -> Path:
@@ -92,7 +90,7 @@ def test_round_trip_and_validation(tmp_path: Path):
     report, payload = build_import(snapshot(), root=root)
     assert report["conflicts"] == 0 and report["invalid_rows"] == 0
     persist_import(snapshot(), payload, root=root)
-    export_capex_project_analysis(root)
+    build_project_analysis(root)
     projection = build_projection(root)
     assert {"Company_Master", "Annual_Financials", "CapEx_Projects", "Facilities", "Orders_Backlog", "Customer_Commitments"}.issubset(projection)
     result = validate(root)
