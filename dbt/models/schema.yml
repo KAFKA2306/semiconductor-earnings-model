@@ -1,6 +1,9 @@
 version: 2
 
 models:
+  - name: mart_verified_revenue_yoy_duration_audit
+    description: 公開前のSEC売上高前年比で、当期と前年の期間差・日数差を判定する。
+
   - name: mart_earnings_semantic_duplicates
     description: SEC開示の企業・一次資料の報告日・書類種別から重複を判定し、キーが欠けた開示を集計する。
 

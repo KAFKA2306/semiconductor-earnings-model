@@ -20,6 +20,7 @@ METRICS_PATH = LEDGER_DIR / "verified_revenue_latest.json"
 LINEAGE_PATH = LEDGER_DIR / "verified_revenue_lineage_audit_latest.json"
 ACTUALS_PATH = LEDGER_DIR / "verified_revenue_actuals.ndjson"
 MANIFEST_PATH = LEDGER_DIR / "verified_revenue_actuals_manifest.json"
+DURATION_OUTPUT = LEDGER_DIR / "verified_revenue_growth_duration_audit_latest.json"
 GROWTH_OUTPUTS = {
     "persisted": LEDGER_DIR / "verified_revenue_persisted_growth_latest.json",
     "yoy": LEDGER_DIR / "verified_revenue_growth_latest.json",
@@ -400,10 +401,95 @@ def derive_qoq(
     }
 
 
+def audit_growth(doc: dict[str, Any]) -> dict[str, Any]:
+    issues: list[dict[str, Any]] = []
+    growth = doc.get("growth")
+    if not isinstance(growth, list):
+        growth = []
+        issues.append({"code": "GROWTH_NOT_LIST"})
+
+    if doc.get("status") != "PASS" or doc.get("issues"):
+        issues.append({"code": "GROWTH_ARTIFACT_NOT_PASS"})
+    if doc.get("schema_version") != "verified-revenue-growth.v1":
+        issues.append({"code": "UNEXPECTED_SCHEMA_VERSION"})
+    if doc.get("calculated_yoy_total") != len(growth):
+        issues.append({"code": "CALCULATED_COUNT_MISMATCH"})
+
+    candidates: list[dict[str, Any]] = []
+    for ordinal, row in enumerate(growth):
+        item = {"ordinal": ordinal, "event_id": row.get("event_id") if isinstance(row, dict) else None}
+        candidates.append(item)
+        if not isinstance(row, dict):
+            item["guard_code"] = "GROWTH_ROW_NOT_OBJECT"
+            continue
+
+        parsed = urlparse(str(row.get("source_url") or ""))
+        if (
+            row.get("growth_type") != "YoY"
+            or row.get("metric") != "revenue"
+            or row.get("unit") != "USD"
+            or row.get("taxonomy") != "us-gaap"
+            or row.get("document_type") not in {"10-K", "10-Q"}
+            or not row.get("accession_number")
+            or parsed.scheme != "https"
+            or parsed.netloc != "data.sec.gov"
+            or not parsed.path.startswith("/api/xbrl/companyfacts/CIK")
+        ):
+            item["guard_code"] = "UNSAFE_GROWTH_PROVENANCE"
+            continue
+
+        for slot in ("current_start", "current_end", "prior_start", "prior_end"):
+            side, bound = slot.split("_")
+            parsed_date = sec_fact_date(row.get(f"{side}_period_{bound}"))
+            item[slot] = parsed_date.isoformat() if parsed_date else None
+
+    if candidates:
+        if __package__:
+            from .build_earnings_ledger_publication import _dbt_export
+        else:
+            from build_earnings_ledger_publication import _dbt_export
+        with TemporaryDirectory(prefix="revenue-yoy-duration-") as directory:
+            work = Path(directory)
+            source, output = work / "growth.ndjson", work / "report.json"
+            source.write_text("".join(json.dumps(row) + "\n" for row in candidates), encoding="utf-8")
+            _dbt_export("mart_verified_revenue_yoy_duration_audit", work,
+                        verified_growth_audit_input=str(source), verified_growth_audit_export=str(output))
+            report, = load_json(output)
+        checked = report["checked"]
+        issues.extend(report["issues"])
+    else:
+        checked = 0
+
+    for row in doc.get("not_calculated", []):
+        if isinstance(row, dict) and any(key in row for key in ("yoy_percent", "current_value", "prior_value")):
+            issues.append({"code": "UNCALCULATED_ROW_CONTAINS_GROWTH_VALUE", "event_id": row.get("event_id")})
+
+    return {
+        "schema_version": "verified-revenue-growth-duration-audit.v1",
+        "run_at": iso_now(),
+        "growth_rows_total": len(growth),
+        "checked_growth_rows_total": checked,
+        "issues": issues,
+        "status": "PASS" if not issues else "FAIL",
+        "contract": {
+            "same_primary_sec_companyfacts_provenance_required": True,
+            "yoy_period_end_gap_days": [350, 380],
+            "maximum_duration_difference_days": 7,
+            "non_positive_durations_rejected": True,
+            "uncalculated_rows_must_not_contain_values": True,
+        },
+    }
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=("actuals", *GROWTH_OUTPUTS))
+    parser.add_argument("mode", choices=("actuals", "audit-yoy-duration", *GROWTH_OUTPUTS))
     mode = parser.parse_args().mode
+    if mode == "audit-yoy-duration":
+        result = audit_growth(load_json(GROWTH_OUTPUTS["yoy"]))
+        DURATION_OUTPUT.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        print(json.dumps(result, ensure_ascii=False))
+        return 0 if result["status"] == "PASS" else 1
     metrics_doc = load_json(METRICS_PATH)
     lineage_doc = load_json(LINEAGE_PATH)
     if mode == "persisted":
