@@ -1012,12 +1012,11 @@ jobs:
     - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
       with:
         python-version: '3.12'
-    - name: Install test dependency
-      run: python -m pip install 'pytest>=8,<9'
+    - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78
     - name: Print guarded quota plan without network access
       run: python src/edinetdb_quota_guard.py --plan-only
     - name: Test acquisition and financial-analysis contracts
-      run: python -m pytest tests/test_edinetdb_quota_owner.py tests/test_edinetdb_quota_guard.py tests/test_financial_analysis_projection.py
+      run: uv run --no-project --with pytest==8.4.2 python -m pytest tests/test_edinetdb_quota_owner.py tests/test_edinetdb_quota_guard.py tests/test_financial_analysis_projection.py
   edinetdb-quota-owner-sync:
     name: sync
     if: ${{ always() && !cancelled() && needs.route.result == 'success' && (needs.route.outputs.edinetdb-quota-owner == 'true' && (github.event_name == 'schedule' || github.event_name == 'push'
@@ -1066,9 +1065,10 @@ jobs:
         fi
         python src/edinetdb_quota_guard.py
         echo "ran=true" >> "$GITHUB_OUTPUT"
+    - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78
     - name: Build deterministic financial analysis
       if: steps.fetch.outputs.ran == 'true'
-      run: python src/build_financial_analysis_projection.py
+      run: uv run --no-project python src/build_financial_analysis_projection.py
     - name: Commit quota, projections and financial analysis
       id: materialize
       if: steps.fetch.outputs.ran == 'true'

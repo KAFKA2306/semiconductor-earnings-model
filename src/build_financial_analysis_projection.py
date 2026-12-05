@@ -2,7 +2,10 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
+import subprocess
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -17,40 +20,21 @@ METRICS = {
 }
 
 
-def ratio(numerator: float | int | None, denominator: float | int | None) -> float | None:
-    if numerator is None or denominator in (None, 0):
-        return None
-    return numerator / denominator
-
-
 def build(source: dict[str, Any], source_path: str) -> dict[str, Any]:
-    rows = sorted(source.get("records", []), key=lambda row: row.get("fiscal_year", 0))
-    out: list[dict[str, Any]] = []
-    previous: dict[str, Any] | None = None
-    for row in rows:
-        comparable = bool(previous and previous.get("accounting_standard") == row.get("accounting_standard") and previous.get("basis") == row.get("basis"))
-        revenue_yoy = None
-        revenue_yoy_reason = None
-        if comparable:
-            prior_revenue = previous.get("revenue") if previous else None
-            growth_base = ratio(row.get("revenue"), prior_revenue)
-            revenue_yoy = None if growth_base is None else growth_base - 1
-            if revenue_yoy is None:
-                revenue_yoy_reason = "missing_or_zero_prior_revenue"
-        else:
-            revenue_yoy_reason = "no_comparable_prior_period"
-        cfo = row.get("cf_operating")
-        cfi = row.get("cf_investing")
-        out.append({
-            "fiscal_year": row.get("fiscal_year"), "accounting_standard": row.get("accounting_standard"), "basis": row.get("basis"),
-            "revenue": row.get("revenue"), "operating_income": row.get("operating_income"), "net_income": row.get("net_income"), "eps": row.get("eps"),
-            "cf_operating": cfo, "cf_investing": cfi,
-            "revenue_yoy": revenue_yoy, "revenue_yoy_null_reason": revenue_yoy_reason,
-            "operating_margin": ratio(row.get("operating_income"), row.get("revenue")),
-            "net_margin": ratio(row.get("net_income"), row.get("revenue")),
-            "free_cash_flow": cfo + cfi if cfo is not None and cfi is not None else None,
-        })
-        previous = row
+    with TemporaryDirectory(prefix="annual-financial-analysis-") as temp:
+        work = Path(temp)
+        origin, output = work / "input.json", work / "records.json"
+        origin.write_text(json.dumps(source, ensure_ascii=False), encoding="utf-8")
+        subprocess.run(
+            ["uv", "run", "--no-project", "--with", "dbt-duckdb==1.11.0", "dbt", "run",
+             "--profiles-dir", ".", "--target-path", str(work), "--log-path", str(work),
+             "--select", "mart_kioxia_annual_financial_analysis",
+             "--vars", json.dumps({"annual_financial_analysis_input": str(origin), "annual_financial_analysis_export": str(output)})],
+            cwd=ROOT / "dbt",
+            env={**os.environ, "SEMICON_DBT_DATABASE": str(work / "analysis.duckdb")},
+            check=True,
+        )
+        out = json.loads(output.read_text(encoding="utf-8"))
     return {
         "schema_version": "financial-analysis.v1", "entity": "Kioxia Holdings Corporation", "frequency": "annual", "currency": "JPY", "ratio_unit": "decimal",
         "source": {"projection_path": source_path, "provider": source.get("provider"), "source_endpoint": source.get("source_endpoint"), "request_fingerprint": source.get("request_fingerprint"), "response_sha256": source.get("response_sha256"), "fetched_at": source.get("fetched_at")},
