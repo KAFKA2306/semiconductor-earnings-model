@@ -227,6 +227,12 @@ models:
       meta:
         grain: 企業 × 勘定科目または派生指標。企業索引は企業につき1行。
 
+  - name: mart_semiconductor_profit_quarters
+    description: SECの10-Qから売上高と営業利益の直接開示を同じ単独四半期で揃え、最も多くの企業が比較できる期間を求める。同率の期間は候補として残す。
+    config:
+      meta:
+        grain: 企業 × 単独四半期、および比較対象期間の集計1行
+
   - name: mart_demand_cash_flow_quarters
     description: SECの営業CFと設備投資を同じ単独四半期で揃える。直接開示を優先し、累計差分は両端の出典を保つ。直近20期で共通の絶対額最大値を使って正規化する。
     config:
