@@ -33,14 +33,18 @@ def main():
         "industry_entity": industry.get("entities", []),
     }
     ids = {row["id"] for records in entity_inputs.values() for row in records}
-    raw=base.manual_observations(manual,catalog,ids)+base.manual_observations(micron_bu,catalog,ids)+base.manual_observations(micron_bu_margin,catalog,ids)+base.manual_observations(ledger,catalog,ids)
+    manual_facts = [
+        fact
+        for dataset in (manual, micron_bu, micron_bu_margin, ledger)
+        for fact in base.manual_facts(dataset, catalog, ids)
+    ]
     metrics = research.get("database", {}).get("derived_metrics", [])
     evaluations = research.get("database", {}).get("evaluations", [])
     entities, observations, sources, nand_edges, nand_count, views = base.build_financial_views({
         **entity_inputs,
         "research_fact": base.research_facts(research),
         "primary_fact": base.primary_facts(primary),
-        "observation": raw,
+        "manual_fact": manual_facts,
         "observation_defaults": [base.blank_observation()],
         "metric": metrics,
     })

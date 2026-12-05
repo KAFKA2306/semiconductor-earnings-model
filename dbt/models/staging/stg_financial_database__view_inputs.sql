@@ -6,10 +6,19 @@ with input as (
         '{{ input_path | replace("'", "''") }}',
         columns = {kind: 'VARCHAR', ordinal: 'BIGINT', record: 'JSON'}
     )
-), reported_facts as (
-    select *, kind = 'primary_fact' as is_primary
-    from input where kind in ('primary_fact', 'research_fact')
-), reported_fields as (
+), facts as (
+    select *, kind = 'primary_fact' as is_primary,
+        case when kind <> 'research_fact' then record->>'fiscal_period' end as fiscal_period
+    from input where kind in ('primary_fact', 'research_fact', 'manual_fact')
+), classified as (
+    select *, case
+        when record->>'period_start' is null then case when record->>'period_end' is null then 'unknown' else 'instant' end
+        when fiscal_period = 'FY' then 'annual'
+        when starts_with(fiscal_period, 'Q') then 'quarter'
+        else 'duration'
+    end as inferred_period_type
+    from facts
+), observation_fields as (
     select kind, ordinal, json_object(
         'id', case
             when is_primary then to_json('observation:' || left(sha256(concat_ws('|',
@@ -33,10 +42,7 @@ with input as (
         'period_start', record->'period_start', 'period_end', record->'period_end',
         'period_type', case
             when not is_primary and cast(record->'period_type' as varchar) not in ('null', '""', 'false', '0', '0.0', '[]', '{}') then record->'period_type'
-            when record->>'period_start' is null then to_json(case when record->>'period_end' is null then 'unknown' else 'instant' end)
-            when is_primary and record->>'fiscal_period' = 'FY' then to_json('annual'::varchar)
-            when is_primary and starts_with(record->>'fiscal_period', 'Q') then to_json('quarter'::varchar)
-            else to_json('duration'::varchar)
+            else to_json(inferred_period_type)
         end,
         'fiscal_year', case when is_primary then record->'fiscal_year' end,
         'fiscal_period', case when is_primary then record->'fiscal_period' end,
@@ -49,8 +55,15 @@ with input as (
         'document_form', record->'form', 'accession', record->'accession',
         'source_tag', case when is_primary then record->'fact_tag' else record->'xbrl_tag' end
     ) as fields
-    from reported_facts
-), reported_observations as (
+    from classified where kind <> 'manual_fact'
+    union all
+    select kind, ordinal, case
+        when not json_exists(record, '$.period_type') or record->>'period_type' = 'unknown'
+            then json_merge_patch(record, json_object('period_type', inferred_period_type))
+        else record
+    end as fields
+    from classified where kind = 'manual_fact'
+), observations as (
     select kind, ordinal, (
         select json_group_object(key, value)
         from (
@@ -58,19 +71,15 @@ with input as (
             union all
             select key, value from json_each(coalesce(
                 (select record from input where kind = 'observation_defaults'),
-                error('Reported observation defaults are required')
+                error('Financial observation defaults are required')
             )) as defaults
             where not list_contains(json_keys(fields), defaults.key)
         )
     ) as record
-    from reported_fields
-), observations as (
-    select kind, ordinal, record from reported_observations
-    union all
-    select kind, ordinal, record from input where kind = 'observation'
+    from observation_fields
 )
 select kind, ordinal, record
-from input where kind not in ('observation', 'primary_fact', 'research_fact')
+from input where kind not in ('primary_fact', 'research_fact', 'manual_fact')
 union all
 select 'observation',
     row_number() over (order by case kind when 'research_fact' then 1 when 'primary_fact' then 2 else 3 end, ordinal) - 1,

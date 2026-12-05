@@ -42,16 +42,6 @@ def normalize_date(value: Any) -> str | None:
         raise ValueError(f"Invalid ISO date: {value}") from exc
 
 
-def period_type(period_start: str | None, period_end: str | None, fiscal_period: str | None) -> str:
-    if period_start is None:
-        return "instant" if period_end else "unknown"
-    if fiscal_period == "FY":
-        return "annual"
-    if fiscal_period and fiscal_period.startswith("Q"):
-        return "quarter"
-    return "duration"
-
-
 def blank_observation() -> dict[str, Any]:
     return {
         "value": None,
@@ -109,7 +99,7 @@ def primary_facts(primary: dict[str, Any]) -> list[dict[str, Any]]:
     ]
 
 
-def manual_observations(
+def manual_facts(
     manual: dict[str, Any], catalog: dict[str, Any], entity_ids: set[str]
 ) -> list[dict[str, Any]]:
     required = set(manual["policy"]["required_fields"])
@@ -131,22 +121,19 @@ def manual_observations(
             raise ValueError(f"Invalid source_tier: {raw['source_tier']}")
         if not str(raw["source_url"]).startswith("https://"):
             raise ValueError(f"source_url must be HTTPS: {raw['source_url']}")
-        row = {**blank_observation(), **raw}
-        row["period_start"] = normalize_date(row.get("period_start"))
-        row["period_end"] = normalize_date(row.get("period_end"))
-        row["as_of"] = normalize_date(row.get("as_of"))
-        if row["period_type"] == "unknown":
-            row["period_type"] = period_type(
-                row["period_start"], row["period_end"], row.get("fiscal_period")
-            )
-        has_value = any(row.get(field) is not None for field in ("value", "value_low", "value_high"))
+        has_value = any(raw.get(field) is not None for field in ("value", "value_low", "value_high"))
         if not has_value:
-            raise ValueError(f"Manual observation requires a point or range: {row['id']}")
-        if row["value_type"] in {"internal_estimate", "scenario"} and not row.get("model_id"):
-            raise ValueError(f"{row['value_type']} requires model_id: {row['id']}")
-        if row["value_type"] == "analyst_consensus" and not row.get("source_name"):
-            raise ValueError(f"analyst_consensus requires source_name: {row['id']}")
-        rows.append(row)
+            raise ValueError(f"Manual observation requires a point or range: {raw['id']}")
+        if raw["value_type"] in {"internal_estimate", "scenario"} and not raw.get("model_id"):
+            raise ValueError(f"{raw['value_type']} requires model_id: {raw['id']}")
+        if raw["value_type"] == "analyst_consensus" and not raw.get("source_name"):
+            raise ValueError(f"analyst_consensus requires source_name: {raw['id']}")
+        rows.append({
+            **raw,
+            "period_start": normalize_date(raw.get("period_start")),
+            "period_end": normalize_date(raw.get("period_end")),
+            "as_of": normalize_date(raw.get("as_of")),
+        })
     return rows
 
 
