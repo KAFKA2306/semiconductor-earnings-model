@@ -7,8 +7,8 @@
   "provider_terms": "https://edinetdb.jp/legal/terms",
   "source_endpoint": "/v1/companies/E02328/financials",
   "request_fingerprint": "e176c1500b44bb410dc22cc0cec6e5abe864be87aecc60d7ba5f9ed1245d9dca",
-  "fetched_at": "2026-10-29T00:02:06Z",
-  "response_sha256": "21a465b917fd5eb42f94fb9ad0073de0267d51a610d0cc0d2968522b9110a4e9",
+  "fetched_at": "2026-12-05T17:49:31Z",
+  "response_sha256": "cd4c8fb3cd7de124c3dab5eb1d1e806ab3e829f96b2a4b8c0564a08639fd9da7",
   "record_count": 18,
   "records": [
     {
@@ -219,14 +219,13 @@
       "net_income": 3858000000.0,
       "gross_profit": 13192000000.0,
       "sga": 4745000000.0,
-      "eps": 40.099999999999994,
+      "eps": 21.86,
       "total_assets": 176684000000.0,
       "net_assets": 119168000000.0,
       "derivation_method": "ytd_diff",
       "has_prev_ytd": true,
       "source_type": "quarterly_disclosure",
-      "prev_source_type": "edinet_quarterly",
-      "doc_id": "7d2797a5c6f4204990a6730e69ca3f7084a910aa7e8bd65e2b913ddfe541de45"
+      "prev_source_type": "edinet_quarterly"
     },
     {
       "fiscal_year": 2025,
@@ -236,7 +235,7 @@
       "operating_income": 6431000000.0,
       "ordinary_income": 8692000000.0,
       "net_income": 3926000000.0,
-      "eps": 4.010000000000019,
+      "eps": 22.250000000000014,
       "total_assets": 187738000000.0,
       "net_assets": 128717000000.0,
       "shareholders_equity": 105573000000.0,
@@ -266,8 +265,7 @@
       "total_liabilities": 53715000000.0,
       "derivation_method": "direct_q1",
       "has_prev_ytd": false,
-      "source_type": "quarterly_disclosure",
-      "doc_id": "fd782301ed914e0095212999681eda90c7339c9f82a1468a6bc27d450a273df8"
+      "source_type": "quarterly_disclosure"
     },
     {
       "fiscal_year": 2026,
@@ -307,8 +305,7 @@
       "derivation_method": "ytd_diff",
       "has_prev_ytd": true,
       "source_type": "ir_pdf",
-      "prev_source_type": "edinet_quarterly",
-      "doc_id": "8708f806b3691cb56c72de50ae24fb85bbd04efe0066ee9fda16ca33f0ff7721"
+      "prev_source_type": "edinet_quarterly"
     },
     {
       "fiscal_year": 2026,

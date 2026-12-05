@@ -7,9 +7,9 @@
   "provider_terms": "https://edinetdb.jp/legal/terms",
   "source_endpoint": "/v1/companies/E01081/financials",
   "request_fingerprint": "6427b389231489f4851d673dc7562a7aaa9e64f9b4ae426ce06df72d3f230ac3",
-  "fetched_at": "2026-10-29T00:02:01Z",
-  "response_sha256": "0c13d9d900b36a8febf3317686614fee5f679bd02404905ac1501f6ec8146810",
-  "record_count": 11,
+  "fetched_at": "2026-12-05T17:49:27Z",
+  "response_sha256": "df9434701b82b72621b5f0bdca012e7da3bbed76722876ff6e155318010a36b7",
+  "record_count": 12,
   "records": [
     {
       "fiscal_year": 2023,
@@ -47,7 +47,7 @@
       "eps": 15.9,
       "derivation_method": "direct_q1",
       "has_prev_ytd": false,
-      "source_type": "kabupro"
+      "source_type": "ir_pdf"
     },
     {
       "fiscal_year": 2025,
@@ -59,8 +59,8 @@
       "eps": 23.660000000000004,
       "derivation_method": "ytd_diff",
       "has_prev_ytd": true,
-      "source_type": "kabupro",
-      "prev_source_type": "kabupro"
+      "source_type": "ir_pdf",
+      "prev_source_type": "ir_pdf"
     },
     {
       "fiscal_year": 2025,
@@ -72,16 +72,13 @@
       "eps": 10.019999999999996,
       "derivation_method": "ytd_diff",
       "has_prev_ytd": true,
-      "source_type": "kabupro",
-      "prev_source_type": "kabupro"
+      "source_type": "ir_pdf",
+      "prev_source_type": "ir_pdf"
     },
     {
       "fiscal_year": 2025,
       "quarter": 4,
       "accounting_standard": "IFRS",
-      "revenue": 198019000000.0,
-      "operating_income": 26314000000.0,
-      "net_income": 22242000000.0,
       "eps": 23.950000000000003,
       "total_assets": 1283002000000.0,
       "net_assets": 615297000000.0,
@@ -91,7 +88,7 @@
       "derivation_method": "annual_minus_ytd_q3",
       "has_prev_ytd": true,
       "source_type": "edinet_annual",
-      "prev_source_type": "kabupro",
+      "prev_source_type": "ir_pdf",
       "doc_id": "S100W549",
       "edinet_filing_url": "https://disclosure2.edinet-fsa.go.jp/WZEK0040.aspx?S100W549",
       "edinet_view_url": "https://disclosure2.edinet-fsa.go.jp/WZEK0040.aspx?S100W549"
@@ -111,8 +108,7 @@
       "total_liabilities": 572052000000.0,
       "derivation_method": "direct_q1",
       "has_prev_ytd": false,
-      "source_type": "quarterly_disclosure",
-      "doc_id": "e87fb9f7248123a99db3e0b5b36f34ee68d4feabce25eebf88aa5a1bc1952a00"
+      "source_type": "quarterly_disclosure"
     },
     {
       "fiscal_year": 2026,
@@ -157,7 +153,6 @@
       "accounting_standard": "IFRS",
       "revenue": 270138000000.0,
       "operating_income": 50162000000.0,
-      "net_income": 25060000000.0,
       "gross_profit": 60552000000.0,
       "eps": 27.060000000000002,
       "total_assets": 1505337000000.0,
@@ -190,6 +185,24 @@
       "derivation_method": "direct_q1",
       "has_prev_ytd": false,
       "source_type": "quarterly_disclosure"
+    },
+    {
+      "fiscal_year": 2027,
+      "quarter": 2,
+      "accounting_standard": "IFRS",
+      "revenue": 270848000000.0,
+      "operating_income": 69324000000.0,
+      "net_income": 44875000000.0,
+      "gross_profit": 72478000000.0,
+      "sga": 28909000000.0,
+      "eps": 50.07000000000001,
+      "total_assets": 1529989000000.0,
+      "net_assets": 677012000000.0,
+      "cash": 79025000000.0,
+      "derivation_method": "ytd_diff",
+      "has_prev_ytd": true,
+      "source_type": "edinet_quarterly",
+      "prev_source_type": "quarterly_disclosure"
     }
   ]
 }

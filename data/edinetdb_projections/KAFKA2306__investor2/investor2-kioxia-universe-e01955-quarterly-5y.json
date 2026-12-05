@@ -7,9 +7,9 @@
   "provider_terms": "https://edinetdb.jp/legal/terms",
   "source_endpoint": "/v1/companies/E01955/financials",
   "request_fingerprint": "fdff351e24788bfff8866439780dad13629c0a5b4a64465dafa26101cc0b61fd",
-  "fetched_at": "2026-10-29T00:02:05Z",
-  "response_sha256": "53cf686cb76ec391ce8b3a0fe027195d443c5ccc3096c48b910584178400d828",
-  "record_count": 19,
+  "fetched_at": "2026-12-05T17:49:30Z",
+  "response_sha256": "b91c84f3558ed9d001b5c34d9a77d1e8f571c288b91f7e0a932c50a12fdfcf70",
+  "record_count": 20,
   "records": [
     {
       "fiscal_year": 2022,
@@ -223,8 +223,7 @@
       "derivation_method": "ytd_diff",
       "has_prev_ytd": true,
       "source_type": "ir_pdf",
-      "prev_source_type": "edinet_quarterly",
-      "doc_id": "b11388148d70c47a436a99e2e032bbc83eafd88feeecb8517bccce4cd85612e0"
+      "prev_source_type": "edinet_quarterly"
     },
     {
       "fiscal_year": 2024,
@@ -261,8 +260,7 @@
       "net_assets": 316814000000.0,
       "derivation_method": "direct_q1",
       "has_prev_ytd": false,
-      "source_type": "quarterly_disclosure",
-      "doc_id": "ff3968cc8d12a80e754207cfddbd6603a1d45ef8339c37f712c66eba02db152b"
+      "source_type": "quarterly_disclosure"
     },
     {
       "fiscal_year": 2025,
@@ -296,8 +294,7 @@
       "derivation_method": "ytd_diff",
       "has_prev_ytd": true,
       "source_type": "quarterly_disclosure",
-      "prev_source_type": "edinet_quarterly",
-      "doc_id": "c6d42ce49a5662c9cd6cc86b0d6c92c938b03dddffb6cdb94cccfb1fa76ac28f"
+      "prev_source_type": "edinet_quarterly"
     },
     {
       "fiscal_year": 2025,
@@ -374,6 +371,20 @@
       "has_prev_ytd": true,
       "source_type": "quarterly_disclosure",
       "prev_source_type": "edinet_quarterly"
+    },
+    {
+      "fiscal_year": 2026,
+      "quarter": 4,
+      "accounting_standard": "JP",
+      "eps": 24.89,
+      "total_assets": 482326000000.0,
+      "net_assets": 323985000000.0,
+      "shareholders_equity": 323985000000.0,
+      "bps": 1118.0,
+      "derivation_method": "annual_minus_ytd_q3",
+      "has_prev_ytd": true,
+      "source_type": "ir_pdf",
+      "prev_source_type": "quarterly_disclosure"
     }
   ]
 }

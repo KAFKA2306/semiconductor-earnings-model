@@ -7,9 +7,9 @@
   "provider_terms": "https://edinetdb.jp/legal/terms",
   "source_endpoint": "/v1/companies/E00119/financials",
   "request_fingerprint": "1118d2956f3868f6462f7c6f091f7ae2b7677cf9786202b83b740937f769d8d1",
-  "fetched_at": "2026-10-29T00:02:10Z",
-  "response_sha256": "6a69895d0cea7048bcd19a7536541f24ca1ff6eb0cf9f454edb13709ba1dfdf2",
-  "record_count": 17,
+  "fetched_at": "2026-12-05T17:49:35Z",
+  "response_sha256": "d59eb50f9fbbced5e377a35ea0f787954f881e9c86e865adef7ab13a840a6841",
+  "record_count": 18,
   "records": [
     {
       "fiscal_year": 2023,
@@ -184,8 +184,7 @@
       "net_assets": 26382000000.0,
       "derivation_method": "direct_q1",
       "has_prev_ytd": false,
-      "source_type": "quarterly_disclosure",
-      "doc_id": "cbb5ae8ca93dfbdf395343ef926bf4937efbaf701fbc1598b3135e2bac0802f0"
+      "source_type": "quarterly_disclosure"
     },
     {
       "fiscal_year": 2025,
@@ -223,8 +222,7 @@
       "derivation_method": "ytd_diff",
       "has_prev_ytd": true,
       "source_type": "ir_pdf",
-      "prev_source_type": "edinet_quarterly",
-      "doc_id": "5ba2c5b7dae35aed40507c4c2a3195727bd07cc4436bb4e708983a38a35ba551"
+      "prev_source_type": "edinet_quarterly"
     },
     {
       "fiscal_year": 2025,
@@ -261,8 +259,7 @@
       "net_assets": 27143000000.0,
       "derivation_method": "direct_q1",
       "has_prev_ytd": false,
-      "source_type": "quarterly_disclosure",
-      "doc_id": "a518132a4cd07282a178c2955c32c67a9225c5e97433ce07e7afbf898421faa2"
+      "source_type": "quarterly_disclosure"
     },
     {
       "fiscal_year": 2026,
@@ -300,8 +297,7 @@
       "derivation_method": "ytd_diff",
       "has_prev_ytd": true,
       "source_type": "ir_pdf",
-      "prev_source_type": "edinet_quarterly",
-      "doc_id": "61e9438817aaffb7571d83d169b23ecadcd9fda337db8f6f8d77a51e9807b329"
+      "prev_source_type": "edinet_quarterly"
     },
     {
       "fiscal_year": 2026,
@@ -343,6 +339,26 @@
       "derivation_method": "direct_q1",
       "has_prev_ytd": false,
       "source_type": "quarterly_disclosure"
+    },
+    {
+      "fiscal_year": 2027,
+      "quarter": 2,
+      "accounting_standard": "JP",
+      "revenue": 9936000000.0,
+      "operating_income": 846000000.0,
+      "ordinary_income": 859000000.0,
+      "net_income": 359000000.0,
+      "gross_profit": 2177000000.0,
+      "sga": 1330000000.0,
+      "eps": 51.01,
+      "total_assets": 47416000000.0,
+      "net_assets": 30028000000.0,
+      "shareholders_equity": 25651000000.0,
+      "cash": 5695000000.0,
+      "derivation_method": "ytd_diff",
+      "has_prev_ytd": true,
+      "source_type": "edinet_quarterly",
+      "prev_source_type": "quarterly_disclosure"
     }
   ]
 }

@@ -7,8 +7,8 @@
   "provider_terms": "https://edinetdb.jp/legal/terms",
   "source_endpoint": "/v1/companies/E02293/financials",
   "request_fingerprint": "0f91adfceff0d29ae2f8c8fcac21b5fb1067466fab27ea4c20288397d63f9dad",
-  "fetched_at": "2026-10-29T00:02:05Z",
-  "response_sha256": "206f7a37e35b01601452ba9d470fbfab0ed42c001adc41a2a76804287eb6809b",
+  "fetched_at": "2026-12-05T17:49:30Z",
+  "response_sha256": "0c7b431249ca9036713b16c8549eb8d77e82a16140e1124c7343edc7564137b5",
   "record_count": 18,
   "records": [
     {
@@ -224,8 +224,7 @@
       "derivation_method": "ytd_diff",
       "has_prev_ytd": true,
       "source_type": "ir_pdf",
-      "prev_source_type": "edinet_quarterly",
-      "doc_id": "6096ed668039826541042e390cb3eb7344878ee4825e435f393d18c680ed5272"
+      "prev_source_type": "edinet_quarterly"
     },
     {
       "fiscal_year": 2025,
@@ -262,8 +261,7 @@
       "shareholders_equity": 105190000000.0,
       "derivation_method": "direct_q1",
       "has_prev_ytd": false,
-      "source_type": "ir_pdf",
-      "doc_id": "6caaf1fe3909f460c8ae01ed6b802e2d7f414ec540f0755581c86e21eb2d4d9a"
+      "source_type": "ir_pdf"
     },
     {
       "fiscal_year": 2026,
@@ -298,8 +296,7 @@
       "derivation_method": "ytd_diff",
       "has_prev_ytd": true,
       "source_type": "ir_pdf",
-      "prev_source_type": "edinet_quarterly",
-      "doc_id": "273ea448d9f06037277b3bad8ff88f8610c116153d08b1a6e1b16f03689ea500"
+      "prev_source_type": "edinet_quarterly"
     },
     {
       "fiscal_year": 2026,

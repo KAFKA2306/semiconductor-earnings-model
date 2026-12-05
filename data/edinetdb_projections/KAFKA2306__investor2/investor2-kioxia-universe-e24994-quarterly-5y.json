@@ -7,9 +7,9 @@
   "provider_terms": "https://edinetdb.jp/legal/terms",
   "source_endpoint": "/v1/companies/E24994/financials",
   "request_fingerprint": "c012eeb81b89418e2d71d548f0183314467f91c89ebfeaa85ddbb9ec8ef151ee",
-  "fetched_at": "2026-10-29T00:02:09Z",
-  "response_sha256": "2a0230a35b49b4629cf14d1ec66296e3bd14285224365a532c49242144c33427",
-  "record_count": 18,
+  "fetched_at": "2026-12-05T17:49:35Z",
+  "response_sha256": "6ad5bcfab03d7c54bf2703828a1bce6091d2ec73b83761ad20fb2b1981a28d14",
+  "record_count": 19,
   "records": [
     {
       "fiscal_year": 2022,
@@ -223,8 +223,7 @@
       "derivation_method": "ytd_diff",
       "has_prev_ytd": true,
       "source_type": "quarterly_disclosure",
-      "prev_source_type": "edinet_quarterly",
-      "doc_id": "8b3d6b22a2c088d19954aa828fb919d53cefcfd2a6ebb82168100da60bfad201"
+      "prev_source_type": "edinet_quarterly"
     },
     {
       "fiscal_year": 2024,
@@ -263,8 +262,7 @@
       "net_assets": 52040000000.0,
       "derivation_method": "direct_q1",
       "has_prev_ytd": false,
-      "source_type": "quarterly_disclosure",
-      "doc_id": "90c3f4d56a20038d68024d8c870f67d63836a7c2c164c617501285b208656299"
+      "source_type": "quarterly_disclosure"
     },
     {
       "fiscal_year": 2025,
@@ -302,8 +300,7 @@
       "derivation_method": "ytd_diff",
       "has_prev_ytd": true,
       "source_type": "quarterly_disclosure",
-      "prev_source_type": "edinet_quarterly",
-      "doc_id": "d34ce7361a95abe2764f0a06c2d3e8009e813305d0cde53400418f7f3360d7d4"
+      "prev_source_type": "edinet_quarterly"
     },
     {
       "fiscal_year": 2025,
@@ -365,6 +362,23 @@
       "has_prev_ytd": true,
       "source_type": "edinet_quarterly",
       "prev_source_type": "quarterly_disclosure"
+    },
+    {
+      "fiscal_year": 2026,
+      "quarter": 3,
+      "accounting_standard": "JP",
+      "revenue": 16573410000.0,
+      "operating_income": 5192372000.0,
+      "ordinary_income": 5120797000.0,
+      "net_income": 2034442000.0,
+      "eps": -194.25,
+      "total_assets": 127282000000.0,
+      "net_assets": 66996000000.0,
+      "shareholders_equity": 43957000000.0,
+      "derivation_method": "ytd_diff",
+      "has_prev_ytd": true,
+      "source_type": "quarterly_disclosure",
+      "prev_source_type": "edinet_quarterly"
     }
   ]
 }

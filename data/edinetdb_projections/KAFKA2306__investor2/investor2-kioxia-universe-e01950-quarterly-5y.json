@@ -7,9 +7,9 @@
   "provider_terms": "https://edinetdb.jp/legal/terms",
   "source_endpoint": "/v1/companies/E01950/financials",
   "request_fingerprint": "126b93870ff6b334461813f73302bacb1db9479f4548b40804609823c26f9a75",
-  "fetched_at": "2026-10-29T00:02:01Z",
-  "response_sha256": "b79c9848097cc49b70f49eed94353d7d6273e86f4b183b2e5ac489f76ad2e6f7",
-  "record_count": 17,
+  "fetched_at": "2026-12-05T17:49:27Z",
+  "response_sha256": "510439c8203b9ea1f176b14170fd5cefd55c3ab3caa974e0aaa524ff7ec92d40",
+  "record_count": 18,
   "records": [
     {
       "fiscal_year": 2023,
@@ -192,16 +192,12 @@
       "revenue": 138725000000.0,
       "operating_income": 31325000000.0,
       "net_income": 23873000000.0,
-      "cf_operating": 319000000.0,
-      "cf_investing": 84000000.0,
-      "cf_financing": 146000000.0,
       "eps": 32.35,
       "total_assets": 723230000000.0,
       "net_assets": 456934000000.0,
       "derivation_method": "direct_q1",
       "has_prev_ytd": false,
-      "source_type": "quarterly_disclosure",
-      "doc_id": "c68036ab9c9ba54a71eb38b83e3320839ddd3a07d36841b72b5c4d0adaa1ab10"
+      "source_type": "quarterly_disclosure"
     },
     {
       "fiscal_year": 2025,
@@ -210,9 +206,6 @@
       "revenue": 190481000000.0,
       "operating_income": 63534000000.0,
       "net_income": 45470000000.0,
-      "cf_operating": 92549000000.0,
-      "cf_investing": -11932000000.0,
-      "cf_financing": -16246000000.0,
       "eps": 61.57,
       "total_assets": 762110000000.0,
       "net_assets": 475811000000.0,
@@ -235,16 +228,12 @@
       "derivation_method": "ytd_diff",
       "has_prev_ytd": true,
       "source_type": "ir_pdf",
-      "prev_source_type": "edinet_quarterly",
-      "doc_id": "8cd80ff8ec6611e8064bc14fdd116bbc334ef8ff2a84b0d4d90322bda56594c9"
+      "prev_source_type": "edinet_quarterly"
     },
     {
       "fiscal_year": 2025,
       "quarter": 4,
       "accounting_standard": "IFRS",
-      "revenue": 232349000000.0,
-      "operating_income": 64035000000.0,
-      "net_income": 39967000000.0,
       "eps": 54.45999999999998,
       "total_assets": 854210000000.0,
       "net_assets": 506539000000.0,
@@ -266,9 +255,6 @@
       "revenue": 263776000000.0,
       "operating_income": 123952000000.0,
       "net_income": 90180000000.0,
-      "cf_operating": 1214000000.0,
-      "cf_investing": 34000000.0,
-      "cf_financing": 310000000.0,
       "gross_profit": 171638000000.0,
       "eps": 123.14,
       "total_assets": 889869000000.0,
@@ -276,8 +262,7 @@
       "total_liabilities": 315652000000.0,
       "derivation_method": "direct_q1",
       "has_prev_ytd": false,
-      "source_type": "quarterly_disclosure",
-      "doc_id": "b279e4354a83061527c6035a4172f74a0befde96901f0453b97162de07a92b64"
+      "source_type": "quarterly_disclosure"
     },
     {
       "fiscal_year": 2026,
@@ -286,9 +271,6 @@
       "revenue": 262957000000.0,
       "operating_income": 108483000000.0,
       "net_income": 79633000000.0,
-      "cf_operating": 138709000000.0,
-      "cf_investing": -17175000000.0,
-      "cf_financing": -87559000000.0,
       "gross_profit": 163641000000.0,
       "eps": 109.05,
       "total_assets": 971541000000.0,
@@ -318,15 +300,13 @@
       "derivation_method": "ytd_diff",
       "has_prev_ytd": true,
       "source_type": "ir_pdf",
-      "prev_source_type": "edinet_quarterly",
-      "doc_id": "9e92c4a192ac567ee18718d5bb481a92d6f85e253d19cfa73f7ed0b2dce9faf5"
+      "prev_source_type": "edinet_quarterly"
     },
     {
       "fiscal_year": 2026,
       "quarter": 4,
       "accounting_standard": "IFRS",
       "revenue": 328073000000.0,
-      "operating_income": 153114000000.0,
       "net_income": 126827000000.0,
       "cf_operating": 116628000000.0,
       "cf_investing": -10210000000.0,
@@ -362,6 +342,24 @@
       "derivation_method": "direct_q1",
       "has_prev_ytd": false,
       "source_type": "quarterly_disclosure"
+    },
+    {
+      "fiscal_year": 2027,
+      "quarter": 2,
+      "accounting_standard": "IFRS",
+      "revenue": 477727000000.0,
+      "operating_income": 266819000000.0,
+      "net_income": 193303000000.0,
+      "gross_profit": 339825000000.0,
+      "sga": 73243000000.0,
+      "eps": 267.72,
+      "total_assets": 1732080000000.0,
+      "net_assets": 1145135000000.0,
+      "cash": 401785000000.0,
+      "derivation_method": "ytd_diff",
+      "has_prev_ytd": true,
+      "source_type": "edinet_quarterly",
+      "prev_source_type": "quarterly_disclosure"
     }
   ]
 }

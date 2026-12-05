@@ -2008,6 +2008,1010 @@
           "completed_at": "2026-10-29T00:02:15Z"
         }
       }
+    },
+    "2026-12-05": {
+      "requests": {
+        "61dbedf948c999c48f0a6a0c9d3fd37d7ac8557576dace2dadd1e9af57e86735": {
+          "status": "success",
+          "method": "GET",
+          "path": "/v1/companies/E01777/financials",
+          "params": [
+            [
+              "period",
+              "quarterly_standalone"
+            ],
+            [
+              "years",
+              "5"
+            ]
+          ],
+          "consumers": [
+            "KAFKA2306/investor2"
+          ],
+          "response_sha256": "c08dcf78912bd43417fc485b3f0dc678e438744e382d88e99d4841edd5b72d2f",
+          "completed_at": "2026-12-05T17:49:25Z"
+        },
+        "fe9f2c72d0114ae3066cec8f684cb23f8a533fddbfa2813d2cb3e5f8bd266c0c": {
+          "status": "success",
+          "method": "GET",
+          "path": "/v1/companies/E00776/financials",
+          "params": [
+            [
+              "period",
+              "quarterly_standalone"
+            ],
+            [
+              "years",
+              "5"
+            ]
+          ],
+          "consumers": [
+            "KAFKA2306/investor2"
+          ],
+          "response_sha256": "410550cdd149bc74163e7248547789d306410f5b4e3d36d9cc522ec753903598",
+          "completed_at": "2026-12-05T17:49:25Z"
+        },
+        "8e76ca5748d9e7def2d94149ebff73fbf561f02745a8f47b90c5d38b493d07ab": {
+          "status": "success",
+          "method": "GET",
+          "path": "/v1/companies/E02652/financials",
+          "params": [
+            [
+              "period",
+              "quarterly_standalone"
+            ],
+            [
+              "years",
+              "5"
+            ]
+          ],
+          "consumers": [
+            "KAFKA2306/investor2"
+          ],
+          "response_sha256": "3c12175da9787ce4d1eafe2347c9df79a973a8cd42da983f643ae1f4d89a8251",
+          "completed_at": "2026-12-05T17:49:26Z"
+        },
+        "0b7c651d0366ff4e318dd3ba9f59e7ee931ecd57c1bdcb78b0b8c2c05f4c6e42": {
+          "status": "success",
+          "method": "GET",
+          "path": "/v1/companies/E35948/financials",
+          "params": [
+            [
+              "period",
+              "quarterly_standalone"
+            ],
+            [
+              "years",
+              "5"
+            ]
+          ],
+          "consumers": [
+            "KAFKA2306/investor2"
+          ],
+          "response_sha256": "61698481acf8795330b7c6372039a9ceeca7968d897d803efccd47fd2934ad21",
+          "completed_at": "2026-12-05T17:49:26Z"
+        },
+        "967ebf451633171eefaab4b3ed7fe686792acd22d2bc89edaab45c0e1b180f91": {
+          "status": "success",
+          "method": "GET",
+          "path": "/v1/companies/E02081/financials",
+          "params": [
+            [
+              "period",
+              "quarterly_standalone"
+            ],
+            [
+              "years",
+              "5"
+            ]
+          ],
+          "consumers": [
+            "KAFKA2306/investor2"
+          ],
+          "response_sha256": "841bbdd10826c0d0d52a7ce646d7d782eaaa6dff0a1d02bce609024c26d5039f",
+          "completed_at": "2026-12-05T17:49:26Z"
+        },
+        "126b93870ff6b334461813f73302bacb1db9479f4548b40804609823c26f9a75": {
+          "status": "success",
+          "method": "GET",
+          "path": "/v1/companies/E01950/financials",
+          "params": [
+            [
+              "period",
+              "quarterly_standalone"
+            ],
+            [
+              "years",
+              "5"
+            ]
+          ],
+          "consumers": [
+            "KAFKA2306/investor2"
+          ],
+          "response_sha256": "510439c8203b9ea1f176b14170fd5cefd55c3ab3caa974e0aaa524ff7ec92d40",
+          "completed_at": "2026-12-05T17:49:27Z"
+        },
+        "6427b389231489f4851d673dc7562a7aaa9e64f9b4ae426ce06df72d3f230ac3": {
+          "status": "success",
+          "method": "GET",
+          "path": "/v1/companies/E01081/financials",
+          "params": [
+            [
+              "period",
+              "quarterly_standalone"
+            ],
+            [
+              "years",
+              "5"
+            ]
+          ],
+          "consumers": [
+            "KAFKA2306/investor2"
+          ],
+          "response_sha256": "df9434701b82b72621b5f0bdca012e7da3bbed76722876ff6e155318010a36b7",
+          "completed_at": "2026-12-05T17:49:27Z"
+        },
+        "8220ef5e537cf277436af86dac5a9291d0849498e714b9c0b2258f0a5c8089e9": {
+          "status": "success",
+          "method": "GET",
+          "path": "/v1/companies/E00024/financials",
+          "params": [
+            [
+              "period",
+              "quarterly_standalone"
+            ],
+            [
+              "years",
+              "5"
+            ]
+          ],
+          "consumers": [
+            "KAFKA2306/investor2"
+          ],
+          "response_sha256": "f3ef6ad47ca3945eefb536e9045fd487beb34b239d37a8cbaa206761f25fba63",
+          "completed_at": "2026-12-05T17:49:28Z"
+        },
+        "e798c9491e37eda324ae6d3dbf7befe3023226bb76106378c320a7c9a22412c9": {
+          "status": "success",
+          "method": "GET",
+          "path": "/v1/companies/E02271/financials",
+          "params": [
+            [
+              "period",
+              "quarterly_standalone"
+            ],
+            [
+              "years",
+              "5"
+            ]
+          ],
+          "consumers": [
+            "KAFKA2306/investor2"
+          ],
+          "response_sha256": "ffa0da9df12fae6ee4577c39a7beb6047bfd715ca5fddf57ba2ee36a14d5e649",
+          "completed_at": "2026-12-05T17:49:28Z"
+        },
+        "e679af8f498e48ebd6c25ce95ba57a75655ec716e208fa9e0f03588600b662de": {
+          "status": "success",
+          "method": "GET",
+          "path": "/v1/companies/E02288/financials",
+          "params": [
+            [
+              "period",
+              "quarterly_standalone"
+            ],
+            [
+              "years",
+              "5"
+            ]
+          ],
+          "consumers": [
+            "KAFKA2306/investor2"
+          ],
+          "response_sha256": "43ab1e6ee21160ee93a4549f1179e38c7ffcb94538d2a55dfe25dfce939cb78a",
+          "completed_at": "2026-12-05T17:49:28Z"
+        },
+        "8aeff17d38bb88ed03fa11908335f5c2d3ed00197af0d5ddabe865fb96d1c9ac": {
+          "status": "success",
+          "method": "GET",
+          "path": "/v1/companies/E01953/financials",
+          "params": [
+            [
+              "period",
+              "quarterly_standalone"
+            ],
+            [
+              "years",
+              "5"
+            ]
+          ],
+          "consumers": [
+            "KAFKA2306/investor2"
+          ],
+          "response_sha256": "d0ee5cb3b2349300e97dfb6cddafb659e0e4a6b08d17c990ad70bea8c0c8e589",
+          "completed_at": "2026-12-05T17:49:28Z"
+        },
+        "b1221567524e14d998ae8c6cc9be987c52bdf79d2d90c679ba44ce5838be7682": {
+          "status": "success",
+          "method": "GET",
+          "path": "/v1/companies/E01506/financials",
+          "params": [
+            [
+              "period",
+              "quarterly_standalone"
+            ],
+            [
+              "years",
+              "5"
+            ]
+          ],
+          "consumers": [
+            "KAFKA2306/investor2"
+          ],
+          "response_sha256": "9a260bb37154f53dbd61974c2045497c1e64d65b17548c7d5d0f49993bc2bb4a",
+          "completed_at": "2026-12-05T17:49:29Z"
+        },
+        "c92f6c7586eaf3e64964d1244888107be21a8e2a89c0405bc4005578cdf007da": {
+          "status": "success",
+          "method": "GET",
+          "path": "/v1/companies/E00775/financials",
+          "params": [
+            [
+              "period",
+              "quarterly_standalone"
+            ],
+            [
+              "years",
+              "5"
+            ]
+          ],
+          "consumers": [
+            "KAFKA2306/investor2"
+          ],
+          "response_sha256": "9450d207e33e138fa22564f6dbf6ea163135dce13a47e10c7708ac18c18b8811",
+          "completed_at": "2026-12-05T17:49:29Z"
+        },
+        "a37e8bbdded18f077830d57cff9acea320ba006303b0a51a2092262be7fecde9": {
+          "status": "success",
+          "method": "GET",
+          "path": "/v1/companies/E02024/financials",
+          "params": [
+            [
+              "period",
+              "quarterly_standalone"
+            ],
+            [
+              "years",
+              "5"
+            ]
+          ],
+          "consumers": [
+            "KAFKA2306/investor2"
+          ],
+          "response_sha256": "22ffe35c7312d3503153b73ddbd9d5e9f38e323c327fc5274f7fc8e879c807c6",
+          "completed_at": "2026-12-05T17:49:29Z"
+        },
+        "327fb5754a4afc85023ee37d27a550026ca1dd0bd8fe36846bea59d44b5111e8": {
+          "status": "success",
+          "method": "GET",
+          "path": "/v1/companies/E01991/financials",
+          "params": [
+            [
+              "period",
+              "quarterly_standalone"
+            ],
+            [
+              "years",
+              "5"
+            ]
+          ],
+          "consumers": [
+            "KAFKA2306/investor2"
+          ],
+          "response_sha256": "37a29a474f9d01c3669135698c840bb77c557ecb90ea01f113a4fd3f1173692f",
+          "completed_at": "2026-12-05T17:49:29Z"
+        },
+        "53f61322f8c4da321e10847df92ae760ae114b2ac51981d9889bea65c231ca34": {
+          "status": "success",
+          "method": "GET",
+          "path": "/v1/companies/E00854/financials",
+          "params": [
+            [
+              "period",
+              "quarterly_standalone"
+            ],
+            [
+              "years",
+              "5"
+            ]
+          ],
+          "consumers": [
+            "KAFKA2306/investor2"
+          ],
+          "response_sha256": "7d9e32c32c66dde575f1d9a805341964d6e1c6c44b8953708acca7e7a80ca8a8",
+          "completed_at": "2026-12-05T17:49:30Z"
+        },
+        "2e1e05f8bfda240727144756eb067b8a8f5f3c4909af964e59c67a99e91ccc96": {
+          "status": "success",
+          "method": "GET",
+          "path": "/v1/companies/E37488/financials",
+          "params": [
+            [
+              "period",
+              "quarterly_standalone"
+            ],
+            [
+              "years",
+              "5"
+            ]
+          ],
+          "consumers": [
+            "KAFKA2306/investor2"
+          ],
+          "response_sha256": "327668758e7faa6b6998ed4ea97a4b1aee266a0524b27192d30e5db90084b1db",
+          "completed_at": "2026-12-05T17:49:30Z"
+        },
+        "0f91adfceff0d29ae2f8c8fcac21b5fb1067466fab27ea4c20288397d63f9dad": {
+          "status": "success",
+          "method": "GET",
+          "path": "/v1/companies/E02293/financials",
+          "params": [
+            [
+              "period",
+              "quarterly_standalone"
+            ],
+            [
+              "years",
+              "5"
+            ]
+          ],
+          "consumers": [
+            "KAFKA2306/investor2"
+          ],
+          "response_sha256": "0c7b431249ca9036713b16c8549eb8d77e82a16140e1124c7343edc7564137b5",
+          "completed_at": "2026-12-05T17:49:30Z"
+        },
+        "fdff351e24788bfff8866439780dad13629c0a5b4a64465dafa26101cc0b61fd": {
+          "status": "success",
+          "method": "GET",
+          "path": "/v1/companies/E01955/financials",
+          "params": [
+            [
+              "period",
+              "quarterly_standalone"
+            ],
+            [
+              "years",
+              "5"
+            ]
+          ],
+          "consumers": [
+            "KAFKA2306/investor2"
+          ],
+          "response_sha256": "b91c84f3558ed9d001b5c34d9a77d1e8f571c288b91f7e0a932c50a12fdfcf70",
+          "completed_at": "2026-12-05T17:49:30Z"
+        },
+        "13af825ae91fdeda3bb3fc879a8f00711a734ade2a9f399ead1c7c1fc619f09d": {
+          "status": "success",
+          "method": "GET",
+          "path": "/v1/companies/E37978/financials",
+          "params": [
+            [
+              "period",
+              "quarterly_standalone"
+            ],
+            [
+              "years",
+              "5"
+            ]
+          ],
+          "consumers": [
+            "KAFKA2306/investor2"
+          ],
+          "response_sha256": "871ee2acd40e09f5d98a2d165f0dc9180a852f5e7a54761b1c533f5d12e4a003",
+          "completed_at": "2026-12-05T17:49:31Z"
+        },
+        "a2e164bafeb1930285180fa8a13fffc0ae4ff2bf7ecef58d983e610d5e7589fb": {
+          "status": "success",
+          "method": "GET",
+          "path": "/v1/companies/E02289/financials",
+          "params": [
+            [
+              "period",
+              "quarterly_standalone"
+            ],
+            [
+              "years",
+              "5"
+            ]
+          ],
+          "consumers": [
+            "KAFKA2306/investor2"
+          ],
+          "response_sha256": "865cbd90271860212d0ce7e65e952508840636e98da9a8b73477b68f15de9e6f",
+          "completed_at": "2026-12-05T17:49:31Z"
+        },
+        "e176c1500b44bb410dc22cc0cec6e5abe864be87aecc60d7ba5f9ed1245d9dca": {
+          "status": "success",
+          "method": "GET",
+          "path": "/v1/companies/E02328/financials",
+          "params": [
+            [
+              "period",
+              "quarterly_standalone"
+            ],
+            [
+              "years",
+              "5"
+            ]
+          ],
+          "consumers": [
+            "KAFKA2306/investor2"
+          ],
+          "response_sha256": "cd4c8fb3cd7de124c3dab5eb1d1e806ab3e829f96b2a4b8c0564a08639fd9da7",
+          "completed_at": "2026-12-05T17:49:31Z"
+        },
+        "24ddf6e0ea520b07bbd04bf2409e22e7aae3bdfeea84c1c8e29e4be41049b401": {
+          "status": "success",
+          "method": "GET",
+          "path": "/v1/companies/E01887/financials",
+          "params": [
+            [
+              "period",
+              "quarterly_standalone"
+            ],
+            [
+              "years",
+              "5"
+            ]
+          ],
+          "consumers": [
+            "KAFKA2306/investor2"
+          ],
+          "response_sha256": "7879dad1451858fa03f32ba51271488ea69f3d6bf22cbb7bd5959d83b0f6cf9e",
+          "completed_at": "2026-12-05T17:49:32Z"
+        },
+        "2228d22fe746ddf9e0548a1b9756452ad9a9f8d938c908250445cf45a4517d55": {
+          "status": "success",
+          "method": "GET",
+          "path": "/v1/companies/E01790/financials",
+          "params": [
+            [
+              "period",
+              "quarterly_standalone"
+            ],
+            [
+              "years",
+              "5"
+            ]
+          ],
+          "consumers": [
+            "KAFKA2306/investor2"
+          ],
+          "response_sha256": "08c964c1abbcb6d9b93f188ee9ef36482f08358a6a930e7d4e0917a8d1b4fd5c",
+          "completed_at": "2026-12-05T17:49:32Z"
+        },
+        "5d5f8eb648260288d0e5af1072426e5336654bf464fa24075e2a040d84969106": {
+          "status": "success",
+          "method": "GET",
+          "path": "/v1/companies/E01210/financials",
+          "params": [
+            [
+              "period",
+              "quarterly_standalone"
+            ],
+            [
+              "years",
+              "5"
+            ]
+          ],
+          "consumers": [
+            "KAFKA2306/investor2"
+          ],
+          "response_sha256": "829ab0c2b0cc7a79a27dded51f092f555b891b3cb0b7f648840ef6b829d80720",
+          "completed_at": "2026-12-05T17:49:32Z"
+        },
+        "df12fa45c4ac2ca4b372349179a7da06796ed14af3c51294d980329dd71697df": {
+          "status": "success",
+          "method": "GET",
+          "path": "/v1/companies/E02030/financials",
+          "params": [
+            [
+              "period",
+              "quarterly_standalone"
+            ],
+            [
+              "years",
+              "5"
+            ]
+          ],
+          "consumers": [
+            "KAFKA2306/investor2"
+          ],
+          "response_sha256": "c73fdb21f9b84cf51ee1c42ec1462b1e96c5e356640e7b09ef592c51b9a6d1b6",
+          "completed_at": "2026-12-05T17:49:33Z"
+        },
+        "a229e285011305846283d2b450bec524a21665bef0c698effe970dc4a0bf71b2": {
+          "status": "success",
+          "method": "GET",
+          "path": "/v1/companies/E01735/financials",
+          "params": [
+            [
+              "period",
+              "quarterly_standalone"
+            ],
+            [
+              "years",
+              "5"
+            ]
+          ],
+          "consumers": [
+            "KAFKA2306/investor2"
+          ],
+          "response_sha256": "0eb2077e87eacd45ed1b368d07ae56df499a1b8902aa8256939588f7c8335615",
+          "completed_at": "2026-12-05T17:49:33Z"
+        },
+        "3fcdf9ba3af9425a7fdb987d59884b85b9b70da5cc2ad031ec992979e4d95cf3": {
+          "status": "success",
+          "method": "GET",
+          "path": "/v1/companies/E01708/financials",
+          "params": [
+            [
+              "period",
+              "quarterly_standalone"
+            ],
+            [
+              "years",
+              "5"
+            ]
+          ],
+          "consumers": [
+            "KAFKA2306/investor2"
+          ],
+          "response_sha256": "6246df792eb5380ff28fda65a6a0e3fc6d2cfd30196dda26c93374cb4e0540c3",
+          "completed_at": "2026-12-05T17:49:34Z"
+        },
+        "86d3c7834867d360f796014c71b7ca34b6b9f169f48779481b044cbb0fec7401": {
+          "status": "success",
+          "method": "GET",
+          "path": "/v1/companies/E02334/financials",
+          "params": [
+            [
+              "period",
+              "quarterly_standalone"
+            ],
+            [
+              "years",
+              "5"
+            ]
+          ],
+          "consumers": [
+            "KAFKA2306/investor2"
+          ],
+          "response_sha256": "a9e7c118a83eb2a2888d4b234dfd8fdca723e6fde9721c2330d4e1694af83d2b",
+          "completed_at": "2026-12-05T17:49:34Z"
+        },
+        "2f613df7bc0da2cad857d4779cc5f7fbf91b53fc206d8f7b3f7fca01be65db51": {
+          "status": "success",
+          "method": "GET",
+          "path": "/v1/companies/E01051/financials",
+          "params": [
+            [
+              "period",
+              "quarterly_standalone"
+            ],
+            [
+              "years",
+              "5"
+            ]
+          ],
+          "consumers": [
+            "KAFKA2306/investor2"
+          ],
+          "response_sha256": "ef7c7910ed8c213e054bc2363863747a60c6b266806fd75e763ad5e732d1648a",
+          "completed_at": "2026-12-05T17:49:34Z"
+        },
+        "c012eeb81b89418e2d71d548f0183314467f91c89ebfeaa85ddbb9ec8ef151ee": {
+          "status": "success",
+          "method": "GET",
+          "path": "/v1/companies/E24994/financials",
+          "params": [
+            [
+              "period",
+              "quarterly_standalone"
+            ],
+            [
+              "years",
+              "5"
+            ]
+          ],
+          "consumers": [
+            "KAFKA2306/investor2"
+          ],
+          "response_sha256": "6ad5bcfab03d7c54bf2703828a1bce6091d2ec73b83761ad20fb2b1981a28d14",
+          "completed_at": "2026-12-05T17:49:35Z"
+        },
+        "cec72249324fc62de2aa25479aac9cb3324776fc18ede8d4931016f0ef9a5ed8": {
+          "status": "success",
+          "method": "GET",
+          "path": "/v1/companies/E02051/financials",
+          "params": [
+            [
+              "period",
+              "quarterly_standalone"
+            ],
+            [
+              "years",
+              "5"
+            ]
+          ],
+          "consumers": [
+            "KAFKA2306/investor2"
+          ],
+          "response_sha256": "e2194881d497faa39c0b599d52de41e0f3ea7b56a586b402190112a182e41dec",
+          "completed_at": "2026-12-05T17:49:35Z"
+        },
+        "1118d2956f3868f6462f7c6f091f7ae2b7677cf9786202b83b740937f769d8d1": {
+          "status": "success",
+          "method": "GET",
+          "path": "/v1/companies/E00119/financials",
+          "params": [
+            [
+              "period",
+              "quarterly_standalone"
+            ],
+            [
+              "years",
+              "5"
+            ]
+          ],
+          "consumers": [
+            "KAFKA2306/investor2"
+          ],
+          "response_sha256": "d59eb50f9fbbced5e377a35ea0f787954f881e9c86e865adef7ab13a840a6841",
+          "completed_at": "2026-12-05T17:49:35Z"
+        },
+        "675294672460a684de6aa96df4255d95f9625806c07a678e4a2f458f6e875909": {
+          "status": "success",
+          "method": "GET",
+          "path": "/v1/companies/E02042/financials",
+          "params": [
+            [
+              "period",
+              "quarterly_standalone"
+            ],
+            [
+              "years",
+              "5"
+            ]
+          ],
+          "consumers": [
+            "KAFKA2306/investor2"
+          ],
+          "response_sha256": "7e2449c1cb14505dff495a0a7e0d5dcd1cc48956e8b621eaf1a0ae46de879d77",
+          "completed_at": "2026-12-05T17:49:35Z"
+        },
+        "66afc65361d013993e8cb0f43e3a8fecd8b1f663de891e3380152ee839f36ec9": {
+          "status": "success",
+          "method": "GET",
+          "path": "/v1/companies/E02350/financials",
+          "params": [
+            [
+              "period",
+              "quarterly_standalone"
+            ],
+            [
+              "years",
+              "5"
+            ]
+          ],
+          "consumers": [
+            "KAFKA2306/investor2"
+          ],
+          "response_sha256": "7d7e9d00a7783fc73e8a60373c809e2ba65ec63593ff12b84f8b75f8bb213f59",
+          "completed_at": "2026-12-05T17:49:36Z"
+        },
+        "e53e436b2c09effe7707398519f5bf524257227724fd7f56e59dd955ca6647c4": {
+          "status": "success",
+          "method": "GET",
+          "path": "/v1/companies/E02043/financials",
+          "params": [
+            [
+              "period",
+              "quarterly_standalone"
+            ],
+            [
+              "years",
+              "5"
+            ]
+          ],
+          "consumers": [
+            "KAFKA2306/investor2"
+          ],
+          "response_sha256": "a3b153896c864e24ba02a330968848a2209cf944a27fcb9e518a53e87170ebf2",
+          "completed_at": "2026-12-05T17:49:36Z"
+        },
+        "98f4c92c8a84eee4bb6eb21dea34da95766e6167b03d93a479f070f288c183e4": {
+          "status": "success",
+          "method": "GET",
+          "path": "/v1/companies/E31640/financials",
+          "params": [
+            [
+              "period",
+              "quarterly_standalone"
+            ],
+            [
+              "years",
+              "5"
+            ]
+          ],
+          "consumers": [
+            "KAFKA2306/investor2"
+          ],
+          "response_sha256": "c753363210526c8909ca71af22809c607b298a656cb789d4bbd234a794379d32",
+          "completed_at": "2026-12-05T17:49:36Z"
+        },
+        "a2e1e78e0020822f2e276e8995e2317d17dc780b2dfb86f878e130c1f1acedae": {
+          "status": "success",
+          "method": "GET",
+          "path": "/v1/companies/E04856/financials",
+          "params": [
+            [
+              "period",
+              "quarterly_standalone"
+            ],
+            [
+              "years",
+              "5"
+            ]
+          ],
+          "consumers": [
+            "KAFKA2306/investor2"
+          ],
+          "response_sha256": "47dca100d05a139b452400275f54221f817969c8abd8ce03683b2cbf4e31a2f1",
+          "completed_at": "2026-12-05T17:49:36Z"
+        },
+        "c1af0e3e54a65175d753cd5a51d47aad0b989f0961f5228055956eeb4193d886": {
+          "status": "success",
+          "method": "GET",
+          "path": "/v1/companies/E30479/financials",
+          "params": [
+            [
+              "period",
+              "quarterly_standalone"
+            ],
+            [
+              "years",
+              "5"
+            ]
+          ],
+          "consumers": [
+            "KAFKA2306/investor2"
+          ],
+          "response_sha256": "375e6f05cfb1787f3762fb77c6aa075e16fac01abeeb1b46d06a368823161770",
+          "completed_at": "2026-12-05T17:49:37Z"
+        },
+        "bdc2fc710024ba24f9b290428c64654050937832459e7573cbd63e618cad227e": {
+          "status": "success",
+          "method": "GET",
+          "path": "/v1/companies/E36750/financials",
+          "params": [
+            [
+              "period",
+              "quarterly_standalone"
+            ],
+            [
+              "years",
+              "5"
+            ]
+          ],
+          "consumers": [
+            "KAFKA2306/investor2"
+          ],
+          "response_sha256": "22e55921bbec2b0ee58bc076d90b87372f3a6d9f2fb9f099b550c89f22e63eb8",
+          "completed_at": "2026-12-05T17:49:37Z"
+        },
+        "6fda8de228a26c3b52faa6e7fa84e1363a55ea3f6f674bc158f913cf0f61cc22": {
+          "status": "success",
+          "method": "GET",
+          "path": "/v1/companies/E36545/financials",
+          "params": [
+            [
+              "period",
+              "quarterly_standalone"
+            ],
+            [
+              "years",
+              "5"
+            ]
+          ],
+          "consumers": [
+            "KAFKA2306/investor2"
+          ],
+          "response_sha256": "afb6fdaf548ab11e486242114bc94d6bde286e9de56620da48e9acb98f8e8743",
+          "completed_at": "2026-12-05T17:49:37Z"
+        },
+        "40aa5a8abc49954ebbeaa5330c1e4d76f85ec229a78ec11ca98b74d75ab6daaa": {
+          "status": "success",
+          "method": "GET",
+          "path": "/v1/companies/E36433/financials",
+          "params": [
+            [
+              "period",
+              "quarterly_standalone"
+            ],
+            [
+              "years",
+              "5"
+            ]
+          ],
+          "consumers": [
+            "KAFKA2306/investor2"
+          ],
+          "response_sha256": "32f4f33c3ed12f62e5738cc48f450e7d12f6bc682f86bceee7445b5973935aa0",
+          "completed_at": "2026-12-05T17:49:37Z"
+        },
+        "4a46a74058b4b97e6111bc23417518d44c49804efacdf91daca4703f13e31735": {
+          "status": "success",
+          "method": "GET",
+          "path": "/v1/companies/E02060/financials",
+          "params": [
+            [
+              "period",
+              "quarterly_standalone"
+            ],
+            [
+              "years",
+              "5"
+            ]
+          ],
+          "consumers": [
+            "KAFKA2306/investor2"
+          ],
+          "response_sha256": "b79735435af03893d7f16264597b8adf0b05b9ddccb4a188fe3772400295080d",
+          "completed_at": "2026-12-05T17:49:38Z"
+        },
+        "15e3814a3feae15409665b223ab71119a9b09f915f8a4164f7c03af807b7982e": {
+          "status": "success",
+          "method": "GET",
+          "path": "/v1/companies/E36368/financials",
+          "params": [
+            [
+              "period",
+              "quarterly_standalone"
+            ],
+            [
+              "years",
+              "5"
+            ]
+          ],
+          "consumers": [
+            "KAFKA2306/investor2"
+          ],
+          "response_sha256": "ebcc3d16b3c4add129e6f45b2bb560b588ca4b4ae52a8b12414b1e688ff39311",
+          "completed_at": "2026-12-05T17:49:38Z"
+        },
+        "948f2bf65f804889210efe7a161a598b0fbbb57359513e6c4d9bf7f52beb4ae8": {
+          "status": "success",
+          "method": "GET",
+          "path": "/v1/companies/E02049/financials",
+          "params": [
+            [
+              "period",
+              "quarterly_standalone"
+            ],
+            [
+              "years",
+              "5"
+            ]
+          ],
+          "consumers": [
+            "KAFKA2306/investor2"
+          ],
+          "response_sha256": "c4af76f8e8c8f433958f8d61469b69cd26796fd721afeace1960f316b6c2d637",
+          "completed_at": "2026-12-05T17:49:38Z"
+        },
+        "2f24733b95cc05570a31a495185dc2362cfcc21170ce14e8882093e8a867b312": {
+          "status": "success",
+          "method": "GET",
+          "path": "/v1/companies/E01257/financials",
+          "params": [
+            [
+              "period",
+              "quarterly_standalone"
+            ],
+            [
+              "years",
+              "5"
+            ]
+          ],
+          "consumers": [
+            "KAFKA2306/investor2"
+          ],
+          "response_sha256": "723d695069d662ee6c49759f0340f41af13fa7e8b0e76af3769a73f793440d87",
+          "completed_at": "2026-12-05T17:49:38Z"
+        },
+        "f78db64e317d2a250ea3174c39dd38f9acd7e3cea982e0b01adfc33f727a22ce": {
+          "status": "success",
+          "method": "GET",
+          "path": "/v1/companies/E02062/financials",
+          "params": [
+            [
+              "period",
+              "quarterly_standalone"
+            ],
+            [
+              "years",
+              "5"
+            ]
+          ],
+          "consumers": [
+            "KAFKA2306/investor2"
+          ],
+          "response_sha256": "698482fafdad0a9e8d42465ad7a3cd856fa56fab5b0eb93d75dd44df79c48e0a",
+          "completed_at": "2026-12-05T17:49:39Z"
+        },
+        "6815b8e33b52c880cd2f031086b0c1f8c7d27bdb42cc32c35afc42eb640988bd": {
+          "status": "success",
+          "method": "GET",
+          "path": "/v1/companies/E25620/financials",
+          "params": [
+            [
+              "period",
+              "quarterly_standalone"
+            ],
+            [
+              "years",
+              "5"
+            ]
+          ],
+          "consumers": [
+            "KAFKA2306/investor2"
+          ],
+          "response_sha256": "4f428bd54b6cf1858edab9f0e69a905913a80169f4e5478f383809df37ea539d",
+          "completed_at": "2026-12-05T17:49:39Z"
+        },
+        "2215f5ca02c3cfd9a57923e4dc0e128f20a461959baafc23878a1d24c8aef295": {
+          "status": "success",
+          "method": "GET",
+          "path": "/v1/companies/E05669/financials",
+          "params": [
+            [
+              "period",
+              "quarterly_standalone"
+            ],
+            [
+              "years",
+              "5"
+            ]
+          ],
+          "consumers": [
+            "KAFKA2306/investor2"
+          ],
+          "response_sha256": "c46d2f20af5d9a6262deab413ef9e90177543e502888d6d810c15f2c7185650c",
+          "completed_at": "2026-12-05T17:49:39Z"
+        },
+        "d2d81bea05a58d012b4be862a1f187ca39d5d6b81223a9951bda4a79afdfc27c": {
+          "status": "success",
+          "method": "GET",
+          "path": "/v1/companies/E01205/financials",
+          "params": [
+            [
+              "period",
+              "quarterly_standalone"
+            ],
+            [
+              "years",
+              "5"
+            ]
+          ],
+          "consumers": [
+            "KAFKA2306/investor2"
+          ],
+          "response_sha256": "6613be16d8bf7299edbf384ff0b7658ece787249e683eca42c2e9fa7a88088f2",
+          "completed_at": "2026-12-05T17:49:39Z"
+        }
+      }
     }
   }
 }

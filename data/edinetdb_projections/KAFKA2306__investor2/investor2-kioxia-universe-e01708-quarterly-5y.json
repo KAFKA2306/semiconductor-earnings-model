@@ -7,9 +7,9 @@
   "provider_terms": "https://edinetdb.jp/legal/terms",
   "source_endpoint": "/v1/companies/E01708/financials",
   "request_fingerprint": "3fcdf9ba3af9425a7fdb987d59884b85b9b70da5cc2ad031ec992979e4d95cf3",
-  "fetched_at": "2026-10-29T00:02:08Z",
-  "response_sha256": "3fa9d2780e7db340e06205d0210d78a3610d4b0e81f660ffe382de0782887606",
-  "record_count": 17,
+  "fetched_at": "2026-12-05T17:49:34Z",
+  "response_sha256": "6246df792eb5380ff28fda65a6a0e3fc6d2cfd30196dda26c93374cb4e0540c3",
+  "record_count": 18,
   "records": [
     {
       "fiscal_year": 2023,
@@ -186,8 +186,7 @@
       "net_assets": 59676000000.0,
       "derivation_method": "direct_q1",
       "has_prev_ytd": false,
-      "source_type": "quarterly_disclosure",
-      "doc_id": "237d3f4f9bbdd617b08a45cb18a4050bd37b4accdbff2f0df3cdccbf4d3a4b55"
+      "source_type": "quarterly_disclosure"
     },
     {
       "fiscal_year": 2025,
@@ -225,8 +224,7 @@
       "derivation_method": "ytd_diff",
       "has_prev_ytd": true,
       "source_type": "quarterly_disclosure",
-      "prev_source_type": "edinet_quarterly",
-      "doc_id": "dd5c543bba832eea13b661c98f9eeb0e9bd5aa4dc66b2a2ff8b02003af62717f"
+      "prev_source_type": "edinet_quarterly"
     },
     {
       "fiscal_year": 2025,
@@ -266,8 +264,7 @@
       "total_liabilities": 26376652000.0,
       "derivation_method": "direct_q1",
       "has_prev_ytd": false,
-      "source_type": "quarterly_disclosure",
-      "doc_id": "5a14a15f1eb8dfddf141907f821a8801277cb0a8fb0803a751267cc2bad92bcc"
+      "source_type": "quarterly_disclosure"
     },
     {
       "fiscal_year": 2026,
@@ -349,6 +346,26 @@
       "derivation_method": "direct_q1",
       "has_prev_ytd": false,
       "source_type": "quarterly_disclosure"
+    },
+    {
+      "fiscal_year": 2027,
+      "quarter": 2,
+      "accounting_standard": "JP",
+      "revenue": 17534759000.0,
+      "operating_income": 3475535000.0,
+      "ordinary_income": 2948472000.0,
+      "net_income": 2175934000.0,
+      "gross_profit": 6538688000.0,
+      "sga": 3063155000.0,
+      "eps": 28.99,
+      "total_assets": 117888934000.0,
+      "net_assets": 76785994000.0,
+      "shareholders_equity": 60291157000.0,
+      "cash": 30257745000.0,
+      "derivation_method": "ytd_diff",
+      "has_prev_ytd": true,
+      "source_type": "edinet_quarterly",
+      "prev_source_type": "quarterly_disclosure"
     }
   ]
 }

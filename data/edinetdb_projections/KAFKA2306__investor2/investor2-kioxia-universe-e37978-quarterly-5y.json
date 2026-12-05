@@ -7,9 +7,9 @@
   "provider_terms": "https://edinetdb.jp/legal/terms",
   "source_endpoint": "/v1/companies/E37978/financials",
   "request_fingerprint": "13af825ae91fdeda3bb3fc879a8f00711a734ade2a9f399ead1c7c1fc619f09d",
-  "fetched_at": "2026-10-29T00:02:06Z",
-  "response_sha256": "e48c7c250fdbb806f48183f403cd900d5bb6b8ab201cf554c1fef15a8475a8c8",
-  "record_count": 17,
+  "fetched_at": "2026-12-05T17:49:31Z",
+  "response_sha256": "871ee2acd40e09f5d98a2d165f0dc9180a852f5e7a54761b1c533f5d12e4a003",
+  "record_count": 18,
   "records": [
     {
       "fiscal_year": 2023,
@@ -204,8 +204,8 @@
       "ordinary_income": 10808000000.0,
       "net_income": 7574000000.0,
       "cf_operating": 4560000000.0,
-      "cf_investing": 1622000000.0,
-      "cf_financing": 4468000000.0,
+      "cf_investing": -1622000000.0,
+      "cf_financing": -4468000000.0,
       "gross_profit": 29836000000.0,
       "sga": 19571000000.0,
       "eps": 42.33,
@@ -213,8 +213,7 @@
       "net_assets": 135058000000.0,
       "derivation_method": "direct_q1",
       "has_prev_ytd": false,
-      "source_type": "quarterly_disclosure",
-      "doc_id": "1d8e10adef33d8fdc9257dbb0ea001458c2b3a04c4161f8bc52f282d79d53c70"
+      "source_type": "quarterly_disclosure"
     },
     {
       "fiscal_year": 2025,
@@ -225,8 +224,8 @@
       "ordinary_income": 3829000000.0,
       "net_income": 4012000000.0,
       "cf_operating": 9583000000.0,
-      "cf_investing": -6344000000.0,
-      "cf_financing": -8788000000.0,
+      "cf_investing": -3100000000.0,
+      "cf_financing": 148000000.0,
       "gross_profit": 24155000000.0,
       "sga": 18864000000.0,
       "eps": 22.370000000000005,
@@ -248,8 +247,8 @@
       "ordinary_income": 6466000000.0,
       "net_income": 4888000000.0,
       "cf_operating": 9343000000.0,
-      "cf_investing": 14444000000.0,
-      "cf_financing": 18202000000.0,
+      "cf_investing": -5000000000.0,
+      "cf_financing": -9562000000.0,
       "gross_profit": 25472000000.0,
       "sga": 20368000000.0,
       "eps": 27.39999999999999,
@@ -258,8 +257,7 @@
       "derivation_method": "ytd_diff",
       "has_prev_ytd": true,
       "source_type": "quarterly_disclosure",
-      "prev_source_type": "edinet_quarterly",
-      "doc_id": "7d0a8cb9918385c113d670e2433f55c41464120bc48dd919fbf1872550b96646"
+      "prev_source_type": "edinet_quarterly"
     },
     {
       "fiscal_year": 2025,
@@ -270,8 +268,8 @@
       "ordinary_income": 4015000000.0,
       "net_income": 3126000000.0,
       "cf_operating": 8380000000.0,
-      "cf_investing": -24274000000.0,
-      "cf_financing": -27707000000.0,
+      "cf_investing": -4830000000.0,
+      "cf_financing": 57000000.0,
       "eps": 17.680000000000007,
       "total_assets": 170312000000.0,
       "net_assets": 137046000000.0,
@@ -306,8 +304,7 @@
       "shareholders_equity": 127922000000.0,
       "derivation_method": "direct_q1",
       "has_prev_ytd": false,
-      "source_type": "ir_pdf",
-      "doc_id": "b393653441f4a09aad38617581ab9b68994624b7dce9ddce1d6c547f83e8ca79"
+      "source_type": "ir_pdf"
     },
     {
       "fiscal_year": 2026,
@@ -353,8 +350,7 @@
       "derivation_method": "ytd_diff",
       "has_prev_ytd": true,
       "source_type": "ir_pdf",
-      "prev_source_type": "edinet_quarterly",
-      "doc_id": "42af142faa191305ac349c9fc7de55a24903faa1957cedbb600aee61601e63ac"
+      "prev_source_type": "edinet_quarterly"
     },
     {
       "fiscal_year": 2026,
@@ -396,6 +392,24 @@
       "derivation_method": "direct_q1",
       "has_prev_ytd": false,
       "source_type": "quarterly_disclosure"
+    },
+    {
+      "fiscal_year": 2027,
+      "quarter": 2,
+      "accounting_standard": "JP",
+      "revenue": 60384000000.0,
+      "operating_income": 2330000000.0,
+      "ordinary_income": 3022000000.0,
+      "net_income": 2106000000.0,
+      "eps": 12.01,
+      "total_assets": 179116000000.0,
+      "net_assets": 130345000000.0,
+      "shareholders_equity": 127720000000.0,
+      "cash": 22757000000.0,
+      "derivation_method": "ytd_diff",
+      "has_prev_ytd": true,
+      "source_type": "edinet_quarterly",
+      "prev_source_type": "quarterly_disclosure"
     }
   ]
 }
