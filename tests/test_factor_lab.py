@@ -3,8 +3,6 @@ from __future__ import annotations
 from src.factor_inputs import (
     build_factor_panel,
     entity_yahoo_symbols,
-    factor_signature,
-    visible_date,
 )
 from src.factor_lab import (
     attach_forward_returns,
@@ -148,52 +146,25 @@ def test_factor_lab_emits_rank_ic_quantiles_and_lineage() -> None:
     assert payload["content_hash"]
 
 
-def test_visible_date_does_not_use_period_end_for_regulatory_fact() -> None:
-    assert (
-        visible_date(
-            {
-                "source_tier": "primary_regulatory",
-                "filed_at": "2026-02-10",
-                "as_of": "2025-12-31",
-            }
-        )
-        == "2026-02-10"
-    )
-    assert (
-        visible_date(
-            {
-                "source_tier": "primary_regulatory",
-                "filed_at": None,
-                "observed_at": None,
-                "as_of": "2025-12-31",
-            }
-        )
-        is None
-    )
-
-
-def test_factor_signature_preserves_semantic_boundaries() -> None:
-    usd = {
-        "value_type": "actual",
-        "concept_id": "revenue",
-        "unit": "USD",
-        "period_type": "quarter",
-        "scope": "consolidated",
-        "segment": None,
-    }
-    jpy = {**usd, "unit": "JPY"}
-    assert factor_signature(usd) != factor_signature(jpy)
-
-
-def test_month_end_panel_carries_only_already_known_values() -> None:
-    rows = build_factor_panel(_financial(), max_age_days=550)
-    micron = [row for row in rows if row["entity_id"] == "US:MU"]
+def test_month_end_panel_carries_only_known_values_with_matching_units() -> None:
+    financial = _financial()
+    first = next(row for row in financial["observations"] if row["entity_id"] == "US:MU")
+    financial["observations"] += [
+        {**first, "id": "undated", "filed_at": None, "observed_at": None, "value": 999},
+        {**first, "id": "unit-jpy", "unit": "JPY", "value": 100},
+    ]
+    rows = build_factor_panel(financial, max_age_days=550)
+    micron = [row for row in rows if row["entity_id"] == "US:MU" and row["unit"] == first["unit"]]
     february = next(row for row in micron if row["as_of"] == "2025-02-28")
     may = next(row for row in micron if row["as_of"] == "2025-05-31")
     assert february["value"] == 10.0
     assert february["known_at"] == "2025-02-10"
     assert may["value"] == 12.0
     assert may["known_at"] == "2025-05-10"
+    assert all("undated" not in row["evidence_ids"] for row in rows)
+    jpy = next(row for row in rows if "unit-jpy" in row["evidence_ids"])
+    assert jpy["entity_id"] == "US:MU"
+    assert jpy["unit"] == "JPY" and jpy["factor_name"] != february["factor_name"]
 
 
 def test_yahoo_symbol_mapping_is_explicit_by_market() -> None:
