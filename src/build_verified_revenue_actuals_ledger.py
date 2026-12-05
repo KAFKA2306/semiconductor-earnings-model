@@ -5,12 +5,14 @@ from __future__ import annotations
 
 import json
 import os
+import subprocess
 import sys
 import time
 import urllib.error
 import urllib.request
 from datetime import date, datetime, timezone
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Any
 from urllib.parse import urlparse
 
@@ -59,9 +61,44 @@ def request_json(url: str, user_agent: str, retries: int = 3, timeout: int = 30)
     raise last
 
 
+def select_duration_rows(metrics: list[tuple[dict[str, Any], list[dict[str, Any]]]]) -> list[dict[str, Any]]:
+    if not metrics:
+        return []
+    with TemporaryDirectory(prefix="verified-revenue-") as temp:
+        work = Path(temp)
+        source, output = work / "candidates.ndjson", work / "actuals.json"
+        with source.open("w", encoding="utf-8") as sink:
+            for metric_ordinal, (metric, rows) in enumerate(metrics):
+                for row_ordinal, row in enumerate(rows):
+                    value = row.get("val")
+                    if not isinstance(value, (int, float)):
+                        continue
+                    start, end = parse_date(row.get("start")), parse_date(row.get("end"))
+                    value_key = value.as_integer_ratio() if isinstance(value, float) else (int(value), 1)
+                    sink.write(json.dumps({
+                        "metric_ordinal": metric_ordinal, "row_ordinal": row_ordinal,
+                        "company_id": metric.get("company_id"), "concept": metric.get("concept"),
+                        "start_raw": row.get("start"), "end_raw": row.get("end"),
+                        "start_date": start.isoformat() if start else None,
+                        "end_date": end.isoformat() if end else None, "value_key": str(value_key),
+                        "accession": row.get("accn"), "form": row.get("form"),
+                    }) + "\n")
+        subprocess.run(
+            ["uv", "run", "--no-project", "--with", "dbt-duckdb==1.11.0", "dbt", "run",
+             "--profiles-dir", ".", "--target-path", str(work), "--log-path", str(work),
+             "--select", "int_sec_verified_revenue_durations", "--vars", json.dumps({
+                 "verified_revenue_duration_input": str(source), "verified_revenue_duration_export": str(output),
+             })],
+            cwd=ROOT / "dbt", check=True,
+            env={**os.environ, "SEMICON_DBT_DATABASE": str(work / "actuals.duckdb")},
+            stdout=sys.stderr,
+        )
+        return json.loads(output.read_text(encoding="utf-8"))
+
+
 def build_actuals(metrics_doc: dict[str, Any], lineage_doc: dict[str, Any], payloads_by_url: dict[str, dict[str, Any]]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     issues: list[dict[str, Any]] = []
-    actuals: dict[tuple[Any, ...], dict[str, Any]] = {}
+    eligible: list[tuple[dict[str, Any], list[dict[str, Any]]]] = []
     metrics = metrics_doc.get("metrics", [])
     if metrics_doc.get("status") != "PASS" or metrics_doc.get("issues") or metrics_doc.get("verified_metrics_total") != len(metrics):
         return [], [{"code": "VERIFIED_REVENUE_NOT_PASS"}]
@@ -83,23 +120,22 @@ def build_actuals(metrics_doc: dict[str, Any], lineage_doc: dict[str, Any], payl
         if not isinstance(rows, list):
             issues.append({"code": "MISSING_REVENUE_FACTS", "event_id": metric.get("event_id")})
             continue
-        for row in rows:
-            start = parse_date(row.get("start")); end = parse_date(row.get("end"))
-            if start is None or end is None or end <= start or not isinstance(row.get("val"), (int, float)):
-                continue
-            if row.get("form") not in {"10-Q", "10-K"} or not row.get("accn"):
-                continue
-            actual = {
-                "schema_version": "verified-revenue-actual.v1",
-                "company_id": metric.get("company_id"), "ticker": metric.get("ticker"),
-                "metric": "revenue", "value": row["val"], "unit": "USD", "taxonomy": "us-gaap", "concept": concept,
-                "period_start": row.get("start"), "period_end": row.get("end"), "duration_days": (end - start).days,
-                "accession_number": row.get("accn"), "document_type": row.get("form"), "fiscal_year": row.get("fy"), "fiscal_period": row.get("fp"), "filed": row.get("filed"), "frame": row.get("frame"),
-                "source": "SEC Company Facts API", "source_url": source_url,
-            }
-            key = (actual["company_id"], concept, actual["period_start"], actual["period_end"], actual["value"], actual["accession_number"], actual["document_type"])
-            actuals[key] = actual
-    return sorted(actuals.values(), key=lambda r: (str(r["company_id"]), str(r["concept"]), str(r["period_end"]), str(r["period_start"]), str(r["accession_number"]))), issues
+        eligible.append((metric, rows))
+
+    actuals = []
+    for selected in select_duration_rows(eligible):
+        metric, rows = eligible[selected["metric_ordinal"]]
+        row = rows[selected["row_ordinal"]]
+        actuals.append({
+            "schema_version": "verified-revenue-actual.v1",
+            "company_id": metric.get("company_id"), "ticker": metric.get("ticker"),
+            "metric": "revenue", "value": row["val"], "unit": "USD", "taxonomy": "us-gaap", "concept": metric.get("concept"),
+            "period_start": row.get("start"), "period_end": row.get("end"), "duration_days": selected["duration_days"],
+            "accession_number": row.get("accn"), "document_type": row.get("form"), "fiscal_year": row.get("fy"),
+            "fiscal_period": row.get("fp"), "filed": row.get("filed"), "frame": row.get("frame"),
+            "source": "SEC Company Facts API", "source_url": str(metric.get("source_url") or ""),
+        })
+    return actuals, issues
 
 
 def main() -> int:
