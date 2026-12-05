@@ -32,10 +32,14 @@ OpenRouterの[公開モデル活動を保存したアーカイブ](https://route
 
 全日分がある月は、掲載された個別モデルのシェア合計を100%から引くと、その日の未配分枠が分かる。部分掲載モデルの下限は既知のシェア、上限は未掲載日の未配分枠がすべて当該モデルだった場合。0を代入した推計値ではなく範囲として扱う。公式一覧は取得日のカタログであり、11月に全モデルが配信されていたとはみなさない。同名のIDを推測で結びつけない。
 
+## 有料契約の継続
+
+`gold_ai_subscription_retention` は製品×母集団×指標×期間×出典。月次解約のパネル推計と、初回決済から12か月後のカード決済継続率を別の行にする。公表日を月次実績の月とみなさない。調査ごとの契約者数・解約件数が非公表なら作らない。API利用、個人サブスク、法人契約を混ぜない。
+
 ## 実行
 
 `analytics/dbt/` から実行する。事実表はDuckDBに1回だけ保存し、出力はそこを参照するビュー。LLMは使わない。
 
 ```sh
-uv run --with "dbt-duckdb==1.11.0" dbt run --profiles-dir . --select +gold_ai_demand_monthly +gold_openrouter_monthly_lab_mix +gold_openrouter_monthly_token_price +gold_vercel_model_monthly_share +gold_vercel_model_catalog_coverage +gold_openrouter_model_tokens_monthly
+uv run --with "dbt-duckdb==1.11.0" dbt run --profiles-dir . --select +gold_ai_demand_monthly +gold_openrouter_monthly_lab_mix +gold_openrouter_monthly_token_price +gold_vercel_model_monthly_share +gold_vercel_model_catalog_coverage +gold_openrouter_model_tokens_monthly +gold_ai_subscription_retention
 ```
