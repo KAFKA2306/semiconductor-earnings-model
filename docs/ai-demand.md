@@ -1,26 +1,22 @@
-# AI需要とOpenAIの月次売上
+# AI需要のデータ基盤
 
-OpenAIの月次実売上と年換算ペース、流通経路別のAI利用量を分ける。OpenRouterの利用量は世界全体ではない。世界推計とは別の系列として残す。
+OpenAIの実売上が伸びなくても、別の経路では利用量が伸びうる。実売上、年換算ペース、トークン、推計支出、シェアを別の指標として保存する。OpenRouterの公開利用量を世界全体に外挿しない。
 
-## 入力から月次表まで
-
-| テーブル | 1行が表すもの |
+| 層 | 役割 |
 | :--- | :--- |
-| `openrouter_daily_by_region.csv` | UTC日×地域別指標。全モデル合計はこのファイルの総量列を使う |
-| `openrouter_daily_by_lab.csv` | UTC日×出典上の開発元・分類。出典の表記を保存する |
-| `silver_openrouter_daily` | UTC日×集計範囲×開発元。トークン数と推計支出USD、出典URLを持つ |
-| `silver_openrouter_monthly` | UTC月×集計範囲×開発元。総量・開発元データの日付が両方そろった月だけ集計する |
-| `silver_ai_demand_observations` | 期間×対象範囲×主体×指標×単位×観測方法。企業開示・報道や他経路の観測値を保存する |
-| `gold_ai_demand_monthly` | UTC月。OpenAIの実売上、年換算、OpenRouterの利用量を別列で比較する |
-| `gold_openrouter_monthly_lab_mix` | UTC月×集計範囲×出典の開発元・分類×指標。全件を出し、主要項目の選定は表示側だけで行う |
+| 入力 | OpenRouterはUTC日別のCSVを出典の分類のまま保存。他の出典は実際に公表された期間をJSONLに記録する |
+| `silver_openrouter_daily` | UTC日×集計範囲×出典の分類。CSVを型付けし、重複や欠損値を止める |
+| `silver_ai_demand_observations` | 全ソースが合流する事実表。期間・対象範囲・分類・指標・単位・観測方法・出典ごとに値を持つ |
+| `gold_openrouter_monthly_lab_mix` | 事実表からOpenRouterの月次内訳を全件返す。上位だけ表示する判断はここに持ち込まない |
+| `gold_ai_demand_monthly` | 暦月ごとにOpenAIの実売上・年換算ペースとOpenRouterの利用量を別列に並べる |
 
-OpenRouterの日次スナップショットは2026年8〜11月。出典は [OpenRouter](https://openrouter.ai/rankings) の公開トークンデータ（[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)）を集計した [06.aiのCSV](https://06.ai/trackers/openrouter/)。12月5日取得版から対象期間の行を抽出した。開発元への帰属は日次上位50モデルに基づく。内訳表は出典の分類をそのまま残し、OpenAIの比較指標だけオープンウェイト版を含める。推計支出は公表単価ベースで、OpenAIやOpenRouter自身の売上ではない。
+OpenRouterの日次データは[06.aiの集計](https://06.ai/trackers/openrouter/)（[OpenRouter公開データ](https://openrouter.ai/rankings)は[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)）。12月5日取得版から2026年8〜11月を収録した。全体と開発元別の月次値は、各集計範囲で全日付がそろったときだけ出す。日次上位50モデルから帰属した分類の `observed_days` はその分類が出典に載った日数で、観測されなかった日をゼロとみなさない。推計支出は公表単価ベースで、各社の売上ではない。OpenAIの比較指標にはオープンウェイト版も含むが、全件内訳では元の分類を保つ。
 
-四半期実売上・月末の年換算ペースは月次実売上に割り振らない。Vercelの日次シェア平均は月間トークンの実数に変えない。欠けた実売上はNULLのままにし、3か月の実売上がそろったときだけ横ばいか判定する。
+月次実売上は四半期実売上や年換算ペースから補わない。Vercelの日次シェア平均は月間トークン数に変換しない。出典の数字が割れた場合は観測値を両方残し、比較表の値は空欄にする。月次実売上が3か月分そろった場合だけ横ばいか判定する。
 
 ## 実行
 
-`analytics/dbt/` で実行する。保存した入力の読み込みから月次集計まで、依存パッケージを導入済みならネット接続は不要。集計にLLMは使わない。
+`analytics/dbt/` から実行する。事実表はDuckDBに1回だけ保存し、2つの出力はそこを参照するビュー。LLMは使わない。
 
 ```sh
 uv run --with "dbt-duckdb==1.11.0" dbt run --profiles-dir . --select +gold_ai_demand_monthly +gold_openrouter_monthly_lab_mix
