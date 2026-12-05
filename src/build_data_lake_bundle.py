@@ -447,7 +447,7 @@ def collect_files(
                 item = {
                     "source_repository": origin_repository,
                     "source_revision": revision,
-                    "source_path": path.relative_to(repository_root).as_posix(),
+                    "source_path": path.relative_to(repository_root.resolve()).as_posix(),
                     "bundle_path": local_copy.relative_to(output).as_posix(),
                     "remote_path": remote_path.as_posix(),
                     "size_bytes": local_copy.stat().st_size,

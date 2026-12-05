@@ -38,11 +38,11 @@ jobs:
         run: |
           set -euo pipefail
           python - <<'PY' >> "$GITHUB_ENV"
-          import json
           import os
           from pathlib import Path
+          from src.project_settings import section
 
-          config = json.loads(Path('config/project.json').read_text(encoding='utf-8'))
+          config = section(Path('config/project.json'), 'investor2_yahoo_market_cache')
           audit = config.get('audit')
           if not isinstance(audit, dict):
               raise SystemExit('market-cache config has no audit contract')
