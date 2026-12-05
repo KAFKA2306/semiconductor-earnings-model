@@ -1,17 +1,18 @@
 from __future__ import annotations
 
+import argparse
 import json
 import os
 import subprocess
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 LEDGER = ROOT / "data" / "earnings_ledger"
 PUBLIC = ROOT / "site" / "public" / "api" / "v1" / "earnings-ledger" / "index.json"
 SNAPSHOT = LEDGER / "publication_latest.json"
-FRESHNESS_WINDOW = timedelta(hours=24)
 
 AUDITS = {
     "ledger": "audit_latest.json",
@@ -55,36 +56,47 @@ def parse_timestamp(value: str, field: str) -> datetime:
     return parsed.astimezone(timezone.utc)
 
 
-def is_fresh_for_publication(event: dict, run_at: datetime) -> bool:
-    published_at = parse_timestamp(event.get("published_at"), "event.published_at")
-    age = run_at - published_at
-    if age < timedelta(0):
-        raise SystemExit(f"future event cannot be published: {event.get('event_id')}")
-    return age <= FRESHNESS_WINDOW
+def _dbt_export(model: str, work: Path, **variables: str) -> None:
+    subprocess.run(
+        ["uv", "run", "--no-project", "--with", "dbt-duckdb==1.11.0", "dbt", "run",
+         "--profiles-dir", ".", "--target-path", str(work), "--log-path", str(work),
+         "--select", model, "--vars", json.dumps(variables)],
+        cwd=ROOT / "dbt", check=True,
+        env={**os.environ, "SEMICON_DBT_DATABASE": str(work / "publication.duckdb")},
+    )
 
 
-def project_public_events(events: list[dict]) -> list[dict]:
+def project_public_events(events: list[dict], run_at: datetime) -> tuple[list[dict], int]:
     if not events:
-        return []
+        return [], 0
     with TemporaryDirectory(prefix="earnings-publication-") as temp:
         root = Path(temp)
         source = root / "events.ndjson"
         output = root / "published.json"
         with source.open("w", encoding="utf-8") as port:
             for ordinal, record in enumerate(events):
-                port.write(json.dumps({"ordinal": ordinal, "record": record}, ensure_ascii=False) + "\n")
-        subprocess.run(
-            ["uv", "run", "--no-project", "--with", "dbt-duckdb==1.11.0", "dbt", "run",
-             "--profiles-dir", ".", "--target-path", str(root), "--log-path", str(root),
-             "--select", "mart_earnings_ledger_publication",
-             "--vars", json.dumps({
-                 "earnings_publication_input": str(source),
-                 "earnings_publication_export": str(output),
-             })],
-            cwd=ROOT / "dbt", check=True,
-            env={**os.environ, "SEMICON_DBT_DATABASE": str(root / "publication.duckdb")},
+                if record.get("freshness") != "PASS":
+                    raise SystemExit(f"non-PASS event cannot be published: {record.get('event_id')}")
+                published = parse_timestamp(record.get("published_at"), "event.published_at")
+                port.write(json.dumps({
+                    "ordinal": ordinal,
+                    "published_utc": published.replace(tzinfo=None).isoformat(),
+                    "record": record,
+                }, ensure_ascii=False) + "\n")
+        _dbt_export(
+            "mart_earnings_ledger_publication", root,
+            earnings_publication_input=str(source),
+            earnings_publication_run_at=run_at.replace(tzinfo=None).isoformat(),
+            earnings_publication_export=str(output),
         )
-        return json.loads(output.read_text(encoding="utf-8"))
+        classified = json.loads(output.read_text(encoding="utf-8"))
+    for row in classified:
+        if row["disposition"] in {"future", "invalid"}:
+            raise SystemExit(f"{row['disposition']} event cannot be published: {row['record']['event_id']}")
+    return (
+        [row["record"] for row in classified if row["disposition"] == "publish"],
+        sum(row["disposition"] == "expired" for row in classified),
+    )
 
 
 def build_publication() -> dict:
@@ -106,17 +118,7 @@ def build_publication() -> dict:
             f"accepted event count mismatch: audit={ledger_accepted_total} events={len(events)}"
         )
 
-    fresh_events = []
-    expired_events_total = 0
-    for event in events:
-        if event.get("freshness") != "PASS":
-            raise SystemExit(f"non-PASS event cannot be published: {event.get('event_id')}")
-        if not is_fresh_for_publication(event, run_at):
-            expired_events_total += 1
-            continue
-        fresh_events.append(event)
-
-    safe_events = project_public_events(fresh_events)
+    safe_events, expired_events_total = project_public_events(events, run_at)
 
     return {
         "schema_version": "earnings-ledger-publication.v1",
@@ -141,7 +143,139 @@ def build_publication() -> dict:
     }
 
 
+def parse_dt(value: str) -> datetime:
+    text = value.strip()
+    if text.endswith("Z"):
+        text = text[:-1] + "+00:00"
+    dt = datetime.fromisoformat(text)
+    if dt.tzinfo is None:
+        raise RuntimeError(f"timezone missing: {value}")
+    return dt.astimezone(timezone.utc)
+
+
+def iso(dt: datetime) -> str:
+    return dt.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
+
+
+def _status_by_source(registry: dict[str, Any], audit: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    sources = registry.get("sources")
+    if not isinstance(sources, list) or not sources:
+        raise RuntimeError("source registry must contain sources")
+    source_ids = [source.get("id") for source in sources]
+    if any(not source_id for source_id in source_ids) or len(source_ids) != len(set(source_ids)):
+        raise RuntimeError("source registry ids must be unique and non-empty")
+
+    statuses = audit.get("source_status")
+    if not isinstance(statuses, list):
+        raise RuntimeError("audit source_status must be a list")
+    by_source: dict[str, dict[str, Any]] = {}
+    for item in statuses:
+        source_id = item.get("source_id")
+        if source_id in by_source:
+            raise RuntimeError(f"duplicate audit source status: {source_id}")
+        by_source[source_id] = item
+    if set(by_source) != set(source_ids):
+        raise RuntimeError("audit source_status must cover registry sources exactly")
+    if any(item.get("status") == "error" for item in by_source.values()):
+        raise RuntimeError("cannot persist source cursor from failed source collection")
+    return by_source
+
+
+def build_source_state(
+    registry: dict[str, Any],
+    audit: dict[str, Any],
+    state: dict[str, Any],
+    accepted: list[dict[str, Any]],
+    rejected: list[dict[str, Any]],
+) -> dict[str, Any]:
+    if audit.get("status") != "PASS" or audit.get("issues") not in ([], None):
+        raise RuntimeError("latest ledger audit must be PASS with no issues")
+    if state.get("audit_status") != "PASS":
+        raise RuntimeError("latest ledger state must be PASS")
+    run_at_raw = audit.get("run_at")
+    if not run_at_raw or state.get("last_run_at") != run_at_raw:
+        raise RuntimeError("ledger audit/state run binding mismatch")
+    run_at = parse_dt(str(run_at_raw))
+    status_by_source = _status_by_source(registry, audit)
+
+    input_rows = []
+    for disposition, rows in (("accepted", accepted), ("rejected", rejected)):
+        for row in rows:
+            event_id = row.get("event_id")
+            published_at = row.get("published_at")
+            if not event_id or not published_at:
+                raise RuntimeError("ledger row missing event_id/published_at")
+            published = parse_dt(str(published_at))
+            if published > run_at + timedelta(minutes=5):
+                raise RuntimeError(f"future published_at in ledger row: {event_id}")
+            adapter, company_id = row.get("source_adapter"), row.get("company_id")
+            if not adapter or not company_id:
+                raise RuntimeError("ledger row missing source_adapter/company_id")
+            input_rows.append({
+                "adapter": adapter,
+                "company_id": company_id,
+                "event_id": str(event_id),
+                "published_at": iso(published),
+                "disposition": disposition,
+            })
+    source_rows = [{
+        "source_id": str(source["id"]),
+        "adapter": source.get("adapter"),
+        "enabled": bool(source.get("enabled", True)),
+        "collection_status": status_by_source[str(source["id"])].get("status"),
+    } for source in registry["sources"]]
+    output_sources = []
+    with TemporaryDirectory(prefix="earnings-source-state-") as temp:
+        work = Path(temp)
+        source, output = work / "sources.json", work / "result.json"
+        source.write_text(json.dumps({"sources": source_rows, "rows": input_rows}), encoding="utf-8")
+        _dbt_export("mart_earnings_source_state", work,
+                    earnings_source_state_input=str(source), earnings_source_state_export=str(output))
+        for item in load_json(output):
+            record = item["record"]
+            if item["kind"] == "unmapped":
+                raise RuntimeError(
+                    "ledger row cannot be mapped to exactly one source: "
+                    f"adapter={record['adapter']!r} company_id={record['company_id']!r}"
+                )
+            output_sources.append(record)
+
+    return {
+        "schema_version": "earnings-source-state.v1",
+        "generated_from_run_at": iso(run_at),
+        "sources": output_sources,
+        "contract": {
+            "derived_from_persisted_ledgers_only": True,
+            "audit_state_run_binding_required": True,
+            "timezone_required": True,
+            "failed_source_persistence": "forbidden",
+        },
+    }
+
+
+def _load_required_events(path: Path) -> list[dict]:
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+
+
+def write_source_state() -> int:
+    result = build_source_state(
+        load_json(LEDGER / "source_registry.json"),
+        load_json(LEDGER / "audit_latest.json"),
+        load_json(LEDGER / "state.json"),
+        _load_required_events(LEDGER / "events.ndjson"),
+        _load_required_events(LEDGER / "rejected.ndjson"),
+    )
+    (LEDGER / "source_state.json").write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps({"status": "PASS", "sources": len(result["sources"])}, ensure_ascii=False))
+    return 0
+
+
 def main() -> None:
+    parser = argparse.ArgumentParser(description="Publish the earnings ledger or update its source cursor")
+    parser.add_argument("--source-state", action="store_true")
+    if parser.parse_args().source_state:
+        write_source_state()
+        return
     payload = build_publication()
     text = json.dumps(payload, ensure_ascii=False, indent=2) + "\n"
     SNAPSHOT.write_text(text, encoding="utf-8")

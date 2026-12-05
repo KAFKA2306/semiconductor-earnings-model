@@ -31,20 +31,22 @@ def test_require_pass_rejects_issues_even_without_status():
 
 def test_publication_freshness_boundary_is_exactly_24_hours():
     run_at = datetime(2026, 8, 9, 2, 0, tzinfo=timezone.utc)
-    on_boundary = {"event_id": "x", "published_at": (run_at - timedelta(hours=24)).isoformat()}
+    on_boundary = {"event_id": "x", "freshness": "PASS", "published_at": (run_at - timedelta(hours=24)).isoformat()}
     expired = {
         "event_id": "y",
+        "freshness": "PASS",
         "published_at": (run_at - timedelta(hours=24, microseconds=1)).isoformat(),
     }
-    assert publication.is_fresh_for_publication(on_boundary, run_at)
-    assert not publication.is_fresh_for_publication(expired, run_at)
+    published, count = publication.project_public_events([on_boundary, expired], run_at)
+    assert [row["event_id"] for row in published] == ["x"]
+    assert count == 1
 
 
 def test_publication_rejects_future_event():
     run_at = datetime(2026, 8, 9, 2, 0, tzinfo=timezone.utc)
-    event = {"event_id": "future", "published_at": (run_at + timedelta(seconds=1)).isoformat()}
+    event = {"event_id": "future", "freshness": "PASS", "published_at": (run_at + timedelta(seconds=1)).isoformat()}
     try:
-        publication.is_fresh_for_publication(event, run_at)
+        publication.project_public_events([event], run_at)
     except SystemExit as exc:
         assert "future event" in str(exc)
     else:

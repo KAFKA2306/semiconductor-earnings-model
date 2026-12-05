@@ -1,0 +1,45 @@
+{% set input = var('earnings_source_state_input', '') %}
+{% set destination = var('earnings_source_state_export', '') %}
+{{ config(post_hook=[
+    "copy (select kind, record from {{ this }} order by kind, ordinal) to '"
+    ~ (destination | replace("'", "''")) ~ "' (format json, array true)"
+] if destination else []) }}
+
+with input as (
+    {% if input %}
+    select content::json as payload from read_text('{{ input | replace("'", "''") }}')
+    {% else %}
+    select '{"rows":[],"sources":[]}'::json as payload
+    {% endif %}
+), sources as (
+    select s.key::bigint as ordinal, s.value as record, s.value->>'source_id' as source_id,
+        s.value->>'adapter' as adapter, (s.value->>'enabled')::boolean as enabled
+    from input, lateral json_each(payload->'sources') s
+), observations as (
+    select o.key::bigint as ordinal, o.value as record, o.value->>'event_id' as event_id,
+        o.value->>'company_id' as company_id, o.value->>'adapter' as adapter,
+        (o.value->>'published_at')::timestamptz as published_at
+    from input, lateral json_each(payload->'rows') o
+), matched as (
+    select o.*,
+        coalesce(max(s.source_id) filter (where s.source_id = o.company_id),
+            case when count(*) filter (where s.enabled) = 1
+                then max(s.source_id) filter (where s.enabled) end) as source_id
+    from observations o left join sources s on s.adapter = o.adapter
+    group by all
+), latest as (
+    select * from matched where source_id is not null
+    qualify row_number() over (
+        partition by source_id order by published_at desc, event_id desc, ordinal
+    ) = 1
+)
+select 'source' as kind, s.ordinal, json_object(
+    'source_id', s.source_id, 'adapter', s.record->'adapter', 'enabled', s.enabled,
+    'collection_status', s.record->'collection_status',
+    'last_seen_id', o.event_id, 'last_seen_published_at', o.record->>'published_at',
+    'last_seen_disposition', o.record->>'disposition'
+) as record
+from sources s left join latest o using (source_id)
+union all
+select 'unmapped', ordinal, json_object('adapter', adapter, 'company_id', company_id)
+from matched where source_id is null
