@@ -58,7 +58,7 @@ with f as (
             from range(1, h.quarters + 1) t(n)
         ), 0) as boom_pv
     from horizons h cross join assumptions a
-)
+), scenario_values as (
 select
     m.*,
     p.quarters as boom_quarters,
@@ -67,3 +67,19 @@ select
         * (a.discount_rate - a.terminal_growth) as normal_annual_fcfe_required,
     normal_annual_fcfe_required + a.normal_capex - a.normal_net_borrowing as normal_annual_ocf_required
 from metrics m cross join assumptions a cross join present_values p
+)
+select * replace (
+    case
+        when equity_value is null or not isfinite(equity_value) or equity_value <= 0
+            then error('NAND valuation: invalid equity value')
+        when q3_profit is null or q3_profit_bridge is null
+            or abs(q3_profit - q3_profit_bridge) > 50000000
+            then error('NAND valuation: Q3 profit does not reconcile to the disclosed figures')
+        when normal_annual_fcfe_required is null or not isfinite(normal_annual_fcfe_required)
+            then error('NAND valuation: invalid required annual cash flow')
+        when june11_price is null or june4_price is null or dividend is null
+            then error('NAND valuation: dividend or share transaction price is missing')
+        else normal_annual_fcfe_required
+    end as normal_annual_fcfe_required
+)
+from scenario_values
