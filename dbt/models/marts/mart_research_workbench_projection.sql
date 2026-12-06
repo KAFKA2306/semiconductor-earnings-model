@@ -119,7 +119,13 @@ select 'financial_identity', o.value->>'id', json_object(
     'ticker', coalesce(nullif(i.issuer->>'ticker', ''), nullif(i.issuer->>'stock_code', ''), o.value->>'entity_id'),
     'role', coalesce(i.issuer->>'role', ''),
     'country', coalesce(i.issuer->>'country', ''),
-    'history', coalesce(nullif(h.history, 'null'::json), '[]'::json)
+    'history', coalesce(nullif(h.history, 'null'::json), '[]'::json),
+    'value', coalesce(nullif(o.value->'value', 'null'::json),
+        nullif(o.value->'value_low', 'null'::json), nullif(o.value->'value_high', 'null'::json)),
+    'target_date', coalesce(nullif(o.value->>'period_end', ''), o.value->>'as_of'),
+    'quality', case when o.value->>'source_tier' in ('primary_regulatory', 'primary_company')
+        then 'primary_source_extracted' else o.value->>'source_tier' end,
+    'quality_label', coalesce(nullif(o.value->>'source_tier', ''), 'Unknown')
 )
 from (
     select o.value

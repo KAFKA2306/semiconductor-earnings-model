@@ -111,15 +111,14 @@ const facilityRows = facilities.map((f) => {
 });
 
 const financialRows = (financialDoc.views?.latest_actuals || []).map((o) => {
-  const issuer = identity('financial', o.id);
+  const { value, target_date, quality, quality_label, ...issuer } = identity('financial', o.id);
   return {
     id: o.id, type: 'financial', entity_id: o.entity_id,
     ...issuer, name: issuer.company,
-    concept_id: o.concept_id, value: o.value ?? o.value_low ?? o.value_high ?? null, unit: o.unit,
-    value_type: o.value_type, status: o.value_type, target_date: o.period_end || o.as_of,
+    concept_id: o.concept_id, value, unit: o.unit,
+    value_type: o.value_type, status: o.value_type, target_date,
     period_end: o.period_end, source_system: o.source_tier, source_url: o.source_url,
-    source_doc_id: o.id, quality: o.source_tier === 'primary_regulatory' || o.source_tier === 'primary_company' ? 'primary_source_extracted' : o.source_tier,
-    quality_label: o.source_tier || 'Unknown', evidence: o.reported_text || '',
+    source_doc_id: o.id, quality, quality_label, evidence: o.reported_text || '',
     raw: o,
   };
 });
