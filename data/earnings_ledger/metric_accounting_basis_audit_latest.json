@@ -1,6 +1,6 @@
 {
   "schema_version": "verified-metric-accounting-basis-audit.v1",
-  "run_at": "2026-12-06T00:57:09.588205Z",
+  "run_at": "2026-12-06T03:27:58.037498Z",
   "artifacts_expected_total": 4,
   "metrics_audited_total": 28,
   "items": [
