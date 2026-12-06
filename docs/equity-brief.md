@@ -6,7 +6,6 @@ NAND好況の残存期間と平常化後の株主向けキャッシュフロー�
 
     src/equity-brief run --ticker 285A --as-of 2026-11-15 --state /tmp/nand-brief
     src/equity-brief replay --ticker 285A --as-of 2026-11-15 --state /tmp/nand-brief --json
-    src/equity-brief eval --ticker 285A --as-of 2026-11-15 --state /tmp/nand-brief
 
 日付は日本時間のその日末。時刻を指定する場合はオフセット付きISO時刻を使う。時刻未確認の日付資料は日末から採用する。対象は定義ファイルに登録された資料。動的な価格・予想ページは初回取得時のハッシュで保存する。後日の再計算は保存済みスナップショットを使う。
 
@@ -22,15 +21,6 @@ NAND好況の残存期間と平常化後の株主向けキャッシュフロー�
 - [JPX 2026年のデータ拡充](https://www.jpx.co.jp/corporate/news/news-releases/6020/20260119.html)
 - [DuckDB 2.0.0](https://duckdb.org/release_calendar)
 - [pypdf 7.1.0](https://pypi.org/project/pypdf/7.1.0/)
-- [評価の設計](https://www.anthropic.com/research/demystifying-evals-for-ai-agents)
-
-## 評価設計の更新
-
-評価は、根拠、数値、時点再現、仮説の反証、実行コストの順に行う。訂正前後と未取得資料のケースは同じCLIで検査する。新しい銘柄へ広げるときは、根拠の所在と仮説が変わる条件を定義し、校正に使った期間と別の期間で検査する。基準を通過した構成は、成功1件当たりのトークン数・処理時間で比較する。定型の日本語短報はテンプレートで作る。
-
-- [Promptfoo 0.123.0](https://github.com/promptfoo/promptfoo/releases)
-- [スクリプトを使う評価](https://www.promptfoo.dev/docs/providers/custom-script/)
-- [2026年の評価移行ガイド](https://developers.openai.com/cookbook/examples/evaluation/moving-from-openai-evals-to-promptfoo)
 
 ## 分析方法を選ぶ基準
 
@@ -41,11 +31,4 @@ NAND好況の残存期間と平常化後の株主向けキャッシュフロー�
 3. 再計算と転用。入力ハッシュと定義版を固定した再生結果が一致する。別の決算期や銘柄へ広げるときは独立したデータで採点し、抽出・計算の失敗を完了として数える件数を0件にする。
 4. 生成と運用の費用。品質が並ぶ候補は、成功1件当たりの全トークン、処理時間の95パーセンタイル、自作の保守範囲の順で比較する。定型実行はモデル0回。解釈が必要な処理を比較する場合はAPIの使用量を記録する。
 
-事業側の出力はNAND契約価格・ビット・原価・供給増計画の変化。投資家向けの出力は好況残存期間別の平常時必要CF。制作者向けの出力は短報と一次資料へ戻れる証拠ID。独立採点と処理時間の比較には同じエントリーポイントを使う。
-
-    src/equity-brief replay --as-of 2026-11-15 --state /tmp/nand-brief --json > /tmp/nand-replay.json
-    uv run python src/equity_brief_eval.py /tmp/nand-replay.json
-
-動的なIFISページは当時の数値を返すスナップショットを使う。ライブの認証付きデータ収集とモデルを用いた解釈は個別に検証する。
-
-[2026年の実行環境込み評価](https://developers.openai.com/cookbook/examples/partners/harness_aware_plugin_evals/harness_aware_plugin_evals)
+事業側の出力はNAND契約価格・ビット・原価・供給増計画の変化。投資家向けの出力は好況残存期間別の平常時必要CF。短報と証拠IDから一次資料へ戻れる。

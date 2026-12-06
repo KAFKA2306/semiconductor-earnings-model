@@ -264,7 +264,7 @@ def run(args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=["run", "replay", "eval"])
+    parser.add_argument("mode", choices=["run", "replay"])
     parser.add_argument("--ticker", default="285A")
     parser.add_argument("--as-of", required=True)
     parser.add_argument("--state", type=Path, required=True)
@@ -273,13 +273,6 @@ def main():
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args()
     try:
-        if args.mode == "eval":
-            from equity_brief_eval import evaluate
-            if args.ticker != "285A" or args.as_of != "2026-11-15":
-                raise ValueError("The benchmark uses ticker 285A at 2026-11-15")
-            return evaluate([sys.executable, str(Path(__file__)), "replay",
-                             "--ticker", args.ticker, "--as-of", args.as_of,
-                             "--state", str(args.state), "--spec", str(args.spec), "--json"], args.state)
         run(args)
     except (ValueError, OSError, subprocess.SubprocessError, IndexError) as error:
         print(json.dumps({"status": "incomplete", "reason": str(error)}, ensure_ascii=False), file=sys.stderr)
