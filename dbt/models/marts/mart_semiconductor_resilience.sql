@@ -1,9 +1,26 @@
 {% set input_path = var('semiconductor_resilience_input', '') %}
 {% set sec_paths = var('semiconductor_resilience_companyfacts', []) %}
 {% set export_path = var('semiconductor_resilience_export', '') %}
+{% set export_query -%}
+    {% if sec_paths %}
+    select entity_id,
+        to_json(map(
+            list(record->>'metric' order by scenario_ordinal) filter (where kind = 'tag'),
+            list(record->'tag' order by scenario_ordinal) filter (where kind = 'tag')
+        )) as selected_tags,
+        coalesce(list(record order by year_ordinal) filter (where kind = 'public_year'), []::json[]) as years,
+        coalesce(list(record order by scenario_ordinal) filter (where kind = 'scenario'), []::json[]) as scenarios,
+        case when count(*) filter (where kind = 'public_year') > 0 then 'reported_annual_resilience_facts'
+            else 'insufficient_annual_resilience_facts' end as quantitative_status
+    from {{ '{{ this }}' }}
+    group by entity_id order by entity_id
+    {% else %}
+    select kind, entity_id, year_ordinal, record from {{ '{{ this }}' }}
+    order by kind, entity_id, year_ordinal, scenario_ordinal
+    {% endif %}
+{%- endset %}
 {{ config(post_hook=[
-    "copy (select kind, entity_id, year_ordinal, record from {{ this }} order by kind, entity_id, year_ordinal, scenario_ordinal) to '"
-    ~ (export_path | replace("'", "''")) ~ "' (format json, array true)"
+    "copy (" ~ export_query ~ ") to '" ~ (export_path | replace("'", "''")) ~ "' (format json, array true)"
 ] if export_path else []) }}
 
 with input as (

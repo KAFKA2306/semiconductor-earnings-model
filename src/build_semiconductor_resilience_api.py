@@ -130,16 +130,9 @@ def build_companies(
         rows = financial_models([], prefer_recency=True, company_sources=source_info)
 
     for row in rows:
-        entity_id, record = row["entity_id"], row["record"]
-        company = companies[entity_id]
-        kind = row["kind"]
-        if kind == "tag":
-            company["selected_tags"][record["metric"]] = record["tag"]
-        elif kind == "scenario":
-            company["scenarios"].append(scenario_record(record))
-        elif kind == "public_year":
-            company["years"].append(record)
-            company["quantitative_status"] = "reported_annual_resilience_facts"
+        company = companies[row.pop("entity_id")]
+        row["scenarios"] = [scenario_record(scenario) for scenario in row["scenarios"]]
+        company.update(row)
     return list(companies.values())
 
 
