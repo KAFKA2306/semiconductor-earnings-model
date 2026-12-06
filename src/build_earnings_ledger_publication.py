@@ -184,12 +184,12 @@ def iso(dt: datetime) -> str:
     return dt.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
 
 
-def _status_by_source(registry: dict[str, Any], audit: dict[str, Any]) -> dict[str, dict[str, Any]]:
+def require_source_coverage(registry: dict[str, Any], audit: dict[str, Any]) -> None:
     sources = registry.get("sources")
     if not isinstance(sources, list) or not sources:
         raise RuntimeError("source registry must contain sources")
     source_ids = [source.get("id") for source in sources]
-    if any(not source_id for source_id in source_ids) or len(source_ids) != len(set(source_ids)):
+    if any(not isinstance(source_id, str) or not source_id for source_id in source_ids) or len(source_ids) != len(set(source_ids)):
         raise RuntimeError("source registry ids must be unique and non-empty")
 
     statuses = audit.get("source_status")
@@ -205,7 +205,6 @@ def _status_by_source(registry: dict[str, Any], audit: dict[str, Any]) -> dict[s
         raise RuntimeError("audit source_status must cover registry sources exactly")
     if any(item.get("status") == "error" for item in by_source.values()):
         raise RuntimeError("cannot persist source cursor from failed source collection")
-    return by_source
 
 
 def build_source_state(
@@ -223,7 +222,7 @@ def build_source_state(
     if not run_at_raw or state.get("last_run_at") != run_at_raw:
         raise RuntimeError("ledger audit/state run binding mismatch")
     run_at = parse_dt(str(run_at_raw))
-    status_by_source = _status_by_source(registry, audit)
+    require_source_coverage(registry, audit)
 
     input_rows = []
     for disposition, rows in (("accepted", accepted), ("rejected", rejected)):
@@ -245,17 +244,13 @@ def build_source_state(
                 "published_at": iso(published),
                 "disposition": disposition,
             })
-    source_rows = [{
-        "source_id": str(source["id"]),
-        "adapter": source.get("adapter"),
-        "enabled": bool(source.get("enabled", True)),
-        "collection_status": status_by_source[str(source["id"])].get("status"),
-    } for source in registry["sources"]]
     output_sources = []
     with TemporaryDirectory(prefix="earnings-source-state-") as temp:
         work = Path(temp)
         source, output = work / "sources.json", work / "result.json"
-        source.write_text(json.dumps({"sources": source_rows, "rows": input_rows}), encoding="utf-8")
+        source.write_text(json.dumps({
+            "sources": registry["sources"], "source_status": audit["source_status"], "rows": input_rows,
+        }), encoding="utf-8")
         _dbt_export("mart_earnings_source_state", work,
                     earnings_source_state_input=str(source), earnings_source_state_export=str(output))
         for item in load_json(output):
