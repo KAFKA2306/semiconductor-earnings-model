@@ -1,16 +1,19 @@
 {% set input_path = var('ai_infrastructure_sec_input', '') %}
 {% set export_path = var('ai_infrastructure_sec_export', '') %}
 {{ config(post_hook=[
-    "copy (select company_ordinal, record from {{ this }} order by company_ordinal, period_end, annual_order, quarter) to '"
+    "copy (select company_ordinal, list(record order by period_end, annual_order, quarter) as records from {{ this }} group by company_ordinal order by company_ordinal) to '"
     ~ (export_path | replace("'", "''")) ~ "' (format json, array true)"
 ] if export_path else []) }}
 
 with input as (
     {% if input_path %}
     select * from read_ndjson('{{ input_path | replace("'", "''") }}',
-        columns = {company_ordinal: 'INTEGER', facts: 'JSON'})
+        columns = {company_ordinal: 'INTEGER', ticker: 'VARCHAR', entity: 'VARCHAR', cik: 'VARCHAR',
+            source_url: 'VARCHAR', source_sha256: 'VARCHAR', facts: 'JSON'})
     {% else %}
-    select null::integer as company_ordinal, null::json as facts where false
+    select null::integer as company_ordinal, null::varchar as ticker, null::varchar as entity,
+        null::varchar as cik, null::varchar as source_url, null::varchar as source_sha256,
+        null::json as facts where false
     {% endif %}
 ), fields as (
     select company_ordinal, cast(f.key as bigint) as ordinal,
@@ -65,11 +68,18 @@ with input as (
     select * from amounts
     qualify min(value::double) over (partition by company_ordinal, annual_order) >= 0
 )
-select company_ordinal, period_end, annual_order, quarter, json_object(
-    'value', value, 'period_end', period_end, 'fiscal_year', fiscal_year, 'fiscal_period', 'Q' || quarter,
-    'as_of', as_of, 'source_facts', source_facts,
+select e.company_ordinal, period_end, annual_order, quarter, json_object(
+    'id', lower(i.ticker) || ':' || period_end || ':cash-paid-for-property-plant-equipment:actual',
+    'entity', i.entity, 'ticker', i.ticker, 'cik', i.cik,
+    'concept_id', '{{ var("ai_infrastructure_sec_concept_id", "") | replace("'", "''") }}',
+    'sec_concept', '{{ var("ai_infrastructure_sec_concept", "") | replace("'", "''") }}',
+    'definition', 'Cash paid to acquire property, plant and equipment as reported under the SEC XBRL cash-flow concept; not total company CapEx when leases or other non-cash additions are included.',
+    'value_type', 'actual', 'value', value, 'unit', 'USD', 'period_end', period_end, 'period_type', 'quarter',
+    'fiscal_year', fiscal_year, 'fiscal_period', 'Q' || quarter, 'as_of', as_of,
+    'source_tier', 'primary_regulatory', 'source_url', i.source_url, 'source_sha256', i.source_sha256,
     'formula', (['Q1 year-to-date', 'Q2 year-to-date - Q1 year-to-date',
-        'Q3 year-to-date - Q2 year-to-date', 'FY - Q3 year-to-date'])[quarter]
+        'Q3 year-to-date - Q2 year-to-date', 'FY - Q3 year-to-date'])[quarter],
+    'source_facts', source_facts
 ) as record
-from eligible
-qualify row_number() over (partition by company_ordinal order by period_end desc, annual_order desc, quarter desc) <= 8
+from eligible e join input i on i.company_ordinal = e.company_ordinal
+qualify row_number() over (partition by e.company_ordinal order by period_end desc, annual_order desc, quarter desc) <= 8

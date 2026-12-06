@@ -74,36 +74,18 @@ def dbt_rows(model: str, variables: dict, export_key: str, facts: list[dict] | N
 
 
 def _quarterly_rows(companies: list[tuple[str, str, int, str, list[dict]]]) -> list[list[dict]]:
+    if not companies:
+        return []
     groups: list[list[dict]] = [[] for _ in companies]
-    result = dbt_rows("mart_ai_infrastructure_sec_cash_ppe", {}, "ai_infrastructure_sec_export", [
-        {"company_ordinal": i, "facts": company[4]} for i, company in enumerate(companies)
+    result = dbt_rows("mart_ai_infrastructure_sec_cash_ppe", {
+        "ai_infrastructure_sec_concept": CONCEPT, "ai_infrastructure_sec_concept_id": CONCEPT_ID,
+    }, "ai_infrastructure_sec_export", [
+        {"company_ordinal": i, "ticker": ticker, "entity": entity, "cik": f"{cik:010d}",
+         "source_url": source_url(cik), "source_sha256": raw_sha256, "facts": facts}
+        for i, (ticker, entity, cik, raw_sha256, facts) in enumerate(companies)
     ])
-    for item in result:
-        ordinal = item["company_ordinal"]
-        ticker, entity, cik, raw_sha256, _ = companies[ordinal]
-        record = item["record"]
-        groups[ordinal].append({
-            "id": f"{ticker.lower()}:{record['period_end']}:cash-paid-for-property-plant-equipment:actual",
-            "entity": entity,
-            "ticker": ticker,
-            "cik": f"{cik:010d}",
-            "concept_id": CONCEPT_ID,
-            "sec_concept": CONCEPT,
-            "definition": "Cash paid to acquire property, plant and equipment as reported under the SEC XBRL cash-flow concept; not total company CapEx when leases or other non-cash additions are included.",
-            "value_type": "actual",
-            "value": record["value"],
-            "unit": "USD",
-            "period_end": record["period_end"],
-            "period_type": "quarter",
-            "fiscal_year": record["fiscal_year"],
-            "fiscal_period": record["fiscal_period"],
-            "as_of": record["as_of"],
-            "source_tier": "primary_regulatory",
-            "source_url": source_url(cik),
-            "source_sha256": raw_sha256,
-            "formula": record["formula"],
-            "source_facts": record["source_facts"],
-        })
+    for row in result:
+        groups[row["company_ordinal"]] = row["records"]
     return groups
 
 
