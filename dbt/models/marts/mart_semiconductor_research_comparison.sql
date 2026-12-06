@@ -3,6 +3,20 @@
 {% set export_query %}
 copy (
     with rows as (select * from {% raw %}{{ this }}{% endraw %}),
+    benchmark as (
+        select content::json->'benchmark' as data from read_text('{{ input_path | replace("'", "''") }}')
+    ), benchmark_counts as (
+        select
+            case when json_type(data->'platforms') = 'ARRAY' then json_array_length(data->'platforms')
+                 else error('benchmark platforms must be an array') end as platforms,
+            case when json_type(data->'implementation_target'->'implemented') = 'ARRAY'
+                 then json_array_length(data->'implementation_target'->'implemented')
+                 else error('benchmark implemented capabilities must be an array') end as implemented,
+            case when json_type(data->'implementation_target'->'remaining') = 'ARRAY'
+                 then json_array_length(data->'implementation_target'->'remaining')
+                 else error('benchmark remaining capabilities must be an array') end as remaining
+        from benchmark
+    ),
     companies as (
         select entity_id, min(ordinal) as first_ordinal, last(record order by ordinal) as record
         from rows where kind = 'company' group by entity_id
@@ -25,6 +39,9 @@ copy (
             derived_metric_count := count(*) filter (where kind = 'db_derived_metrics'),
             evaluation_count := count(*) filter (where kind = 'db_evaluations'),
             evidence_edge_count := count(*) filter (where kind = 'db_evidence_edges'),
+            benchmark_platform_count := (select platforms from benchmark_counts),
+            implemented_capability_count := (select implemented from benchmark_counts),
+            remaining_capability_count := (select remaining from benchmark_counts),
             classification_counts := map(list(entity_id order by entity_id) filter (where kind = 'count'),
             list(record order by entity_id) filter (where kind = 'count'))
         ) as summary,

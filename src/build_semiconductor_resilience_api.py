@@ -175,13 +175,13 @@ def format_company_comparison(company: dict[str, Any], reason_inputs: dict[str, 
     company["classification_reasons"] = reasons
 
 
-def build_comparison(resilience: list[dict[str, Any]], profit: list[dict[str, Any]]) -> tuple[
+def build_comparison(resilience: list[dict[str, Any]], profit: list[dict[str, Any]], benchmark: dict[str, Any]) -> tuple[
     list[dict[str, Any]], list[dict[str, Any]], dict[str, Any], dict[str, list[dict[str, Any]]]
 ]:
     with TemporaryDirectory(prefix="semiconductor-research-") as temp:
         work = Path(temp)
         source, output = work / "input.json", work / "comparison.json"
-        source.write_text(json.dumps({"resilience": resilience, "profit": profit}, ensure_ascii=False),
+        source.write_text(json.dumps({"resilience": resilience, "profit": profit, "benchmark": benchmark}, ensure_ascii=False),
                           encoding="utf-8")
         subprocess.run(
             ["uv", "run", "--no-project", "--with", "dbt-duckdb==1.11.0", "dbt", "run",
@@ -205,7 +205,7 @@ def build_comparison(resilience: list[dict[str, Any]], profit: list[dict[str, An
 def publish_research(resilience: dict[str, Any]) -> None:
     profit, ontology, benchmark = load(PROFIT_PATH), load(ONTOLOGY_PATH), load(BENCHMARK_PATH)
     companies, peer_groups, summary, database = build_comparison(
-        resilience["companies"], profit["companies"])
+        resilience["companies"], profit["companies"], benchmark)
     reported_facts, derived_metrics, evaluations, evidence_edges = (
         database[key] for key in ("reported_facts", "derived_metrics", "evaluations", "evidence_edges")
     )
@@ -213,7 +213,7 @@ def publish_research(resilience: dict[str, Any]) -> None:
         "schema_version":"semiconductor-research-workbench.v2","generated_at":datetime.now(timezone.utc).isoformat(),
         "source_api_hashes":{"resilience":resilience["content_hash"],"profit":profit["content_hash"]},
         "ontology":ontology,"benchmark":benchmark,
-        "summary":{**summary,"benchmark_platform_count":len(benchmark["platforms"]),"implemented_capability_count":len(benchmark["implementation_target"]["implemented"]),"remaining_capability_count":len(benchmark["implementation_target"]["remaining"])},
+        "summary":summary,
         "peer_groups":peer_groups,"companies":companies,
         "database":{"entities":database["entities"],"reported_facts":reported_facts,"derived_metrics":derived_metrics,"evaluations":evaluations,"evidence_edges":evidence_edges},
     }
