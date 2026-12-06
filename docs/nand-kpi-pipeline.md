@@ -85,4 +85,3 @@ The workflow installs `poppler-utils`, checks official sources, validates candid
 - GitHub Pages: `https://kafka2306.github.io/semiconductor-earnings-model/`
 - JSON: `https://kafka2306.github.io/semiconductor-earnings-model/api/v3/financial-database/index.json`
 - SQLite: `https://kafka2306.github.io/semiconductor-earnings-model/api/v3/financial-database/financial.db`
-
