@@ -42,13 +42,19 @@ with input as (
         order by observations.first_key, observations.second_key,
             observations.record->>'concept_id', observations.record->>'id', ordinal
     ) = 1
+), sourced_observations as (
+    select 'observation' as kind,
+        case when source_id is null then record
+            else json_merge_patch(record, json_object('source_id', source_id)) end as record,
+        ordinal, first_key, second_key
+    from observations
 ), latest_actuals as (
     select 'latest_actuals' as kind, record, ordinal,
         record->>'entity_id' as first_key, record->>'concept_id' as second_key
-    from accepted
+    from sourced_observations
     where (record->>'value_type') = 'actual'
     qualify row_number() over (
-        partition by first_key, second_key
+        partition by record->>'entity_id', record->>'concept_id'
         order by coalesce(record->>'period_end', '') desc,
             coalesce(record->>'filed_at', '') desc,
             coalesce(try_cast(record->>'revision' as integer), 0) desc, record->>'id', ordinal
@@ -118,9 +124,9 @@ with input as (
     group by entity_id
 ), entity_lookup as (
     select 'entity_lookup' as kind,
-        json_object('id', record->>'id', 'name', record->>'name',
-            'ticker', record->>'ticker', 'role', record->>'role') as record,
-        ordinal, record->>'id' as first_key, '' as second_key
+        coalesce(json_group_object(first_key, json_object('name', record->>'name',
+            'ticker', record->>'ticker', 'role', record->>'role')), '{}'::json) as record,
+        0::bigint as ordinal, '' as first_key, '' as second_key
     from entity_records
 ), coverage_counts as (
     select first_key as entity_id, count(*) as observation_count,
@@ -221,11 +227,7 @@ select * from nand_comparisons
 union all
 select * from sources
 union all
-select 'observation' as kind,
-    case when source_id is null then record
-        else json_merge_patch(record, json_object('source_id', source_id)) end as record,
-    ordinal, first_key, second_key
-from observations
+select * from sourced_observations
 union all
 select * from evidence_edges
 union all

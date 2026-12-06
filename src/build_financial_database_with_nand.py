@@ -232,22 +232,19 @@ def build_financial_views(
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]], int, dict[str, Any], list[dict[str, Any]], dict[str, Any]]:
     r = run_financial_models(inputs)
     records = observation_records(r)
-    by_id = {record["id"]: record for record in records}
     sources = [row["record"] for row in r if row["kind"] == "source"]
     entities = [row["record"] for row in r if row["kind"] == "entity"]
     evidence = [row["record"] for row in r if row["kind"] == "nand_evidence"]
     nand_count, = [row["record"]["count"] for row in r if row["kind"] == "nand_count"]
     coverage = [row["record"] for row in r if row["kind"] == "audit_coverage"]
     summary, = [row["record"] for row in r if row["kind"] == "audit_summary"]
+    entity_lookup, = [row["record"] for row in r if row["kind"] == "entity_lookup"]
     return entities, records, sources, evidence, nand_count, {
-        "latest_actuals": [by_id[row["record"]["id"]] for row in r if row["kind"] == "latest_actuals"],
+        "latest_actuals": [row["record"] for row in r if row["kind"] == "latest_actuals"],
         "workbench_history": [row["record"] for row in r if row["kind"] == "workbench_history"],
         "latest_metrics": [row["record"] for row in r if row["kind"] == "latest_metrics"],
         "nand_kpi_comparisons": [row["record"] for row in r if row["kind"] == "nand_kpi_comparisons"],
-        "entity_lookup": {
-            row["record"]["id"]: {key: row["record"][key] for key in ("name", "ticker", "role")}
-            for row in r if row["kind"] == "entity_lookup"
-        },
+        "entity_lookup": entity_lookup,
         "recipes": [
             {
                 "id": "latest_company_snapshot",
