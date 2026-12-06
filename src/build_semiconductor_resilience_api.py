@@ -196,13 +196,6 @@ def company_comparison_record(company: dict[str, Any], results: dict[str, Any]) 
 def build_comparison(resilience: list[dict[str, Any]], profit: list[dict[str, Any]]) -> tuple[
     list[dict[str, Any]], list[dict[str, Any]], dict[str, int], dict[str, list[dict[str, Any]]]
 ]:
-    companies: dict[str, dict[str, Any]] = {}
-    classifications: dict[str, dict[str, Any]] = {}
-    groups: list[dict[str, Any]] = []
-    counts: dict[str, int] = {}
-    database: dict[str, list[dict[str, Any]]] = {key: [] for key in (
-        "entities", "reported_facts", "derived_metrics", "evaluations", "evidence_edges"
-    )}
     with TemporaryDirectory(prefix="semiconductor-research-") as temp:
         work = Path(temp)
         source, output = work / "input.json", work / "comparison.json"
@@ -217,21 +210,14 @@ def build_comparison(resilience: list[dict[str, Any]], profit: list[dict[str, An
             cwd=ROOT.resolve() / "dbt",
             env={**os.environ, "SEMICON_DBT_DATABASE": str(work / "comparison.duckdb")}, check=True,
         )
-        for row in json.loads(output.read_text(encoding="utf-8")):
-            kind, identifier, record = row["kind"], row["entity_id"], row["record"]
-            if kind.startswith("db_"):
-                database[kind.removeprefix("db_")].append(record)
-            elif kind == "group":
-                groups.append(record)
-            elif kind == "count":
-                counts[identifier] = record
-            elif kind == "classification":
-                classifications[identifier] = record
-            elif kind == "company":
-                companies[identifier] = record
-    for identifier, record in classifications.items():
-        company_comparison_record(companies[identifier], record)
-    return list(companies.values()), groups, counts, database
+        result, = json.loads(output.read_text(encoding="utf-8"))
+    companies = []
+    for row in result["companies"]:
+        company = row["company"]
+        if row["classification"] is not None:
+            company_comparison_record(company, row["classification"])
+        companies.append(company)
+    return companies, result["peer_groups"], result["classification_counts"], result["database"]
 
 
 def publish_research(resilience: dict[str, Any]) -> None:

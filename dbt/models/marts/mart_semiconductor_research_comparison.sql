@@ -1,9 +1,34 @@
 {% set input_path = var('semiconductor_research_input', '') %}
 {% set export_path = var('semiconductor_research_export', '') %}
-{{ config(post_hook=[
-    "copy (select kind, entity_id, record from {{ this }} order by kind, case when kind = 'company' or starts_with(kind, 'db_') then '' else entity_id end, ordinal) to '"
-    ~ (export_path | replace("'", "''")) ~ "' (format json, array true)"
-] if export_path else []) }}
+{% set export_query %}
+copy (
+    with rows as (select * from {% raw %}{{ this }}{% endraw %}),
+    companies as (
+        select entity_id, min(ordinal) as first_ordinal, last(record order by ordinal) as record
+        from rows where kind = 'company' group by entity_id
+    ), classifications as (
+        select entity_id, last(record order by ordinal) as record
+        from rows where kind = 'classification' group by entity_id
+    )
+    select (
+        select coalesce(list(struct_pack(company := c.record, classification := r.record)
+            order by c.first_ordinal), [])
+        from companies c left join classifications r using (entity_id)
+    ) as companies,
+        coalesce(list(record order by entity_id, ordinal) filter (where kind = 'group'), []) as peer_groups,
+        map(list(entity_id order by entity_id) filter (where kind = 'count'),
+            list(record order by entity_id) filter (where kind = 'count')) as classification_counts,
+        struct_pack(
+            entities := coalesce(list(record order by ordinal) filter (where kind = 'db_entities'), []),
+            reported_facts := coalesce(list(record order by ordinal) filter (where kind = 'db_reported_facts'), []),
+            derived_metrics := coalesce(list(record order by ordinal) filter (where kind = 'db_derived_metrics'), []),
+            evaluations := coalesce(list(record order by ordinal) filter (where kind = 'db_evaluations'), []),
+            evidence_edges := coalesce(list(record order by ordinal) filter (where kind = 'db_evidence_edges'), [])
+        ) as database
+    from rows
+) to '{{ export_path | replace("'", "''") }}' (format json, array true)
+{% endset %}
+{{ config(post_hook=[export_query] if export_path else []) }}
 
 with source as (
     {% if input_path %}
