@@ -15,7 +15,9 @@
 {% set input = var('google_sheets_input', '') %}
 {% set destination = var('google_sheets_export', '') %}
 {{ config(post_hook=[
-    "copy (select * from {{ this }} order by tab_order, row_order) to '"
+    "copy (select tab, list(cells order by row_order) as rows, "
+    ~ "coalesce(first(json_text_positions order by row_order) filter (where row_order > 0), []::int[]) as json_text_positions "
+    ~ "from {{ this }} group by tab, tab_order order by tab_order) to '"
     ~ (destination | replace("'", "''")) ~ "' (format json, array true)"
 ] if destination else []) }}
 

@@ -51,15 +51,13 @@ def build_projection(root: Path = ROOT) -> dict[str, list[list[Any]]]:
             env={**os.environ, "SEMICON_DBT_DATABASE": str(work / "sheets.duckdb"),
                  "DBT_SEND_ANONYMOUS_USAGE_STATS": "false"},
         )
-        rows = json.loads(output.read_text(encoding="utf-8"))
+        sheets = json.loads(output.read_text(encoding="utf-8"))
 
-    tabs: dict[str, list[list[Any]]] = {}
-    for row in rows:
-        cells = row["cells"]
-        for position in row["json_text_positions"]:
-            cells[position] = json.dumps(cells[position], ensure_ascii=False, sort_keys=True)
-        tabs.setdefault(row["tab"], []).append(cells)
-    return tabs
+    for sheet in sheets:
+        for cells in sheet["rows"][1:] if sheet["json_text_positions"] else ():
+            for position in sheet["json_text_positions"]:
+                cells[position] = json.dumps(cells[position], ensure_ascii=False, sort_keys=True)
+    return {sheet["tab"]: sheet["rows"] for sheet in sheets}
 
 
 def _google_json(url: str, token: str, *, method: str = "GET", payload: dict[str, Any] | None = None) -> dict[str, Any]:
