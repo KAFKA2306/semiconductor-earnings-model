@@ -44,6 +44,6 @@ lineage manifestに記録されたSHA-256と現在のartifactが異なる場合�
 
 - MCP: `src/mcp_server.py`
 - REST Data API: `src/data_platform_rest.py`
-- CLI: `python -m src.data_platform_cli ...`
+- CLI: `python -m src.data_platform ...`
 
 各adapterは同じservice methodを呼び、adapter側で財務値・freshness・quality statusを再計算しません。

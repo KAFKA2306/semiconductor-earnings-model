@@ -40,8 +40,8 @@ CIではOntology定義、実データprojection、参照整合性、MCP/REST/CLI
 CLI:
 
 ```bash
-uv run python -m src.data_platform_cli get_ontology_definition
-uv run python -m src.data_platform_cli get_ontology_snapshot
+uv run python -m src.data_platform get_ontology_definition
+uv run python -m src.data_platform get_ontology_snapshot
 ```
 
 REST:
@@ -87,19 +87,19 @@ export ONTOLOGY_ACTION_TOKEN='replace-with-secret'
 状態確認:
 
 ```bash
-uv run python -m src.data_platform_cli get_ontology_action_status
+uv run python -m src.data_platform get_ontology_action_status
 ```
 
 dry-run:
 
 ```bash
-uv run python -m src.data_platform_cli execute_ontology_action '{"action_type":"supersedeObservation","object_type":"Observation","primary_key":"micron:2026-05-28:eps_diluted:consolidated:actual:gaap","parameters":{"replacement_observation_id":"micron:2026-05-28:eps_diluted:consolidated:actual:non_gaap"},"idempotency_key":"example-001","expected_version":0,"dry_run":true}'
+uv run python -m src.data_platform execute_ontology_action '{"action_type":"supersedeObservation","object_type":"Observation","primary_key":"micron:2026-05-28:eps_diluted:consolidated:actual:gaap","parameters":{"replacement_observation_id":"micron:2026-05-28:eps_diluted:consolidated:actual:non_gaap"},"idempotency_key":"example-001","expected_version":0,"dry_run":true}'
 ```
 
 本実行では`dry_run:false`にする。戻す場合は実行結果の`action_id`と現在のversionを使う。
 
 ```bash
-uv run python -m src.data_platform_cli rollback_ontology_action '{"action_id":"action:...","idempotency_key":"rollback-example-001","expected_version":1}'
+uv run python -m src.data_platform rollback_ontology_action '{"action_id":"action:...","idempotency_key":"rollback-example-001","expected_version":1}'
 ```
 
 REST POSTは`Authorization: Bearer $ONTOLOGY_ACTION_TOKEN`を必須とする。
@@ -126,8 +126,8 @@ GET /api/data-platform/v1/ontology/objects/Observation/micron:2026-05-28:revenue
 CLI:
 
 ```bash
-uv run python -m src.data_platform_cli search_ontology_objects '{"object_type":"Issuer","query":"Micron","limit":10}'
-uv run python -m src.data_platform_cli get_ontology_neighbors '{"object_type":"Observation","primary_key":"micron:2026-05-28:revenue:consolidated:actual"}'
+uv run python -m src.data_platform search_ontology_objects '{"object_type":"Issuer","query":"Micron","limit":10}'
+uv run python -m src.data_platform get_ontology_neighbors '{"object_type":"Observation","primary_key":"micron:2026-05-28:revenue:consolidated:actual"}'
 ```
 
 Observationから `observationSubject` / `observationConcept` / `observationSource` / `disclosedIn`

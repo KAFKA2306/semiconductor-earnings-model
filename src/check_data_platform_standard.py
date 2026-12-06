@@ -10,7 +10,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from src.data_platform import DataPlatformService
-from src.data_platform_cli import execute as cli_execute
+from src.data_platform import execute as cli_execute
 from src.data_platform_rest import dispatch_rest
 
 CONFIG_PATH = ROOT / "config" / "project.json"

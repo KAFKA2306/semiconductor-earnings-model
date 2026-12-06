@@ -12,7 +12,7 @@ if str(ROOT) not in sys.path:
 from mcp import Client
 
 from src.data_platform import DataPlatformService
-from src.data_platform_cli import execute as cli_execute
+from src.data_platform import execute as cli_execute
 from src.data_platform_rest import dispatch_rest
 from src.mcp_server import PROTOCOL_VERSION, mcp
 
