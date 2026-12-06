@@ -166,18 +166,6 @@ def load(path: Path) -> dict[str, Any]:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def build_company(company: dict[str, Any], profit_company: dict[str, Any] | None) -> dict[str, Any]:
-    years = company["years"]
-    quarters = profit_company.get("quarters", []) if profit_company else []
-    return {
-        "id": company["id"], "name": company["name"], "ticker": company["ticker"], "cik": str(company["cik"]),
-        "role": company["role"], "peer_group_id": company["role"], "latest_annual_period": years[0]["period_end"],
-        "history_years": len(years), "quarter_history": len(quarters),
-        "quality": {"selected_tags": company["selected_tags"]},
-        "annual_history": years, "quarterly_history": quarters, "scenarios": company["scenarios"],
-    }
-
-
 def company_comparison_record(company: dict[str, Any], results: dict[str, Any]) -> None:
     metrics = results["metrics"]
     company["classification"] = results["classification"]
@@ -205,10 +193,11 @@ def company_comparison_record(company: dict[str, Any], results: dict[str, Any]) 
     quality["flags"] = results["quality_flags"]
 
 
-def attach_comparison(companies: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], dict[str, int], dict[str, list[dict[str, Any]]]]:
-    by_id = {company["id"]: company for company in companies}
-    for company in companies:
-        company["evaluations"], company["peer_context"] = [], {}
+def build_comparison(resilience: list[dict[str, Any]], profit: list[dict[str, Any]]) -> tuple[
+    list[dict[str, Any]], list[dict[str, Any]], dict[str, int], dict[str, list[dict[str, Any]]]
+]:
+    companies: dict[str, dict[str, Any]] = {}
+    classifications: dict[str, dict[str, Any]] = {}
     groups: list[dict[str, Any]] = []
     counts: dict[str, int] = {}
     database: dict[str, list[dict[str, Any]]] = {key: [] for key in (
@@ -217,13 +206,8 @@ def attach_comparison(companies: list[dict[str, Any]]) -> tuple[list[dict[str, A
     with TemporaryDirectory(prefix="semiconductor-research-") as temp:
         work = Path(temp)
         source, output = work / "input.json", work / "comparison.json"
-        source.write_text(json.dumps([
-            {
-                **{key: company[key] for key in ("id", "name", "ticker", "cik", "role", "peer_group_id", "annual_history", "quarterly_history", "scenarios")},
-                "selected_capex_tag": company["quality"]["selected_tags"]["capital_expenditures"],
-            }
-            for company in companies
-        ], ensure_ascii=False), encoding="utf-8")
+        source.write_text(json.dumps({"resilience": resilience, "profit": profit}, ensure_ascii=False),
+                          encoding="utf-8")
         subprocess.run(
             ["uv", "run", "--no-project", "--with", "dbt-duckdb==1.11.0", "dbt", "run",
              "--profiles-dir", ".", "--target-path", str(work), "--log-path", str(work),
@@ -242,15 +226,18 @@ def attach_comparison(companies: list[dict[str, Any]]) -> tuple[list[dict[str, A
             elif kind == "count":
                 counts[identifier] = record
             elif kind == "classification":
-                company_comparison_record(by_id[identifier], record)
-    return groups, counts, database
+                classifications[identifier] = record
+            elif kind == "company":
+                companies[identifier] = record
+    for identifier, record in classifications.items():
+        company_comparison_record(companies[identifier], record)
+    return list(companies.values()), groups, counts, database
 
 
 def publish_research(resilience: dict[str, Any]) -> None:
     profit, ontology, benchmark = load(PROFIT_PATH), load(ONTOLOGY_PATH), load(BENCHMARK_PATH)
-    profit_by_id = {company["id"]: company for company in profit["companies"]}
-    companies = [build_company(company, profit_by_id.get(company["id"])) for company in resilience["companies"] if company.get("years")]
-    peer_groups, classification_counts, database = attach_comparison(companies)
+    companies, peer_groups, classification_counts, database = build_comparison(
+        resilience["companies"], profit["companies"])
     reported_facts, derived_metrics, evaluations, evidence_edges = (
         database[key] for key in ("reported_facts", "derived_metrics", "evaluations", "evidence_edges")
     )

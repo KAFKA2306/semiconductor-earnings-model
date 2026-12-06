@@ -1,18 +1,32 @@
 {% set input_path = var('semiconductor_research_input', '') %}
 {% set export_path = var('semiconductor_research_export', '') %}
 {{ config(post_hook=[
-    "copy (select kind, entity_id, record from {{ this }} order by kind, case when starts_with(kind, 'db_') then '' else entity_id end, ordinal) to '"
+    "copy (select kind, entity_id, record from {{ this }} order by kind, case when kind = 'company' or starts_with(kind, 'db_') then '' else entity_id end, ordinal) to '"
     ~ (export_path | replace("'", "''")) ~ "' (format json, array true)"
 ] if export_path else []) }}
 
-with input as (
+with source as (
     {% if input_path %}
-    select e.key::integer as ordinal, e.value as company
-    from read_text('{{ input_path | replace("'", "''") }}'),
-        lateral json_each(content::json) e
+    select content::json as data from read_text('{{ input_path | replace("'", "''") }}')
     {% else %}
-    select null::integer as ordinal, null::json as company where false
+    select null::json as data where false
     {% endif %}
+), profit as (
+    select p.value->>'id' as id, p.value->'quarters' as quarters
+    from source, lateral json_each(data->'profit') p
+    qualify row_number() over (partition by id order by p.key::integer desc) = 1
+), input as (
+    select r.key::integer as ordinal,
+        json_object('id', r.value->'id', 'name', r.value->'name', 'ticker', r.value->'ticker',
+            'cik', coalesce(r.value->>'cik', 'None'), 'role', r.value->'role', 'peer_group_id', r.value->'role',
+            'latest_annual_period', r.value->'years'->0->'period_end', 'history_years', json_array_length(r.value->'years'),
+            'quarter_history', json_array_length(coalesce(p.quarters, '[]'::json)),
+            'quality', json_object('selected_tags', r.value->'selected_tags'),
+            'annual_history', r.value->'years', 'quarterly_history', coalesce(p.quarters, '[]'::json),
+            'scenarios', r.value->'scenarios', 'evaluations', '[]'::json, 'peer_context', '{}'::json) as company
+    from source cross join lateral json_each(data->'resilience') r
+    left join profit p on p.id = r.value->>'id'
+    where json_array_length(r.value->'years') > 0
 ), history as (
     select company->>'id' as id, count(*) as years,
         count(*) filter (where (year.value->'free_cash_flow'->>'reported_value')::double >= 0) as positive_years,
@@ -203,7 +217,7 @@ select 'classification', id, ordinal,
             case when years < 5 then 'annual_history_under_five_years' end,
             case when latest->>'short_term_investments' is null then 'short_term_investments_not_separately_reported' end,
             case when metrics->>'total_debt_usd' is null then 'debt_unavailable' end,
-            case when company->>'selected_capex_tag' = 'PaymentsToAcquireProductiveAssets' then 'alternative_capex_concept' end,
+            case when company->'quality'->'selected_tags'->>'capital_expenditures' = 'PaymentsToAcquireProductiveAssets' then 'alternative_capex_concept' end,
             case when not checks.quarterly_profit then 'quarterly_profit_unavailable' end,
             case when prior is null then 'prior_year_comparable_quarter_unavailable' end
         ], lambda flag: flag is not null))
@@ -249,6 +263,8 @@ select 'db_evidence_edges', id, company_ordinal::bigint * 1000000 + 10000 + ordi
     json_object('from_id', 'evaluation:' || id || ':' || rule_id,
         'relationship', 'uses_metric', 'to_id', 'metric:' || id || ':' || metric)
 from evaluations
+union all
+select 'company', company->>'id', ordinal, company from input
 union all
 select 'db_entities', company->>'id', ordinal::bigint,
     json_object('id', company->'id', 'type', 'issuer', 'name', company->'name',
