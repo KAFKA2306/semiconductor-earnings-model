@@ -1,7 +1,7 @@
 {% set input_path = var('semiconductor_research_input', '') %}
 {% set export_path = var('semiconductor_research_export', '') %}
 {{ config(post_hook=[
-    "copy (select kind, entity_id, metric, record from {{ this }} order by kind, case when starts_with(kind, 'db_') then '' else entity_id end, ordinal) to '"
+    "copy (select kind, entity_id, record from {{ this }} order by kind, case when starts_with(kind, 'db_') then '' else entity_id end, ordinal) to '"
     ~ (export_path | replace("'", "''")) ~ "' (format json, array true)"
 ] if export_path else []) }}
 
@@ -124,6 +124,10 @@ with input as (
     from selected_metrics m
     join selected_metrics p on p.peer_group_id = m.peer_group_id and p.metric = m.metric
     group by m.id, m.metric, m.ordinal, m.value
+), peer_contexts as (
+    select id, json_group_object(metric, json_object('peer_median', peer_median, 'peer_count', peer_count,
+        'peer_percentile', peer_percentile)) as peer_context
+    from peers group by id
 ), peer_medians as (
     select peer_group_id, metric, median(value) as value
     from selected_metrics where ordinal <= 5 group by peer_group_id, metric
@@ -148,6 +152,10 @@ with input as (
         (4, 'operating_profitability', 'operating_margin', 0),
         (5, 'minimum_data_quality', 'data_completeness', 0.8)
     ) r(ordinal, rule_id, metric, cutoff)
+), company_evaluations as (
+    select id, list(json_object('rule_id', rule_id, 'value', original, 'result', result)
+        order by ordinal) as evaluations
+    from evaluations group by id
 ), annual_records as (
     select c.id as entity_id, c.ordinal::bigint * 1000000 + y.key::integer * 100 as ord,
         y.value->>'period_end' as period_end, y.value as year
@@ -181,21 +189,15 @@ with input as (
     from companies c, lateral json_each(c.metrics) m
     where json_type(m.value) in ('NULL', 'BIGINT', 'UBIGINT', 'DOUBLE')
 )
-select 'peer' as kind, id as entity_id, metric, ordinal,
-    json_object('peer_median', peer_median, 'peer_count', peer_count, 'peer_percentile', peer_percentile) as record
-from peers
-union all
-select 'group', peer_group_id, null, 0, json_object('id', peer_group_id,
+select 'group' as kind, peer_group_id as entity_id, 0 as ordinal, json_object('id', peer_group_id,
     'label_ja', case when peer_group_id = 'semiconductor-equipment' then '半導体製造装置' else '半導体' end,
-    'member_ids', member_ids, 'medians', medians)
+    'member_ids', member_ids, 'medians', medians) as record
 from members join group_metrics using (peer_group_id)
 union all
-select 'evaluation', id, rule_id, ordinal, json_object('rule_id', rule_id, 'value', original, 'result', result)
-from evaluations
-union all
-select 'classification', id, null, ordinal,
+select 'classification', id, ordinal,
     json_object('classification', classification, 'metrics', metrics, 'required_checks', checks,
         'positive_years', positive_years,
+        'evaluations', coalesce(evaluations, []), 'peer_context', coalesce(peer_context, '{}'::json),
         'latest_quarter_period', quarter->'period_end', 'self_funding', self_funding,
         'quality_flags', list_filter([
             case when years < 5 then 'annual_history_under_five_years' end,
@@ -206,14 +208,16 @@ select 'classification', id, null, ordinal,
             case when prior is null then 'prior_year_comparable_quarter_unavailable' end
         ], lambda flag: flag is not null))
 from companies
+left join company_evaluations using (id)
+left join peer_contexts using (id)
 union all
-select 'count', category, null, 0, to_json(count(id))
+select 'count', category, 0, to_json(count(id))
 from (values ('resilient'), ('watch'), ('vulnerable'), ('incomplete')) s(category)
 left join companies on classification = category
 group by category
 
 union all
-select 'db_reported_facts', entity_id, null, ordinal, json_object(
+select 'db_reported_facts', entity_id, ordinal, json_object(
     'id', 'fact:' || entity_id || ':' || period_end || ':' || concept,
     'issuer_id', entity_id, 'concept_id', concept, 'xbrl_tag', fact->'fact_tag', 'value', fact->'reported_value',
     'unit', case when json_exists(fact, '$.unit') then fact->'unit' else '"USD"'::json end,
@@ -222,31 +226,31 @@ select 'db_reported_facts', entity_id, null, ordinal, json_object(
     'form', fact->'form', 'accession', fact->'accession', 'source_url', fact->'source_url')
 from reported_facts
 union all
-select 'db_derived_metrics', entity_id, null, ordinal, json_object(
+select 'db_derived_metrics', entity_id, ordinal, json_object(
     'id', metric_id, 'issuer_id', entity_id, 'metric_id', metric, 'value', fact->'reported_value',
     'unit', 'USD', 'period_end', period_end, 'formula', fact->'derivation')
 from annual_metrics
 union all
-select 'db_derived_metrics', entity_id, null, ordinal, json_object(
+select 'db_derived_metrics', entity_id, ordinal, json_object(
     'id', 'metric:' || entity_id || ':' || metric, 'issuer_id', entity_id, 'metric_id', metric, 'value', value,
     'unit', case when ends_with(metric, '_usd') then 'USD' when ends_with(metric, '_bps') then 'basis_points' else 'ratio' end,
     'period_end', period_end)
 from metric_records
 union all
-select 'db_evaluations', id, null, company_ordinal::bigint * 1000000 + ordinal, json_object(
+select 'db_evaluations', id, company_ordinal::bigint * 1000000 + ordinal, json_object(
     'id', 'evaluation:' || id || ':' || rule_id, 'issuer_id', id, 'rule_id', rule_id, 'value', original, 'result', result)
 from evaluations
 union all
-select 'db_evidence_edges', entity_id, null, ordinal,
+select 'db_evidence_edges', entity_id, ordinal,
     json_object('from_id', from_id, 'relationship', 'derived_from', 'to_id', to_id)
 from annual_edges
 union all
-select 'db_evidence_edges', id, null, company_ordinal::bigint * 1000000 + 10000 + ordinal,
+select 'db_evidence_edges', id, company_ordinal::bigint * 1000000 + 10000 + ordinal,
     json_object('from_id', 'evaluation:' || id || ':' || rule_id,
         'relationship', 'uses_metric', 'to_id', 'metric:' || id || ':' || metric)
 from evaluations
 union all
-select 'db_entities', company->>'id', null, ordinal::bigint,
+select 'db_entities', company->>'id', ordinal::bigint,
     json_object('id', company->'id', 'type', 'issuer', 'name', company->'name',
         'ticker', company->'ticker', 'cik', company->'cik', 'role', company->'role',
         'peer_group_id', company->'peer_group_id')

@@ -183,6 +183,11 @@ def company_comparison_record(company: dict[str, Any], results: dict[str, Any]) 
     company["classification"] = results["classification"]
     company["metrics"] = metrics
     company["latest_quarter_period"] = results["latest_quarter_period"]
+    company["evaluations"] = results["evaluations"]
+    company["peer_context"] = results["peer_context"]
+    for record in company["peer_context"].values():
+        rank = record["peer_percentile"]
+        record["peer_percentile"] = None if rank is None else round(rank, 4)
     quality = company["quality"]
     checks = results["required_checks"]
     quality["required_checks"] = checks
@@ -238,12 +243,6 @@ def attach_comparison(companies: list[dict[str, Any]]) -> tuple[list[dict[str, A
                 counts[identifier] = record
             elif kind == "classification":
                 company_comparison_record(by_id[identifier], record)
-            elif kind == "evaluation":
-                by_id[identifier]["evaluations"].append(record)
-            elif kind == "peer":
-                rank = record["peer_percentile"]
-                record["peer_percentile"] = None if rank is None else round(rank, 4)
-                by_id[identifier]["peer_context"][row["metric"]] = record
     return groups, counts, database
 
 
