@@ -16,8 +16,15 @@ copy (
         from companies c left join classifications r using (entity_id)
     ) as companies,
         coalesce(list(record order by entity_id, ordinal) filter (where kind = 'group'), []) as peer_groups,
-        map(list(entity_id order by entity_id) filter (where kind = 'count'),
-            list(record order by entity_id) filter (where kind = 'count')) as classification_counts,
+        struct_pack(
+            company_count := (select count(*) from companies),
+            reported_fact_count := count(*) filter (where kind = 'db_reported_facts'),
+            derived_metric_count := count(*) filter (where kind = 'db_derived_metrics'),
+            evaluation_count := count(*) filter (where kind = 'db_evaluations'),
+            evidence_edge_count := count(*) filter (where kind = 'db_evidence_edges'),
+            classification_counts := map(list(entity_id order by entity_id) filter (where kind = 'count'),
+            list(record order by entity_id) filter (where kind = 'count'))
+        ) as summary,
         struct_pack(
             entities := coalesce(list(record order by ordinal) filter (where kind = 'db_entities'), []),
             reported_facts := coalesce(list(record order by ordinal) filter (where kind = 'db_reported_facts'), []),

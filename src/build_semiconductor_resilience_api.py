@@ -110,15 +110,6 @@ def scenario_result(liquid_reserve: int, operating_cash_flow: int, capex: int, s
     return scenario_record(next(row["record"] for row in rows if row["kind"] == "scenario"))
 
 
-def choose_recency_aware_tag_rows(
-    facts: dict[str, Any],
-    tags: Iterable[str],
-    *,
-    annual: bool,
-) -> tuple[str | None, dict[Any, dict[str, Any]]]:
-    return choose_tag_rows(facts, tags, annual=annual, prefer_recency=True)
-
-
 def build_companies(
     entities: list[dict[str, Any]], user_agent: str,
 ) -> list[dict[str, Any]]:
@@ -194,7 +185,7 @@ def company_comparison_record(company: dict[str, Any], results: dict[str, Any]) 
 
 
 def build_comparison(resilience: list[dict[str, Any]], profit: list[dict[str, Any]]) -> tuple[
-    list[dict[str, Any]], list[dict[str, Any]], dict[str, int], dict[str, list[dict[str, Any]]]
+    list[dict[str, Any]], list[dict[str, Any]], dict[str, Any], dict[str, list[dict[str, Any]]]
 ]:
     with TemporaryDirectory(prefix="semiconductor-research-") as temp:
         work = Path(temp)
@@ -217,12 +208,12 @@ def build_comparison(resilience: list[dict[str, Any]], profit: list[dict[str, An
         if row["classification"] is not None:
             company_comparison_record(company, row["classification"])
         companies.append(company)
-    return companies, result["peer_groups"], result["classification_counts"], result["database"]
+    return companies, result["peer_groups"], result["summary"], result["database"]
 
 
 def publish_research(resilience: dict[str, Any]) -> None:
     profit, ontology, benchmark = load(PROFIT_PATH), load(ONTOLOGY_PATH), load(BENCHMARK_PATH)
-    companies, peer_groups, classification_counts, database = build_comparison(
+    companies, peer_groups, summary, database = build_comparison(
         resilience["companies"], profit["companies"])
     reported_facts, derived_metrics, evaluations, evidence_edges = (
         database[key] for key in ("reported_facts", "derived_metrics", "evaluations", "evidence_edges")
@@ -231,7 +222,7 @@ def publish_research(resilience: dict[str, Any]) -> None:
         "schema_version":"semiconductor-research-workbench.v2","generated_at":datetime.now(timezone.utc).isoformat(),
         "source_api_hashes":{"resilience":resilience["content_hash"],"profit":profit["content_hash"]},
         "ontology":ontology,"benchmark":benchmark,
-        "summary":{"company_count":len(companies),"reported_fact_count":len(reported_facts),"derived_metric_count":len(derived_metrics),"evaluation_count":len(evaluations),"evidence_edge_count":len(evidence_edges),"classification_counts":classification_counts,"benchmark_platform_count":len(benchmark["platforms"]),"implemented_capability_count":len(benchmark["implementation_target"]["implemented"]),"remaining_capability_count":len(benchmark["implementation_target"]["remaining"])},
+        "summary":{**summary,"benchmark_platform_count":len(benchmark["platforms"]),"implemented_capability_count":len(benchmark["implementation_target"]["implemented"]),"remaining_capability_count":len(benchmark["implementation_target"]["remaining"])},
         "peer_groups":peer_groups,"companies":companies,
         "database":{"entities":database["entities"],"reported_facts":reported_facts,"derived_metrics":derived_metrics,"evaluations":evaluations,"evidence_edges":evidence_edges},
     }
