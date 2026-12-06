@@ -8,10 +8,12 @@
 with input as (
     {% if input_path %}
     select * from read_ndjson('{{ input_path | replace("'", "''") }}',
-        columns = {entity_id: 'VARCHAR', metric: 'VARCHAR', ordinal: 'BIGINT', record: 'JSON'})
+        columns = {entity_id: 'VARCHAR', metric: 'VARCHAR', ordinal: 'BIGINT', record: 'JSON',
+            cik: 'BIGINT', source_api_url: 'VARCHAR', retrieved_at: 'VARCHAR'})
     {% else %}
     select null::varchar as entity_id, null::varchar as metric,
-        null::bigint as ordinal, null::json as record where false
+        null::bigint as ordinal, null::json as record, null::bigint as cik,
+        null::varchar as source_api_url, null::varchar as retrieved_at where false
     {% endif %}
 ), raw as (
     select *, (record->>'start')::date as period_start,
@@ -101,9 +103,55 @@ with input as (
         ) as scale_usd
     from period_scale
     group by entity_id
+), source_context as (
+    select distinct entity_id, cik, source_api_url, retrieved_at from input
+), disclosures as (
+    select paired.*, c.source_api_url, c.retrieved_at,
+        {% for metric in ['ocf', 'capex'] %}
+        list_transform({{ metric }}_facts, lambda f: json_object(
+            'entity_id', paired.entity_id,
+            'fact_tag', f->'tag',
+            'unit', f->'unit',
+            'reported_value', f->'val',
+            'period_start', f->'start',
+            'period_end', f->'end',
+            'duration_days', f->'duration_days',
+            'form', f->'form',
+            'fiscal_year', f->'fy',
+            'fiscal_period', f->'fp',
+            'filed', f->'filed',
+            'accession', f->'accn',
+            'source_url', case when json_type(f->'accn') = 'VARCHAR' then
+                'https://www.sec.gov/Archives/edgar/data/' || c.cik || '/'
+                || replace(f->>'accn', '-', '') || '/' || (f->>'accn') || '-index.html'
+                else error('Missing or invalid SEC accession') end,
+            'source_api_url', c.source_api_url,
+            'source_kind', 'SEC EDGAR Companyfacts / 10-Q or 10-K',
+            'retrieved_at', c.retrieved_at
+        )) as {{ metric }}_sources{% if not loop.last %},{% endif %}
+        {% endfor %}
+    from paired join source_context c using (entity_id)
 )
-select paired.*, scale_usd,
+select entity_id, period_end, period_start, scale_usd,
+    json_object(
+        'period_start', period_start, 'period_end', period_end,
+        'fiscal_year', fiscal_year, 'fiscal_period', fiscal_period,
+        {% for metric, label in [('ocf', 'operating_cash_flow'), ('capex', 'capital_expenditures')] %}
+        '{{ label }}', json_object(
+            'value_usd', {{ metric }}_value, 'unit', {{ metric }}_facts[1]->'unit',
+            'value_type', case when len({{ metric }}_facts) = 1
+                then 'reported_quarter' else 'derived_from_reported_periods' end,
+            'period_start', period_start, 'period_end', period_end,
+            'fiscal_year', {{ metric }}_fiscal_year,
+            'fiscal_period', {{ 'fiscal_period' if metric == 'ocf' else 'capex_fiscal_period' }},
+            'fact_tag', {{ metric }}_facts[1]->'tag',
+            'source_url', {{ metric }}_sources[-1]->'source_url',
+            'source_api_url', source_api_url, 'source_facts', {{ metric }}_sources,
+            'retrieved_at', retrieved_at
+        ){% if not loop.last %},{% endif %}
+        {% endfor %}
+    ) as record,
     ocf_value::double / nullif(scale_usd::double, 0) * 100 as ocf_normalized,
     capex_value::double / nullif(scale_usd::double, 0) * 100 as capex_normalized,
     capex_value::double / nullif(ocf_value::double, 0) as capex_to_ocf
-from paired join scales using (entity_id)
+from disclosures join scales using (entity_id)

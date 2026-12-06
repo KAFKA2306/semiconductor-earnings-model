@@ -243,31 +243,9 @@ def build_profit_companies(
         return list(companies.values()), cohort
 
 
-def raw_record(entity: dict[str, Any], row: dict[str, Any], api_url: str, retrieved_at: str) -> dict[str, Any]:
-    accession = row["accn"]
-    return {
-        "entity_id": entity["id"],
-        "fact_tag": row["tag"],
-        "unit": row["unit"],
-        "reported_value": row["val"],
-        "period_start": row["start"],
-        "period_end": row["end"],
-        "duration_days": row["duration_days"],
-        "form": row["form"],
-        "fiscal_year": row.get("fy"),
-        "fiscal_period": row.get("fp"),
-        "filed": row.get("filed"),
-        "accession": accession,
-        "source_url": filing_url(entity["cik"], accession),
-        "source_api_url": api_url,
-        "source_kind": "SEC EDGAR Companyfacts / 10-Q or 10-K",
-        "retrieved_at": retrieved_at,
-    }
-
-
 def build_demand_companies(entities: list[dict[str, Any]], user_agent: str) -> list[dict[str, Any]]:
     companies: list[dict[str, Any]] = []
-    source_info = {}
+    companies_by_id = {}
     with TemporaryDirectory(prefix="demand-cash-flow-") as temp:
         work = Path(temp)
         origin, export = work / "source.ndjson", work / "quarters.json"
@@ -288,7 +266,7 @@ def build_demand_companies(entities: list[dict[str, Any]], user_agent: str) -> l
                     continue
                 company["normalization"] = {"method": "within_company_shared_absolute_max",
                                             "scale_usd": 0, "display_range": "-100 to +100"}
-                source_info[entity["id"]] = company, api_url, retrieved_at
+                companies_by_id[entity["id"]] = company
                 tags = entity.get("fact_tags", {})
                 for metric, label in (("ocf", "operating_cash_flow"), ("capex", "capital_expenditures")):
                     tag = tags.get(label)
@@ -296,7 +274,8 @@ def build_demand_companies(entities: list[dict[str, Any]], user_agent: str) -> l
                         continue
                     for ordinal, record in enumerate(facts[tag]["units"].get("USD", [])):
                         row = {"entity_id": entity["id"], "metric": metric, "ordinal": ordinal,
-                               "record": {**record, "tag": tag, "unit": "USD"}}
+                               "record": {**record, "tag": tag, "unit": "USD"}, "cik": int(cik),
+                               "source_api_url": api_url, "retrieved_at": retrieved_at}
                         port.write(json.dumps(row, ensure_ascii=False) + "\n")
         if origin.stat().st_size:
             subprocess.run(
@@ -308,23 +287,13 @@ def build_demand_companies(entities: list[dict[str, Any]], user_agent: str) -> l
                 env={**os.environ, "SEMICON_DBT_DATABASE": str(work / "demand.duckdb")}, check=True,
             )
             for row in json.loads(export.read_text(encoding="utf-8")):
-                company, api_url, retrieved_at = source_info[row["entity_id"]]
+                company = companies_by_id[row["entity_id"]]
                 company["normalization"]["scale_usd"] = row["scale_usd"]
                 company["quantitative_status"] = "reported_or_derived_quarterly_facts"
-                quarter = {key: row[key] for key in ("period_start", "period_end", "fiscal_year", "fiscal_period")}
+                quarter = row["record"]
                 for metric, label in (("ocf", "operating_cash_flow"), ("capex", "capital_expenditures")):
-                    facts = row[f"{metric}_facts"]
-                    sources = [raw_record(company, fact, api_url, retrieved_at) for fact in facts]
                     value = row[f"{metric}_normalized"]
-                    quarter[label] = {
-                        "value_usd": row[f"{metric}_value"], "unit": facts[0]["unit"],
-                        "value_type": "reported_quarter" if len(facts) == 1 else "derived_from_reported_periods",
-                        "period_start": row["period_start"], "period_end": row["period_end"],
-                        "fiscal_year": row[f"{metric}_fiscal_year"], "fiscal_period": row["fiscal_period" if metric == "ocf" else "capex_fiscal_period"],
-                        "fact_tag": facts[0]["tag"], "source_url": sources[-1]["source_url"],
-                        "source_api_url": api_url, "source_facts": sources, "retrieved_at": retrieved_at,
-                        "normalized_value": round(value, 1) if value is not None else 0,
-                    }
+                    quarter[label]["normalized_value"] = round(value, 1) if value is not None else 0
                 ratio = row["capex_to_ocf"]
                 quarter["capital_expenditure_to_operating_cash_flow"] = round(ratio, 4) if ratio is not None else None
                 company["quarters"].append(quarter)
