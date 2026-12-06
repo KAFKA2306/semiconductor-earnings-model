@@ -211,6 +211,47 @@ with input as (
     from nand_indicators
     group by entity_id, period_end
     having bool_or(has_actual)
+), nand_actuals as (
+    select record, row_number() over (
+        order by first_key, second_key, record->>'concept_id', record->>'id', ordinal
+    ) as row_order
+    from sourced_observations
+    where record->>'value_type' = 'actual'
+      and record->>'concept_id' in ('nand_asp_change_qoq', 'nand_bit_shipments_change_qoq')
+), nand_issues as (
+    select 'nand_issue' as kind,
+        json_object('severity', 'error', 'code', 'nand_kpi_actuals_missing') as record,
+        0::bigint as ordinal, '' as first_key, '' as second_key
+    where not exists (select 1 from nand_actuals)
+    union all
+    select 'nand_issue', json_object('severity', 'error', 'code', problem.code, 'record_id', a.record->'id'),
+        a.row_order * 2 + problem.position, '', ''
+    from nand_actuals a
+    cross join lateral (
+        select 0 as position, 'nand_reported_text_missing' as code
+        where coalesce(a.record->>'reported_text', '') = ''
+        union all
+        select 1, 'nand_normalization_policy_missing'
+        where coalesce(a.record->>'normalization_method', '') = ''
+          and json_contains(a.record->'quality_flags', '"normalized_qualitative_band"'::json)
+    ) problem
+    union all
+    select 'nand_issue', json_object('severity', 'warning',
+            'code', warning.code, 'entity_id', n.first_key, 'period_end', n.second_key),
+        warning.position, n.first_key, n.second_key
+    from nand_comparisons n
+    cross join (values
+        (0, 'asp', 'nand_asp_guidance_not_disclosed'),
+        (1, 'bit_shipments', 'nand_bit_guidance_not_disclosed')
+    ) as warning(position, indicator, code)
+    where json_type(n.record, '$.' || warning.indicator || '.qoq_actual') = 'OBJECT'
+      and json_type(n.record, '$.' || warning.indicator || '.company_guidance') = 'NULL'
+), nand_counts as (
+    select 'nand_counts' as kind,
+        json_object('nand_actual_observations', (select count(*) from nand_actuals),
+            'nand_derived_observations', (select count(*) from derived),
+            'nand_comparison_periods', (select count(*) from nand_comparisons)) as record,
+        0::bigint as ordinal, '' as first_key, '' as second_key
 )
 select * from latest_actuals
 union all
@@ -231,7 +272,9 @@ select * from sourced_observations
 union all
 select * from evidence_edges
 union all
-select 'nand_count', json_object('count', count(*)), 0, '', '' from derived
+select * from nand_counts
+union all
+select * from nand_issues
 
 union all
 select * from audit_coverage

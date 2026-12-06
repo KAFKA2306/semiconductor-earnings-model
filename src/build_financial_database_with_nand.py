@@ -29,7 +29,6 @@ NAND=ROOT/"data/financial_db/nand_kpi_observations.json"
 STATE=ROOT/"data/financial_db/nand_kpi_collection_state.json"
 MICRON_BU=ROOT/"data/financial_db/micron_business_unit_revenue_fy2026.json"
 MICRON_BU_MARGIN=ROOT/"data/financial_db/micron_business_unit_operating_margin_fy2026.json"
-NAND_QOQ = {"nand_asp_change_qoq", "nand_bit_shipments_change_qoq"}
 
 
 ANNUAL_INPUT = ROOT / "data" / "edinetdb_projections" / "KAFKA2306__semiconductor-earnings-model" / "semiconductor-kioxia-financials.json"
@@ -229,17 +228,18 @@ def run_financial_models(
 
 def build_financial_views(
     inputs: dict[str, list[dict[str, Any]]],
-) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]], int, dict[str, Any], list[dict[str, Any]], dict[str, Any]]:
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]], dict[str, int], list[dict[str, Any]], dict[str, Any], list[dict[str, Any]], dict[str, Any]]:
     r = run_financial_models(inputs)
     records = observation_records(r)
     sources = [row["record"] for row in r if row["kind"] == "source"]
     entities = [row["record"] for row in r if row["kind"] == "entity"]
     evidence = [row["record"] for row in r if row["kind"] == "nand_evidence"]
-    nand_count, = [row["record"]["count"] for row in r if row["kind"] == "nand_count"]
+    nand_counts, = [row["record"] for row in r if row["kind"] == "nand_counts"]
+    nand_issues = [row["record"] for row in r if row["kind"] == "nand_issue"]
     coverage = [row["record"] for row in r if row["kind"] == "audit_coverage"]
     summary, = [row["record"] for row in r if row["kind"] == "audit_summary"]
     entity_lookup, = [row["record"] for row in r if row["kind"] == "entity_lookup"]
-    return entities, records, sources, evidence, nand_count, {
+    return entities, records, sources, evidence, nand_counts, nand_issues, {
         "latest_actuals": [row["record"] for row in r if row["kind"] == "latest_actuals"],
         "workbench_history": [row["record"] for row in r if row["kind"] == "workbench_history"],
         "latest_metrics": [row["record"] for row in r if row["kind"] == "latest_metrics"],
@@ -428,17 +428,6 @@ def write_sqlite(payload: dict[str, Any]) -> None:
         raise AssertionError(f"SQLite integrity check failed: {integrity}")
 
 
-def extra_audit(rows,view):
-    issues=[]; actual=[r for r in rows if r.get("value_type")=="actual" and r.get("concept_id") in NAND_QOQ]
-    if not actual: issues.append({"severity":"error","code":"nand_kpi_actuals_missing"})
-    for r in actual:
-        if not r.get("reported_text"): issues.append({"severity":"error","code":"nand_reported_text_missing","record_id":r["id"]})
-        if "normalized_qualitative_band" in r.get("quality_flags",[]) and not r.get("normalization_method"): issues.append({"severity":"error","code":"nand_normalization_policy_missing","record_id":r["id"]})
-    for item in view:
-        if item["asp"]["qoq_actual"] and not item["asp"]["company_guidance"]: issues.append({"severity":"warning","code":"nand_asp_guidance_not_disclosed","entity_id":item["entity_id"],"period_end":item["period_end"]})
-        if item["bit_shipments"]["qoq_actual"] and not item["bit_shipments"]["company_guidance"]: issues.append({"severity":"warning","code":"nand_bit_guidance_not_disclosed","entity_id":item["entity_id"],"period_end":item["period_end"]})
-    return issues
-
 def publish_database() -> dict[str, Any]:
     primary=load(PRIMARY_PATH); research=load(RESEARCH_PATH); catalog=load(CATALOG_PATH); manual=load(MANUAL_PATH); micron_bu=load(MICRON_BU); micron_bu_margin=load(MICRON_BU_MARGIN); industry=load(INDUSTRY); ledger=load(NAND); state=load(STATE) if STATE.exists() else {"schema_version":"nand-kpi-collection-state.v1","generated_at":None,"issues":[]}
     entity_inputs = {
@@ -454,7 +443,7 @@ def publish_database() -> dict[str, Any]:
     ]
     metrics = research.get("database", {}).get("derived_metrics", [])
     evaluations = research.get("database", {}).get("evaluations", [])
-    entities, observations, sources, nand_edges, nand_count, views, coverage, summary = build_financial_views({
+    entities, observations, sources, nand_edges, nand_counts, nand_issues, views, coverage, summary = build_financial_views({
         **entity_inputs,
         "research_fact": research_facts(research),
         "manual_fact": validated_manual_facts,
@@ -463,13 +452,17 @@ def publish_database() -> dict[str, Any]:
         "audit_context": [{"generated_date": datetime.now(timezone.utc).date().isoformat()}],
     })
     edges = research.get("database", {}).get("evidence_edges", []) + nand_edges
-    audit=build_audit(entities, observations, catalog, coverage, summary); audit["issues"].extend(extra_audit(observations,views["nand_kpi_comparisons"]))
-    audit["counts"].update({"nand_actual_observations":sum(r.get("value_type")=="actual" and r.get("concept_id") in NAND_QOQ for r in observations),"nand_derived_observations":nand_count,"nand_comparison_periods":len(views["nand_kpi_comparisons"])}); audit["counts"]["errors"]=sum(x["severity"]=="error" for x in audit["issues"]); audit["counts"]["warnings"]=sum(x["severity"]=="warning" for x in audit["issues"]); audit["status"]="PASS" if audit["counts"]["errors"]==0 else "FAIL"
+    audit = build_audit(entities, observations, catalog, coverage, summary)
+    audit["issues"].extend(nand_issues)
+    audit["counts"].update(nand_counts)
+    for issue in nand_issues:
+        audit["counts"]["errors" if issue["severity"] == "error" else "warnings"] += 1
+    audit["status"] = "FAIL" if audit["counts"]["errors"] else "PASS"
     core={"schema_version":"financial-database.v3","extensions":["nand-operating-kpis.v1"],"source_api_hashes":{"primary":primary.get("snapshot_hash") or primary.get("content_hash"),"semiconductor_research":research.get("content_hash"),"metric_catalog":canonical_hash(catalog),"manual_observations":canonical_hash(manual),"micron_business_unit_revenue_fy2026":canonical_hash(micron_bu),"micron_business_unit_operating_margin_fy2026":canonical_hash(micron_bu_margin),"industry_entities":canonical_hash(industry),"nand_kpi_observations":canonical_hash(ledger),"nand_kpi_collection_state":canonical_hash(state)},"catalog":catalog,"entities":entities,"sources":sources,"observations":observations,"derived_metrics":metrics,"evaluations":evaluations,"evidence_edges":edges,"views":views,"collection_state":{"nand_kpi":state},"audit":audit}
     payload={**core,"generated_at":datetime.now(timezone.utc).isoformat(),"content_hash":canonical_hash(core),"sqlite_path":"financial.db"}
     if audit["status"]!="PASS": raise AssertionError(f"Financial database NAND audit failed: {audit['issues']}")
     OUTPUT_DIR.mkdir(parents=True,exist_ok=True); JSON_PATH.write_text(json.dumps(payload,ensure_ascii=False,sort_keys=True,indent=2)+"\n",encoding="utf-8"); write_sqlite(payload)
-    print(f"financial_database_v3_nand=entities={len(entities)} observations={len(observations)} nand_actuals={audit['counts']['nand_actual_observations']} nand_derived={nand_count} periods={len(views['nand_kpi_comparisons'])} hash={payload['content_hash']}")
+    print(f"financial_database_v3_nand=entities={len(entities)} observations={len(observations)} nand_actuals={audit['counts']['nand_actual_observations']} nand_derived={nand_counts['nand_derived_observations']} periods={len(views['nand_kpi_comparisons'])} hash={payload['content_hash']}")
     return payload
 
 
