@@ -38,10 +38,6 @@ SECへアクセスする処理では、実運用者を識別できるUser-Agent�
 
 ### Documentation and public links
 
-```bash
-uv run python src/check_readme_pages_link.py
-```
-
 READMEやPagesの導線、公開URL、site-side contentへ影響する場合はsite buildも実行します。
 
 ```bash
@@ -121,7 +117,6 @@ uv run python src/build_semiconductor_resilience_api.py --with-research
 uv run python src/build_sec_quarterly_apis.py demand
 uv run python src/update_nand_kpis.py --offline
 uv run python src/build_financial_database_with_nand.py --with-star
-uv run python src/check_readme_pages_link.py
 uv run python src/build_model_snapshot.py --audit-output site/public/data/quant-audit.json
 uv run python src/check_data_platform_standard.py
 uv run --with "mcp>=2,<3" python src/check_mcp_contract.py

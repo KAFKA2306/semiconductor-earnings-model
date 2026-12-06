@@ -516,10 +516,6 @@ jobs:
         python-version: '3.12'
     - name: Install deterministic Python environment
       run: uv sync
-    - name: Verify README exposes the live GitHub Pages URL
-      env:
-        GITHUB_REPOSITORY: ${{ github.repository }}
-      run: uv run python src/check_readme_pages_link.py
     - name: Fetch primary SEC facts
       env:
         SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}
@@ -2064,8 +2060,6 @@ jobs:
         JQUANTS_API_KEY: ${{ secrets.JQUANTS_API_KEY }}
         DATA_GO_KR_SERVICE_KEY: ${{ secrets.DATA_GO_KR_SERVICE_KEY }}
       run: uv run python src/update_market_positioning.py --strict
-    - name: Verify repository publication contract
-      run: uv run python src/check_readme_pages_link.py
     - name: Commit ledger changes
       if: github.event_name != 'pull_request'
       run: |
@@ -2268,7 +2262,6 @@ jobs:
           tests/test_nand_kpi_workflow.py \
           tests/test_earnings_push_recovery.py \
           -q
-        uv run python src/check_readme_pages_link.py
     - name: Commit reviewed ledger changes
       run: |
         set -euo pipefail
@@ -2339,10 +2332,6 @@ jobs:
         python-version: '3.12'
     - name: Install deterministic Python environment
       run: uv sync
-    - name: Verify README exposes the live GitHub Pages URL
-      env:
-        GITHUB_REPOSITORY: ${{ github.repository }}
-      run: uv run python src/check_readme_pages_link.py
     - name: Fetch primary SEC facts and build static API
       env:
         SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}

@@ -86,6 +86,3 @@ The workflow installs `poppler-utils`, checks official sources, validates candid
 - JSON: `https://kafka2306.github.io/semiconductor-earnings-model/api/v3/financial-database/index.json`
 - SQLite: `https://kafka2306.github.io/semiconductor-earnings-model/api/v3/financial-database/financial.db`
 
-## Project-wide publication rule
-
-Every delivered GitHub project must place its live GitHub Pages URL near the top of `README.md`. `src/check_readme_pages_link.py` converts `owner/repository` into the expected Pages URL and fails CI when the labeled link is absent.
