@@ -2,7 +2,7 @@
 {% set live_sec = var('revenue_growth_live_sec', false) %}
 {% set export_path = var('persisted_revenue_growth_export', '') %}
 {{ config(post_hook=[
-    "copy (select " ~ ("*" if live_sec else "kind, record") ~ " from {{ this }} order by event_order, growth_order) to '" ~
+    "copy (select " ~ ("input_index, " if live_sec else "") ~ "kind, record from {{ this }} order by event_order, growth_order) to '" ~
       (export_path | replace("'", "''")) ~ "' (format json, array true)"
 ] if export_path else []) }}
 
@@ -114,7 +114,43 @@ from comparable
 
 )
 {% if live_sec %}
-select * from decisions
+, live_outcomes as (
+    select *, metric_record->>'requested_growth_type' as requested_type,
+        case when issue_code = 'AMBIGUOUS_CURRENT_PERSISTED_ACTUAL' then 'AMBIGUOUS_CURRENT_DURATION_FACT'
+            when gap_reason is not null then null
+            when issue_count is not null then
+                case when growth_type = 'YoY' then 'AMBIGUOUS_PRIOR_YEAR_FACT' else 'AMBIGUOUS_PRIOR_QUARTER_FACT' end
+            when percent is null then 'ZERO_PRIOR_VALUE'
+        end as live_issue
+    from decisions
+)
+select event_order, growth_order, (metric_record->>'input_index')::bigint as input_index,
+    case when live_issue is not null then 'issues'
+        when gap_reason is not null then 'not_calculated'
+        else 'growth' end as kind,
+    case when live_issue is not null then
+        case when issue_count is not null then
+            json_object('code', live_issue, 'event_id', metric_record->'event_id', 'count', issue_count)
+        else json_object('code', live_issue, 'event_id', metric_record->'event_id') end
+    when gap_reason is not null then
+        json_object('event_id', metric_record->'event_id', 'growth_type', requested_type,
+            'reason', case when gap_reason = 'CURRENT_FACT_NOT_STANDALONE_QUARTER' then gap_reason
+                when requested_type = 'YoY' then 'NO_COMPARABLE_PRIOR_YEAR_FACT_IN_SAME_FILING'
+                else 'NO_COMPARABLE_PRIOR_QUARTER_FACT' end)
+    else json_object(
+        'event_id', metric_record->'event_id', 'company_id', metric_record->'company_id',
+        'ticker', metric_record->'ticker', 'metric', 'revenue', 'growth_type', growth_type,
+        'current_value', metric_record->'value', 'prior_value', prior_fact->'raw'->'val', 'unit', 'USD',
+        'current_period_start', current_fact->'raw'->'start', 'current_period_end', current_fact->'raw'->'end',
+        'prior_period_start', prior_fact->'raw'->'start', 'prior_period_end', prior_fact->'raw'->'end',
+        case when growth_type = 'YoY' then 'yoy_percent' else 'qoq_percent' end, percent,
+        'accession_number', metric_record->'accession_number', 'document_type', metric_record->'document_type',
+        'taxonomy', 'us-gaap', 'concept', metric_record->'concept', 'source_url', metric_record->'source_url',
+        'verification', case when growth_type = 'YoY' then
+            'current and prior-year revenue are duration facts in the same SEC filing accession, same form/concept/unit, with period ends 350-380 days apart and durations within 7 days'
+        else 'current and prior revenue are standalone quarter-duration facts from SEC Company Facts using the same us-gaap concept and USD unit; period ends are 70-110 days apart and durations differ by at most 7 days' end
+    ) end as record
+from live_outcomes
 {% else %}
 select event_order, growth_order,
     case when issue_code is not null then 'issues'

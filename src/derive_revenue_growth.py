@@ -150,14 +150,20 @@ def sec_metric_is_eligible(metric: dict[str, Any], growth_type: str) -> bool:
 def select_sec_periods(metrics: list[dict[str, Any]], payloads: dict[str, dict[str, Any]], growth_type: str) -> dict[int, dict[str, Any]]:
     available = []
     facts = []
+    results = {}
     groups: dict[tuple[Any, Any, Any], str] = {}
     for index, metric in enumerate(metrics):
         source_url = metric.get("source_url")
         if not sec_metric_is_eligible(metric, growth_type):
+            code = "UNSAFE_CURRENT_METRIC"
+        elif payloads.get(source_url) is None:
+            code = "MISSING_COMPANYFACTS_PAYLOAD"
+        else:
+            code = None
+        if code:
+            results[index] = {"kind": "issues", "record": {"code": code, "event_id": metric.get("event_id")}}
             continue
-        payload = payloads.get(source_url)
-        if payload is None:
-            continue
+        payload = payloads[source_url]
         company, concept = metric.get("company_id"), metric.get("concept")
         key = (source_url, company, concept)
         if key not in groups:
@@ -176,7 +182,10 @@ def select_sec_periods(metrics: list[dict[str, Any]], payloads: dict[str, dict[s
                     "value": val, "raw": row,
                 })
         available.append({**metric, "source_group": groups[key], "requested_growth_type": growth_type, "input_index": index})
-    return {row["metric_record"]["input_index"]: row for row in select_periods(available, facts, live_sec=True)} if available else {}
+    if available:
+        for row in select_periods(available, facts, live_sec=True):
+            results[row["input_index"]] = row
+    return results
 
 
 def derive_persisted_growth(metrics_doc: dict[str, Any], lineage_doc: dict[str, Any], manifest: dict[str, Any], actuals: list[dict[str, Any]]) -> dict[str, Any]:
@@ -203,10 +212,11 @@ def derive_persisted_growth(metrics_doc: dict[str, Any], lineage_doc: dict[str, 
     return {"schema_version": "verified-revenue-persisted-growth.v1", "run_at": iso_now(), "eligible_metrics_total": len(metrics), "calculated_growth_total": len(growth), "growth": growth, "not_calculated": not_calculated, "issues": issues, "status": "PASS" if not issues else "FAIL", "contract": "QoQ/YoY compares persisted verified actuals only. The comparator has no HTTP client and missing/ambiguous comparables produce no fabricated value."}
 
 
-def derive_yoy(
+def derive_live_growth(
     metrics_doc: dict[str, Any],
     lineage_doc: dict[str, Any],
     payloads_by_url: dict[str, dict[str, Any]],
+    growth_type: str,
 ) -> dict[str, Any]:
     issues: list[dict[str, Any]] = []
     growth: list[dict[str, Any]] = []
@@ -222,145 +232,24 @@ def derive_yoy(
     if lineage_doc.get("checked_metrics_total") != len(metrics):
         issues.append({"code": "LINEAGE_COUNT_MISMATCH"})
 
-    selections = select_sec_periods(metrics, payloads_by_url, "YoY")
-    for metric_index, metric in enumerate(metrics):
-        event_id = metric.get("event_id")
-        source_url = metric.get("source_url")
-        if not sec_metric_is_eligible(metric, "YoY"):
-            issues.append({"code": "UNSAFE_CURRENT_METRIC", "event_id": event_id})
-            continue
-        payload = payloads_by_url.get(source_url)
-        if payload is None:
-            issues.append({"code": "MISSING_COMPANYFACTS_PAYLOAD", "event_id": event_id})
-            continue
+    output = {"issues": issues, "not_calculated": not_calculated, "growth": growth}
+    selections = select_sec_periods(metrics, payloads_by_url, growth_type)
+    for index in range(len(metrics)):
+        row = selections[index]
+        output[row["kind"]].append(row["record"])
 
-        choice = selections[metric_index]
-        if choice["issue_code"] == "AMBIGUOUS_CURRENT_PERSISTED_ACTUAL":
-            issues.append({"code": "AMBIGUOUS_CURRENT_DURATION_FACT", "event_id": event_id, "count": choice["issue_count"]})
-            continue
-        if choice["gap_reason"]:
-            reason = choice["gap_reason"] if choice["gap_reason"] == "CURRENT_FACT_NOT_STANDALONE_QUARTER" else "NO_COMPARABLE_PRIOR_YEAR_FACT_IN_SAME_FILING"
-            not_calculated.append({"event_id": event_id, "growth_type": "YoY", "reason": reason})
-            continue
-        if choice["issue_count"] is not None:
-            issues.append({"code": "AMBIGUOUS_PRIOR_YEAR_FACT", "event_id": event_id, "count": choice["issue_count"]})
-            continue
-        if choice["percent"] is None:
-            issues.append({"code": "ZERO_PRIOR_VALUE", "event_id": event_id})
-            continue
-
-        current = choice["current_fact"]["raw"]
-        prior = choice["prior_fact"]["raw"]
-        yoy = choice["percent"]
-        growth.append({
-            "event_id": event_id,
-            "company_id": metric.get("company_id"),
-            "ticker": metric.get("ticker"),
-            "metric": "revenue",
-            "growth_type": "YoY",
-            "current_value": metric.get("value"),
-            "prior_value": prior["val"],
-            "unit": "USD",
-            "current_period_start": current.get("start"),
-            "current_period_end": current.get("end"),
-            "prior_period_start": prior.get("start"),
-            "prior_period_end": prior.get("end"),
-            "yoy_percent": float(yoy),
-            "accession_number": metric.get("accession_number"),
-            "document_type": metric.get("document_type"),
-            "taxonomy": "us-gaap",
-            "concept": metric.get("concept"),
-            "source_url": source_url,
-            "verification": "current and prior-year revenue are duration facts in the same SEC filing accession, same form/concept/unit, with period ends 350-380 days apart and durations within 7 days",
-        })
-
-    return {
-        "schema_version": "verified-revenue-growth.v1",
-        "run_at": iso_now(),
-        "eligible_metrics_total": len(metrics),
-        "calculated_yoy_total": len(growth),
-        "growth": growth,
-        "not_calculated": not_calculated,
-        "issues": issues,
-        "status": "PASS" if not issues else "FAIL",
-        "contract": "YoY is persisted only from comparable revenue duration facts contained in the same SEC filing accession; missing comparables produce no value, ambiguity fails closed, and QoQ remains uncomputed until an equally strict quarter-duration contract is implemented.",
-    }
-
-
-def derive_qoq(
-    metrics_doc: dict[str, Any],
-    lineage_doc: dict[str, Any],
-    payloads_by_url: dict[str, dict[str, Any]],
-) -> dict[str, Any]:
-    issues: list[dict[str, Any]] = []
-    growth: list[dict[str, Any]] = []
-    not_calculated: list[dict[str, Any]] = []
-    metrics = metrics_doc.get("metrics", [])
-
-    if metrics_doc.get("status") != "PASS" or metrics_doc.get("issues"):
-        issues.append({"code": "VERIFIED_REVENUE_NOT_PASS"})
-    if lineage_doc.get("status") != "PASS" or lineage_doc.get("issues"):
-        issues.append({"code": "VERIFIED_REVENUE_LINEAGE_NOT_PASS"})
-    if metrics_doc.get("verified_metrics_total") != len(metrics):
-        issues.append({"code": "VERIFIED_REVENUE_COUNT_MISMATCH"})
-    if lineage_doc.get("checked_metrics_total") != len(metrics):
-        issues.append({"code": "LINEAGE_COUNT_MISMATCH"})
-
-    selections = select_sec_periods(metrics, payloads_by_url, "QoQ")
-    for metric_index, metric in enumerate(metrics):
-        event_id = metric.get("event_id")
-        source_url = metric.get("source_url")
-        if not sec_metric_is_eligible(metric, "QoQ"):
-            issues.append({"code": "UNSAFE_CURRENT_METRIC", "event_id": event_id})
-            continue
-
-        payload = payloads_by_url.get(source_url)
-        if payload is None:
-            issues.append({"code": "MISSING_COMPANYFACTS_PAYLOAD", "event_id": event_id})
-            continue
-
-        choice = selections[metric_index]
-        if choice["issue_code"] == "AMBIGUOUS_CURRENT_PERSISTED_ACTUAL":
-            issues.append({"code": "AMBIGUOUS_CURRENT_DURATION_FACT", "event_id": event_id, "count": choice["issue_count"]})
-            continue
-        if choice["gap_reason"]:
-            reason = choice["gap_reason"] if choice["gap_reason"] == "CURRENT_FACT_NOT_STANDALONE_QUARTER" else "NO_COMPARABLE_PRIOR_QUARTER_FACT"
-            not_calculated.append({"event_id": event_id, "growth_type": "QoQ", "reason": reason})
-            continue
-        if choice["issue_count"] is not None:
-            issues.append({"code": "AMBIGUOUS_PRIOR_QUARTER_FACT", "event_id": event_id, "count": choice["issue_count"]})
-            continue
-        if choice["percent"] is None:
-            issues.append({"code": "ZERO_PRIOR_VALUE", "event_id": event_id})
-            continue
-
-        current = choice["current_fact"]["raw"]
-        prior = choice["prior_fact"]["raw"]
-        qoq = choice["percent"]
-        growth.append(
-            {
-                "event_id": event_id,
-                "company_id": metric.get("company_id"),
-                "ticker": metric.get("ticker"),
-                "metric": "revenue",
-                "growth_type": "QoQ",
-                "current_value": metric.get("value"),
-                "prior_value": prior["val"],
-                "unit": "USD",
-                "current_period_start": current.get("start"),
-                "current_period_end": current.get("end"),
-                "prior_period_start": prior.get("start"),
-                "prior_period_end": prior.get("end"),
-                "qoq_percent": float(qoq),
-                "accession_number": metric.get("accession_number"),
-                "document_type": metric.get("document_type"),
-                "taxonomy": "us-gaap",
-                "concept": metric.get("concept"),
-                "source_url": source_url,
-                "verification": "current and prior revenue are standalone quarter-duration facts from SEC Company Facts using the same us-gaap concept and USD unit; period ends are 70-110 days apart and durations differ by at most 7 days",
-            }
-        )
-
+    if growth_type == "YoY":
+        return {
+            "schema_version": "verified-revenue-growth.v1",
+            "run_at": iso_now(),
+            "eligible_metrics_total": len(metrics),
+            "calculated_yoy_total": len(growth),
+            "growth": growth,
+            "not_calculated": not_calculated,
+            "issues": issues,
+            "status": "PASS" if not issues else "FAIL",
+            "contract": "YoY is persisted only from comparable revenue duration facts contained in the same SEC filing accession; missing comparables produce no value, ambiguity fails closed, and QoQ remains uncomputed until an equally strict quarter-duration contract is implemented.",
+        }
     return {
         "schema_version": "verified-revenue-qoq.v1",
         "run_at": iso_now(),
@@ -372,6 +261,22 @@ def derive_qoq(
         "status": "PASS" if not issues else "FAIL",
         "contract": "QoQ is persisted only for comparable standalone quarter-duration us-gaap revenue facts from the primary SEC Company Facts payload; missing comparables produce no value and ambiguity fails closed.",
     }
+
+
+def derive_yoy(
+    metrics_doc: dict[str, Any],
+    lineage_doc: dict[str, Any],
+    payloads_by_url: dict[str, dict[str, Any]],
+) -> dict[str, Any]:
+    return derive_live_growth(metrics_doc, lineage_doc, payloads_by_url, "YoY")
+
+
+def derive_qoq(
+    metrics_doc: dict[str, Any],
+    lineage_doc: dict[str, Any],
+    payloads_by_url: dict[str, dict[str, Any]],
+) -> dict[str, Any]:
+    return derive_live_growth(metrics_doc, lineage_doc, payloads_by_url, "QoQ")
 
 
 def audit_growth(doc: dict[str, Any]) -> dict[str, Any]:
