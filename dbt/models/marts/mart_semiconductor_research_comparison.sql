@@ -195,8 +195,16 @@ from evaluations
 union all
 select 'classification', id, null, ordinal,
     json_object('classification', classification, 'metrics', metrics, 'required_checks', checks,
-        'positive_years', positive_years, 'has_prior', prior is not null,
-        'latest_quarter_period', quarter->'period_end', 'self_funding', self_funding)
+        'positive_years', positive_years,
+        'latest_quarter_period', quarter->'period_end', 'self_funding', self_funding,
+        'quality_flags', list_filter([
+            case when years < 5 then 'annual_history_under_five_years' end,
+            case when latest->>'short_term_investments' is null then 'short_term_investments_not_separately_reported' end,
+            case when metrics->>'total_debt_usd' is null then 'debt_unavailable' end,
+            case when company->>'selected_capex_tag' = 'PaymentsToAcquireProductiveAssets' then 'alternative_capex_concept' end,
+            case when not checks.quarterly_profit then 'quarterly_profit_unavailable' end,
+            case when prior is null then 'prior_year_comparable_quarter_unavailable' end
+        ], lambda flag: flag is not null))
 from companies
 union all
 select 'count', category, null, 0, to_json(count(id))

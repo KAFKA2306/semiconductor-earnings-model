@@ -310,7 +310,7 @@ def company_comparison_record(company: dict[str, Any], results: dict[str, Any]) 
     quality = company["quality"]
     checks = results["required_checks"]
     quality["required_checks"] = checks
-    years, latest = company["history_years"], company["annual_history"][0]
+    years = company["history_years"]
     operating_margin, net_liquidity = metrics["operating_margin"], metrics["net_liquidity_usd"]
     reasons = [
         "深い下振れ後もFCF黒字" if results["self_funding"] else f"深い下振れ耐久 {metrics['severe_runway_years']}年",
@@ -321,14 +321,7 @@ def company_comparison_record(company: dict[str, Any], results: dict[str, Any]) 
         reasons.append(f"直近営業利益率 {operating_margin:.1%}")
     reasons.append(f"データ充足率 {metrics['data_completeness']:.0%}")
     company["classification_reasons"] = reasons
-    quality["flags"] = [flag for flag, applicable in (
-        ("annual_history_under_five_years", years < 5),
-        ("short_term_investments_not_separately_reported", latest.get("short_term_investments") is None),
-        ("debt_unavailable", metrics["total_debt_usd"] is None),
-        ("alternative_capex_concept", quality["selected_tags"]["capital_expenditures"] == "PaymentsToAcquireProductiveAssets"),
-        ("quarterly_profit_unavailable", not checks["quarterly_profit"]),
-        ("prior_year_comparable_quarter_unavailable", not results["has_prior"]),
-    ) if applicable]
+    quality["flags"] = results["quality_flags"]
 
 
 def attach_comparison(companies: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], dict[str, int], dict[str, list[dict[str, Any]]]]:
@@ -344,7 +337,10 @@ def attach_comparison(companies: list[dict[str, Any]]) -> tuple[list[dict[str, A
         work = Path(temp)
         source, output = work / "input.json", work / "comparison.json"
         source.write_text(json.dumps([
-            {key: company[key] for key in ("id", "name", "ticker", "cik", "role", "peer_group_id", "annual_history", "quarterly_history", "scenarios")}
+            {
+                **{key: company[key] for key in ("id", "name", "ticker", "cik", "role", "peer_group_id", "annual_history", "quarterly_history", "scenarios")},
+                "selected_capex_tag": company["quality"]["selected_tags"]["capital_expenditures"],
+            }
             for company in companies
         ], ensure_ascii=False), encoding="utf-8")
         subprocess.run(
