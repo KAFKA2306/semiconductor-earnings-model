@@ -323,7 +323,7 @@ jobs:
       run: |
         source_xlsx="data/raw/google_sheets_import/1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ/a5ab21206c397dcf7d7603bb32c0a8e7cd6636d2b4efedbe3d88ff5c8a79a8dd/source.xlsx"
         uv run python -m src.ingest_google_sheets --spreadsheet-id 1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ --xlsx "$source_xlsx"
-        uv run python -m src.ingest_primary_project_seeds
+        uv run python -m src.infrastructure_ledger
         uv run python -m src.build_api_v2 --analysis-only
         uv run python -m src.validate_canonical --with-round-trip
         uv run python -m src.build_api_v2
@@ -376,7 +376,7 @@ jobs:
           source_xlsx="data/raw/google_sheets_import/1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ/a5ab21206c397dcf7d7603bb32c0a8e7cd6636d2b4efedbe3d88ff5c8a79a8dd/source.xlsx"
           uv run python -m src.ingest_google_sheets --spreadsheet-id "$CAPEX_SPREADSHEET_ID" --xlsx "$source_xlsx"
         fi
-        uv run python -m src.ingest_primary_project_seeds
+        uv run python -m src.infrastructure_ledger
         uv run python -m src.build_api_v2 --analysis-only
     - name: Restore successful live-source state
       if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'

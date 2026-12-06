@@ -1,11 +1,16 @@
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
+import os
 import re
+import subprocess
+import sys
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Any, Iterable
 
 NULL_REASONS = {
@@ -377,3 +382,97 @@ def dedupe_or_conflict(
             )
         )
     return list(index.values()), duplicates, conflicts
+
+
+def ingest_primary_seeds(root: Path, rel: Path, *, dry_run: bool = False) -> dict[str, Any]:
+    path = rel if rel.is_absolute() else root / rel
+    raw = load_json(path, {}) or {}
+    if raw.get("schema_version") != "company-ir-capex-seed.v1":
+        raise ValueError(f"unsupported seed schema: {raw.get('schema_version')!r}")
+
+    if not isinstance(raw.get("extracted_at"), str):
+        raise ValueError("Company IR seed needs an extraction timestamp")
+    source_count = len({str(item["source_ref"]) for item in raw.get("sources", [])})
+    target_files = {
+        "event": root / "data/canonical/events.jsonl",
+        "project": root / "data/canonical/capex_projects.jsonl",
+        "facility": root / "data/canonical/facilities.jsonl",
+        "commitment": root / "data/canonical/customer_commitments.jsonl",
+    }
+    incoming_by_type: dict[str, list[dict[str, Any]]] = {kind: [] for kind in target_files}
+    relative_source = path.relative_to(root) if path.is_relative_to(root) else path
+    repo_root = Path(__file__).resolve().parents[1]
+    with TemporaryDirectory(prefix="company-ir-seeds-") as directory:
+        work = Path(directory)
+        output = work / "seeds.json"
+        subprocess.run(
+            ["uv", "run", "--no-project", "--with", "dbt-duckdb==1.11.0", "dbt", "run",
+             "--profiles-dir", ".", "--target-path", str(work), "--log-path", str(work),
+             "--select", "stg_company_ir__infrastructure_seeds", "--vars", json.dumps({
+                 "company_ir_seed_input": str(path.resolve()),
+                 "company_ir_seed_export": str(output),
+                 "company_ir_seed_source_path": relative_source.as_posix(),
+             })], cwd=repo_root / "dbt", check=True, stdout=sys.stderr,
+            env={**os.environ, "SEMICON_DBT_DATABASE": str(work / "seeds.duckdb"),
+                 "DBT_SEND_ANONYMOUS_USAGE_STATS": "false"},
+        )
+        for item in load_json(output):
+            kind, record = item["kind"], item["record"]
+            if errors := validate_provenance(record):
+                raise ValueError(f"{kind}: invalid provenance: {errors}")
+            incoming_by_type[kind].append(record)
+
+    results: dict[str, list[dict[str, Any]]] = {}
+    conflicts: list[dict[str, Any]] = []
+    duplicate_count = 0
+    created_count = 0
+
+    for record_type, target in target_files.items():
+        existing = load_jsonl(target)
+        merged, duplicates, found_conflicts = dedupe_or_conflict(record_type, existing, incoming_by_type[record_type])
+        results[record_type] = merged
+        duplicate_count += duplicates
+        created_count += max(len(merged) - len(existing), 0)
+        conflicts.extend(conflict.as_dict() for conflict in found_conflicts)
+
+    report = {
+        "schema_version": "company-ir-capex-seed-report.v1",
+        "source_file": str(relative_source),
+        "sources": source_count,
+        "records_created": created_count,
+        "duplicates": duplicate_count,
+        "conflicts": len(conflicts),
+        "event_count": len(results["event"]),
+        "project_count": len(results["project"]),
+        "facility_count": len(results["facility"]),
+        "commitment_count": len(results["commitment"]),
+    }
+
+    if conflicts:
+        if not dry_run:
+            write_json(root / "data/conflicts/company_ir_seed_conflicts.json", conflicts)
+        raise RuntimeError(json.dumps(report, ensure_ascii=False, sort_keys=True))
+
+    if not dry_run:
+        write_jsonl(target_files["event"], results["event"])
+        write_jsonl(target_files["project"], results["project"])
+        write_jsonl(target_files["facility"], results["facility"])
+        write_jsonl(target_files["commitment"], results["commitment"])
+        write_json(root / "data/raw/company_ir/capex_project_seed_v1_report.json", report)
+
+    return report
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Ingest first-party company IR CapEx/capacity evidence into the infrastructure ledger.")
+    parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1])
+    parser.add_argument("--source", type=Path, default=Path("data/raw/company_ir/capex_project_seed_v1.json"))
+    parser.add_argument("--dry-run", action="store_true")
+    args = parser.parse_args()
+    report = ingest_primary_seeds(args.root, args.source, dry_run=args.dry_run)
+    print(json.dumps(report, ensure_ascii=False, sort_keys=True, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
