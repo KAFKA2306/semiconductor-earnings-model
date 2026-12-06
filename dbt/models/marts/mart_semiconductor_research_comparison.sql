@@ -11,8 +11,11 @@ copy (
         from rows where kind = 'classification' group by entity_id
     )
     select (
-        select coalesce(list(struct_pack(company := c.record, classification := r.record)
-            order by c.first_ordinal), [])
+        select coalesce(list(struct_pack(
+            company := case when r.record is null then c.record else to_json(map_concat(
+                c.record::map(varchar, json), (r.record->'fields')::map(varchar, json))) end,
+            reason_inputs := r.record->'reason_inputs'
+        ) order by c.first_ordinal), [])
         from companies c left join classifications r using (entity_id)
     ) as companies,
         coalesce(list(record order by entity_id, ordinal) filter (where kind = 'group'), []) as peer_groups,
@@ -241,18 +244,20 @@ select 'group' as kind, peer_group_id as entity_id, 0 as ordinal, json_object('i
 from members join group_metrics using (peer_group_id)
 union all
 select 'classification', id, ordinal,
-    json_object('classification', classification, 'metrics', metrics, 'required_checks', checks,
-        'positive_years', positive_years,
-        'evaluations', coalesce(evaluations, []), 'peer_context', coalesce(peer_context, '{}'::json),
-        'latest_quarter_period', quarter->'period_end', 'self_funding', self_funding,
-        'quality_flags', list_filter([
-            case when years < 5 then 'annual_history_under_five_years' end,
-            case when latest->>'short_term_investments' is null then 'short_term_investments_not_separately_reported' end,
-            case when metrics->>'total_debt_usd' is null then 'debt_unavailable' end,
-            case when company->'quality'->'selected_tags'->>'capital_expenditures' = 'PaymentsToAcquireProductiveAssets' then 'alternative_capex_concept' end,
-            case when not checks.quarterly_profit then 'quarterly_profit_unavailable' end,
-            case when prior is null then 'prior_year_comparable_quarter_unavailable' end
-        ], lambda flag: flag is not null))
+    json_object(
+        'fields', json_object(
+            'classification', classification, 'metrics', metrics, 'evaluations', coalesce(evaluations, []),
+            'peer_context', coalesce(peer_context, '{}'::json), 'latest_quarter_period', quarter->'period_end',
+            'quality', json_object('selected_tags', company->'quality'->'selected_tags', 'required_checks', checks,
+                'flags', list_filter([
+                    case when years < 5 then 'annual_history_under_five_years' end,
+                    case when latest->>'short_term_investments' is null then 'short_term_investments_not_separately_reported' end,
+                    case when metrics->>'total_debt_usd' is null then 'debt_unavailable' end,
+                    case when company->'quality'->'selected_tags'->>'capital_expenditures' = 'PaymentsToAcquireProductiveAssets' then 'alternative_capex_concept' end,
+                    case when not checks.quarterly_profit then 'quarterly_profit_unavailable' end,
+                    case when prior is null then 'prior_year_comparable_quarter_unavailable' end
+                ], lambda flag: flag is not null))),
+        'reason_inputs', json_object('positive_years', positive_years, 'self_funding', self_funding))
 from companies
 left join company_evaluations using (id)
 left join peer_contexts using (id)
