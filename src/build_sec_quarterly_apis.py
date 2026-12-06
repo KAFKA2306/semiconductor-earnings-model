@@ -14,6 +14,13 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Any
 
+try:
+    from src.sec_api_subset import companyfacts
+except ModuleNotFoundError as exc:
+    if exc.name != "src":
+        raise
+    from sec_api_subset import companyfacts
+
 SEC_COMPANYFACTS = "https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json"
 SEC_SUBMISSIONS = "https://data.sec.gov/submissions/CIK{cik}.json"
 ROOT = Path(__file__).resolve().parents[1]
@@ -100,8 +107,8 @@ def collect_company(entity: dict[str, Any], user_agent: str, port) -> dict[str, 
             "quantitative_status": "excluded_without_estimate",
         }
     cik = str(entity["cik"]).zfill(10)
-    api_url = SEC_COMPANYFACTS.format(cik=cik)
-    facts = get_json(api_url, user_agent)["facts"]["us-gaap"]
+    payload, retrieved_at = companyfacts(cik, user_agent)
+    facts = payload["facts"]["us-gaap"]
     filings = recent_filings(cik, user_agent)
     for metric in METRICS:
         tag = entity["fact_tags"].get(metric)
@@ -111,7 +118,7 @@ def collect_company(entity: dict[str, Any], user_agent: str, port) -> dict[str, 
             port.write(json.dumps({"entity_id": entity["id"], "metric": metric, "tag": tag,
                                    "record": record}, ensure_ascii=False) + "\n")
     return {**entity, "availability": "sec_companyfacts", "recent_filings": filings,
-            "retrieved_at": datetime.now(timezone.utc).isoformat()}
+            "retrieved_at": retrieved_at}
 
 
 def publish_company(entity: dict[str, Any], selected: dict) -> dict[str, Any]:
@@ -187,8 +194,9 @@ def build_profit_companies(
                 entity_id = entity["id"]
                 cik = str(entity["cik"]).zfill(10)
                 api_url = SEC_COMPANYFACTS.format(cik=cik)
-                facts = get_json(api_url, user_agent)["facts"]["us-gaap"]
-                source_info[entity_id] = api_url, datetime.now(timezone.utc).isoformat()
+                payload, retrieved_at = companyfacts(cik, user_agent)
+                facts = payload["facts"]["us-gaap"]
+                source_info[entity_id] = api_url, retrieved_at
                 for metric, tag in (("revenue", entity["revenue_tag"]), ("operating_income", entity["operating_income_tag"])):
                     if tag not in facts:
                         continue
@@ -270,15 +278,17 @@ def build_demand_companies(entities: list[dict[str, Any]], user_agent: str) -> l
                 if entity["class"] != "public" or not entity.get("cik"):
                     company.update(availability="no_public_sec_10q_10k", quantitative_status="excluded_without_estimate")
                     continue
-                api_url = SEC_COMPANYFACTS.format(cik=str(entity["cik"]).zfill(10))
-                facts = get_json(api_url, user_agent).get("facts", {}).get("us-gaap", {})
+                cik = str(entity["cik"]).zfill(10)
+                api_url = SEC_COMPANYFACTS.format(cik=cik)
+                payload, retrieved_at = companyfacts(cik, user_agent)
+                facts = payload.get("facts", {}).get("us-gaap", {})
                 company.update(availability="sec_companyfacts" if facts else "sec_companyfacts_without_us_gaap",
                                quantitative_status="public_no_quarterly_demand_facts")
                 if not facts:
                     continue
                 company["normalization"] = {"method": "within_company_shared_absolute_max",
                                             "scale_usd": 0, "display_range": "-100 to +100"}
-                source_info[entity["id"]] = company, api_url, datetime.now(timezone.utc).isoformat()
+                source_info[entity["id"]] = company, api_url, retrieved_at
                 tags = entity.get("fact_tags", {})
                 for metric, label in (("ocf", "operating_cash_flow"), ("capex", "capital_expenditures")):
                     tag = tags.get(label)

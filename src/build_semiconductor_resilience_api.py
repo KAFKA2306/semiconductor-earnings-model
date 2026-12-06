@@ -8,11 +8,17 @@ import hashlib
 import json
 import os
 import subprocess
-import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Any, Iterable
+
+try:
+    from src.sec_api_subset import companyfacts
+except ModuleNotFoundError as exc:
+    if exc.name != "src":
+        raise
+    from sec_api_subset import companyfacts
 
 ROOT = Path(__file__).parents[1]
 RESILIENCE_PATH = ROOT / "site/public/api/v1/semiconductor-resilience/index.json"
@@ -80,12 +86,6 @@ SCENARIOS = (
         "description": "営業CFを90%減、CapExを50%削減。資金創出がほぼ停止する極端な感応度。",
     },
 )
-
-
-def get_json(url: str, user_agent: str) -> dict[str, Any]:
-    request = urllib.request.Request(url, headers={"Accept": "application/json", "User-Agent": user_agent})
-    with urllib.request.urlopen(request, timeout=45) as response:
-        return json.load(response)
 
 
 def tag_inputs(
@@ -230,8 +230,9 @@ def build_companies(
         entity_id = entity["id"]
         cik = str(entity["cik"]).zfill(10)
         api_url = SEC_COMPANYFACTS.format(cik=cik)
-        facts = get_json(api_url, user_agent)["facts"]["us-gaap"]
-        source_info[entity_id] = api_url, datetime.now(timezone.utc).isoformat()
+        payload, retrieved_at = companyfacts(cik, user_agent, timeout=45)
+        facts = payload["facts"]["us-gaap"]
+        source_info[entity_id] = api_url, retrieved_at
         companies[entity_id] = {
             **entity, "availability": "sec_companyfacts", "quantitative_status": "insufficient_annual_resilience_facts",
             "selected_tags": dict.fromkeys((*DURATION_TAGS, *INSTANT_TAGS)), "years": [], "scenarios": [],

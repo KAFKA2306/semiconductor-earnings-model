@@ -13,10 +13,18 @@ import json
 import os
 import urllib.error
 import urllib.request
+from datetime import datetime
+from functools import lru_cache
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Any
 
-import sec_bulk
+try:
+    from src import sec_bulk
+except ModuleNotFoundError as exc:
+    if exc.name != "src":
+        raise
+    import sec_bulk
 
 API_URLS = {
     "companyfacts": "https://data.sec.gov/api/xbrl/companyfacts/CIK{cik:010d}.json",
@@ -134,6 +142,42 @@ def materialize_api_subset(
     manifest_path = archive_dir / "manifest.json"
     manifest_path.write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     return manifest
+
+
+@lru_cache(maxsize=1)
+def _request_policy(user_agent: str) -> sec_bulk.RequestPolicy:
+    return sec_bulk.RequestPolicy(user_agent)
+
+
+def companyfacts(cik: str, user_agent: str, *, timeout: int = 30) -> tuple[dict[str, Any], str]:
+    """Read one issuer's original bytes once per build and preserve fetch time."""
+    issuer = int(cik)
+    url = API_URLS["companyfacts"].format(cik=issuer)
+    cache_dir = os.environ.get("SEC_BUILD_SNAPSHOT")
+    if not cache_dir:
+        with TemporaryDirectory(prefix="sec-companyfacts-") as temp:
+            payload = Path(temp) / "companyfacts.json"
+            metadata = download_json(url, payload, issuer, policy=_request_policy(user_agent), timeout=timeout)
+            return json.loads(payload.read_bytes()), datetime.fromisoformat(metadata["retrieved_at"]).isoformat()
+
+    directory = Path(cache_dir)
+    payload = directory / f"CIK{issuer:010d}.json"
+    metadata_path = payload.with_suffix(".metadata.json")
+    if payload.exists() or metadata_path.exists():
+        raw = payload.read_bytes()
+        metadata = json.loads(metadata_path.read_bytes())
+        if metadata["source_url"] != url or metadata["sha256"] != sec_bulk.sha256_bytes(raw):
+            raise ValueError(f"SEC snapshot provenance mismatch: {url}")
+    else:
+        metadata = download_json(url, payload, issuer, policy=_request_policy(user_agent), timeout=timeout)
+        raw = payload.read_bytes()
+        temporary = metadata_path.with_suffix(".part")
+        temporary.write_text(json.dumps(metadata), encoding="utf-8")
+        os.replace(temporary, metadata_path)
+    result = json.loads(raw)
+    if int(result["cik"]) != issuer:
+        raise ValueError(f"SEC snapshot CIK mismatch: {url}")
+    return result, datetime.fromisoformat(metadata["retrieved_at"]).isoformat()
 
 
 def materialize_auto(

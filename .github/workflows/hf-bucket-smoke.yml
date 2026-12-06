@@ -516,22 +516,18 @@ jobs:
         python-version: '3.12'
     - name: Install deterministic Python environment
       run: uv sync
-    - name: Fetch primary SEC facts
+    - name: Build SEC datasets from one Companyfacts snapshot
       env:
         SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}
-      run: uv run python src/build_sec_quarterly_apis.py primary
-    - name: Fetch direct quarterly semiconductor facts
-      env:
-        SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}
-      run: uv run python src/build_sec_quarterly_apis.py profit
-    - name: Fetch normalized demand-side facts
-      env:
-        SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}
-      run: uv run python src/build_sec_quarterly_apis.py demand
-    - name: Fetch annual resilience facts
-      env:
-        SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}
-      run: uv run python src/build_semiconductor_resilience_api.py --with-research
+      run: |
+        set -euo pipefail
+        SEC_BUILD_SNAPSHOT=$(mktemp -d)
+        export SEC_BUILD_SNAPSHOT
+        trap 'rm -rf -- "$SEC_BUILD_SNAPSHOT"' EXIT
+        uv run python src/build_sec_quarterly_apis.py primary
+        uv run python src/build_sec_quarterly_apis.py profit
+        uv run python src/build_sec_quarterly_apis.py demand
+        uv run python src/build_semiconductor_resilience_api.py --with-research
     - name: Build Financial Database v3 with NAND operating KPIs
       run: uv run python src/build_financial_database_with_nand.py --with-star
     - name: Build canonical AI infrastructure projection
