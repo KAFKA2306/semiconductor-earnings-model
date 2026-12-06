@@ -3,7 +3,7 @@
   "consumer": "KAFKA2306/investor2",
   "dataset_id": "kioxia-semiconductor-universe-50-5y-quarterly",
   "as_of": "2026-08-12",
-  "retrieved_at_max": "2026-12-05T17:49:39Z",
+  "retrieved_at_max": "2026-12-06T15:02:05Z",
   "company_count": 50,
   "requested_years": 5,
   "period": "quarterly_standalone",
@@ -362,8 +362,8 @@
       "projection": {
         "projection_id": "investor2-kioxia-universe-e01777-quarterly-5y",
         "request_fingerprint": "61dbedf948c999c48f0a6a0c9d3fd37d7ac8557576dace2dadd1e9af57e86735",
-        "provider_response_sha256": "c08dcf78912bd43417fc485b3f0dc678e438744e382d88e99d4841edd5b72d2f",
-        "fetched_at": "2026-12-05T17:49:25Z",
+        "provider_response_sha256": "e87040e411adf9987d7b3a414579e84fee0457b1450d888f9c5090d0466952ba",
+        "fetched_at": "2026-12-06T15:01:50Z",
         "source_endpoint": "/v1/companies/E01777/financials"
       },
       "quarterly": [
@@ -1006,8 +1006,8 @@
       "projection": {
         "projection_id": "investor2-kioxia-universe-e00776-quarterly-5y",
         "request_fingerprint": "fe9f2c72d0114ae3066cec8f684cb23f8a533fddbfa2813d2cb3e5f8bd266c0c",
-        "provider_response_sha256": "410550cdd149bc74163e7248547789d306410f5b4e3d36d9cc522ec753903598",
-        "fetched_at": "2026-12-05T17:49:25Z",
+        "provider_response_sha256": "963c3ead672d630abfef1676ce60dab2d659a51737fcb4d1569fd7b4c880ba3e",
+        "fetched_at": "2026-12-06T15:01:51Z",
         "source_endpoint": "/v1/companies/E00776/financials"
       },
       "quarterly": [
@@ -1662,8 +1662,8 @@
       "projection": {
         "projection_id": "investor2-kioxia-universe-e02652-quarterly-5y",
         "request_fingerprint": "8e76ca5748d9e7def2d94149ebff73fbf561f02745a8f47b90c5d38b493d07ab",
-        "provider_response_sha256": "3c12175da9787ce4d1eafe2347c9df79a973a8cd42da983f643ae1f4d89a8251",
-        "fetched_at": "2026-12-05T17:49:26Z",
+        "provider_response_sha256": "6857182e5741fd9346773050c1317b23ab502aae485415cae9f87dbed3f4a0aa",
+        "fetched_at": "2026-12-06T15:01:52Z",
         "source_endpoint": "/v1/companies/E02652/financials"
       },
       "quarterly": [
@@ -2314,8 +2314,8 @@
       "projection": {
         "projection_id": "investor2-kioxia-universe-e35948-quarterly-5y",
         "request_fingerprint": "0b7c651d0366ff4e318dd3ba9f59e7ee931ecd57c1bdcb78b0b8c2c05f4c6e42",
-        "provider_response_sha256": "61698481acf8795330b7c6372039a9ceeca7968d897d803efccd47fd2934ad21",
-        "fetched_at": "2026-12-05T17:49:26Z",
+        "provider_response_sha256": "c64337ec3bfb6d2e072bbb1a35e75254e4915921fee577638e32a405098d28cc",
+        "fetched_at": "2026-12-06T15:01:52Z",
         "source_endpoint": "/v1/companies/E35948/financials"
       },
       "quarterly": [
@@ -2763,8 +2763,8 @@
       "projection": {
         "projection_id": "investor2-kioxia-universe-e02081-quarterly-5y",
         "request_fingerprint": "967ebf451633171eefaab4b3ed7fe686792acd22d2bc89edaab45c0e1b180f91",
-        "provider_response_sha256": "841bbdd10826c0d0d52a7ce646d7d782eaaa6dff0a1d02bce609024c26d5039f",
-        "fetched_at": "2026-12-05T17:49:26Z",
+        "provider_response_sha256": "29cf0446e55d2c41739c00f56ccf849fc1d601a8f4f98d4442cd8188dbaa4c3b",
+        "fetched_at": "2026-12-06T15:01:53Z",
         "source_endpoint": "/v1/companies/E02081/financials"
       },
       "quarterly": [
@@ -3460,8 +3460,8 @@
       "projection": {
         "projection_id": "investor2-kioxia-universe-e01950-quarterly-5y",
         "request_fingerprint": "126b93870ff6b334461813f73302bacb1db9479f4548b40804609823c26f9a75",
-        "provider_response_sha256": "510439c8203b9ea1f176b14170fd5cefd55c3ab3caa974e0aaa524ff7ec92d40",
-        "fetched_at": "2026-12-05T17:49:27Z",
+        "provider_response_sha256": "c4be56bdef09715b436acee84604a592e701f6993b752ea1f110b0944f2c23b5",
+        "fetched_at": "2026-12-06T15:01:53Z",
         "source_endpoint": "/v1/companies/E01950/financials"
       },
       "quarterly": [
@@ -4106,8 +4106,8 @@
       "projection": {
         "projection_id": "investor2-kioxia-universe-e01081-quarterly-5y",
         "request_fingerprint": "6427b389231489f4851d673dc7562a7aaa9e64f9b4ae426ce06df72d3f230ac3",
-        "provider_response_sha256": "df9434701b82b72621b5f0bdca012e7da3bbed76722876ff6e155318010a36b7",
-        "fetched_at": "2026-12-05T17:49:27Z",
+        "provider_response_sha256": "4fa5d83dbb756f51039e6a13ea209be9009dfa2ebfef4e4566be958419b24caa",
+        "fetched_at": "2026-12-06T15:01:54Z",
         "source_endpoint": "/v1/companies/E01081/financials"
       },
       "quarterly": [
@@ -4547,8 +4547,8 @@
       "projection": {
         "projection_id": "investor2-kioxia-universe-e00024-quarterly-5y",
         "request_fingerprint": "8220ef5e537cf277436af86dac5a9291d0849498e714b9c0b2258f0a5c8089e9",
-        "provider_response_sha256": "f3ef6ad47ca3945eefb536e9045fd487beb34b239d37a8cbaa206761f25fba63",
-        "fetched_at": "2026-12-05T17:49:28Z",
+        "provider_response_sha256": "90c369da9ce439a93711de1005724b30ace147441b953b6d0382001d00635fba",
+        "fetched_at": "2026-12-06T15:01:54Z",
         "source_endpoint": "/v1/companies/E00024/financials"
       },
       "quarterly": [
@@ -5199,8 +5199,8 @@
       "projection": {
         "projection_id": "investor2-kioxia-universe-e02271-quarterly-5y",
         "request_fingerprint": "e798c9491e37eda324ae6d3dbf7befe3023226bb76106378c320a7c9a22412c9",
-        "provider_response_sha256": "ffa0da9df12fae6ee4577c39a7beb6047bfd715ca5fddf57ba2ee36a14d5e649",
-        "fetched_at": "2026-12-05T17:49:28Z",
+        "provider_response_sha256": "d0024d3e87d976046ca851dd1afd062a3ff1aadde7e221c4b9ce7434bdbc894a",
+        "fetched_at": "2026-12-06T15:01:54Z",
         "source_endpoint": "/v1/companies/E02271/financials"
       },
       "quarterly": [
@@ -5856,8 +5856,8 @@
       "projection": {
         "projection_id": "investor2-kioxia-universe-e02288-quarterly-5y",
         "request_fingerprint": "e679af8f498e48ebd6c25ce95ba57a75655ec716e208fa9e0f03588600b662de",
-        "provider_response_sha256": "43ab1e6ee21160ee93a4549f1179e38c7ffcb94538d2a55dfe25dfce939cb78a",
-        "fetched_at": "2026-12-05T17:49:28Z",
+        "provider_response_sha256": "1fb1c948965b71177554e72667d5efb35886c2dfd630886c39073b5e46765415",
+        "fetched_at": "2026-12-06T15:01:54Z",
         "source_endpoint": "/v1/companies/E02288/financials"
       },
       "quarterly": [
@@ -6535,8 +6535,8 @@
       "projection": {
         "projection_id": "investor2-kioxia-universe-e01953-quarterly-5y",
         "request_fingerprint": "8aeff17d38bb88ed03fa11908335f5c2d3ed00197af0d5ddabe865fb96d1c9ac",
-        "provider_response_sha256": "d0ee5cb3b2349300e97dfb6cddafb659e0e4a6b08d17c990ad70bea8c0c8e589",
-        "fetched_at": "2026-12-05T17:49:28Z",
+        "provider_response_sha256": "af6b256ccef1c8373f575d9e0a5155e712c839cce69907f14c3a86f634050361",
+        "fetched_at": "2026-12-06T15:01:55Z",
         "source_endpoint": "/v1/companies/E01953/financials"
       },
       "quarterly": [
@@ -7206,8 +7206,8 @@
       "projection": {
         "projection_id": "investor2-kioxia-universe-e01506-quarterly-5y",
         "request_fingerprint": "b1221567524e14d998ae8c6cc9be987c52bdf79d2d90c679ba44ce5838be7682",
-        "provider_response_sha256": "9a260bb37154f53dbd61974c2045497c1e64d65b17548c7d5d0f49993bc2bb4a",
-        "fetched_at": "2026-12-05T17:49:29Z",
+        "provider_response_sha256": "549195ef14c151a44fcc297b0a909012eb327512c10f903bfbd7e7782eee7c65",
+        "fetched_at": "2026-12-06T15:01:55Z",
         "source_endpoint": "/v1/companies/E01506/financials"
       },
       "quarterly": [
@@ -7855,8 +7855,8 @@
       "projection": {
         "projection_id": "investor2-kioxia-universe-e00775-quarterly-5y",
         "request_fingerprint": "c92f6c7586eaf3e64964d1244888107be21a8e2a89c0405bc4005578cdf007da",
-        "provider_response_sha256": "9450d207e33e138fa22564f6dbf6ea163135dce13a47e10c7708ac18c18b8811",
-        "fetched_at": "2026-12-05T17:49:29Z",
+        "provider_response_sha256": "a8486068ec09a8dfcc7d987d44382e2f91b0232da1bd7d6c28acd5d100aa22d3",
+        "fetched_at": "2026-12-06T15:01:55Z",
         "source_endpoint": "/v1/companies/E00775/financials"
       },
       "quarterly": [
@@ -8545,8 +8545,8 @@
       "projection": {
         "projection_id": "investor2-kioxia-universe-e02024-quarterly-5y",
         "request_fingerprint": "a37e8bbdded18f077830d57cff9acea320ba006303b0a51a2092262be7fecde9",
-        "provider_response_sha256": "22ffe35c7312d3503153b73ddbd9d5e9f38e323c327fc5274f7fc8e879c807c6",
-        "fetched_at": "2026-12-05T17:49:29Z",
+        "provider_response_sha256": "04eff521306335d6d55d28f75cc8cabb8f0ddb1495761bf312fca5109d7ba90f",
+        "fetched_at": "2026-12-06T15:01:55Z",
         "source_endpoint": "/v1/companies/E02024/financials"
       },
       "quarterly": [
@@ -9156,8 +9156,8 @@
       "projection": {
         "projection_id": "investor2-kioxia-universe-e01991-quarterly-5y",
         "request_fingerprint": "327fb5754a4afc85023ee37d27a550026ca1dd0bd8fe36846bea59d44b5111e8",
-        "provider_response_sha256": "37a29a474f9d01c3669135698c840bb77c557ecb90ea01f113a4fd3f1173692f",
-        "fetched_at": "2026-12-05T17:49:29Z",
+        "provider_response_sha256": "2acf4c2bc7dba20ee14b525126be37b2d8f689bb53ccc68c220798b46bee7b10",
+        "fetched_at": "2026-12-06T15:01:56Z",
         "source_endpoint": "/v1/companies/E01991/financials"
       },
       "quarterly": [
@@ -9826,8 +9826,8 @@
       "projection": {
         "projection_id": "investor2-kioxia-universe-e00854-quarterly-5y",
         "request_fingerprint": "53f61322f8c4da321e10847df92ae760ae114b2ac51981d9889bea65c231ca34",
-        "provider_response_sha256": "7d9e32c32c66dde575f1d9a805341964d6e1c6c44b8953708acca7e7a80ca8a8",
-        "fetched_at": "2026-12-05T17:49:30Z",
+        "provider_response_sha256": "62380a739117cb9171096e960848f6193cc8556c95decb993df60554a5342bda",
+        "fetched_at": "2026-12-06T15:01:56Z",
         "source_endpoint": "/v1/companies/E00854/financials"
       },
       "quarterly": [
@@ -10506,8 +10506,8 @@
       "projection": {
         "projection_id": "investor2-kioxia-universe-e37488-quarterly-5y",
         "request_fingerprint": "2e1e05f8bfda240727144756eb067b8a8f5f3c4909af964e59c67a99e91ccc96",
-        "provider_response_sha256": "327668758e7faa6b6998ed4ea97a4b1aee266a0524b27192d30e5db90084b1db",
-        "fetched_at": "2026-12-05T17:49:30Z",
+        "provider_response_sha256": "e424f3e227f895ef212473b12354fec9844655ab9ccd6805fec3c41f79e8f6a9",
+        "fetched_at": "2026-12-06T15:01:56Z",
         "source_endpoint": "/v1/companies/E37488/financials"
       },
       "quarterly": [
@@ -11092,8 +11092,8 @@
       "projection": {
         "projection_id": "investor2-kioxia-universe-e02293-quarterly-5y",
         "request_fingerprint": "0f91adfceff0d29ae2f8c8fcac21b5fb1067466fab27ea4c20288397d63f9dad",
-        "provider_response_sha256": "0c7b431249ca9036713b16c8549eb8d77e82a16140e1124c7343edc7564137b5",
-        "fetched_at": "2026-12-05T17:49:30Z",
+        "provider_response_sha256": "170e461303a98be7db31f805a1eac7bc9b7141e4a6a3203a49f4970060cb76b6",
+        "fetched_at": "2026-12-06T15:01:56Z",
         "source_endpoint": "/v1/companies/E02293/financials"
       },
       "quarterly": [
@@ -11736,8 +11736,8 @@
       "projection": {
         "projection_id": "investor2-kioxia-universe-e01955-quarterly-5y",
         "request_fingerprint": "fdff351e24788bfff8866439780dad13629c0a5b4a64465dafa26101cc0b61fd",
-        "provider_response_sha256": "b91c84f3558ed9d001b5c34d9a77d1e8f571c288b91f7e0a932c50a12fdfcf70",
-        "fetched_at": "2026-12-05T17:49:30Z",
+        "provider_response_sha256": "b731f89e4dbdfaf4a33b0daadf820bb8b766a15eee7b1e980a9015662d134e73",
+        "fetched_at": "2026-12-06T15:01:57Z",
         "source_endpoint": "/v1/companies/E01955/financials"
       },
       "quarterly": [
@@ -12423,8 +12423,8 @@
       "projection": {
         "projection_id": "investor2-kioxia-universe-e37978-quarterly-5y",
         "request_fingerprint": "13af825ae91fdeda3bb3fc879a8f00711a734ade2a9f399ead1c7c1fc619f09d",
-        "provider_response_sha256": "871ee2acd40e09f5d98a2d165f0dc9180a852f5e7a54761b1c533f5d12e4a003",
-        "fetched_at": "2026-12-05T17:49:31Z",
+        "provider_response_sha256": "b45ae931706589b769d16cd2cbe69af6c7df5e4cac961d2f2913f31e51975046",
+        "fetched_at": "2026-12-06T15:01:57Z",
         "source_endpoint": "/v1/companies/E37978/financials"
       },
       "quarterly": [
@@ -13119,8 +13119,8 @@
       "projection": {
         "projection_id": "investor2-kioxia-universe-e02289-quarterly-5y",
         "request_fingerprint": "a2e164bafeb1930285180fa8a13fffc0ae4ff2bf7ecef58d983e610d5e7589fb",
-        "provider_response_sha256": "865cbd90271860212d0ce7e65e952508840636e98da9a8b73477b68f15de9e6f",
-        "fetched_at": "2026-12-05T17:49:31Z",
+        "provider_response_sha256": "cf16dfd3862407728af1d8df3e1ffea18bb7a73da724f892a5e668add59f0139",
+        "fetched_at": "2026-12-06T15:01:57Z",
         "source_endpoint": "/v1/companies/E02289/financials"
       },
       "quarterly": [
@@ -13771,8 +13771,8 @@
       "projection": {
         "projection_id": "investor2-kioxia-universe-e02328-quarterly-5y",
         "request_fingerprint": "e176c1500b44bb410dc22cc0cec6e5abe864be87aecc60d7ba5f9ed1245d9dca",
-        "provider_response_sha256": "cd4c8fb3cd7de124c3dab5eb1d1e806ab3e829f96b2a4b8c0564a08639fd9da7",
-        "fetched_at": "2026-12-05T17:49:31Z",
+        "provider_response_sha256": "09ebf95fe8e2d8cdcf36fbec4327ea51dae8ddd142bfe3869c2c528e8957cb3e",
+        "fetched_at": "2026-12-06T15:01:58Z",
         "source_endpoint": "/v1/companies/E02328/financials"
       },
       "quarterly": [
@@ -14424,8 +14424,8 @@
       "projection": {
         "projection_id": "investor2-kioxia-universe-e01887-quarterly-5y",
         "request_fingerprint": "24ddf6e0ea520b07bbd04bf2409e22e7aae3bdfeea84c1c8e29e4be41049b401",
-        "provider_response_sha256": "7879dad1451858fa03f32ba51271488ea69f3d6bf22cbb7bd5959d83b0f6cf9e",
-        "fetched_at": "2026-12-05T17:49:32Z",
+        "provider_response_sha256": "5f940e414bbe258a1c42d6d6644cbf3cd1e2365b446bc78c020424ec6359bed7",
+        "fetched_at": "2026-12-06T15:01:58Z",
         "source_endpoint": "/v1/companies/E01887/financials"
       },
       "quarterly": [
@@ -15077,8 +15077,8 @@
       "projection": {
         "projection_id": "investor2-kioxia-universe-e01790-quarterly-5y",
         "request_fingerprint": "2228d22fe746ddf9e0548a1b9756452ad9a9f8d938c908250445cf45a4517d55",
-        "provider_response_sha256": "08c964c1abbcb6d9b93f188ee9ef36482f08358a6a930e7d4e0917a8d1b4fd5c",
-        "fetched_at": "2026-12-05T17:49:32Z",
+        "provider_response_sha256": "4f0aec392064c5ef3a9955f24dac5e08923d2c166cb36faf2af908450a54a930",
+        "fetched_at": "2026-12-06T15:01:58Z",
         "source_endpoint": "/v1/companies/E01790/financials"
       },
       "quarterly": [
@@ -15723,8 +15723,8 @@
       "projection": {
         "projection_id": "investor2-kioxia-universe-e01210-quarterly-5y",
         "request_fingerprint": "5d5f8eb648260288d0e5af1072426e5336654bf464fa24075e2a040d84969106",
-        "provider_response_sha256": "829ab0c2b0cc7a79a27dded51f092f555b891b3cb0b7f648840ef6b829d80720",
-        "fetched_at": "2026-12-05T17:49:32Z",
+        "provider_response_sha256": "1591c537c692f8e7aafe72869206429914acd935440d678d0cd9dad817f43b4a",
+        "fetched_at": "2026-12-06T15:01:58Z",
         "source_endpoint": "/v1/companies/E01210/financials"
       },
       "quarterly": [
@@ -16375,8 +16375,8 @@
       "projection": {
         "projection_id": "investor2-kioxia-universe-e02030-quarterly-5y",
         "request_fingerprint": "df12fa45c4ac2ca4b372349179a7da06796ed14af3c51294d980329dd71697df",
-        "provider_response_sha256": "c73fdb21f9b84cf51ee1c42ec1462b1e96c5e356640e7b09ef592c51b9a6d1b6",
-        "fetched_at": "2026-12-05T17:49:33Z",
+        "provider_response_sha256": "46add96469d8e4c0b1ea74b77b98b0eb91b9c6700f22daf8c3b7b8f37d94bab6",
+        "fetched_at": "2026-12-06T15:01:59Z",
         "source_endpoint": "/v1/companies/E02030/financials"
       },
       "quarterly": [
@@ -17048,8 +17048,8 @@
       "projection": {
         "projection_id": "investor2-kioxia-universe-e01735-quarterly-5y",
         "request_fingerprint": "a229e285011305846283d2b450bec524a21665bef0c698effe970dc4a0bf71b2",
-        "provider_response_sha256": "0eb2077e87eacd45ed1b368d07ae56df499a1b8902aa8256939588f7c8335615",
-        "fetched_at": "2026-12-05T17:49:33Z",
+        "provider_response_sha256": "0c80cacbaca0b9645f31e0242cf03d7c3f1444eb835314cb88c939716fde267f",
+        "fetched_at": "2026-12-06T15:01:59Z",
         "source_endpoint": "/v1/companies/E01735/financials"
       },
       "quarterly": [
@@ -17702,8 +17702,8 @@
       "projection": {
         "projection_id": "investor2-kioxia-universe-e01708-quarterly-5y",
         "request_fingerprint": "3fcdf9ba3af9425a7fdb987d59884b85b9b70da5cc2ad031ec992979e4d95cf3",
-        "provider_response_sha256": "6246df792eb5380ff28fda65a6a0e3fc6d2cfd30196dda26c93374cb4e0540c3",
-        "fetched_at": "2026-12-05T17:49:34Z",
+        "provider_response_sha256": "2f89acf8bdd2c8e0d53a73526059be20d2da770df12052aec449644755c302fc",
+        "fetched_at": "2026-12-06T15:01:59Z",
         "source_endpoint": "/v1/companies/E01708/financials"
       },
       "quarterly": [
@@ -18354,8 +18354,8 @@
       "projection": {
         "projection_id": "investor2-kioxia-universe-e02334-quarterly-5y",
         "request_fingerprint": "86d3c7834867d360f796014c71b7ca34b6b9f169f48779481b044cbb0fec7401",
-        "provider_response_sha256": "a9e7c118a83eb2a2888d4b234dfd8fdca723e6fde9721c2330d4e1694af83d2b",
-        "fetched_at": "2026-12-05T17:49:34Z",
+        "provider_response_sha256": "543bbc797934490051192198cd281f9bf4bc7c95b8b09136674d10970f4b2a76",
+        "fetched_at": "2026-12-06T15:01:59Z",
         "source_endpoint": "/v1/companies/E02334/financials"
       },
       "quarterly": [
@@ -19008,8 +19008,8 @@
       "projection": {
         "projection_id": "investor2-kioxia-universe-e01051-quarterly-5y",
         "request_fingerprint": "2f613df7bc0da2cad857d4779cc5f7fbf91b53fc206d8f7b3f7fca01be65db51",
-        "provider_response_sha256": "ef7c7910ed8c213e054bc2363863747a60c6b266806fd75e763ad5e732d1648a",
-        "fetched_at": "2026-12-05T17:49:34Z",
+        "provider_response_sha256": "db4464d85740f931c591257ca432b2d5cdc263fab5e92622f5b33abbcfa11bb6",
+        "fetched_at": "2026-12-06T15:02:00Z",
         "source_endpoint": "/v1/companies/E01051/financials"
       },
       "quarterly": [
@@ -19660,8 +19660,8 @@
       "projection": {
         "projection_id": "investor2-kioxia-universe-e24994-quarterly-5y",
         "request_fingerprint": "c012eeb81b89418e2d71d548f0183314467f91c89ebfeaa85ddbb9ec8ef151ee",
-        "provider_response_sha256": "6ad5bcfab03d7c54bf2703828a1bce6091d2ec73b83761ad20fb2b1981a28d14",
-        "fetched_at": "2026-12-05T17:49:35Z",
+        "provider_response_sha256": "472c1a49fdc1d2836009be495c22f96c253c8b27d47842978c22b31906783e27",
+        "fetched_at": "2026-12-06T15:02:00Z",
         "source_endpoint": "/v1/companies/E24994/financials"
       },
       "quarterly": [
@@ -20333,8 +20333,8 @@
       "projection": {
         "projection_id": "investor2-kioxia-universe-e02051-quarterly-5y",
         "request_fingerprint": "cec72249324fc62de2aa25479aac9cb3324776fc18ede8d4931016f0ef9a5ed8",
-        "provider_response_sha256": "e2194881d497faa39c0b599d52de41e0f3ea7b56a586b402190112a182e41dec",
-        "fetched_at": "2026-12-05T17:49:35Z",
+        "provider_response_sha256": "32174b76238494ab5f601825f77570ff3927addeaf17ff71a6631997bb2d5417",
+        "fetched_at": "2026-12-06T15:02:00Z",
         "source_endpoint": "/v1/companies/E02051/financials"
       },
       "quarterly": [
@@ -20977,8 +20977,8 @@
       "projection": {
         "projection_id": "investor2-kioxia-universe-e00119-quarterly-5y",
         "request_fingerprint": "1118d2956f3868f6462f7c6f091f7ae2b7677cf9786202b83b740937f769d8d1",
-        "provider_response_sha256": "d59eb50f9fbbced5e377a35ea0f787954f881e9c86e865adef7ab13a840a6841",
-        "fetched_at": "2026-12-05T17:49:35Z",
+        "provider_response_sha256": "2a1b3210610afc41baac06c46b06d50a2315cb07485d8f7176be76142121c1b6",
+        "fetched_at": "2026-12-06T15:02:00Z",
         "source_endpoint": "/v1/companies/E00119/financials"
       },
       "quarterly": [
@@ -21622,8 +21622,8 @@
       "projection": {
         "projection_id": "investor2-kioxia-universe-e02042-quarterly-5y",
         "request_fingerprint": "675294672460a684de6aa96df4255d95f9625806c07a678e4a2f458f6e875909",
-        "provider_response_sha256": "7e2449c1cb14505dff495a0a7e0d5dcd1cc48956e8b621eaf1a0ae46de879d77",
-        "fetched_at": "2026-12-05T17:49:35Z",
+        "provider_response_sha256": "019c904d7b544c88e2b68bb665c91e06d428f019c5268b5aceddab45bc837a38",
+        "fetched_at": "2026-12-06T15:02:01Z",
         "source_endpoint": "/v1/companies/E02042/financials"
       },
       "quarterly": [
@@ -22321,8 +22321,8 @@
       "projection": {
         "projection_id": "investor2-kioxia-universe-e02350-quarterly-5y",
         "request_fingerprint": "66afc65361d013993e8cb0f43e3a8fecd8b1f663de891e3380152ee839f36ec9",
-        "provider_response_sha256": "7d7e9d00a7783fc73e8a60373c809e2ba65ec63593ff12b84f8b75f8bb213f59",
-        "fetched_at": "2026-12-05T17:49:36Z",
+        "provider_response_sha256": "0dfa663bb3fcef8bab3b5f6fe8bc835a7467649c6f9606f5044b6cf67de70b40",
+        "fetched_at": "2026-12-06T15:02:01Z",
         "source_endpoint": "/v1/companies/E02350/financials"
       },
       "quarterly": [
@@ -22997,8 +22997,8 @@
       "projection": {
         "projection_id": "investor2-kioxia-universe-e02043-quarterly-5y",
         "request_fingerprint": "e53e436b2c09effe7707398519f5bf524257227724fd7f56e59dd955ca6647c4",
-        "provider_response_sha256": "a3b153896c864e24ba02a330968848a2209cf944a27fcb9e518a53e87170ebf2",
-        "fetched_at": "2026-12-05T17:49:36Z",
+        "provider_response_sha256": "b86face51ae4f6cc4e7c869072251a13ed3fae1cbbd14b11e96c9b5c9d224b2a",
+        "fetched_at": "2026-12-06T15:02:01Z",
         "source_endpoint": "/v1/companies/E02043/financials"
       },
       "quarterly": [
@@ -23649,8 +23649,8 @@
       "projection": {
         "projection_id": "investor2-kioxia-universe-e31640-quarterly-5y",
         "request_fingerprint": "98f4c92c8a84eee4bb6eb21dea34da95766e6167b03d93a479f070f288c183e4",
-        "provider_response_sha256": "c753363210526c8909ca71af22809c607b298a656cb789d4bbd234a794379d32",
-        "fetched_at": "2026-12-05T17:49:36Z",
+        "provider_response_sha256": "e878f59aeb0dfaf7eb68a4951c71e8854417fa5fd3d0142dc4dec065ca55b520",
+        "fetched_at": "2026-12-06T15:02:01Z",
         "source_endpoint": "/v1/companies/E31640/financials"
       },
       "quarterly": [
@@ -24225,8 +24225,8 @@
       "projection": {
         "projection_id": "investor2-kioxia-universe-e04856-quarterly-5y",
         "request_fingerprint": "a2e1e78e0020822f2e276e8995e2317d17dc780b2dfb86f878e130c1f1acedae",
-        "provider_response_sha256": "47dca100d05a139b452400275f54221f817969c8abd8ce03683b2cbf4e31a2f1",
-        "fetched_at": "2026-12-05T17:49:36Z",
+        "provider_response_sha256": "6b00d7390567a3d6b251f2caf16d7df6b5ee09317ea8b7d5dff6a158dbbc9a51",
+        "fetched_at": "2026-12-06T15:02:02Z",
         "source_endpoint": "/v1/companies/E04856/financials"
       },
       "quarterly": [
@@ -24877,8 +24877,8 @@
       "projection": {
         "projection_id": "investor2-kioxia-universe-e30479-quarterly-5y",
         "request_fingerprint": "c1af0e3e54a65175d753cd5a51d47aad0b989f0961f5228055956eeb4193d886",
-        "provider_response_sha256": "375e6f05cfb1787f3762fb77c6aa075e16fac01abeeb1b46d06a368823161770",
-        "fetched_at": "2026-12-05T17:49:37Z",
+        "provider_response_sha256": "186cad5e285ff0000979253a3fdd1d42bb235e06b3f666607bc95c1d8e5d4e5b",
+        "fetched_at": "2026-12-06T15:02:02Z",
         "source_endpoint": "/v1/companies/E30479/financials"
       },
       "quarterly": [
@@ -25532,8 +25532,8 @@
       "projection": {
         "projection_id": "investor2-kioxia-universe-e36750-quarterly-5y",
         "request_fingerprint": "bdc2fc710024ba24f9b290428c64654050937832459e7573cbd63e618cad227e",
-        "provider_response_sha256": "22e55921bbec2b0ee58bc076d90b87372f3a6d9f2fb9f099b550c89f22e63eb8",
-        "fetched_at": "2026-12-05T17:49:37Z",
+        "provider_response_sha256": "2a2524ed7b36837561199bc783da10bf58693d9c865c5ceca19f2da183d75749",
+        "fetched_at": "2026-12-06T15:02:02Z",
         "source_endpoint": "/v1/companies/E36750/financials"
       },
       "quarterly": [
@@ -26172,8 +26172,8 @@
       "projection": {
         "projection_id": "investor2-kioxia-universe-e36545-quarterly-5y",
         "request_fingerprint": "6fda8de228a26c3b52faa6e7fa84e1363a55ea3f6f674bc158f913cf0f61cc22",
-        "provider_response_sha256": "afb6fdaf548ab11e486242114bc94d6bde286e9de56620da48e9acb98f8e8743",
-        "fetched_at": "2026-12-05T17:49:37Z",
+        "provider_response_sha256": "050d0f60fe63857f70735bb0cf2b176844feb96feb6c77ebf6ae8a89dff40992",
+        "fetched_at": "2026-12-06T15:02:02Z",
         "source_endpoint": "/v1/companies/E36545/financials"
       },
       "quarterly": [
@@ -26687,8 +26687,8 @@
       "projection": {
         "projection_id": "investor2-kioxia-universe-e36433-quarterly-5y",
         "request_fingerprint": "40aa5a8abc49954ebbeaa5330c1e4d76f85ec229a78ec11ca98b74d75ab6daaa",
-        "provider_response_sha256": "32f4f33c3ed12f62e5738cc48f450e7d12f6bc682f86bceee7445b5973935aa0",
-        "fetched_at": "2026-12-05T17:49:37Z",
+        "provider_response_sha256": "87c7d2a49919b6e42f5c8a78d153b1c3085c6eaa80066c1fe6e537215a53d3c9",
+        "fetched_at": "2026-12-06T15:02:03Z",
         "source_endpoint": "/v1/companies/E36433/financials"
       },
       "quarterly": [
@@ -27332,8 +27332,8 @@
       "projection": {
         "projection_id": "investor2-kioxia-universe-e02060-quarterly-5y",
         "request_fingerprint": "4a46a74058b4b97e6111bc23417518d44c49804efacdf91daca4703f13e31735",
-        "provider_response_sha256": "b79735435af03893d7f16264597b8adf0b05b9ddccb4a188fe3772400295080d",
-        "fetched_at": "2026-12-05T17:49:38Z",
+        "provider_response_sha256": "1e85be55f76693c9932495b991ba507d265c44194cff5713045713f352983bad",
+        "fetched_at": "2026-12-06T15:02:03Z",
         "source_endpoint": "/v1/companies/E02060/financials"
       },
       "quarterly": [
@@ -28036,8 +28036,8 @@
       "projection": {
         "projection_id": "investor2-kioxia-universe-e36368-quarterly-5y",
         "request_fingerprint": "15e3814a3feae15409665b223ab71119a9b09f915f8a4164f7c03af807b7982e",
-        "provider_response_sha256": "ebcc3d16b3c4add129e6f45b2bb560b588ca4b4ae52a8b12414b1e688ff39311",
-        "fetched_at": "2026-12-05T17:49:38Z",
+        "provider_response_sha256": "4578f956bb9278f8e269a84eb493b35afe8dc5282dd0441d8c7eb6db2a186362",
+        "fetched_at": "2026-12-06T15:02:03Z",
         "source_endpoint": "/v1/companies/E36368/financials"
       },
       "quarterly": [
@@ -28683,8 +28683,8 @@
       "projection": {
         "projection_id": "investor2-kioxia-universe-e02049-quarterly-5y",
         "request_fingerprint": "948f2bf65f804889210efe7a161a598b0fbbb57359513e6c4d9bf7f52beb4ae8",
-        "provider_response_sha256": "c4af76f8e8c8f433958f8d61469b69cd26796fd721afeace1960f316b6c2d637",
-        "fetched_at": "2026-12-05T17:49:38Z",
+        "provider_response_sha256": "c67ed1d46b4d62b1cf9ee2c51fb0768f8b7fc135708573320960952efed4020c",
+        "fetched_at": "2026-12-06T15:02:03Z",
         "source_endpoint": "/v1/companies/E02049/financials"
       },
       "quarterly": [
@@ -29338,8 +29338,8 @@
       "projection": {
         "projection_id": "investor2-kioxia-universe-e01257-quarterly-5y",
         "request_fingerprint": "2f24733b95cc05570a31a495185dc2362cfcc21170ce14e8882093e8a867b312",
-        "provider_response_sha256": "723d695069d662ee6c49759f0340f41af13fa7e8b0e76af3769a73f793440d87",
-        "fetched_at": "2026-12-05T17:49:38Z",
+        "provider_response_sha256": "c45ef64c9f275294fe932cb9932f74c757ed63e5d732677652c19e5174b25a18",
+        "fetched_at": "2026-12-06T15:02:04Z",
         "source_endpoint": "/v1/companies/E01257/financials"
       },
       "quarterly": [
@@ -29970,8 +29970,8 @@
       "projection": {
         "projection_id": "investor2-kioxia-universe-e02062-quarterly-5y",
         "request_fingerprint": "f78db64e317d2a250ea3174c39dd38f9acd7e3cea982e0b01adfc33f727a22ce",
-        "provider_response_sha256": "698482fafdad0a9e8d42465ad7a3cd856fa56fab5b0eb93d75dd44df79c48e0a",
-        "fetched_at": "2026-12-05T17:49:39Z",
+        "provider_response_sha256": "56256b70bc01f48774fa7d52945b9c06b731a69bf3e38f7807242c97d9a1e680",
+        "fetched_at": "2026-12-06T15:02:04Z",
         "source_endpoint": "/v1/companies/E02062/financials"
       },
       "quarterly": [
@@ -30696,8 +30696,8 @@
       "projection": {
         "projection_id": "investor2-kioxia-universe-e25620-quarterly-5y",
         "request_fingerprint": "6815b8e33b52c880cd2f031086b0c1f8c7d27bdb42cc32c35afc42eb640988bd",
-        "provider_response_sha256": "4f428bd54b6cf1858edab9f0e69a905913a80169f4e5478f383809df37ea539d",
-        "fetched_at": "2026-12-05T17:49:39Z",
+        "provider_response_sha256": "f7a87f4b4f3225d59aea25994dce685e2b4aee0e2ce95321db5ffff57efafa8e",
+        "fetched_at": "2026-12-06T15:02:04Z",
         "source_endpoint": "/v1/companies/E25620/financials"
       },
       "quarterly": [
@@ -31343,8 +31343,8 @@
       "projection": {
         "projection_id": "investor2-kioxia-universe-e05669-quarterly-5y",
         "request_fingerprint": "2215f5ca02c3cfd9a57923e4dc0e128f20a461959baafc23878a1d24c8aef295",
-        "provider_response_sha256": "c46d2f20af5d9a6262deab413ef9e90177543e502888d6d810c15f2c7185650c",
-        "fetched_at": "2026-12-05T17:49:39Z",
+        "provider_response_sha256": "d79dc555278071819acded95fc79d8e9545e0b59c09869dcd8b334684c1a4b13",
+        "fetched_at": "2026-12-06T15:02:04Z",
         "source_endpoint": "/v1/companies/E05669/financials"
       },
       "quarterly": [
@@ -31956,8 +31956,8 @@
       "projection": {
         "projection_id": "investor2-kioxia-universe-e01205-quarterly-5y",
         "request_fingerprint": "d2d81bea05a58d012b4be862a1f187ca39d5d6b81223a9951bda4a79afdfc27c",
-        "provider_response_sha256": "6613be16d8bf7299edbf384ff0b7658ece787249e683eca42c2e9fa7a88088f2",
-        "fetched_at": "2026-12-05T17:49:39Z",
+        "provider_response_sha256": "4f412f76dc95dfaa2035fd737aeb6410048558f8c90084ebaf06ee54c8f55dc5",
+        "fetched_at": "2026-12-06T15:02:05Z",
         "source_endpoint": "/v1/companies/E01205/financials"
       },
       "quarterly": [
