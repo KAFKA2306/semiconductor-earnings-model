@@ -1,18 +1,54 @@
 {% set input_path = var('canonical_quality_input', '') %}
 {% set export_path = var('canonical_verified_export', '') %}
-{{ config(post_hook=[
-    "copy (select dataset, list(record order by ordinal) as records from {{ this }} group by dataset order by dataset) to '"
-    ~ (export_path | replace("'", "''")) ~ "' (format json, array true)"
-] if export_path else []) }}
-
-with rows as (
+{% set read_input %}
     {% if input_path %}
-    select * from read_ndjson('{{ input_path | replace("'", "''") }}',
-        columns = {dataset: 'VARCHAR', ordinal: 'BIGINT', quality_flag: 'JSON', record: 'JSON'})
+    select content::json as payload from read_text('{{ input_path | replace("'", "''") }}')
     {% else %}
-    select null::varchar as dataset, null::bigint as ordinal, null::json as quality_flag, null::json as record where false
+    select '{}'::json as payload
     {% endif %}
-)
-select dataset, ordinal, record from rows
-where json_type(quality_flag) = 'VARCHAR'
-  and json_extract_string(quality_flag, '$') = 'primary_source_extracted'
+{% endset %}
+{% set export_query %}
+copy (
+    with raw as ({{ read_input }}),
+    verified as (
+        select dataset, to_json(list(record order by ordinal)) as records
+        from {% raw %}{{ this }}{% endraw %} group by dataset
+    ), routes as (
+        select * from (values
+            (1, 'facts', 'facts', 'facts'),
+            (2, 'events', 'events', 'events'),
+            (3, 'projects', 'capex', 'capex-projects'),
+            (4, 'facilities', 'facilities', 'facilities'),
+            (5, 'commitments', 'customer-commitments', 'customer-commitments'),
+            (6, 'backlog', 'orders-backlog', 'orders-backlog'),
+            (7, 'projects', 'projects', 'semiconductor-project-view')
+        ) r(ordinal, dataset, route, schema_name)
+    ), publications as (
+        select (case when tier = 'gold' then 'gold/' else '' end) || route || '/index.json' as path,
+            case when route = 'projects' then schema_name || '.v1'
+                else 'canonical-' || schema_name || '.v1' end as schema_version,
+            r.ordinal, tier, route, r.dataset, raw.payload as input,
+            case when tier = 'gold' then coalesce(v.records, '[]'::json)
+                else raw.payload->'datasets'->r.dataset end as records
+        from routes r cross join raw cross join (values ('silver'), ('gold')) tiers(tier)
+        left join verified v on v.dataset = r.dataset
+    )
+    select path,
+        case when tier = 'silver' and route = 'projects' then json_object(
+            'schema_version', schema_version, 'publication_tier', tier, dataset, records,
+            'economics', input->'economics', 'earnings_inputs', input->'earnings_inputs'
+        ) else json_object('schema_version', schema_version, 'publication_tier', tier, dataset, records) end as payload,
+        json_array_length(records) as record_count
+    from publications
+    order by case when tier = 'silver' then ordinal
+        else 7 + list_position(['facts', 'facilities', 'customer-commitments', 'orders-backlog',
+            'events', 'capex', 'projects'], route) end
+) to '{{ export_path | replace("'", "''") }}' (format json, array true)
+{% endset %}
+{{ config(post_hook=[export_query] if export_path else []) }}
+
+with raw as ({{ read_input }})
+select datasets.key as dataset, records.key::bigint as ordinal, records.value as record
+from raw, lateral json_each(payload->'datasets') datasets, lateral json_each(datasets.value) records
+where json_type(records.value->'quality_flag') = 'VARCHAR'
+  and (records.value->>'quality_flag') = 'primary_source_extracted'
