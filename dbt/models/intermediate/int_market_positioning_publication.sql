@@ -26,7 +26,12 @@ with incoming as (
         partition by entity, metric, observed_date, source_id order by ordinal desc
     ) = 1
 )
+{% if var('market_merge_source', false) %}
+select ordinal, row_number() over (order by entity, metric, observed_date, source_id) as source_order
+from merged
+{% else %}
 select *, row_number() over (
     partition by series order by observed_date desc, entity, metric, source_id, ordinal
 ) = 1 as is_latest
 from merged
+{% endif %}

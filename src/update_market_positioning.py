@@ -292,19 +292,13 @@ with duckdb.connect(":memory:", config={"temp_directory": ""}) as db:
     if merge_source:
         publication, = work.glob("compiled/*/models/intermediate/int_market_positioning_publication.sql")
         selection = publication.read_text(encoding="utf-8").strip().removesuffix(";")
-        db.execute("create temporary table market_source_selection as select ordinal, "
-                   "row_number() over (order by entity, metric, observed_date, source_id) as source_order "
-                   "from (" + selection + ") selected")
+        db.execute("create temporary table market_source_selection as " + selection)
         indices = [row[0] for row in db.execute(
             "select ordinal from market_source_selection order by source_order"
         ).fetchall()]
-    results = db.execute(
-        "select to_json(list(x)) from (select * exclude (series_order, metric_order, row_order) from ("
-        + query.read_text(encoding="utf-8").strip().removesuffix(";") + ") "
-        "order by series_order, entity, case when metric_order = 4 then 1 else 0 end, day, row_order, metric_order) x"
-    ).fetchone()[0]
+    results = db.execute(query.read_text(encoding="utf-8")).fetchone()[0]
     print("\\n__MARKET_INDICATORS_JSON__")
-    print(json.dumps({"indices": indices, "rows": json.loads(results or "[]")}))
+    print(json.dumps({"indices": indices, "rows": json.loads(results)}))
 """
     with TemporaryDirectory(prefix="market-positioning-") as temp:
         root = Path(temp)

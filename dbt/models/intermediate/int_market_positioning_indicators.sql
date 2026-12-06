@@ -62,7 +62,7 @@ with candidates as (
     select *, lag(value) over w as previous, row_number() over w as row_order
     from input where entity = 'WORLD:semiconductors' and metric = 'monthly_sales_usd_bn_3mma'
     window w as (order by day, value, ordinal)
-)
+), indicators as (
 select 1 as series_order, 1 as metric_order, l.row_order, l.entity, 'margin_buy_to_sell_ratio' as metric,
     l.day, l.value / s.value as value, 'ratio' as unit, 'weekly' as frequency,
     'derived://jquants_v2_margin_interest' as source_url, json_object('long', l.value, 'short', s.value) as evidence
@@ -95,3 +95,16 @@ union all
 select 5, 1, row_order, entity, 'monthly_sales_mom_pct', day, (value / previous - 1) * 100,
     'percent', 'monthly', 'derived://sia_wsts_monthly_sales', json_object('current', value, 'previous', previous)
 from sales where previous <> 0
+)
+{% if var('market_positioning_in_memory', false) %}
+select coalesce(to_json(list(x order by series_order, entity,
+    case when metric_order = 4 then 1 else 0 end, day, row_order, metric_order)), '[]'::json) as rows
+from (
+    select series_order, metric_order, row_order, day, entity,
+        struct_pack(entity := entity, metric := metric, day := day, value := value,
+            unit := unit, frequency := frequency, source_url := source_url, evidence := evidence) as x
+    from indicators
+) ordered
+{% else %}
+select * from indicators
+{% endif %}
