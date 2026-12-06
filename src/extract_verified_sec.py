@@ -7,13 +7,17 @@ import json
 import os
 import subprocess
 import sys
-import time
-import urllib.error
-import urllib.request
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Any
+
+try:
+    from src.sec_bulk import request_json
+except ModuleNotFoundError as exc:
+    if exc.name != "src":
+        raise
+    from sec_bulk import request_json
 
 ROOT = Path(__file__).resolve().parents[1]
 LEDGER_DIR = ROOT / "data" / "earnings_ledger"
@@ -43,26 +47,6 @@ def load_ndjson(path: Path) -> list[dict[str, Any]]:
     if not path.exists():
         return []
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
-
-
-def request_json(url: str, user_agent: str, retries: int = 3, timeout: int = 30) -> dict[str, Any]:
-    if not user_agent.strip():
-        raise RuntimeError("SEC_USER_AGENT must not be empty")
-    last: Exception | None = None
-    for attempt in range(retries):
-        req = urllib.request.Request(
-            url,
-            headers={"User-Agent": user_agent, "Accept-Encoding": "identity", "Accept": "application/json"},
-        )
-        try:
-            with urllib.request.urlopen(req, timeout=timeout) as resp:
-                return json.loads(resp.read().decode("utf-8"))
-        except (urllib.error.URLError, TimeoutError) as exc:
-            last = exc
-            if attempt + 1 < retries:
-                time.sleep(2**attempt)
-    assert last is not None
-    raise last
 
 
 def parse_dt(value: str) -> datetime:

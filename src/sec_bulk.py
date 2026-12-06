@@ -398,6 +398,26 @@ def materialize_archive(
     return manifest
 
 
+def request_json(url: str, user_agent: str, retries: int = 3, timeout: int = 30) -> dict[str, Any]:
+    if not user_agent.strip():
+        raise RuntimeError("SEC_USER_AGENT must not be empty")
+    last: Exception | None = None
+    for attempt in range(retries):
+        req = urllib.request.Request(
+            url,
+            headers={"User-Agent": user_agent, "Accept-Encoding": "identity", "Accept": "application/json"},
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                return json.loads(resp.read().decode("utf-8"))
+        except (urllib.error.URLError, TimeoutError) as exc:
+            last = exc
+            if attempt + 1 < retries:
+                time.sleep(2**attempt)
+    assert last is not None
+    raise last
+
+
 def download_json(
     url: str,
     destination: Path,
