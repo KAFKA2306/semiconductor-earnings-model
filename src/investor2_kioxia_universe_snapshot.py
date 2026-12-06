@@ -9,7 +9,10 @@ except ModuleNotFoundError as error:
 
 import argparse
 import json
+import os
+import subprocess
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -135,33 +138,26 @@ def canonical_reason(record: dict[str, Any]) -> tuple[bool, str | None]:
     return True, None
 
 
-def derive_annual(quarters: list[dict[str, Any]]) -> dict[str, Any]:
-    by_q = {int(row["quarter"]): row for row in quarters if row.get("quarter") in (1, 2, 3, 4)}
-    result: dict[str, Any] = {
-        "fiscal_year": quarters[0].get("fiscal_year") if quarters else None,
-        "complete_four_quarters": set(by_q) == {1, 2, 3, 4},
-        "canonical": bool(by_q) and set(by_q) == {1, 2, 3, 4} and all(
-            row.get("canonical_eligible", False) for row in by_q.values()
-        ),
-        "source_quarters": [
-            {
-                "quarter": q,
-                "source_type": by_q[q].get("source_type"),
-                "doc_id": by_q[q].get("doc_id"),
-                "edinet_filing_url": by_q[q].get("edinet_filing_url"),
-            }
-            for q in sorted(by_q)
-        ],
-    }
-    for field in FLOW_FIELDS:
-        values = [by_q[q].get(field) for q in (1, 2, 3, 4)] if set(by_q) == {1, 2, 3, 4} else []
-        result[field] = sum(values) if values and all(value is not None for value in values) else None
-    q4 = by_q.get(4, {})
-    for field in STOCK_FIELDS:
-        result[field] = q4.get(field)
-    result["eps"] = None
-    result["eps_note"] = "not_derived_from_standalone_quarters"
-    return result
+def populate_annual_tables(companies: list[dict[str, Any]]) -> None:
+    with TemporaryDirectory(prefix="kioxia-universe-") as temp:
+        work = Path(temp)
+        source, export = work / "quarters.ndjson", work / "annual.json"
+        with source.open("w", encoding="utf-8") as stream:
+            for ordinal, company in enumerate(companies):
+                stream.write(json.dumps({"company_ordinal": ordinal, "quarterly": company["quarterly"]},
+                                        ensure_ascii=False) + "\n")
+        subprocess.run(
+            ["uv", "run", "--no-project", "--with", "dbt-duckdb==1.11.0", "dbt", "run",
+             "--profiles-dir", ".", "--target-path", str(work), "--log-path", str(work),
+             "--select", "mart_investor2_kioxia_universe_annual",
+             "--vars", json.dumps({"investor2_kioxia_quarters_input": str(source),
+                                   "investor2_kioxia_annual_export": str(export)})],
+            cwd=ROOT / "dbt", check=True,
+            env={**os.environ, "SEMICON_DBT_DATABASE": str(work / "annual.duckdb"),
+                 "DBT_SEND_ANONYMOUS_USAGE_STATS": "false"},
+        )
+        for row in json.loads(export.read_text(encoding="utf-8")):
+            companies[row["company_ordinal"]]["annual_derived_from_quarters"] = row["annual"]
 
 
 def aggregate() -> dict[str, Any]:
@@ -190,12 +186,6 @@ def aggregate() -> dict[str, Any]:
             canonical_count += int(eligible)
             quarantined_count += int(not eligible)
 
-        by_fy: dict[int, list[dict[str, Any]]] = {}
-        for row in records:
-            fy = row.get("fiscal_year")
-            if isinstance(fy, int):
-                by_fy.setdefault(fy, []).append(row)
-        annual = [derive_annual(by_fy[fy]) for fy in sorted(by_fy)]
         companies_out.append(
             {
                 **company,
@@ -207,12 +197,13 @@ def aggregate() -> dict[str, Any]:
                     "source_endpoint": projection.get("source_endpoint"),
                 },
                 "quarterly": records,
-                "annual_derived_from_quarters": annual,
+                "annual_derived_from_quarters": [],
             }
         )
 
     if missing:
         raise RuntimeError(f"missing company projections: {', '.join(missing)}")
+    populate_annual_tables(companies_out)
 
     fetched_times = [
         row["projection"]["fetched_at"]
