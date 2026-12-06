@@ -1,7 +1,8 @@
 {% set input_path = var('persisted_revenue_growth_input', '') %}
+{% set live_sec = var('revenue_growth_live_sec', false) %}
 {% set export_path = var('persisted_revenue_growth_export', '') %}
 {{ config(post_hook=[
-    "copy (select * from {{ this }} order by event_order, growth_order) to '" ~
+    "copy (select " ~ ("*" if live_sec else "kind, record") ~ " from {{ this }} order by event_order, growth_order) to '" ~
       (export_path | replace("'", "''")) ~ "' (format json, array true)"
 ] if export_path else []) }}
 
@@ -20,7 +21,7 @@ with input as (
         record->>'period_start' as start_key, record->>'period_end' as end_key,
         try_cast(record->>'period_end' as date) as end_date,
         try_cast(record->>'period_start' as date) as start_date,
-        {% if var('revenue_growth_live_sec', false) %}
+        {% if live_sec %}
         date_diff('day', start_date, end_date) as duration_days,
         {% else %}
         try_cast(record->>'duration_days' as integer) as duration_days,
@@ -90,7 +91,7 @@ with input as (
         ((c.current_amount - p.prior_amount) * 1000000000)::hugeint as diff_units,
         (abs(p.prior_amount) * 1000000000)::hugeint as prior_units
     from comparisons c left join prior_pick p using (event_order, growth_order)
-)
+), decisions as (
 select event_order, 0 as growth_order, null::varchar as growth_type, metric_record,
     null::json as current_fact, null::json as prior_fact, null::double as percent,
     case when matches <> 1 then 'AMBIGUOUS_CURRENT_PERSISTED_ACTUAL' else 'INVALID_CURRENT_PERIOD' end as issue_code,
@@ -110,3 +111,33 @@ select event_order, growth_order, growth_type, metric_record, current_fact, prio
         when prior_matches is null then 'NO_COMPARABLE_PRIOR_' || comparison_label || '_ACTUAL'
     end as gap_reason
 from comparable
+
+)
+{% if live_sec %}
+select * from decisions
+{% else %}
+select event_order, growth_order,
+    case when issue_code is not null then 'issues'
+        when gap_reason is not null then 'not_calculated'
+        else 'growth' end as kind,
+    case when issue_code is not null then
+        case when issue_count is not null then
+            json_object('code', issue_code, 'event_id', metric_record->'event_id', 'count', issue_count)
+        when issue_code = 'ZERO_OR_INVALID_PRIOR_VALUE' then
+            json_object('code', issue_code, 'event_id', metric_record->'event_id', 'growth_type', growth_type)
+        else json_object('code', issue_code, 'event_id', metric_record->'event_id') end
+    when gap_reason is not null then
+        json_object('event_id', metric_record->'event_id', 'growth_type', growth_type, 'reason', gap_reason)
+    else json_object(
+        'event_id', metric_record->'event_id', 'company_id', metric_record->'company_id',
+        'ticker', metric_record->'ticker', 'metric', 'revenue', 'growth_type', growth_type,
+        'current_value', current_fact->'value', 'prior_value', prior_fact->'value', 'unit', 'USD',
+        'current_period_start', current_fact->'period_start', 'current_period_end', current_fact->'period_end',
+        'prior_period_start', prior_fact->'period_start', 'prior_period_end', prior_fact->'period_end',
+        'taxonomy', 'us-gaap', 'concept', metric_record->'concept', 'source_url', current_fact->'source_url',
+        'actuals_ledger', 'data/earnings_ledger/verified_revenue_actuals.ndjson',
+        'verification', 'current and prior values were joined from the persisted verified revenue actual ledger; this comparator performs no network access',
+        case when growth_type = 'QoQ' then 'qoq_percent' else 'yoy_percent' end, percent
+    ) end as record
+from decisions
+{% endif %}

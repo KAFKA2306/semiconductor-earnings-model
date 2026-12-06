@@ -196,23 +196,9 @@ def derive_persisted_growth(metrics_doc: dict[str, Any], lineage_doc: dict[str, 
         if row.get("schema_version") != "verified-revenue-actual.v1" or row.get("metric") != "revenue" or row.get("unit") != "USD" or row.get("taxonomy") != "us-gaap" or parsed.scheme != "https" or parsed.netloc != "data.sec.gov" or not parsed.path.startswith("/api/xbrl/companyfacts/CIK") or not isinstance(row.get("value"), (int, float)) or not isinstance(row.get("duration_days"), int):
             issues.append({"code": "UNSAFE_PERSISTED_ACTUAL", "company_id": row.get("company_id"), "period_end": row.get("period_end")})
 
+    output = {"issues": issues, "not_calculated": not_calculated, "growth": growth}
     for row in select_periods(metrics, actuals):
-        metric = row["metric_record"]
-        event_id, growth_type = metric.get("event_id"), row["growth_type"]
-        if row["issue_code"]:
-            issue = {"code": row["issue_code"], "event_id": event_id}
-            if row["issue_count"] is not None:
-                issue["count"] = row["issue_count"]
-            elif row["issue_code"] == "ZERO_OR_INVALID_PRIOR_VALUE":
-                issue["growth_type"] = growth_type
-            issues.append(issue)
-        elif row["gap_reason"]:
-            not_calculated.append({"event_id": event_id, "growth_type": growth_type, "reason": row["gap_reason"]})
-        else:
-            cur, prior = row["current_fact"], row["prior_fact"]
-            item = {"event_id": event_id, "company_id": metric.get("company_id"), "ticker": metric.get("ticker"), "metric": "revenue", "growth_type": growth_type, "current_value": cur["value"], "prior_value": prior["value"], "unit": "USD", "current_period_start": cur["period_start"], "current_period_end": cur["period_end"], "prior_period_start": prior["period_start"], "prior_period_end": prior["period_end"], "taxonomy": "us-gaap", "concept": metric.get("concept"), "source_url": cur["source_url"], "actuals_ledger": "data/earnings_ledger/verified_revenue_actuals.ndjson", "verification": "current and prior values were joined from the persisted verified revenue actual ledger; this comparator performs no network access"}
-            item["qoq_percent" if growth_type == "QoQ" else "yoy_percent"] = row["percent"]
-            growth.append(item)
+        output[row["kind"]].append(row["record"])
 
     return {"schema_version": "verified-revenue-persisted-growth.v1", "run_at": iso_now(), "eligible_metrics_total": len(metrics), "calculated_growth_total": len(growth), "growth": growth, "not_calculated": not_calculated, "issues": issues, "status": "PASS" if not issues else "FAIL", "contract": "QoQ/YoY compares persisted verified actuals only. The comparator has no HTTP client and missing/ambiguous comparables produce no fabricated value."}
 
