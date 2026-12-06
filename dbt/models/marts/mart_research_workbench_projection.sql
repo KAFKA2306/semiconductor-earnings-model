@@ -65,6 +65,11 @@ with projects as (
     select e.value->>'id' as entity_id, e.value as issuer
     from financial_snapshot, lateral json_each(document, '$.entities') e
     qualify row_number() over (partition by entity_id order by e.key::bigint desc) = 1
+), financial_history as (
+    select h.value->>'entity_id' as entity_id, h.value->>'concept_id' as concept_id,
+        h.value->'history' as history
+    from financial_snapshot, lateral json_each(document, '$.views.workbench_history') h
+    qualify row_number() over (partition by entity_id, concept_id order by h.key::bigint desc) = 1
 ), linked_records as (
     select 'projects' as kind, record->>'entity_id' as entity_id, record->>'project_id' as id, source_order
     from projects
@@ -113,13 +118,15 @@ select 'financial_identity', o.value->>'id', json_object(
     'company', coalesce(nullif(i.issuer->>'name', ''), nullif(i.issuer->>'company_name', ''), o.value->>'entity_id'),
     'ticker', coalesce(nullif(i.issuer->>'ticker', ''), nullif(i.issuer->>'stock_code', ''), o.value->>'entity_id'),
     'role', coalesce(i.issuer->>'role', ''),
-    'country', coalesce(i.issuer->>'country', '')
+    'country', coalesce(i.issuer->>'country', ''),
+    'history', coalesce(nullif(h.history, 'null'::json), '[]'::json)
 )
 from (
     select o.value
     from financial_snapshot, lateral json_each(document, '$.views.latest_actuals') o
 ) o
 left join financial_issuers i on i.entity_id = o.value->>'entity_id'
+left join financial_history h on h.entity_id = o.value->>'entity_id' and h.concept_id = o.value->>'concept_id'
 union all
 select 'linked_entities', i.entity_id, json_group_object(l.kind, l.ids)
 from linked_ids l join issuers i using (entity_id)

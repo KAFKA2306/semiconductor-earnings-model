@@ -36,8 +36,6 @@ const facilities = facilitiesDoc.facilities || [];
 const commitments = commitmentsDoc.commitments || [];
 const backlog = backlogDoc.backlog || [];
 const facts = factsDoc.facts || [];
-const financialHistoryMap = new Map((financialDoc.views?.workbench_history || []).map(row =>
-  [String(row.entity_id) + '|' + String(row.concept_id), row.history]));
 const identities = new Map(projection.filter(row => row.kind.endsWith('_identity')).map(row => [row.kind + ':' + row.id, row.record]));
 const identity = (kind, id) => {
   const row = identities.get(kind + '_identity:' + id);
@@ -122,7 +120,6 @@ const financialRows = (financialDoc.views?.latest_actuals || []).map((o) => {
     period_end: o.period_end, source_system: o.source_tier, source_url: o.source_url,
     source_doc_id: o.id, quality: o.source_tier === 'primary_regulatory' || o.source_tier === 'primary_company' ? 'primary_source_extracted' : o.source_tier,
     quality_label: o.source_tier || 'Unknown', evidence: o.reported_text || '',
-    history: financialHistoryMap.get(String(o.entity_id) + '|' + String(o.concept_id)) || [],
     raw: o,
   };
 });
