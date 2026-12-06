@@ -120,14 +120,10 @@ def project_public_events(events: list[dict], run_at: datetime) -> tuple[list[di
             earnings_publication_run_at=run_at.replace(tzinfo=None).isoformat(),
             earnings_publication_export=str(output),
         )
-        classified = json.loads(output.read_text(encoding="utf-8"))
-    for row in classified:
-        if row["disposition"] in {"future", "invalid"}:
-            raise SystemExit(f"{row['disposition']} event cannot be published: {row['record']['event_id']}")
-    return (
-        [row["record"] for row in classified if row["disposition"] == "publish"],
-        sum(row["disposition"] == "expired" for row in classified),
-    )
+        result, = json.loads(output.read_text(encoding="utf-8"))
+    if rejected := result["rejected"]:
+        raise SystemExit(f"{rejected['disposition']} event cannot be published: {rejected['event_id']}")
+    return result["events"], result["expired_total"]
 
 
 def build_publication() -> dict:

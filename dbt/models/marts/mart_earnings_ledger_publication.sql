@@ -2,10 +2,16 @@
 {% set export_path = var('earnings_publication_export', '') %}
 {% set run_at = var('earnings_publication_run_at', '') %}
 {% if input_path and not run_at %}{{ exceptions.raise_compiler_error("earnings_publication_run_at is required") }}{% endif %}
-{{ config(post_hook=[
-    "copy (select disposition, record from {{ this }} order by ordinal) to '"
-    ~ (export_path | replace("'", "''")) ~ "' (format json, array true)"
-] if export_path else []) }}
+{% set export_query %}
+copy (
+    select coalesce(list(record order by ordinal) filter (where disposition = 'publish'), []) as events,
+        count(*) filter (where disposition = 'expired') as expired_total,
+        first(struct_pack(disposition := disposition, event_id := record->'event_id') order by ordinal)
+            filter (where disposition in ('future', 'invalid')) as rejected
+    from {% raw %}{{ this }}{% endraw %}
+) to '{{ export_path | replace("'", "''") }}' (format json, array true)
+{% endset %}
+{{ config(post_hook=[export_query] if export_path else []) }}
 
 with input as (
     {% if input_path %}
