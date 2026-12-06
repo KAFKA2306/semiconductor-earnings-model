@@ -1,8 +1,8 @@
 {
   "schema_version": "earnings-ledger-state.v1",
-  "last_run_at": "2026-12-06T15:52:56.623044Z",
-  "window_start": "2026-12-05T15:52:56.623044Z",
-  "window_end": "2026-12-06T15:52:56.623044Z",
+  "last_run_at": "2026-12-06T16:23:36.000449Z",
+  "window_start": "2026-12-05T16:23:36.000449Z",
+  "window_end": "2026-12-06T16:23:36.000449Z",
   "audit_status": "PASS",
   "accepted_total": 35,
   "rejected_total": 766
