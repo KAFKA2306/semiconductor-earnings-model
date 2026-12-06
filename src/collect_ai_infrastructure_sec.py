@@ -147,23 +147,17 @@ def build(manual_path: Path, sec_path: Path, output_dir: Path) -> None:
     if len(ids) != len(set(ids)):
         raise ValueError("duplicate AI infrastructure observation id")
     validate_comparability(rows)
-    result = dbt_rows("mart_ai_infrastructure_observations", {
+    result, = dbt_rows("mart_ai_infrastructure_observations", {
         "ai_infrastructure_manual_input": str(manual_path.resolve()),
         "ai_infrastructure_regulatory_input": str(sec_path.resolve()),
     }, "ai_infrastructure_view_export")
-    coverage = next(item["record"] for item in result if item["kind"] == "coverage")
-    rows = [item["record"] for item in result if item["kind"] == "observation"]
-    output = {
-        "schema_version": "ai-infrastructure-view.v2",
-        "comparison_rule": "Only observations with the same concept_id, unit and compatible period definition may be compared. SEC PaymentsToAcquirePropertyPlantAndEquipment is cash PP&E and is not interchangeable with company-reported total CapEx.",
-        "observations": rows,
-    }
+    coverage = result["coverage"]
     required = {"compute", "memory", "network", "power"}
     companies, domains = coverage["company_count"], coverage["domains"]
     if companies < 10 or not required.issubset(domains):
         raise ValueError(f"coverage incomplete: companies={companies}, domains={domains}")
     output_dir.mkdir(parents=True, exist_ok=True)
-    (output_dir / "index.json").write_text(json.dumps(output, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    (output_dir / "index.json").write_text(json.dumps(result["publication"], ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     (output_dir / "coverage.json").write_text(json.dumps(coverage, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 

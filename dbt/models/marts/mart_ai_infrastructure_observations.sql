@@ -1,9 +1,18 @@
 {% set manual_path = var('ai_infrastructure_manual_input', '') %}
 {% set regulatory_path = var('ai_infrastructure_regulatory_input', '') %}
 {% set export_path = var('ai_infrastructure_view_export', '') %}
+{% set export_query %}
+copy (
+    select json_object(
+        'schema_version', 'ai-infrastructure-view.v2',
+        'comparison_rule', 'Only observations with the same concept_id, unit and compatible period definition may be compared. SEC PaymentsToAcquirePropertyPlantAndEquipment is cash PP&E and is not interchangeable with company-reported total CapEx.',
+        'observations', coalesce(list(record order by ordinal) filter (where kind = 'observation'), [])
+    ) as publication, first(record) filter (where kind = 'coverage') as coverage
+    from {% raw %}{{ this }}{% endraw %}
+) to '{{ export_path | replace("'", "''") }}' (format json, array true)
+{% endset %}
 {{ config(post_hook=[
-    "copy (select kind, record from {{ this }} order by kind, ordinal) to '"
-    ~ (export_path | replace("'", "''")) ~ "' (format json, array true)"
+    export_query
 ] if export_path else []) }}
 
 with input as (
