@@ -32,7 +32,7 @@ def build_primary_facts(source: Path, collected: list[dict[str, Any]], work: Pat
     context.write_text(json.dumps([
         {"entity_id": entity["id"], "cik": int(entity["cik"]),
          "source_api_url": SEC_COMPANYFACTS.format(cik=int(entity["cik"])),
-         "retrieved_at": entity["retrieved_at"], "filings": entity["recent_filings"]}
+         "retrieved_at": entity["retrieved_at"], "submissions": entity["submissions"]}
         for entity in collected if entity["availability"] == "sec_companyfacts"
     ]), encoding="utf-8")
     subprocess.run(
@@ -48,30 +48,8 @@ def build_primary_facts(source: Path, collected: list[dict[str, Any]], work: Pat
             for row in json.loads(result.read_text(encoding="utf-8"))}
 
 
-def filing_url(cik: str, accession: str) -> str:
-    compact = accession.replace("-", "")
-    return f"https://www.sec.gov/Archives/edgar/data/{int(cik)}/{compact}/{accession}-index.html"
-
-
-def recent_filings(cik: str, user_agent: str) -> list[dict[str, Any]]:
-    url = SEC_SUBMISSIONS.format(cik=int(cik))
-    recent = request_json(url, user_agent, retries=1)["filings"]["recent"]
-    rows = []
-    for index, form in enumerate(recent["form"]):
-        if form not in {"10-Q", "10-K", "S-1", "S-1/A", "8-K"}:
-            continue
-        accession = recent["accessionNumber"][index]
-        primary = recent["primaryDocument"][index]
-        compact = accession.replace("-", "")
-        rows.append({
-            "form": form,
-        "filed": recent["filingDate"][index],
-        "report_date": recent["reportDate"][index],
-            "accession": accession,
-            "source_url": f"https://www.sec.gov/Archives/edgar/data/{int(cik)}/{compact}/{primary}",
-            "index_url": filing_url(str(cik), accession),
-        })
-    return sorted(rows, key=lambda row: (row["filed"], row["accession"]), reverse=True)[:12]
+def sec_submissions(cik: str, user_agent: str) -> dict[str, list[str]]:
+    return request_json(SEC_SUBMISSIONS.format(cik=int(cik)), user_agent, retries=1)["filings"]["recent"]
 
 
 def collect_company(entity: dict[str, Any], user_agent: str, port) -> dict[str, Any]:
@@ -85,7 +63,7 @@ def collect_company(entity: dict[str, Any], user_agent: str, port) -> dict[str, 
     cik = str(entity["cik"]).zfill(10)
     payload, retrieved_at = companyfacts(cik, user_agent)
     facts = payload["facts"]["us-gaap"]
-    filings = recent_filings(cik, user_agent)
+    submissions = sec_submissions(cik, user_agent)
     for metric in METRICS:
         tag = entity["fact_tags"].get(metric)
         if not tag or tag not in facts:
@@ -93,7 +71,7 @@ def collect_company(entity: dict[str, Any], user_agent: str, port) -> dict[str, 
         for record in facts[tag]["units"].get("USD", []):
             port.write(json.dumps({"entity_id": entity["id"], "metric": metric, "tag": tag,
                                    "record": record}, ensure_ascii=False) + "\n")
-    return {**entity, "availability": "sec_companyfacts", "recent_filings": filings,
+    return {**entity, "availability": "sec_companyfacts", "submissions": submissions,
             "retrieved_at": retrieved_at}
 
 
@@ -129,7 +107,7 @@ def build_profit_companies(
                             "metric": metric, "ordinal": ordinal, "record": {**record, "tag": tag, "unit": "USD"},
                             "cik": int(cik), "source_api_url": api_url, "retrieved_at": retrieved_at},
                             ensure_ascii=False) + "\n")
-                forms = request_json(SEC_SUBMISSIONS.format(cik=int(cik)), user_agent, retries=1)["filings"]["recent"]["form"]
+                forms = sec_submissions(cik, user_agent)["form"]
                 companies[entity_id] = {
                     **entity, "availability": "sec_companyfacts", "facts": [], "quarters": [],
                     "quantitative_status": "public_no_quarterly_profit_facts" if "10-Q" in forms else "public_no_10q_facts_yet",
@@ -227,6 +205,7 @@ def publish_primary(args: argparse.Namespace) -> None:
     for entity in collected:
         if entity["availability"] == "sec_companyfacts":
             del entity["retrieved_at"]
+            del entity["submissions"]
             entity.update(facts_by_company[entity["id"]])
     companies = collected
     generated_at = datetime.now(timezone.utc).isoformat()

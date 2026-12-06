@@ -37,11 +37,43 @@ with input as (
     {% if context_path %}
     select * from read_json('{{ context_path | replace("'", "''") }}', format = 'array',
         columns = {entity_id: 'VARCHAR', cik: 'BIGINT', source_api_url: 'VARCHAR',
-            retrieved_at: 'VARCHAR', filings: 'JSON'})
+            retrieved_at: 'VARCHAR', submissions: 'JSON'})
     {% else %}
     select null::varchar as entity_id, null::bigint as cik, null::varchar as source_api_url,
-        null::varchar as retrieved_at, null::json as filings where false
+        null::varchar as retrieved_at, null::json as submissions where false
     {% endif %}
+), filing_rows as (
+    select entity_id, cik, forms.key::bigint as ordinal, json_extract_string(forms.value, '$') as form,
+        submissions->'filingDate'->forms.key::bigint->>'$' as filed,
+        submissions->'reportDate'->forms.key::bigint->>'$' as report_date,
+        submissions->'accessionNumber'->forms.key::bigint->>'$' as accession,
+        submissions->'primaryDocument'->forms.key::bigint->>'$' as document,
+        forms.key::bigint < least(
+            coalesce(json_array_length(submissions, '$.filingDate'), 0),
+            coalesce(json_array_length(submissions, '$.reportDate'), 0),
+            coalesce(json_array_length(submissions, '$.accessionNumber'), 0),
+            coalesce(json_array_length(submissions, '$.primaryDocument'), 0)
+        ) as complete
+    from companies, lateral json_each(
+        case when json_type(submissions, '$.form') = 'ARRAY' then submissions->'form'
+             else error('missing SEC form array: ' || entity_id) end
+    ) forms
+    where json_extract_string(forms.value, '$') in ('10-Q', '10-K', 'S-1', 'S-1/A', '8-K')
+), filing_urls as (
+    select *, 'https://www.sec.gov/Archives/edgar/data/' || cik || '/' ||
+        replace(accession, '-', '') || '/' as archive_url
+    from filing_rows
+), filings as (
+    select entity_id,
+        case when bool_and(complete and accession is not null) then
+            list_slice(list(json_object(
+                'form', form, 'filed', filed, 'report_date', report_date, 'accession', accession,
+                'source_url', archive_url || coalesce(document, 'None'),
+                'index_url', archive_url || accession || '-index.html'
+            ) order by filed desc, accession desc, ordinal), 1, 12)
+        else error('incomplete SEC submissions row: ' || entity_id) end as recent_filings
+    from filing_urls
+    group by entity_id
 )
 select c.entity_id, list_filter([
         case when ocf.record is not null then
@@ -49,9 +81,10 @@ select c.entity_id, list_filter([
         case when capex.record is not null then
             {{ sec_quarter_fact('capex.record', 'c.entity_id', 'c', 'SEC EDGAR Companyfacts / 10-Q', 'capital_expenditures', false) }} end
     ], lambda fact: fact is not null) as facts,
+    coalesce(f.recent_filings, []) as recent_filings,
     case
         when ocf.record is null and capex.record is null then
-            case when exists (select 1 from json_each(c.filings) where value->>'form' = '10-Q')
+            case when list_has_any(list_transform(f.recent_filings, lambda entry: entry->>'form'), ['10-Q'])
                 then 'public_no_quarterly_10q_facts' else 'public_no_10q_facts_yet' end
         when capex.record is null then 'capital_expenditure_fact_unavailable'
         when ocf.record->>'start' = capex.record->>'start'
@@ -59,5 +92,6 @@ select c.entity_id, list_filter([
         else 'reported_facts_period_mismatch'
     end as quantitative_status
 from companies c
+left join filings f using (entity_id)
 left join selected ocf on c.entity_id = ocf.entity_id and ocf.metric = 'operating_cash_flow'
 left join selected capex on c.entity_id = capex.entity_id and capex.metric = 'capital_expenditures'
