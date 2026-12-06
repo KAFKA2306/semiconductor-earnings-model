@@ -36,8 +36,6 @@ const facilities = facilitiesDoc.facilities || [];
 const commitments = commitmentsDoc.commitments || [];
 const backlog = backlogDoc.backlog || [];
 const facts = factsDoc.facts || [];
-const financialEntities = financialDoc.entities || [];
-const financialEntityMap = new Map(financialEntities.map((e) => [e.id, e]));
 const financialHistoryMap = new Map((financialDoc.views?.workbench_history || []).map(row =>
   [String(row.entity_id) + '|' + String(row.concept_id), row.history]));
 const identities = new Map(projection.filter(row => row.kind.endsWith('_identity')).map(row => [row.kind + ':' + row.id, row.record]));
@@ -121,11 +119,10 @@ const facilityRows = facilities.map((f) => {
 });
 
 const financialRows = (financialDoc.views?.latest_actuals || []).map((o) => {
-  const e = financialEntityMap.get(o.entity_id) || {};
+  const issuer = identity('financial', o.id);
   return {
     id: o.id, type: 'financial', entity_id: o.entity_id,
-    company: e.name || e.company_name || o.entity_id, name: e.name || e.company_name || o.entity_id,
-    ticker: e.ticker || e.stock_code || o.entity_id, role: e.role || '', country: e.country || '',
+    ...issuer, name: issuer.company,
     concept_id: o.concept_id, value: o.value ?? o.value_low ?? o.value_high ?? null, unit: o.unit,
     value_type: o.value_type, status: o.value_type, target_date: o.period_end || o.as_of,
     period_end: o.period_end, source_system: o.source_tier, source_url: o.source_url,

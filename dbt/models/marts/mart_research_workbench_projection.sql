@@ -56,6 +56,15 @@ with projects as (
     select 'facility_identity', f.value->>'facility_id', f.value->>'entity_id', nullif(f.value->>'country', '')
     from read_text('{{ var("repo_root") | replace("'", "''") }}/site/public/api/v2/facilities/index.json'),
         lateral json_each(content::json, '$.facilities') f
+), financial_snapshot as (
+    -- Include v2 inputs in the glob so a site build without the optional v3 export still runs.
+    select content::json as document
+    from read_text('{{ var("repo_root") | replace("'", "''") }}/site/public/api/v[23]/[ef]*/index.json')
+    where ends_with(filename, '/v3/financial-database/index.json')
+), financial_issuers as (
+    select e.value->>'id' as entity_id, e.value as issuer
+    from financial_snapshot, lateral json_each(document, '$.entities') e
+    qualify row_number() over (partition by entity_id order by e.key::bigint desc) = 1
 )
 select 'company_coverage' as kind, id,
     json_object('project_count', project_count, 'capacity_projects', capacity_projects,
@@ -78,3 +87,15 @@ select r.kind, r.id, json_object(
     'country', coalesce(r.facility_country, nullif(issuer->>'country', ''), '')
 ) as record
 from issuer_references r left join issuers i using (entity_id)
+union all
+select 'financial_identity', o.value->>'id', json_object(
+    'company', coalesce(nullif(i.issuer->>'name', ''), nullif(i.issuer->>'company_name', ''), o.value->>'entity_id'),
+    'ticker', coalesce(nullif(i.issuer->>'ticker', ''), nullif(i.issuer->>'stock_code', ''), o.value->>'entity_id'),
+    'role', coalesce(i.issuer->>'role', ''),
+    'country', coalesce(i.issuer->>'country', '')
+)
+from (
+    select o.value
+    from financial_snapshot, lateral json_each(document, '$.views.latest_actuals') o
+) o
+left join financial_issuers i on i.entity_id = o.value->>'entity_id'
