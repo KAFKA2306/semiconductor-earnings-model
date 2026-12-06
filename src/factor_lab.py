@@ -86,7 +86,7 @@ query, = target.glob("compiled/*/models/intermediate/int_factor_forward_returns.
 with duckdb.connect(":memory:", config={"temp_directory": ""}) as db:
     db.execute("create temporary table factor_return_input as select ?::json as doc", [data])
     sql = query.read_text(encoding="utf-8").strip().removesuffix(";")
-    result = db.execute("select coalesce(to_json(list(x order by ordinal)), '[]') from (" + sql + ") x").fetchone()[0]
+    result = db.execute("select coalesce(to_json(list(record order by ordinal)), '[]') from (" + sql + ") x").fetchone()[0]
     (target / "forward-returns.json").write_text(result, encoding="utf-8")
 """
     with TemporaryDirectory(prefix="factor-returns-") as temp:
@@ -101,15 +101,7 @@ with duckdb.connect(":memory:", config={"temp_directory": ""}) as db:
         )
         if result.returncode:
             raise RuntimeError(f"Factor return calculation failed:\n{result.stdout}{result.stderr}")
-        attached = []
-        for row in json.loads((work / "forward-returns.json").read_text(encoding="utf-8")):
-            result = {**factors[row["ordinal"]], "value": row["value"], "forward_returns": row["forward_returns"]}
-            if row["start_price_date"] is None:
-                result["missing_reason"] = "no_start_price_within_lag"
-            else:
-                result["start_price_date"] = row["start_price_date"]
-            attached.append(result)
-        return attached
+        return json.loads((work / "forward-returns.json").read_text(encoding="utf-8"))
 
 
 def factor_statistics(attached: list[dict[str, Any]], horizons: dict[str, int], bins: int,

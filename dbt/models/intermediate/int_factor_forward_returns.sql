@@ -9,7 +9,7 @@ with input as (
 ), factors as (
     select f.key::bigint as ordinal, trim(f.value->>'entity_id') as entity_id,
         left(trim(f.value->>'as_of'), 10)::date as as_of,
-        (f.value->'value')::double as value
+        (f.value->'value')::double as value, f.value as observation
     from input, lateral json_each(doc, '$.factors') f
     where json_type(f.value->'value') in ('BIGINT', 'UBIGINT', 'DOUBLE')
         and isfinite((f.value->'value')::double)
@@ -44,6 +44,12 @@ with input as (
     select ordinal, to_json(map(list(horizon order by horizon), list(forward_return order by horizon))) as forward_returns
     from matched group by ordinal
 )
-select s.ordinal, s.value, case when r.forward_returns is not null then s.start_price_date end as start_price_date,
-    coalesce(r.forward_returns, '{}'::json) as forward_returns
+select s.ordinal, to_json(map_concat(
+    s.observation::map(varchar, json),
+    map(['value', 'forward_returns'], [to_json(s.value), coalesce(r.forward_returns, '{}'::json)]),
+    case when r.forward_returns is null
+        then map(['missing_reason'], [to_json('no_start_price_within_lag'::varchar)])
+        else map(['start_price_date'], [to_json(s.start_price_date)])
+    end
+)) as record
 from starts s left join returns r using (ordinal)
