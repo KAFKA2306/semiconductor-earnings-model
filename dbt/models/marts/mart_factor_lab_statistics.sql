@@ -13,7 +13,9 @@ with input as (
     {% endif %}
 ), factor_rows as (
     select key::bigint as ordinal, value->>'factor_name' as factor_name,
-        left(value->>'as_of', 10) as day, (value->>'value')::double as x, value->'forward_returns' as returns, value->'observation' as observation
+        left(value->>'as_of', 10) as day,
+        case when json_type(value->'value') in ('BIGINT', 'UBIGINT', 'DOUBLE') then try_cast(value->>'value' as double) end as x,
+        value->'forward_returns' as returns, value as observation
     from input, lateral json_each(doc, '$.rows')
 ), horizons as (
     select key::bigint as item_order, json_extract_string(value, '$') as horizon
@@ -26,7 +28,8 @@ with input as (
     from factor_rows where x is not null and isfinite(x) and coalesce(factor_name, '') <> ''
     window section as (partition by factor_name, day order by ordinal rows between unbounded preceding and unbounded following)
 ), matched as (
-    select factor_rows.*, horizon, (returns->>horizon)::double as y,
+    select factor_rows.*, horizon,
+        case when json_type(returns->horizon) in ('BIGINT', 'UBIGINT', 'DOUBLE') then try_cast(returns->>horizon as double) end as y,
         count(*) over (partition by factor_name, horizon, day) as sample_count
     from factor_rows cross join horizons
     where x is not null and isfinite(x) and y is not null and isfinite(y)
@@ -104,3 +107,15 @@ from factors cross join horizons
 left join pooled p using (factor_name, horizon)
 left join section_stats s using (factor_name, horizon)
 left join bucket_stats b using (factor_name, horizon)
+union all
+select 'audit', '', '', 0::bigint,
+    json_object(
+        'attached_row_count', count(*),
+        'factor_count', case when (select count(*) from horizons) = 0 then 0 else (select count(*) from factors) end,
+        'test_count', (select count(*) from factors) * (select count(*) from horizons),
+        'rows_without_start_price', count(*) filter (where (observation->>'missing_reason') = 'no_start_price_within_lag'),
+        'rows_with_any_forward_return', count(*) filter (where exists (
+            select 1 from json_each(returns) where type <> 'NULL'
+        ))
+    )
+from factor_rows

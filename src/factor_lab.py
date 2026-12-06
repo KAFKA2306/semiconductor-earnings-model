@@ -15,13 +15,6 @@ from typing import Any, Iterable, Sequence
 HORIZON_DAYS = {"1m": 30, "3m": 91, "6m": 182, "12m": 365}
 
 
-def _finite(value: Any) -> float | None:
-    if isinstance(value, bool) or not isinstance(value, (int, float)):
-        return None
-    number = float(value)
-    return number if math.isfinite(number) else None
-
-
 def _rank(values: Sequence[float]) -> list[float]:
     order = sorted(range(len(values)), key=values.__getitem__)
     out = [0.0] * len(values)
@@ -120,20 +113,17 @@ with duckdb.connect(":memory:", config={"temp_directory": ""}) as db:
 
 
 def factor_statistics(attached: list[dict[str, Any]], horizons: dict[str, int], bins: int,
-                      min_cross_section: int) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+                      min_cross_section: int) -> tuple[list[dict[str, Any]], list[dict[str, Any]], dict[str, int]]:
     if not attached:
-        return [], []
+        return [], [], dict.fromkeys(("attached_row_count", "factor_count", "test_count",
+                                     "rows_without_start_price", "rows_with_any_forward_return"), 0)
     with TemporaryDirectory(prefix="factor-statistics-") as temp:
         work = Path(temp)
         source, output = work / "derived-input.json", work / "statistics.json"
         source.write_text(json.dumps({"horizons": list(horizons), "rows": [
-            {"factor_name": row.get("factor_name"), "as_of": row["as_of"], "value": _finite(row.get("value")),
-             "forward_returns": {key: _finite(value) for key, value in row.get("forward_returns", {}).items()},
-             "observation": {
-                 key: row[key] for key in ("entity_id", "factor_name", "known_at", "age_days", "unit",
-                                          "source_type", "value", "forward_returns", "evidence_ids")
-                 if key in row
-             }}
+            {key: row[key] for key in ("entity_id", "factor_name", "as_of", "known_at", "age_days", "unit",
+                                     "source_type", "value", "forward_returns", "evidence_ids", "missing_reason")
+             if key in row}
             for row in attached
         ]}, ensure_ascii=False), encoding="utf-8")
         result = subprocess.run(
@@ -149,8 +139,9 @@ def factor_statistics(attached: list[dict[str, Any]], horizons: dict[str, int], 
         if result.returncode:
             raise RuntimeError(f"Factor statistics calculation failed:\n{result.stdout}{result.stderr}")
         rows = json.loads(output.read_text(encoding="utf-8"))
+    audit, = (row["record"] for row in rows if row["kind"] == "audit")
     return ([row["record"] for row in rows if row["kind"] == "test"],
-            [row["record"] for row in rows if row["kind"] == "normalized"])
+            [row["record"] for row in rows if row["kind"] == "normalized"], audit)
 
 
 def build_factor_lab(
@@ -162,7 +153,7 @@ def build_factor_lab(
 ) -> dict[str, Any]:
     horizons = horizons or HORIZON_DAYS
     attached = attach_forward_returns(factor_rows, price_rows, horizons=horizons)
-    tests, normalized = factor_statistics(attached, horizons, bins, min_cross_section)
+    tests, normalized, audit = factor_statistics(attached, horizons, bins, min_cross_section)
     payload = {
         "schema_version": "factor-lab.v1",
         "methodology": {
@@ -177,14 +168,7 @@ def build_factor_lab(
         },
         "factor_observations": normalized,
         "factor_tests": tests,
-        "audit": {
-            "factor_row_count": len(factor_rows),
-            "attached_row_count": len(attached),
-            "factor_count": len({row["factor_name"] for row in tests}),
-            "test_count": len(tests),
-            "rows_without_start_price": sum(row.get("missing_reason") == "no_start_price_within_lag" for row in attached),
-            "rows_with_any_forward_return": sum(any(value is not None for value in row.get("forward_returns", {}).values()) for row in attached),
-        },
+        "audit": {"factor_row_count": len(factor_rows), **audit},
     }
     canonical = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     payload["content_hash"] = hashlib.sha256(canonical.encode()).hexdigest()
