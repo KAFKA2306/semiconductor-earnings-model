@@ -105,13 +105,11 @@ with input as (
         liquid_reserve::double / nullif(annual_cash_burn_usd, 0) as liquid_reserve_runway_years
     from balances cross join scenarios
     where year_ordinal = 0
+), source_metadata as (
+    select key as entity_id, value as metadata
+    from input, lateral json_each(doc, '$.company_sources')
 )
-select 'year' as kind, entity_id, year_ordinal, null::integer as scenario_ordinal,
-    json_object('liquid_reserve', liquid_reserve, 'total_debt', total_debt, 'debt_method', debt_method,
-        'net_liquidity_usd', liquid_reserve - total_debt, 'free_cash_flow', free_cash_flow) as record
-from balances
-union all
-select 'scenario', entity_id, year_ordinal, scenario_ordinal,
+select 'scenario' as kind, entity_id, year_ordinal, scenario_ordinal,
     json_object('scenario_id', scenario_id, 'stressed_operating_cash_flow_usd', stressed_operating_cash_flow_usd,
         'stressed_capital_expenditures_usd', stressed_capital_expenditures_usd, 'stressed_free_cash_flow_usd',
         stressed_free_cash_flow_usd, 'annual_cash_burn_usd', annual_cash_burn_usd,
@@ -119,19 +117,46 @@ select 'scenario', entity_id, year_ordinal, scenario_ordinal,
             when annual_cash_burn_usd = 0 then 'self_funding'
             when liquid_reserve_runway_years >= 5 then 'five_years_plus'
             when liquid_reserve_runway_years >= 2 then 'two_to_five_years'
-            else 'under_two_years' end)
+            else 'under_two_years' end) as record
 from stress
 
 union all
 select 'tag', entity_id, null, null, json_object('metric', metric, 'tag', tag)
 from winning_tags
 union all
-select 'source', entity_id, year_ordinal, null, json_object(
-    'period_start', period_start, 'period_end', period_end,
-    'revenue', revenue, 'operating_cash_flow', operating_cash_flow, 'capital_expenditures', capital_expenditures,
-    'cash', cash, 'short_term_investments', short_term_investments, 'retained_earnings', retained_earnings,
-    'debt_current', debt_current, 'debt_noncurrent', debt_noncurrent, 'debt_total_reported', debt_total_reported
-) from paired
+select 'public_year', p.entity_id, p.year_ordinal, null, json_object(
+    'period_start', p.period_start, 'period_end', p.period_end, 'fiscal_year', p.revenue->'fy',
+    {% for metric in ['revenue','operating_cash_flow','capital_expenditures','cash','short_term_investments',
+                      'retained_earnings','debt_current','debt_noncurrent','debt_total_reported'] %}
+    '{{ metric }}', case when p.{{ metric }} is not null then json_object(
+        'entity_id', p.entity_id, 'kind', '{{ 'debt_total' if metric == 'debt_total_reported' else metric }}',
+        'fact_tag', p.{{ metric }}->'tag', 'unit', p.{{ metric }}->'unit',
+        'reported_value', p.{{ metric }}->'val',
+        'period_start', p.{{ metric }}->'start', 'period_end', p.{{ metric }}->'end',
+        'duration_days', p.{{ metric }}->'duration_days',
+        'form', p.{{ metric }}->'form', 'fiscal_year', p.{{ metric }}->'fy',
+        'fiscal_period', p.{{ metric }}->'fp', 'filed', p.{{ metric }}->'filed',
+        'accession', p.{{ metric }}->'accn',
+        'source_url', 'https://www.sec.gov/Archives/edgar/data/' ||
+            (s.metadata->>'cik')::bigint || '/' ||
+            replace(coalesce(p.{{ metric }}->>'accn', error('Missing SEC accession')), '-', '') ||
+            '/' || (p.{{ metric }}->>'accn') || '-index.html',
+        'source_api_url', s.metadata->'url', 'source_kind', 'SEC EDGAR Companyfacts / 10-K',
+        'retrieved_at', s.metadata->'retrieved_at'
+    ) end,
+    {% endfor %}
+    {% for metric, label in [('liquid_reserve', "'cash + short-term investments when separately reported'"),
+                             ('total_debt', 'b.debt_method'),
+                             ('free_cash_flow', "'operating cash flow - absolute capital expenditures'")] %}
+    '{{ metric }}', case {% if metric == 'total_debt' %}when b.total_debt is not null {% else %}when true {% endif %}then json_object(
+        'entity_id', p.entity_id, 'kind', '{{ metric }}', 'reported_value', b.{{ metric }},
+        'period_end', p.period_end, 'source_kind', 'derived_from_reported_facts', 'derivation', {{ label }}
+    ) end,
+    {% endfor %}
+    'net_liquidity_usd', b.liquid_reserve - b.total_debt
+)
+from paired p join balances b using (entity_id, year_ordinal)
+join source_metadata s using (entity_id)
 union all
 select 'selected', entity_id, null, null, json_object('metric', metric, 'annual', annual, 'fact', record)
 from picked

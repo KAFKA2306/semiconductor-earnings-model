@@ -114,47 +114,10 @@ def choose_tag_rows(
     return selected_tag, selected
 
 
-def filing_url(cik: str, accession: str) -> str:
-    compact = accession.replace("-", "")
-    return f"https://www.sec.gov/Archives/edgar/data/{int(cik)}/{compact}/{accession}-index.html"
-
-
-def fact_record(entity: dict[str, Any], row: dict[str, Any], kind: str, api_url: str, retrieved_at: str) -> dict[str, Any]:
-    return {
-        "entity_id": entity["id"],
-        "kind": kind,
-        "fact_tag": row["tag"],
-        "unit": row["unit"],
-        "reported_value": row["val"],
-        "period_start": row.get("start"),
-        "period_end": row["end"],
-        "duration_days": row.get("duration_days"),
-        "form": row["form"],
-        "fiscal_year": row.get("fy"),
-        "fiscal_period": row.get("fp"),
-        "filed": row.get("filed"),
-        "accession": row["accn"],
-        "source_url": filing_url(entity["cik"], row["accn"]),
-        "source_api_url": api_url,
-        "source_kind": "SEC EDGAR Companyfacts / 10-K",
-        "retrieved_at": retrieved_at,
-    }
-
-
-def synthetic_fact(entity_id: str, kind: str, period_end: str, value: int, derivation: str) -> dict[str, Any]:
-    return {
-        "entity_id": entity_id,
-        "kind": kind,
-        "reported_value": value,
-        "period_end": period_end,
-        "source_kind": "derived_from_reported_facts",
-        "derivation": derivation,
-    }
-
-
 def financial_models(
     periods: list[dict[str, Any]], scenarios=SCENARIOS, *, facts: list[dict[str, Any]] | None = None,
     prefer_recency: bool = False, return_selected: bool = False,
+    company_sources: dict[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
     if not periods and not facts:
         return []
@@ -162,7 +125,8 @@ def financial_models(
         work = Path(temp)
         source, output = work / "input.json", work / "results.json"
         source.write_text(json.dumps({"periods": periods, "scenarios": scenarios, "facts": facts or [],
-                                      "prefer_recency": prefer_recency, "return_selected": return_selected}),
+                                      "prefer_recency": prefer_recency, "return_selected": return_selected,
+                                      "company_sources": company_sources or {}}),
                           encoding="utf-8")
         subprocess.run(
             ["uv", "run", "--no-project", "--with", "dbt-duckdb==1.11.0", "dbt", "run",
@@ -232,7 +196,7 @@ def build_companies(
         api_url = SEC_COMPANYFACTS.format(cik=cik)
         payload, retrieved_at = companyfacts(cik, user_agent, timeout=45)
         facts = payload["facts"]["us-gaap"]
-        source_info[entity_id] = api_url, retrieved_at
+        source_info[entity_id] = {"cik": cik, "url": api_url, "retrieved_at": retrieved_at}
         companies[entity_id] = {
             **entity, "availability": "sec_companyfacts", "quantitative_status": "insufficient_annual_resilience_facts",
             "selected_tags": dict.fromkeys((*DURATION_TAGS, *INSTANT_TAGS)), "years": [], "scenarios": [],
@@ -243,8 +207,7 @@ def build_companies(
                 tags = expanded_equivalent_tags(tags, annual=annual)
                 requests.extend(tag_inputs(entity_id, metric, facts, tags, annual=annual))
 
-    years = {}
-    for row in financial_models([], facts=requests, prefer_recency=True):
+    for row in financial_models([], facts=requests, prefer_recency=True, company_sources=source_info):
         entity_id, record = row["entity_id"], row["record"]
         company = companies[entity_id]
         kind = row["kind"]
@@ -252,28 +215,9 @@ def build_companies(
             company["selected_tags"][record["metric"]] = record["tag"]
         elif kind == "scenario":
             company["scenarios"].append(scenario_record(record))
-        elif kind == "source":
-            api_url, retrieved_at = source_info[entity_id]
-            year = {key: record[key] for key in ("period_start", "period_end")}
-            year["fiscal_year"] = record["revenue"].get("fy")
-            for key in (*DURATION_TAGS, *INSTANT_TAGS):
-                field = "debt_total_reported" if key == "debt_total_fallback" else key
-                concept = "debt_total" if key == "debt_total_fallback" else key
-                fact = record[field]
-                year[field] = fact_record(company, fact, concept, api_url, retrieved_at) if fact else None
-            company["years"].append(year)
+        elif kind == "public_year":
+            company["years"].append(record)
             company["quantitative_status"] = "reported_annual_resilience_facts"
-            years[(entity_id, row["year_ordinal"])] = year
-        elif kind == "year":
-            year = years[(entity_id, row["year_ordinal"])]
-            period_end = year["period_end"]
-            year["liquid_reserve"] = synthetic_fact(entity_id, "liquid_reserve", period_end, record["liquid_reserve"],
-                                                   "cash + short-term investments when separately reported")
-            year["total_debt"] = (None if record["total_debt"] is None else synthetic_fact(
-                entity_id, "total_debt", period_end, record["total_debt"], record["debt_method"]))
-            year["net_liquidity_usd"] = record["net_liquidity_usd"]
-            year["free_cash_flow"] = synthetic_fact(entity_id, "free_cash_flow", period_end, record["free_cash_flow"],
-                                                   "operating cash flow - absolute capital expenditures")
     return list(companies.values())
 
 
