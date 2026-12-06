@@ -40,7 +40,7 @@ def load_ndjson(path: Path) -> list[dict[str, Any]]:
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
 
 
-def select_duration_rows(metrics: list[tuple[dict[str, Any], list[dict[str, Any]]]]) -> list[dict[str, Any]]:
+def project_actuals(metrics: list[tuple[dict[str, Any], list[dict[str, Any]]]]) -> list[dict[str, Any]]:
     if not metrics:
         return []
     with TemporaryDirectory(prefix="verified-revenue-") as temp:
@@ -57,10 +57,10 @@ def select_duration_rows(metrics: list[tuple[dict[str, Any], list[dict[str, Any]
                     sink.write(json.dumps({
                         "metric_ordinal": metric_ordinal, "row_ordinal": row_ordinal,
                         "company_id": metric.get("company_id"), "concept": metric.get("concept"),
-                        "start_raw": row.get("start"), "end_raw": row.get("end"),
+                        "ticker": metric.get("ticker"), "source_url": str(metric.get("source_url") or ""),
                         "start_date": start.isoformat() if start else None,
                         "end_date": end.isoformat() if end else None, "value_key": str(value_key),
-                        "accession": row.get("accn"), "form": row.get("form"),
+                        "fact": row,
                     }) + "\n")
         subprocess.run(
             ["uv", "run", "--no-project", "--with", "dbt-duckdb==1.11.0", "dbt", "run",
@@ -72,7 +72,7 @@ def select_duration_rows(metrics: list[tuple[dict[str, Any], list[dict[str, Any]
             env={**os.environ, "SEMICON_DBT_DATABASE": str(work / "actuals.duckdb")},
             stdout=sys.stderr,
         )
-        return json.loads(output.read_text(encoding="utf-8"))
+        return [item["record"] for item in json.loads(output.read_text(encoding="utf-8"))]
 
 
 def build_actuals(metrics_doc: dict[str, Any], lineage_doc: dict[str, Any], payloads_by_url: dict[str, dict[str, Any]]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
@@ -101,20 +101,7 @@ def build_actuals(metrics_doc: dict[str, Any], lineage_doc: dict[str, Any], payl
             continue
         eligible.append((metric, rows))
 
-    actuals = []
-    for selected in select_duration_rows(eligible):
-        metric, rows = eligible[selected["metric_ordinal"]]
-        row = rows[selected["row_ordinal"]]
-        actuals.append({
-            "schema_version": "verified-revenue-actual.v1",
-            "company_id": metric.get("company_id"), "ticker": metric.get("ticker"),
-            "metric": "revenue", "value": row["val"], "unit": "USD", "taxonomy": "us-gaap", "concept": metric.get("concept"),
-            "period_start": row.get("start"), "period_end": row.get("end"), "duration_days": selected["duration_days"],
-            "accession_number": row.get("accn"), "document_type": row.get("form"), "fiscal_year": row.get("fy"),
-            "fiscal_period": row.get("fp"), "filed": row.get("filed"), "frame": row.get("frame"),
-            "source": "SEC Company Facts API", "source_url": str(metric.get("source_url") or ""),
-        })
-    return actuals, issues
+    return project_actuals(eligible), issues
 
 
 def select_periods(metrics: list[dict[str, Any]], actuals: list[dict[str, Any]], *, live_sec: bool = False) -> list[dict[str, Any]]:
