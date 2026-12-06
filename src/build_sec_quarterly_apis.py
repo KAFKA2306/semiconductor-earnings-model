@@ -15,11 +15,11 @@ from tempfile import TemporaryDirectory
 from typing import Any
 
 try:
-    from src.sec_api_subset import companyfacts
+    from src.sec_bulk import companyfacts
 except ModuleNotFoundError as exc:
     if exc.name != "src":
         raise
-    from sec_api_subset import companyfacts
+    from sec_bulk import companyfacts
 
 SEC_COMPANYFACTS = "https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json"
 SEC_SUBMISSIONS = "https://data.sec.gov/submissions/CIK{cik}.json"

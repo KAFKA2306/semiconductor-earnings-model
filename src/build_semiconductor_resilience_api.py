@@ -14,11 +14,11 @@ from tempfile import TemporaryDirectory
 from typing import Any, Iterable
 
 try:
-    from src.sec_api_subset import companyfacts_file
+    from src.sec_bulk import companyfacts_file
 except ModuleNotFoundError as exc:
     if exc.name != "src":
         raise
-    from sec_api_subset import companyfacts_file
+    from sec_bulk import companyfacts_file
 
 ROOT = Path(__file__).parents[1]
 RESILIENCE_PATH = ROOT / "site/public/api/v1/semiconductor-resilience/index.json"
