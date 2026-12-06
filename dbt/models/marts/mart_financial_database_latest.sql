@@ -166,6 +166,17 @@ with input as (
             count(distinct coalesce(cast(record->'concept_id' as varchar), 'null')) as concepts
         from observations
     ) o
+), catalogue as (
+    select distinct record->>'id' as concept_id from input where kind = 'audit_concept'
+), observation_checks as (
+    select o.record, e.first_key is null as unknown_entity,
+        c.concept_id is null as uncatalogued_concept,
+        coalesce(o.record->>'source_url', '') = '' as missing_source_url,
+        row_number() over (order by o.first_key, o.second_key,
+            o.record->>'concept_id', o.record->>'id', o.ordinal) as row_order
+    from sourced_observations o
+    left join entity_records e on e.first_key = o.first_key
+    left join catalogue c on c.concept_id = (o.record->>'concept_id')
 ), nand_inputs as (
     select ordinal, json_object(
         {%- for key in ['id', 'value', 'value_low', 'value_high', 'unit', 'value_type', 'reported_text',
@@ -252,6 +263,40 @@ with input as (
             'nand_derived_observations', (select count(*) from derived),
             'nand_comparison_periods', (select count(*) from nand_comparisons)) as record,
         0::bigint as ordinal, '' as first_key, '' as second_key
+), audit_issues as (
+    select 0 as section, '' as first_key, '' as second_key, o.row_order * 3 + v.position as ordinal,
+        case when v.position = 1 then
+            json_object('severity', 'warning', 'code', v.code, 'record_id', o.record->'id',
+                'concept_id', o.record->'concept_id')
+        else json_object('severity', 'error', 'code', v.code, 'record_id', o.record->'id') end as record
+    from observation_checks o
+    cross join lateral (values
+        (0, 'unknown_entity', o.unknown_entity), (1, 'uncatalogued_concept', o.uncatalogued_concept),
+        (2, 'missing_source_url', o.missing_source_url)
+    ) v(position, code, present)
+    where v.present
+    union all
+    select 1, c.first_key, '', 0, json_object('severity', 'warning',
+        'code', 'stale_or_missing_public_entity', 'entity_id', c.first_key, 'age_days', c.record->'age_days')
+    from audit_coverage c join entity_records e using (first_key)
+    where c.record->>'status' = 'stale' and e.record->>'class' = 'public'
+    union all
+    select 2, first_key, second_key, ordinal, record from nand_issues
+), issue_totals as (
+    select count(*) filter (where record->>'severity' = 'error') as errors,
+        count(*) filter (where record->>'severity' = 'warning') as warnings,
+        coalesce(list(record order by section, first_key, second_key, ordinal), []) as issues
+    from audit_issues
+), audit as (
+    select 'audit' as kind,
+        json_object('status', case when i.errors = 0 then 'PASS' else 'FAIL' end,
+            'generated_date', a.record->'generated_date',
+            'entity_coverage', (select coalesce(list(record order by first_key), []) from audit_coverage),
+            'issues', i.issues, 'counts', json_merge_patch(a.record, n.record,
+                json_object('generated_date', null, 'concepts_catalogued', (select count(*) from catalogue),
+                    'errors', i.errors, 'warnings', i.warnings))) as record,
+        0::bigint as ordinal, '' as first_key, '' as second_key
+    from audit_summary a cross join nand_counts n cross join issue_totals i
 )
 select * from latest_actuals
 union all
@@ -272,11 +317,4 @@ select * from sourced_observations
 union all
 select * from evidence_edges
 union all
-select * from nand_counts
-union all
-select * from nand_issues
-
-union all
-select * from audit_coverage
-union all
-select * from audit_summary
+select * from audit
