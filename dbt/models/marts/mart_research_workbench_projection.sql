@@ -6,7 +6,7 @@
 
 -- Use the same Silver snapshots as the workbench, not the Gold-only coverage.
 with projects as (
-    select p.value as record
+    select p.value as record, p.key::bigint as source_order
     from read_text('{{ var("repo_root") | replace("'", "''") }}/site/public/api/v2/projects/index.json'),
         lateral json_each(content::json, '$.projects') p
 ), coverage as (
@@ -65,6 +65,27 @@ with projects as (
     select e.value->>'id' as entity_id, e.value as issuer
     from financial_snapshot, lateral json_each(document, '$.entities') e
     qualify row_number() over (partition by entity_id order by e.key::bigint desc) = 1
+), linked_records as (
+    select 'projects' as kind, record->>'entity_id' as entity_id, record->>'project_id' as id, source_order
+    from projects
+    union all
+    select 'evidence', record->>'entity_id', record->>'event_id', source_order from events
+    union all
+    select 'facilities', f.value->>'entity_id', f.value->>'facility_id', f.key::bigint
+    from read_text('{{ var("repo_root") | replace("'", "''") }}/site/public/api/v2/facilities/index.json'),
+        lateral json_each(content::json, '$.facilities') f
+    union all
+    select 'financials', o.value->>'entity_id', o.value->>'id', o.key::bigint
+    from financial_snapshot, lateral json_each(document, '$.views.latest_actuals') o
+    union all
+    select 'commitments', c.value->>'entity_id', c.value->>'commitment_id', c.key::bigint
+    from read_text('{{ var("repo_root") | replace("'", "''") }}/site/public/api/v2/customer-commitments/index.json'),
+        lateral json_each(content::json, '$.commitments') c
+), linked_ids as (
+    select entity_id, kind,
+        list_slice(list(id order by source_order), 1, case when kind = 'financials' then 24 else 12 end) as ids
+    from linked_records
+    group by entity_id, kind
 )
 select 'company_coverage' as kind, id,
     json_object('project_count', project_count, 'capacity_projects', capacity_projects,
@@ -99,3 +120,7 @@ from (
     from financial_snapshot, lateral json_each(document, '$.views.latest_actuals') o
 ) o
 left join financial_issuers i on i.entity_id = o.value->>'entity_id'
+union all
+select 'linked_entities', i.entity_id, json_group_object(l.kind, l.ids)
+from linked_ids l join issuers i using (entity_id)
+group by i.entity_id
