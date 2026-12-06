@@ -1,4 +1,5 @@
 {% set input_path = var('semiconductor_resilience_input', '') %}
+{% set sec_paths = var('semiconductor_resilience_companyfacts', []) %}
 {% set export_path = var('semiconductor_resilience_export', '') %}
 {{ config(post_hook=[
     "copy (select kind, entity_id, year_ordinal, record from {{ this }} order by kind, entity_id, year_ordinal, scenario_ordinal) to '"
@@ -11,15 +12,65 @@ with input as (
     {% else %}
     select null::json as doc where false
     {% endif %}
+), source_metadata as (
+    select key as entity_id, value as metadata
+    from input, lateral json_each(doc, '$.company_sources')
+), policy(ordinal, metric, annual, tags) as (
+    values
+        (0, 'revenue', true, []::varchar[]),
+        (1, 'operating_cash_flow', true, ['NetCashProvidedByUsedInOperatingActivities']),
+        (2, 'capital_expenditures', true, ['PaymentsToAcquirePropertyPlantAndEquipment', 'PaymentsForAdditionsToPropertyPlantAndEquipment']),
+        (3, 'cash', false, ['CashAndCashEquivalentsAtCarryingValue', 'CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents']),
+        (4, 'short_term_investments', false, ['ShortTermInvestments', 'MarketableSecuritiesCurrent', 'ShortTermInvestmentsAndMarketableSecuritiesCurrent']),
+        (5, 'retained_earnings', false, ['RetainedEarningsAccumulatedDeficit']),
+        (6, 'debt_current', false, ['LongTermDebtCurrent', 'CurrentPortionOfLongTermDebt', 'ShortTermBorrowings']),
+        (7, 'debt_noncurrent', false, ['LongTermDebtNoncurrent', 'LongTermDebtAndFinanceLeaseObligationsNoncurrent']),
+        (8, 'debt_total_fallback', false, ['LongTermDebtAndFinanceLeaseObligations', 'LongTermDebt'])
+), source_facts as (
+    {% if sec_paths %}
+    select filename as path,
+        case when json_type(content::json, '$.facts."us-gaap"') = 'OBJECT'
+            then json_extract(content::json, '$.facts."us-gaap"')
+            else error('Missing SEC US GAAP facts: ' || filename) end as facts
+    from read_text([
+        {% for path in sec_paths %}'{{ path | replace("'", "''") }}'{{ ',' if not loop.last }}{% endfor %}
+    ])
+    {% else %}
+    select null::varchar as path, null::json as facts where false
+    {% endif %}
+    union all
+    select 'selection', doc->'selection'->'facts'
+    from input where coalesce(json_type(doc->'selection'), 'NULL') <> 'NULL'
+), requests as (
+    select entity_id, metric, annual, metadata->>'path' as path,
+        case when metric = 'revenue' then [metadata->>'revenue_tag'] else tags end as tags
+    from source_metadata cross join policy
+    union all
+    select 'selection', 'selection', (doc->'selection'->>'annual')::boolean, 'selection',
+        (doc->'selection'->'tags')::varchar[]
+    from input where coalesce(json_type(doc->'selection'), 'NULL') <> 'NULL'
+), equivalents as (
+    select ['RevenueFromContractWithCustomerExcludingAssessedTax', 'Revenues', 'SalesRevenueNet'] as revenue,
+        ['PaymentsToAcquirePropertyPlantAndEquipment', 'PaymentsForAdditionsToPropertyPlantAndEquipment',
+         'PaymentsToAcquireProductiveAssets'] as capex
+), tag_requests as (
+    select entity_id, metric, annual, path, (doc->>'prefer_recency')::boolean as prefer_recency,
+        case
+            when annual and prefer_recency and len(tags) = 1 and list_contains(revenue, tags[1]) then tags || revenue
+            when annual and prefer_recency and len(tags) > 0 and list_has_all(capex, tags) then tags || capex
+            else tags
+        end as expanded
+    from requests cross join equivalents cross join input
+), tag_priorities as (
+    select entity_id, metric, annual, path, prefer_recency, t.tag, t.priority
+    from tag_requests, lateral unnest(expanded) with ordinality t(tag, priority)
+    qualify row_number() over (partition by entity_id, metric, t.tag order by t.priority) = 1
 ), candidates as (
-    select t.value->>'entity_id' as entity_id, t.value->>'metric' as metric,
-        t.value->>'tag' as tag, (t.value->>'priority')::integer as priority,
-        (t.value->>'annual')::boolean as annual,
-        (doc->>'prefer_recency')::boolean as prefer_recency,
+    select entity_id, metric, tag, priority, annual, prefer_recency,
         f.key::bigint as ordinal, f.value as record,
         f.value->>'start' as period_start, f.value->>'end' as period_end
-    from input, lateral json_each(doc, '$.facts') t,
-        lateral json_each(t.value, '$.records') f
+    from tag_priorities join source_facts using (path),
+        lateral json_each(json_extract(facts, tag), '$.units.USD') f
     where (f.value->>'form') = '10-K' and nullif(f.value->>'end', '') is not null
 ), selected_filings as (
     select *, case when annual then date_diff('day', period_start::date, period_end::date) end as days
@@ -105,9 +156,6 @@ with input as (
         liquid_reserve::double / nullif(annual_cash_burn_usd, 0) as liquid_reserve_runway_years
     from balances cross join scenarios
     where year_ordinal = 0
-), source_metadata as (
-    select key as entity_id, value as metadata
-    from input, lateral json_each(doc, '$.company_sources')
 )
 select 'scenario' as kind, entity_id, year_ordinal, scenario_ordinal,
     json_object('scenario_id', scenario_id, 'stressed_operating_cash_flow_usd', stressed_operating_cash_flow_usd,
@@ -121,8 +169,12 @@ select 'scenario' as kind, entity_id, year_ordinal, scenario_ordinal,
 from stress
 
 union all
+select 'tag', s.entity_id, null, p.ordinal, json_object('metric', p.metric, 'tag', w.tag)
+from source_metadata s cross join policy p left join winning_tags w
+    on w.entity_id = s.entity_id and w.metric = p.metric
+union all
 select 'tag', entity_id, null, null, json_object('metric', metric, 'tag', tag)
-from winning_tags
+from winning_tags where metric = 'selection'
 union all
 select 'public_year', p.entity_id, p.year_ordinal, null, json_object(
     'period_start', p.period_start, 'period_end', p.period_end, 'fiscal_year', p.revenue->'fy',

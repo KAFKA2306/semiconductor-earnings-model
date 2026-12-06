@@ -150,15 +150,32 @@ def _request_policy(user_agent: str) -> sec_bulk.RequestPolicy:
 
 
 def companyfacts(cik: str, user_agent: str, *, timeout: int = 30) -> tuple[dict[str, Any], str]:
-    """Read one issuer's original bytes once per build and preserve fetch time."""
+    """Read the validated original response and its acquisition time."""
+    if snapshot := os.environ.get("SEC_BUILD_SNAPSHOT"):
+        _, retrieved_at, cached = _companyfacts_source(cik, user_agent, Path(snapshot), timeout=timeout)
+        assert cached is not None
+        return cached, retrieved_at
+    with TemporaryDirectory(prefix="sec-companyfacts-") as temp:
+        path, retrieved_at, _ = _companyfacts_source(cik, user_agent, Path(temp), timeout=timeout)
+        return json.loads(path.read_bytes()), retrieved_at
+
+
+def companyfacts_file(cik: str, user_agent: str, local: Path, *, timeout: int = 30) -> tuple[Path, str]:
+    """Provide original SEC bytes for file-based consumers, reusing the build snapshot."""
+    path, retrieved_at, _ = _companyfacts_source(cik, user_agent, local, timeout=timeout)
+    return path, retrieved_at
+
+
+def _companyfacts_source(
+    cik: str, user_agent: str, local: Path, *, timeout: int
+) -> tuple[Path, str, dict[str, Any] | None]:
     issuer = int(cik)
     url = API_URLS["companyfacts"].format(cik=issuer)
     cache_dir = os.environ.get("SEC_BUILD_SNAPSHOT")
     if not cache_dir:
-        with TemporaryDirectory(prefix="sec-companyfacts-") as temp:
-            payload = Path(temp) / "companyfacts.json"
-            metadata = download_json(url, payload, issuer, policy=_request_policy(user_agent), timeout=timeout)
-            return json.loads(payload.read_bytes()), datetime.fromisoformat(metadata["retrieved_at"]).isoformat()
+        payload = local / f"CIK{issuer:010d}.json"
+        metadata = download_json(url, payload, issuer, policy=_request_policy(user_agent), timeout=timeout)
+        return payload, datetime.fromisoformat(metadata["retrieved_at"]).isoformat(), None
 
     directory = Path(cache_dir)
     payload = directory / f"CIK{issuer:010d}.json"
@@ -177,7 +194,7 @@ def companyfacts(cik: str, user_agent: str, *, timeout: int = 30) -> tuple[dict[
     result = json.loads(raw)
     if int(result["cik"]) != issuer:
         raise ValueError(f"SEC snapshot CIK mismatch: {url}")
-    return result, datetime.fromisoformat(metadata["retrieved_at"]).isoformat()
+    return payload, datetime.fromisoformat(metadata["retrieved_at"]).isoformat(), result
 
 
 def materialize_auto(

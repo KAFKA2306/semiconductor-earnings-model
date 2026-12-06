@@ -14,11 +14,11 @@ from tempfile import TemporaryDirectory
 from typing import Any, Iterable
 
 try:
-    from src.sec_api_subset import companyfacts
+    from src.sec_api_subset import companyfacts_file
 except ModuleNotFoundError as exc:
     if exc.name != "src":
         raise
-    from sec_api_subset import companyfacts
+    from sec_api_subset import companyfacts_file
 
 ROOT = Path(__file__).parents[1]
 RESILIENCE_PATH = ROOT / "site/public/api/v1/semiconductor-resilience/index.json"
@@ -30,39 +30,6 @@ RESEARCH_PATH = ROOT / "site/public/api/v2/semiconductor-research/index.json"
 
 SEC_COMPANYFACTS = "https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json"
 
-DURATION_TAGS = {
-    "revenue": ("registry",),
-    "operating_cash_flow": ("NetCashProvidedByUsedInOperatingActivities",),
-    "capital_expenditures": (
-        "PaymentsToAcquirePropertyPlantAndEquipment",
-        "PaymentsForAdditionsToPropertyPlantAndEquipment",
-    ),
-}
-INSTANT_TAGS = {
-    "cash": (
-        "CashAndCashEquivalentsAtCarryingValue",
-        "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents",
-    ),
-    "short_term_investments": (
-        "ShortTermInvestments",
-        "MarketableSecuritiesCurrent",
-        "ShortTermInvestmentsAndMarketableSecuritiesCurrent",
-    ),
-    "retained_earnings": ("RetainedEarningsAccumulatedDeficit",),
-    "debt_current": (
-        "LongTermDebtCurrent",
-        "CurrentPortionOfLongTermDebt",
-        "ShortTermBorrowings",
-    ),
-    "debt_noncurrent": (
-        "LongTermDebtNoncurrent",
-        "LongTermDebtAndFinanceLeaseObligationsNoncurrent",
-    ),
-    "debt_total_fallback": (
-        "LongTermDebtAndFinanceLeaseObligations",
-        "LongTermDebt",
-    ),
-}
 SCENARIOS = (
     {
         "id": "cycle",
@@ -88,22 +55,12 @@ SCENARIOS = (
 )
 
 
-def tag_inputs(
-    entity_id: str, metric: str, facts: dict[str, Any], tags: Iterable[str], *, annual: bool
-) -> list[dict[str, Any]]:
-    return [
-        {"entity_id": entity_id, "metric": metric, "tag": tag, "priority": priority, "annual": annual,
-         "records": facts[tag].get("units", {}).get("USD", [])}
-        for priority, tag in enumerate(dict.fromkeys(tags)) if tag in facts and facts[tag]
-    ]
-
-
 def choose_tag_rows(
     facts: dict[str, Any], tags: Iterable[str], *, annual: bool, prefer_recency: bool = False
 ) -> tuple[str | None, dict[Any, dict[str, Any]]]:
     selected_tag = None
     selected = {}
-    for row in financial_models([], facts=tag_inputs("selection", "selection", facts, tags, annual=annual),
+    for row in financial_models([], selection={"facts": facts, "tags": list(tags), "annual": annual},
                                 prefer_recency=prefer_recency, return_selected=True):
         if row["kind"] == "tag":
             selected_tag = row["record"]["tag"]
@@ -115,16 +72,16 @@ def choose_tag_rows(
 
 
 def financial_models(
-    periods: list[dict[str, Any]], scenarios=SCENARIOS, *, facts: list[dict[str, Any]] | None = None,
+    periods: list[dict[str, Any]], scenarios=SCENARIOS, *, selection: dict[str, Any] | None = None,
     prefer_recency: bool = False, return_selected: bool = False,
     company_sources: dict[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
-    if not periods and not facts:
+    if not periods and not selection and not company_sources:
         return []
     with TemporaryDirectory(prefix="semiconductor-resilience-") as temp:
         work = Path(temp)
         source, output = work / "input.json", work / "results.json"
-        source.write_text(json.dumps({"periods": periods, "scenarios": scenarios, "facts": facts or [],
+        source.write_text(json.dumps({"periods": periods, "scenarios": scenarios, "selection": selection,
                                       "prefer_recency": prefer_recency, "return_selected": return_selected,
                                       "company_sources": company_sources or {}}),
                           encoding="utf-8")
@@ -133,7 +90,9 @@ def financial_models(
              "--profiles-dir", ".", "--target-path", str(work), "--log-path", str(work),
              "--select", "mart_semiconductor_resilience",
              "--vars", json.dumps({"semiconductor_resilience_input": str(source),
-                                   "semiconductor_resilience_export": str(output)})],
+                                   "semiconductor_resilience_export": str(output),
+                                   "semiconductor_resilience_companyfacts":
+                                       sorted({company["path"] for company in (company_sources or {}).values()})})],
             cwd=Path(__file__).resolve().parents[1] / "dbt",
             env={**os.environ, "SEMICON_DBT_DATABASE": str(work / "resilience.duckdb")}, check=True,
         )
@@ -151,63 +110,35 @@ def scenario_result(liquid_reserve: int, operating_cash_flow: int, capex: int, s
     return scenario_record(next(row["record"] for row in rows if row["kind"] == "scenario"))
 
 
-REVENUE_EQUIVALENT_TAGS = (
-    "RevenueFromContractWithCustomerExcludingAssessedTax",
-    "Revenues",
-    "SalesRevenueNet",
-)
-CAPEX_EQUIVALENT_TAGS = (
-    "PaymentsToAcquirePropertyPlantAndEquipment",
-    "PaymentsForAdditionsToPropertyPlantAndEquipment",
-    "PaymentsToAcquireProductiveAssets",
-)
-
-
-def expanded_equivalent_tags(tags: Iterable[str], *, annual: bool) -> tuple[str, ...]:
-    requested = tuple(tags)
-    if not annual:
-        return requested
-    if len(requested) == 1 and requested[0] in REVENUE_EQUIVALENT_TAGS:
-        return tuple(dict.fromkeys((*requested, *REVENUE_EQUIVALENT_TAGS)))
-    if requested and all(tag in CAPEX_EQUIVALENT_TAGS for tag in requested):
-        return tuple(dict.fromkeys((*requested, *CAPEX_EQUIVALENT_TAGS)))
-    return requested
-
-
 def choose_recency_aware_tag_rows(
     facts: dict[str, Any],
     tags: Iterable[str],
     *,
     annual: bool,
 ) -> tuple[str | None, dict[Any, dict[str, Any]]]:
-    return choose_tag_rows(facts, expanded_equivalent_tags(tags, annual=annual),
-                                  annual=annual, prefer_recency=True)
+    return choose_tag_rows(facts, tags, annual=annual, prefer_recency=True)
 
 
 def build_companies(
     entities: list[dict[str, Any]], user_agent: str,
 ) -> list[dict[str, Any]]:
     companies = {}
-    requests = []
     source_info = {}
-    for entity in entities:
-        entity_id = entity["id"]
-        cik = str(entity["cik"]).zfill(10)
-        api_url = SEC_COMPANYFACTS.format(cik=cik)
-        payload, retrieved_at = companyfacts(cik, user_agent, timeout=45)
-        facts = payload["facts"]["us-gaap"]
-        source_info[entity_id] = {"cik": cik, "url": api_url, "retrieved_at": retrieved_at}
-        companies[entity_id] = {
-            **entity, "availability": "sec_companyfacts", "quantitative_status": "insufficient_annual_resilience_facts",
-            "selected_tags": dict.fromkeys((*DURATION_TAGS, *INSTANT_TAGS)), "years": [], "scenarios": [],
-        }
-        for annual, definitions in ((True, DURATION_TAGS), (False, INSTANT_TAGS)):
-            for metric, defaults in definitions.items():
-                tags = (entity["revenue_tag"],) if metric == "revenue" else defaults
-                tags = expanded_equivalent_tags(tags, annual=annual)
-                requests.extend(tag_inputs(entity_id, metric, facts, tags, annual=annual))
+    with TemporaryDirectory(prefix="resilience-companyfacts-") as temp:
+        for entity in entities:
+            entity_id = entity["id"]
+            cik = str(entity["cik"]).zfill(10)
+            api_url = SEC_COMPANYFACTS.format(cik=cik)
+            source, retrieved_at = companyfacts_file(cik, user_agent, Path(temp), timeout=45)
+            source_info[entity_id] = {"cik": cik, "url": api_url, "retrieved_at": retrieved_at,
+                                      "path": str(source), "revenue_tag": entity["revenue_tag"]}
+            companies[entity_id] = {
+                **entity, "availability": "sec_companyfacts", "quantitative_status": "insufficient_annual_resilience_facts",
+                "selected_tags": {}, "years": [], "scenarios": [],
+            }
+        rows = financial_models([], prefer_recency=True, company_sources=source_info)
 
-    for row in financial_models([], facts=requests, prefer_recency=True, company_sources=source_info):
+    for row in rows:
         entity_id, record = row["entity_id"], row["record"]
         company = companies[entity_id]
         kind = row["kind"]
