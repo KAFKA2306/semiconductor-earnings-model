@@ -1,7 +1,28 @@
 {% set export_path = var('capex_project_analysis_export', none) %}
-{{ config(materialized='table', post_hook=[
-    "copy {{ this }} to '" ~ (export_path | replace("'", "''")) ~ "' (format json, array true)"
-] if export_path else []) }}
+{% set export_query %}
+    copy (
+        with payloads as (
+            select count(*) as project_count,
+                first(project_economics.assumptions order by project_id) as assumptions,
+                coalesce(to_json(list(project_economics order by project_id)), '[]'::json) as economics,
+                coalesce(to_json(list(plan_vs_actual order by project_id)
+                    filter (where plan_vs_actual is not null)), '[]'::json) as actuals,
+                coalesce(to_json(list(earnings_inputs order by project_id)), '[]'::json) as earnings,
+                coalesce(to_json(list(decision_evidence order by project_id)), '[]'::json) as evidence
+            from {% raw %}{{ this }}{% endraw %}
+        )
+        select project_count,
+            case when project_count > 0 then json_object(
+                'schema_version', 'project-economics.v1', 'projects', economics, 'assumptions', assumptions)
+            else json_object('schema_version', 'project-economics.v1', 'projects', economics)
+            end as project_economics,
+            json_object('schema_version', 'plan-vs-actual.v1', 'rows', actuals) as plan_vs_actual,
+            json_object('schema_version', 'earnings-inputs.v1', 'inputs', earnings) as earnings_inputs,
+            json_object('schema_version', 'decision-evidence.v1', 'rows', evidence) as decision_evidence
+        from payloads
+    ) to '{{ (export_path or '') | replace("'", "''") }}' (format json, array true)
+{% endset %}
+{{ config(materialized='table', post_hook=[export_query] if export_path else []) }}
 
 with assumptions as (
     select struct_pack(

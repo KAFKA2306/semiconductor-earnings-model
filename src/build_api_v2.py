@@ -97,22 +97,13 @@ def build_project_analysis(root: Path = ROOT) -> dict[str, int]:
             cwd=DBT_PROJECT, check=True,
             env={**os.environ, "SEMICON_DBT_DATABASE": str(Path(work) / "capex.duckdb")},
         )
-        rows = json.loads(export.read_text(encoding="utf-8"))
+        payloads, = json.loads(export.read_text(encoding="utf-8"))
 
-    outputs = {
-        "project_economics": ("project-economics.v1", "projects"),
-        "plan_vs_actual": ("plan-vs-actual.v1", "rows"),
-        "earnings_inputs": ("earnings-inputs.v1", "inputs"),
-        "decision_evidence": ("decision-evidence.v1", "rows"),
-    }
-    for name, (version, key) in outputs.items():
-        records = [r[name] for r in rows if r[name] is not None]
-        payload = {"schema_version": version, key: records}
-        if name == "project_economics" and records:
-            payload["assumptions"] = records[0]["assumptions"]
+    project_count = payloads.pop("project_count")
+    for name, payload in payloads.items():
         write_json(root / "data/derived" / f"{name}.json", payload)
     return {
-        "projects": len(rows), "economics": len(rows), "earnings_inputs": len(rows),
+        "projects": project_count, "economics": project_count, "earnings_inputs": project_count,
         "facts": len(load_jsonl(root / "data/canonical/facts.jsonl")),
     }
 
