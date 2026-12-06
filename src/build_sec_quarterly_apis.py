@@ -8,30 +8,22 @@ import hashlib
 import json
 import os
 import subprocess
-import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Any
 
 try:
-    from src.sec_bulk import companyfacts
+    from src.sec_bulk import API_URLS, companyfacts, request_json
 except ModuleNotFoundError as exc:
     if exc.name != "src":
         raise
-    from sec_bulk import companyfacts
+    from sec_bulk import API_URLS, companyfacts, request_json
 
-SEC_COMPANYFACTS = "https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json"
-SEC_SUBMISSIONS = "https://data.sec.gov/submissions/CIK{cik}.json"
+SEC_COMPANYFACTS = API_URLS["companyfacts"]
+SEC_SUBMISSIONS = API_URLS["submissions"]
 ROOT = Path(__file__).resolve().parents[1]
 METRICS = ("operating_cash_flow", "capital_expenditures")
-
-
-def get_json(url: str, user_agent: str) -> dict[str, Any]:
-    request = urllib.request.Request(url, headers={"Accept": "application/json", "User-Agent": user_agent})
-    with urllib.request.urlopen(request, timeout=30) as response:
-        return json.load(response)
-
 
 
 def build_primary_facts(source: Path, collected: list[dict[str, Any]], work: Path) -> dict[str, dict[str, Any]]:
@@ -39,7 +31,7 @@ def build_primary_facts(source: Path, collected: list[dict[str, Any]], work: Pat
     context = work / "companies.json"
     context.write_text(json.dumps([
         {"entity_id": entity["id"], "cik": int(entity["cik"]),
-         "source_api_url": SEC_COMPANYFACTS.format(cik=str(entity["cik"]).zfill(10)),
+         "source_api_url": SEC_COMPANYFACTS.format(cik=int(entity["cik"])),
          "retrieved_at": entity["retrieved_at"], "filings": entity["recent_filings"]}
         for entity in collected if entity["availability"] == "sec_companyfacts"
     ]), encoding="utf-8")
@@ -62,8 +54,8 @@ def filing_url(cik: str, accession: str) -> str:
 
 
 def recent_filings(cik: str, user_agent: str) -> list[dict[str, Any]]:
-    url = SEC_SUBMISSIONS.format(cik=str(cik).zfill(10))
-    recent = get_json(url, user_agent)["filings"]["recent"]
+    url = SEC_SUBMISSIONS.format(cik=int(cik))
+    recent = request_json(url, user_agent, retries=1)["filings"]["recent"]
     rows = []
     for index, form in enumerate(recent["form"]):
         if form not in {"10-Q", "10-K", "S-1", "S-1/A", "8-K"}:
@@ -126,7 +118,7 @@ def build_profit_companies(
             for company_ordinal, entity in enumerate(entities):
                 entity_id = entity["id"]
                 cik = str(entity["cik"]).zfill(10)
-                api_url = SEC_COMPANYFACTS.format(cik=cik)
+                api_url = SEC_COMPANYFACTS.format(cik=int(cik))
                 payload, retrieved_at = companyfacts(cik, user_agent)
                 facts = payload["facts"]["us-gaap"]
                 for metric, tag in (("revenue", entity["revenue_tag"]), ("operating_income", entity["operating_income_tag"])):
@@ -137,7 +129,7 @@ def build_profit_companies(
                             "metric": metric, "ordinal": ordinal, "record": {**record, "tag": tag, "unit": "USD"},
                             "cik": int(cik), "source_api_url": api_url, "retrieved_at": retrieved_at},
                             ensure_ascii=False) + "\n")
-                forms = get_json(SEC_SUBMISSIONS.format(cik=cik), user_agent)["filings"]["recent"]["form"]
+                forms = request_json(SEC_SUBMISSIONS.format(cik=int(cik)), user_agent, retries=1)["filings"]["recent"]["form"]
                 companies[entity_id] = {
                     **entity, "availability": "sec_companyfacts", "facts": [], "quarters": [],
                     "quantitative_status": "public_no_quarterly_profit_facts" if "10-Q" in forms else "public_no_10q_facts_yet",
@@ -181,7 +173,7 @@ def build_demand_companies(entities: list[dict[str, Any]], user_agent: str) -> l
                     company.update(availability="no_public_sec_10q_10k", quantitative_status="excluded_without_estimate")
                     continue
                 cik = str(entity["cik"]).zfill(10)
-                api_url = SEC_COMPANYFACTS.format(cik=cik)
+                api_url = SEC_COMPANYFACTS.format(cik=int(cik))
                 payload, retrieved_at = companyfacts(cik, user_agent)
                 facts = payload.get("facts", {}).get("us-gaap", {})
                 company.update(availability="sec_companyfacts" if facts else "sec_companyfacts_without_us_gaap",

@@ -7,10 +7,14 @@ import hashlib
 import json
 import os
 import subprocess
-import time
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from urllib.request import Request, urlopen
+try:
+    from src.sec_bulk import API_URLS, companyfacts_file
+except ModuleNotFoundError as exc:
+    if exc.name != "src":
+        raise
+    from sec_bulk import API_URLS, companyfacts_file
 
 CONCEPT = "PaymentsToAcquirePropertyPlantAndEquipment"
 CONCEPT_ID = "cash_paid_for_property_plant_equipment"
@@ -29,19 +33,16 @@ COMPANIES = {
 
 
 def source_url(cik: int) -> str:
-    return f"https://data.sec.gov/api/xbrl/companyfacts/CIK{cik:010d}.json"
+    return API_URLS["companyfacts"].format(cik=cik)
 
 
 def fetch(cik: int) -> bytes:
     user_agent = os.environ.get("SEC_USER_AGENT", "").strip()
     if not user_agent:
         raise RuntimeError("SEC_USER_AGENT is required for SEC automated access")
-    request = Request(
-        source_url(cik),
-        headers={"User-Agent": user_agent, "Accept-Encoding": "identity"},
-    )
-    with urlopen(request, timeout=60) as response:
-        return response.read()
+    with TemporaryDirectory(prefix="sec-cash-ppe-") as temp:
+        path, _ = companyfacts_file(str(cik), user_agent, Path(temp), timeout=60)
+        return path.read_bytes()
 
 
 def _concept_facts(payload: dict) -> list[dict]:
@@ -97,9 +98,7 @@ def quarterly_capex(payload: dict, ticker: str, entity: str, cik: int, raw_sha25
 def collect() -> dict:
     inputs = []
     source_hashes = {}
-    for index, (ticker, (cik, entity)) in enumerate(COMPANIES.items()):
-        if index:
-            time.sleep(0.12)
+    for ticker, (cik, entity) in COMPANIES.items():
         raw = fetch(cik)
         digest = hashlib.sha256(raw).hexdigest()
         source_hashes[ticker] = digest
