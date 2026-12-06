@@ -20,7 +20,7 @@ qualify row_number() over (
 ) = 1
 {% endmacro %}
 
-{% macro sec_quarter_fact(fact, entity, context, source_kind, kind=none) %}
+{% macro sec_quarter_fact(fact, entity, context, source_kind, kind=none, include_fiscal_year=true) %}
 json_object(
             'entity_id', {{ entity }},
             {% if kind is not none %}'kind', '{{ kind }}',{% endif %}
@@ -31,7 +31,7 @@ json_object(
             'period_end', {{ fact }}->'end',
             'duration_days', {{ fact }}->'duration_days',
             'form', {{ fact }}->'form',
-            'fiscal_year', {{ fact }}->'fy',
+            {% if include_fiscal_year %}'fiscal_year', {{ fact }}->'fy',{% endif %}
             'fiscal_period', {{ fact }}->'fp',
             'filed', {{ fact }}->'filed',
             'accession', {{ fact }}->'accn',

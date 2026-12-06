@@ -34,17 +34,25 @@ def get_json(url: str, user_agent: str) -> dict[str, Any]:
 
 
 
-def select_quarterly_facts(source: Path, work: Path) -> dict[tuple[str, str], dict[str, Any]]:
+def build_primary_facts(source: Path, collected: list[dict[str, Any]], work: Path) -> dict[str, dict[str, Any]]:
     result = work / "quarters.json"
+    context = work / "companies.json"
+    context.write_text(json.dumps([
+        {"entity_id": entity["id"], "cik": int(entity["cik"]),
+         "source_api_url": SEC_COMPANYFACTS.format(cik=str(entity["cik"]).zfill(10)),
+         "retrieved_at": entity["retrieved_at"], "filings": entity["recent_filings"]}
+        for entity in collected if entity["availability"] == "sec_companyfacts"
+    ]), encoding="utf-8")
     subprocess.run(
         ["uv", "run", "--no-project", "--with", "dbt-duckdb==1.11.0", "dbt", "run",
          "--profiles-dir", ".", "--target-path", str(work), "--log-path", str(work),
          "--select", "int_primary_sec_quarterly_facts", "--vars", json.dumps({
-             "primary_sec_quarter_input": str(source), "primary_sec_quarter_export": str(result),
+             "primary_sec_quarter_input": str(source), "primary_sec_quarter_context": str(context),
+             "primary_sec_quarter_export": str(result),
          })], cwd=ROOT / "dbt", check=True,
         env={**os.environ, "SEMICON_DBT_DATABASE": str(work / "quarters.duckdb")},
     )
-    return {(row["entity_id"], row["metric"]): row["record"]
+    return {row.pop("entity_id"): row
             for row in json.loads(result.read_text(encoding="utf-8"))}
 
 
@@ -74,30 +82,6 @@ def recent_filings(cik: str, user_agent: str) -> list[dict[str, Any]]:
     return sorted(rows, key=lambda row: (row["filed"], row["accession"]), reverse=True)[:12]
 
 
-def primary_fact_record(entity: dict[str, Any], row: dict[str, Any] | None, kind: str, api_url: str, retrieved_at: str) -> dict[str, Any] | None:
-    if row is None:
-        return None
-    accession = row["accn"]
-    return {
-        "entity_id": entity["id"],
-        "kind": kind,
-        "fact_tag": row["tag"],
-        "unit": row["unit"],
-        "reported_value": row["val"],
-        "period_start": row["start"],
-        "period_end": row["end"],
-        "duration_days": row["duration_days"],
-        "form": row["form"],
-        "fiscal_period": row.get("fp"),
-        "filed": row.get("filed"),
-        "accession": accession,
-        "source_url": filing_url(entity["cik"], accession),
-        "source_api_url": api_url,
-        "source_kind": "SEC EDGAR Companyfacts / 10-Q",
-        "retrieved_at": retrieved_at,
-    }
-
-
 def collect_company(entity: dict[str, Any], user_agent: str, port) -> dict[str, Any]:
     if entity["class"] != "public":
         return {
@@ -119,34 +103,6 @@ def collect_company(entity: dict[str, Any], user_agent: str, port) -> dict[str, 
                                    "record": record}, ensure_ascii=False) + "\n")
     return {**entity, "availability": "sec_companyfacts", "recent_filings": filings,
             "retrieved_at": retrieved_at}
-
-
-def publish_company(entity: dict[str, Any], selected: dict) -> dict[str, Any]:
-    if entity["availability"] != "sec_companyfacts":
-        return entity
-    retrieved_at = entity.pop("retrieved_at")
-    filings = entity["recent_filings"]
-    api_url = SEC_COMPANYFACTS.format(cik=str(entity["cik"]).zfill(10))
-    ocf, capex = (primary_fact_record(entity, selected.get((entity["id"], metric)), metric, api_url, retrieved_at)
-                  for metric in METRICS)
-    records = [record for record in (ocf, capex) if record is not None]
-    same_period = bool(ocf and capex and ocf["period_start"] == capex["period_start"] and ocf["period_end"] == capex["period_end"])
-    has_10q = any(filing["form"] == "10-Q" for filing in filings)
-    if not ocf and not capex:
-        status = "public_no_quarterly_10q_facts" if has_10q else "public_no_10q_facts_yet"
-    elif not capex:
-        status = "capital_expenditure_fact_unavailable"
-    elif same_period:
-        status = "reported_facts_same_period"
-    else:
-        status = "reported_facts_period_mismatch"
-    return {
-        **entity,
-        "availability": "sec_companyfacts",
-        "recent_filings": filings,
-        "facts": records,
-        "quantitative_status": status,
-    }
 
 
 def write_json(path: Path, payload: dict[str, Any]) -> None:
@@ -275,8 +231,12 @@ def publish_primary(args: argparse.Namespace) -> None:
         source = work / "facts.ndjson"
         with source.open("w", encoding="utf-8") as port:
             collected = [collect_company(entity, args.user_agent, port) for entity in registry["entities"]]
-        selected = select_quarterly_facts(source, work)
-    companies = [publish_company(entity, selected) for entity in collected]
+        facts_by_company = build_primary_facts(source, collected, work)
+    for entity in collected:
+        if entity["availability"] == "sec_companyfacts":
+            del entity["retrieved_at"]
+            entity.update(facts_by_company[entity["id"]])
+    companies = collected
     generated_at = datetime.now(timezone.utc).isoformat()
     payload_core = {
         "schema_version": "primary-finance-api.v1",
