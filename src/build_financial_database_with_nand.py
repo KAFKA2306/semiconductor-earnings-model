@@ -477,13 +477,6 @@ def build_star(financial: dict[str, Any]) -> dict[str, Any]:
     if financial.get("schema_version") != "financial-database.v3":
         raise ValueError(f"unsupported source schema: {financial.get('schema_version')!r}")
 
-    dimensions: dict[str, list[dict[str, Any]]] = {
-        f"dim_{name}": [] for name in ("company", "metric", "period", "source", "value_type", "scope", "rule")
-    }
-    facts: dict[str, list[dict[str, Any]]] = {
-        f"fact_{name}": [] for name in ("observation", "derived_metric", "evaluation", "evidence_edge")
-    }
-    relations = {**dimensions, **facts}
     with TemporaryDirectory(prefix="financial-star-") as temp:
         work = Path(temp)
         source, export = work / "input.json", work / "relations.json"
@@ -497,8 +490,8 @@ def build_star(financial: dict[str, Any]) -> dict[str, Any]:
             env={**os.environ, "SEMICON_DBT_DATABASE": str(work / "star.duckdb")},
             check=True,
         )
-        for row in json.loads(export.read_text(encoding="utf-8")):
-            relations[row["relation"]].append(row["record"])
+        result, = json.loads(export.read_text(encoding="utf-8"))
+    dimensions, facts = result["dimensions"], result["facts"]
 
     core = {
         "schema_version": SCHEMA_VERSION,
