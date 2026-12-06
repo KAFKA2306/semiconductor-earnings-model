@@ -19,3 +19,28 @@ qualify row_number() over (
     order by completeness desc, ordinal
 ) = 1
 {% endmacro %}
+
+{% macro sec_quarter_fact(fact, entity, context, source_kind, kind=none) %}
+json_object(
+            'entity_id', {{ entity }},
+            {% if kind is not none %}'kind', '{{ kind }}',{% endif %}
+            'fact_tag', {{ fact }}->'tag',
+            'unit', {{ fact }}->'unit',
+            'reported_value', {{ fact }}->'val',
+            'period_start', {{ fact }}->'start',
+            'period_end', {{ fact }}->'end',
+            'duration_days', {{ fact }}->'duration_days',
+            'form', {{ fact }}->'form',
+            'fiscal_year', {{ fact }}->'fy',
+            'fiscal_period', {{ fact }}->'fp',
+            'filed', {{ fact }}->'filed',
+            'accession', {{ fact }}->'accn',
+            'source_url', case when json_type({{ fact }}->'accn') = 'VARCHAR' then
+                'https://www.sec.gov/Archives/edgar/data/' || {{ context }}.cik || '/'
+                || replace({{ fact }}->>'accn', '-', '') || '/' || ({{ fact }}->>'accn') || '-index.html'
+                else error('Missing or invalid SEC accession') end,
+            'source_api_url', {{ context }}.source_api_url,
+            'source_kind', '{{ source_kind }}',
+            'retrieved_at', {{ context }}.retrieved_at
+        )
+{% endmacro %}

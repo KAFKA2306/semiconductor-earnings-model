@@ -9,10 +9,12 @@ with input as (
     {% if input_path %}
     select * from read_ndjson('{{ input_path | replace("'", "''") }}',
         columns = {company_ordinal: 'BIGINT', entity_id: 'VARCHAR', metric: 'VARCHAR',
-            ordinal: 'BIGINT', record: 'JSON'})
+            ordinal: 'BIGINT', record: 'JSON',
+            cik: 'BIGINT', source_api_url: 'VARCHAR', retrieved_at: 'VARCHAR'})
     {% else %}
     select null::bigint as company_ordinal, null::varchar as entity_id, null::varchar as metric,
-        null::bigint as ordinal, null::json as record where false
+        null::bigint as ordinal, null::json as record, null::bigint as cik,
+        null::varchar as source_api_url, null::varchar as retrieved_at where false
     {% endif %}
 ), direct_quarters as (
     select *, (record->>'start')::date as period_start, (record->>'end')::date as period_end,
@@ -53,11 +55,25 @@ with input as (
         coalesce(list(struct_pack(period_start := period_start, period_end := period_end)
             order by period_start, period_end), []) as candidate_periods
     from coverage
+), source_context as (
+    select distinct company_ordinal, cik, source_api_url, retrieved_at from input
+), disclosures as (
+    select p.company_ordinal, p.entity_id, period_start, period_end,
+        {{ sec_quarter_fact('p.revenue', 'p.entity_id', 'c', 'SEC EDGAR Companyfacts / 10-Q', 'revenue') }} as revenue,
+        {{ sec_quarter_fact('p.operating_income', 'p.entity_id', 'c', 'SEC EDGAR Companyfacts / 10-Q', 'operating_income') }} as operating_income
+    from paired p join source_context c using (company_ordinal)
+), output as (
+    select company_ordinal, entity_id,
+        list(json_object('period_start', period_start, 'period_end', period_end,
+            'fiscal_year', revenue->'fiscal_year', 'fiscal_period', revenue->'fiscal_period',
+            'revenue', revenue, 'operating_income', operating_income)
+            order by period_end desc, period_start desc) as quarters,
+        flatten(list([revenue, operating_income] order by period_end desc, period_start desc)) as facts
+    from disclosures
+    group by company_ordinal, entity_id
 )
-select 'quarter' as kind, company_ordinal, period_start, period_end,
-    json_object('entity_id', entity_id, 'period_start', period_start, 'period_end', period_end,
-        'revenue', revenue, 'operating_income', operating_income) as record
-from paired
+select 'company' as kind, company_ordinal, null::date as period_start, null::date as period_end,
+    json_object('entity_id', entity_id, 'quarters', quarters, 'facts', facts) as record
+from output
 union all
 select 'cohort', null, null, null, to_json(cohort) from cohort
-

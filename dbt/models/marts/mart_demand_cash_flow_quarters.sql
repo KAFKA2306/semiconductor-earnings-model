@@ -108,27 +108,8 @@ with input as (
 ), disclosures as (
     select paired.*, c.source_api_url, c.retrieved_at,
         {% for metric in ['ocf', 'capex'] %}
-        list_transform({{ metric }}_facts, lambda f: json_object(
-            'entity_id', paired.entity_id,
-            'fact_tag', f->'tag',
-            'unit', f->'unit',
-            'reported_value', f->'val',
-            'period_start', f->'start',
-            'period_end', f->'end',
-            'duration_days', f->'duration_days',
-            'form', f->'form',
-            'fiscal_year', f->'fy',
-            'fiscal_period', f->'fp',
-            'filed', f->'filed',
-            'accession', f->'accn',
-            'source_url', case when json_type(f->'accn') = 'VARCHAR' then
-                'https://www.sec.gov/Archives/edgar/data/' || c.cik || '/'
-                || replace(f->>'accn', '-', '') || '/' || (f->>'accn') || '-index.html'
-                else error('Missing or invalid SEC accession') end,
-            'source_api_url', c.source_api_url,
-            'source_kind', 'SEC EDGAR Companyfacts / 10-Q or 10-K',
-            'retrieved_at', c.retrieved_at
-        )) as {{ metric }}_sources{% if not loop.last %},{% endif %}
+        list_transform({{ metric }}_facts, lambda f:
+            {{ sec_quarter_fact('f', 'paired.entity_id', 'c', 'SEC EDGAR Companyfacts / 10-Q or 10-K') }}) as {{ metric }}_sources{% if not loop.last %},{% endif %}
         {% endfor %}
     from paired join source_context c using (entity_id)
 )

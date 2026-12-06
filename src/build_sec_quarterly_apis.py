@@ -159,33 +159,10 @@ def content_hash(payload: dict[str, Any]) -> str:
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
-def profit_fact_record(entity: dict[str, Any], row: dict[str, Any], kind: str, api_url: str, retrieved_at: str) -> dict[str, Any]:
-    return {
-        "entity_id": entity["id"],
-        "kind": kind,
-        "fact_tag": row["tag"],
-        "unit": row["unit"],
-        "reported_value": row["val"],
-        "period_start": row["start"],
-        "period_end": row["end"],
-        "duration_days": row["duration_days"],
-        "form": row["form"],
-        "fiscal_year": row.get("fy"),
-        "fiscal_period": row.get("fp"),
-        "filed": row.get("filed"),
-        "accession": row["accn"],
-        "source_url": filing_url(entity["cik"], row["accn"]),
-        "source_api_url": api_url,
-        "source_kind": "SEC EDGAR Companyfacts / 10-Q",
-        "retrieved_at": retrieved_at,
-    }
-
-
 def build_profit_companies(
     entities: list[dict[str, Any]], user_agent: str
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     companies: dict[str, dict[str, Any]] = {}
-    source_info = {}
     with TemporaryDirectory(prefix="semiconductor-profit-") as temp:
         work = Path(temp)
         origin, export = work / "source.ndjson", work / "quarters.json"
@@ -196,13 +173,13 @@ def build_profit_companies(
                 api_url = SEC_COMPANYFACTS.format(cik=cik)
                 payload, retrieved_at = companyfacts(cik, user_agent)
                 facts = payload["facts"]["us-gaap"]
-                source_info[entity_id] = api_url, retrieved_at
                 for metric, tag in (("revenue", entity["revenue_tag"]), ("operating_income", entity["operating_income_tag"])):
                     if tag not in facts:
                         continue
                     for ordinal, record in enumerate(facts[tag]["units"].get("USD", [])):
                         port.write(json.dumps({"company_ordinal": company_ordinal, "entity_id": entity_id,
-                            "metric": metric, "ordinal": ordinal, "record": {**record, "tag": tag, "unit": "USD"}},
+                            "metric": metric, "ordinal": ordinal, "record": {**record, "tag": tag, "unit": "USD"},
+                            "cik": int(cik), "source_api_url": api_url, "retrieved_at": retrieved_at},
                             ensure_ascii=False) + "\n")
                 forms = get_json(SEC_SUBMISSIONS.format(cik=cik), user_agent)["filings"]["recent"]["form"]
                 companies[entity_id] = {
@@ -226,17 +203,8 @@ def build_profit_companies(
                 cohort = row
                 continue
             company = companies[row["entity_id"]]
-            api_url, retrieved_at = source_info[row["entity_id"]]
-            revenue, income = (
-                profit_fact_record(company, row[metric], metric, api_url, retrieved_at)
-                for metric in ("revenue", "operating_income")
-            )
-            company["quarters"].append({
-                "period_start": row["period_start"], "period_end": row["period_end"],
-                "fiscal_year": revenue["fiscal_year"], "fiscal_period": revenue["fiscal_period"],
-                "revenue": revenue, "operating_income": income,
-            })
-            company["facts"].extend((revenue, income))
+            company["quarters"] = row["quarters"]
+            company["facts"] = row["facts"]
             company["quantitative_status"] = "reported_profit_facts_same_period"
         if cohort is None:
             raise ValueError("dbt export is missing the profit cohort")
