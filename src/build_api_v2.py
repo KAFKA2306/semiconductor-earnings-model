@@ -14,7 +14,6 @@ from src.infrastructure_ledger import load_json, load_jsonl, write_json
 ROOT = Path(__file__).resolve().parents[1]
 
 def verified_rows(datasets: dict[str, list[dict]]) -> dict[str, list[dict]]:
-    selected: dict[str, list[dict]] = {name: [] for name in datasets}
     with TemporaryDirectory(prefix="canonical-api-") as temp:
         work = Path(temp)
         source, output = work / "quality.ndjson", work / "verified.json"
@@ -22,7 +21,7 @@ def verified_rows(datasets: dict[str, list[dict]]) -> dict[str, list[dict]]:
             for name, rows in datasets.items():
                 for ordinal, row in enumerate(rows):
                     sink.write(json.dumps({"dataset": name, "ordinal": ordinal,
-                                           "quality_flag": row.get("quality_flag")}) + "\n")
+                                           "quality_flag": row.get("quality_flag"), "record": row}) + "\n")
         subprocess.run(
             ["uv", "run", "--no-project", "--with", "dbt-duckdb==1.11.0", "dbt", "run",
              "--profiles-dir", ".", "--target-path", str(work), "--log-path", str(work),
@@ -32,10 +31,9 @@ def verified_rows(datasets: dict[str, list[dict]]) -> dict[str, list[dict]]:
             cwd=ROOT / "dbt", check=True,
             env={**os.environ, "SEMICON_DBT_DATABASE": str(work / "verified.duckdb")},
         )
-        for item in json.loads(output.read_text(encoding="utf-8")):
-            name = item["dataset"]
-            selected[name].append(datasets[name][item["ordinal"]])
-    return selected
+        grouped = json.loads(output.read_text(encoding="utf-8"))
+    return {**{name: [] for name in datasets},
+            **{item["dataset"]: item["records"] for item in grouped}}
 
 
 def build(root: Path = ROOT) -> dict[str, int]:
