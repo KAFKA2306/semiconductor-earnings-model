@@ -26,7 +26,7 @@ idempotency key、expected_version、actor、before/afterを記録する。
 ## Compile and validate
 
 ```bash
-uv run python src/check_ontology_runtime.py
+uv run python -m src.ontology_runtime
 uv run python -m pytest tests/test_ontology_runtime.py tests/test_ontology_actions.py -q
 uv run --with "jsonschema>=4,<5" python -m jsonschema \
   -i data/ontology/semiconductor.ontology.json \

@@ -532,11 +532,53 @@ def run(now: datetime | None = None, audit_only: bool = False) -> int:
     return 0
 
 
+def check_repository_contract() -> int:
+    REQUIRED = (
+        "data/earnings_ledger/events.ndjson",
+        "data/earnings_ledger/rejected.ndjson",
+        "data/earnings_ledger/state.json",
+        "data/earnings_ledger/audit_latest.json",
+        "src/earnings_ledger.py",
+        "docs/canonical-earnings-flow.md",
+    )
+    FORBIDDEN = (".github/workflows/weekly-repo-research.yml",)
+    KPIS = ("acquisition_success_rate", "freshness_pass_rate", "audit_pass_rate")
+
+    missing = [path for path in REQUIRED if not (ROOT / path).is_file()]
+    forbidden = [path for path in FORBIDDEN if (ROOT / path).exists()]
+
+    contract = (ROOT / "docs/canonical-earnings-flow.md").read_text(encoding="utf-8")
+
+    errors: list[str] = []
+    if missing:
+        errors.append(f"missing canonical files: {missing}")
+    if forbidden:
+        errors.append(f"non-canonical automation reintroduced: {forbidden}")
+
+    for token in ("events.ndjson", "rejected.ndjson", "audit_latest.json", "state.json"):
+        if token not in contract:
+            errors.append(f"canonical flow token is not documented in canonical flow: {token}")
+
+    present_kpis = [kpi for kpi in KPIS if kpi in contract]
+    if len(present_kpis) != 3:
+        errors.append(f"expected exactly 3 canonical KPIs, found {present_kpis}")
+
+    if errors:
+        raise SystemExit("repository ratchet failed:\n- " + "\n- ".join(errors))
+
+    print("repository ratchet passed: canonical earnings flow and 3-KPI contract are intact")
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--audit-only", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--audit-only", action="store_true")
+    mode.add_argument("--check-repository-contract", action="store_true")
     parser.add_argument("--now", help="ISO8601 override for deterministic tests/manual audit")
     args = parser.parse_args()
+    if args.check_repository_contract:
+        return check_repository_contract()
     now = parse_dt(args.now) if args.now else None
     return run(now=now, audit_only=args.audit_only)
 
