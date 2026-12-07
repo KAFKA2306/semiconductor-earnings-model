@@ -13,6 +13,19 @@ with input as (
 {% else %}
     select null::varchar as kind, null::bigint as ordinal, null::json as record where false
 {% endif %}
+), normalized as (
+    select kind, ordinal,
+        {% if live_sec %}
+        case when kind = 'actual' then json_merge_patch(record, json_object(
+            'accession_number', record->'raw'->'accn',
+            'document_type', record->'raw'->'form',
+            'fiscal_period', record->'raw'->'fp',
+            'value', record->'raw'->'val'
+        )) else record end as record
+        {% else %}
+        record
+        {% endif %}
+    from input
 ), projected as (
     select *, record->>'company_id' as issuer, record->>'concept' as concept,
         record->>'accession_number' as accession, record->>'document_type' as form,
@@ -27,7 +40,7 @@ with input as (
         try_cast(record->>'duration_days' as integer) as duration_days,
         {% endif %}
         try_cast(record->>'value' as decimal(32, 9)) as amount
-    from input
+    from normalized
 ), metrics as (
     select * from projected where kind = 'metric'
 ), actuals as (

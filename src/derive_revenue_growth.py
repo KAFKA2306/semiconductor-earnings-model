@@ -176,10 +176,7 @@ def select_sec_periods(metrics: list[dict[str, Any]], payloads: dict[str, dict[s
                     continue
                 facts.append({
                     "company_id": company, "concept": concept, "unit": "USD", "source_group": group,
-                    "accession_number": row.get("accn"), "document_type": row.get("form"),
-                    "period_start": start.isoformat(), "period_end": end.isoformat(),
-                    "fiscal_period": row.get("fp"),
-                    "value": val, "raw": row,
+                    "period_start": start.isoformat(), "period_end": end.isoformat(), "raw": row,
                 })
         available.append({**metric, "source_group": groups[key], "requested_growth_type": growth_type, "input_index": index})
     if available:
