@@ -114,18 +114,7 @@ with input as (
     end as fields
     from classified where kind = 'manual_fact'
 ), observations as (
-    select kind, ordinal, (
-        select json_group_object(key, value)
-        from (
-            select key, value from json_each(fields)
-            union all
-            select key, value from json_each(coalesce(
-                (select record from input where kind = 'observation_defaults'),
-                error('Financial observation defaults are required')
-            )) as defaults
-            where not list_contains(json_keys(fields), defaults.key)
-        )
-    ) as record
+    select kind, ordinal, {{ financial_observation('fields') }} as record
     from observation_fields
 )
 select kind, ordinal, record

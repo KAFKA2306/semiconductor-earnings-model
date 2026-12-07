@@ -82,16 +82,5 @@ where a.value_type = 'actual' and g.value_type = 'company_guidance'
     ) as attributes
     from identified
 )
-select kind, (
-    select json_group_object(key, value)
-    from (
-        select key, value from json_each(coalesce(
-            (select record from {{ ref('stg_financial_database__view_inputs') }} where kind = 'observation_defaults'),
-            error('NAND observation defaults are required')
-        )) as defaults
-        where not list_contains(json_keys(p.attributes), key)
-        union all
-        select key, value from json_each(p.attributes)
-    ) as fields
-) as record, row_order, date_order
+select kind, {{ financial_observation('p.attributes') }} as record, row_order, date_order
 from projected p

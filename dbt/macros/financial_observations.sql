@@ -60,3 +60,23 @@ json_object(
     select null::varchar as path, null::json as facts where false
     {% endif %}
 {% endmacro %}
+
+{% macro financial_observation(fields) %}
+(
+    select json_group_object(key, value)
+    from (
+        select key, value from json_each({{ fields }})
+        union all
+        select key, value from json_each(json_object(
+            'value', null, 'value_low', null, 'value_high', null, 'currency', null,
+            'period_start', null, 'period_end', null, 'period_type', 'unknown', 'fiscal_year', null,
+            'fiscal_period', null, 'scope', 'consolidated', 'segment', null, 'geography', null,
+            'as_of', null, 'observed_at', null, 'filed_at', null, 'revision', 0,
+            'source_name', null, 'source_api_url', null, 'document_form', null, 'accession', null,
+            'source_tag', null, 'model_id', null, 'formula', null, 'assumptions', '[]'::json,
+            'evidence_ids', '[]'::json, 'supersedes_id', null, 'quality_flags', '[]'::json
+        )) as defaults
+        where not list_contains(json_keys({{ fields }}), defaults.key)
+    ) attributes
+)
+{% endmacro %}

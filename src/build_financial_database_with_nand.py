@@ -74,38 +74,6 @@ def canonical_hash(payload: Any) -> str:
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
 
-def blank_observation() -> dict[str, Any]:
-    return {
-        "value": None,
-        "value_low": None,
-        "value_high": None,
-        "currency": None,
-        "period_start": None,
-        "period_end": None,
-        "period_type": "unknown",
-        "fiscal_year": None,
-        "fiscal_period": None,
-        "scope": "consolidated",
-        "segment": None,
-        "geography": None,
-        "as_of": None,
-        "observed_at": None,
-        "filed_at": None,
-        "revision": 0,
-        "source_name": None,
-        "source_api_url": None,
-        "document_form": None,
-        "accession": None,
-        "source_tag": None,
-        "model_id": None,
-        "formula": None,
-        "assumptions": [],
-        "evidence_ids": [],
-        "supersedes_id": None,
-        "quality_flags": [],
-    }
-
-
 def research_facts(research: dict[str, Any]) -> list[dict[str, Any]]:
     return research.get("database", {}).get("reported_facts", [])
 
@@ -397,7 +365,6 @@ def publish_database() -> dict[str, Any]:
         **entity_inputs,
         "research_fact": research_facts(research),
         "manual_fact": validated_manual_facts,
-        "observation_defaults": [blank_observation()],
         "metric": metrics,
         "audit_concept": catalog["concepts"],
         "audit_context": [{"generated_date": datetime.now(timezone.utc).date().isoformat()}],
