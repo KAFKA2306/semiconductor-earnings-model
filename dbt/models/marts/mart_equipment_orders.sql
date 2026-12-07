@@ -10,8 +10,8 @@ with eligible as (
     ) t(entity_id, company, side)
 ), editions as (
     select *, date_trunc('quarter', period_end)::date as quarter,
-        struct_pack(entity := entity_id, side := side, metric := metric, segment := segment,
-            end_market := end_market, frequency := frequency, currency := currency, unit := unit) as series
+        struct_pack(entity := entity_id, side := side, segment := segment,
+            end_market := end_market, frequency := frequency, currency := currency, unit := unit) as reporting_scope
     from {{ ref('stg_infrastructure_ledger__orders_backlog') }}
     where quality_flag = 'primary_source_extracted'
         and metric is not null and value is not null and source_url is not null and published_at is not null
@@ -19,10 +19,10 @@ with eligible as (
 ), usable as (
     select *, case when metric = 'capex_plan' then lag(value) over edition end as previous_plan
     from editions
-    window edition as (partition by series, period_end order by published_at, source_doc_id, record_id)
-    qualify row_number() over (partition by series, quarter order by period_end desc, published_at desc, source_doc_id desc, record_id desc) = 1
+    window edition as (partition by reporting_scope, metric, period_end order by published_at, source_doc_id, record_id)
+    qualify row_number() over (partition by reporting_scope, metric, quarter order by period_end desc, published_at desc, source_doc_id desc, record_id desc) = 1
 ), comparisons as (
-    select o.* exclude (series),
+    select o.*,
         previous.value as previous_quarter,
         annual.value as previous_year,
         round((o.value / nullif(previous.value, 0) - 1) * 100, 2) as qoq_pct,
@@ -30,19 +30,22 @@ with eligible as (
         case when o.metric = 'equipment_backlog' then o.value - (previous.value + o.new_orders_gross
             - o.backlog_consumed - o.cancellations + o.fx_scope_adjustment) end as unexplained_residual
     from usable o
-    left join usable previous on o.series = previous.series and o.frequency = 'quarter'
+    left join usable previous on o.reporting_scope = previous.reporting_scope
+        and o.metric = previous.metric and o.frequency = 'quarter'
         and o.quarter = previous.quarter + interval '3 months'
-    left join usable annual on o.series = annual.series and o.quarter = annual.quarter + interval '1 year'
+    left join usable annual on o.reporting_scope = annual.reporting_scope
+        and o.metric = annual.metric and o.quarter = annual.quarter + interval '1 year'
 ), interpreted as (
-    select b.*,
-        case when b.metric = 'capex_commitment' and b.qoq_pct < 0 and paid.qoq_pct > 0 then 'balance_down_cash_up'
+    select b.* exclude (reporting_scope),
+        case when b.metric = 'capex_commitment' and b.qoq_pct < 0 and exists (
+                 select 1 from comparisons paid
+                 where paid.metric = 'capex_cash' and paid.qoq_pct > 0
+                     and paid.reporting_scope = b.reporting_scope and paid.period_end = b.period_end
+             ) then 'balance_down_cash_up'
              when b.metric = 'equipment_backlog' and b.unexplained_residual is null then 'backlog_movement_unreconciled'
              when b.metric = 'equipment_backlog' then 'components_disclosed' end as interpretation,
         row_number() over (order by b.period_end desc, b.side, b.company, b.metric, b.record_id) as "order"
     from comparisons b
-    left join comparisons paid on b.metric = 'capex_commitment' and paid.metric = 'capex_cash'
-        and b.entity_id = paid.entity_id and b.period_end = paid.period_end and b.segment = paid.segment
-        and b.currency = paid.currency and b.frequency = paid.frequency
 ), latest_quarter as (
     select max(quarter) as quarter from comparisons where frequency = 'quarter' and value is not null
 ), coverage as (
