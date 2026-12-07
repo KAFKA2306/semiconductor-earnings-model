@@ -1,21 +1,41 @@
 {% set input_path = var('semiconductor_profit_input', '') %}
+{% set sec_paths = var('semiconductor_profit_companyfacts', []) %}
 {% set export_path = var('semiconductor_profit_export', '') %}
 {{ config(post_hook=[
     "copy (select kind, record from {{ this }} order by kind, company_ordinal, period_end desc, period_start desc) to '"
     ~ (export_path | replace("'", "''")) ~ "' (format json, array true)"
 ] if export_path else []) }}
 
-with input as (
+with source_context as (
     {% if input_path %}
     select * from read_ndjson('{{ input_path | replace("'", "''") }}',
-        columns = {company_ordinal: 'BIGINT', entity_id: 'VARCHAR', metric: 'VARCHAR',
-            ordinal: 'BIGINT', record: 'JSON',
-            cik: 'BIGINT', source_api_url: 'VARCHAR', retrieved_at: 'VARCHAR', forms: 'VARCHAR[]'})
+        columns = {company_ordinal: 'BIGINT', entity_id: 'VARCHAR', cik: 'BIGINT',
+            source_api_url: 'VARCHAR', retrieved_at: 'VARCHAR', forms: 'VARCHAR[]', path: 'VARCHAR',
+            revenue_tag: 'VARCHAR', operating_income_tag: 'VARCHAR'})
     {% else %}
-    select null::bigint as company_ordinal, null::varchar as entity_id, null::varchar as metric,
-        null::bigint as ordinal, null::json as record, null::bigint as cik,
-        null::varchar as source_api_url, null::varchar as retrieved_at, null::varchar[] as forms where false
+    select null::bigint as company_ordinal, null::varchar as entity_id, null::bigint as cik,
+        null::varchar as source_api_url, null::varchar as retrieved_at, null::varchar[] as forms,
+        null::varchar as path, null::varchar as revenue_tag,
+        null::varchar as operating_income_tag where false
     {% endif %}
+), source_facts as (
+    {% if sec_paths %}
+    select filename as path,
+        case when json_type(content::json, '$.facts."us-gaap"') = 'OBJECT'
+            then json_extract(content::json, '$.facts."us-gaap"')
+            else error('Missing SEC US GAAP facts: ' || filename) end as facts
+    from read_text([
+        {% for path in sec_paths %}'{{ path | replace("'", "''") }}'{{ ',' if not loop.last }}{% endfor %}
+    ])
+    {% else %}
+    select null::varchar as path, null::json as facts where false
+    {% endif %}
+), input as (
+    select company_ordinal, entity_id, metric, f.key::bigint as ordinal,
+        json_merge_patch(f.value, json_object('tag', tag, 'unit', 'USD')) as record
+    from source_context join source_facts using (path),
+        lateral (values ('revenue', revenue_tag), ('operating_income', operating_income_tag)) m(metric, tag),
+        lateral json_each(json_extract(facts, tag), '$.units.USD') f
 ), direct_quarters as (
     select *, (record->>'start')::date as period_start, (record->>'end')::date as period_end,
         date_diff('day', period_start, period_end) as days
@@ -55,9 +75,6 @@ with input as (
         coalesce(list(struct_pack(period_start := period_start, period_end := period_end)
             order by period_start, period_end), []) as candidate_periods
     from coverage
-), source_context as (
-    select company_ordinal, entity_id, cik, source_api_url, retrieved_at, forms
-    from input where metric is null
 ), disclosures as (
     select p.company_ordinal, p.entity_id, period_start, period_end,
         {{ sec_quarter_fact('p.revenue', 'p.entity_id', 'c', 'SEC EDGAR Companyfacts / 10-Q', 'revenue') }} as revenue,

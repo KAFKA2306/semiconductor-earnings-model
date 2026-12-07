@@ -14,11 +14,11 @@ from tempfile import TemporaryDirectory
 from typing import Any
 
 try:
-    from src.sec_bulk import API_URLS, companyfacts, request_json
+    from src.sec_bulk import API_URLS, companyfacts, companyfacts_file, request_json
 except ModuleNotFoundError as exc:
     if exc.name != "src":
         raise
-    from sec_bulk import API_URLS, companyfacts, request_json
+    from sec_bulk import API_URLS, companyfacts, companyfacts_file, request_json
 
 SEC_COMPANYFACTS = API_URLS["companyfacts"]
 SEC_SUBMISSIONS = API_URLS["submissions"]
@@ -91,31 +91,29 @@ def build_profit_companies(
     companies: dict[str, dict[str, Any]] = {}
     with TemporaryDirectory(prefix="semiconductor-profit-") as temp:
         work = Path(temp)
-        origin, export = work / "source.ndjson", work / "quarters.json"
+        origin, export = work / "companies.ndjson", work / "quarters.json"
+        sources = set()
         with origin.open("w", encoding="utf-8") as port:
             for company_ordinal, entity in enumerate(entities):
                 entity_id = entity["id"]
                 cik = str(entity["cik"]).zfill(10)
-                api_url = SEC_COMPANYFACTS.format(cik=int(cik))
-                payload, retrieved_at = companyfacts(cik, user_agent)
-                facts = payload["facts"]["us-gaap"]
-                company = {"company_ordinal": company_ordinal, "entity_id": entity_id}
-                for metric, tag in (("revenue", entity["revenue_tag"]), ("operating_income", entity["operating_income_tag"])):
-                    if tag not in facts:
-                        continue
-                    for ordinal, record in enumerate(facts[tag]["units"].get("USD", [])):
-                        port.write(json.dumps({**company, "metric": metric, "ordinal": ordinal,
-                            "record": {**record, "tag": tag, "unit": "USD"}}, ensure_ascii=False) + "\n")
-                forms = sec_submissions(cik, user_agent)["form"]
-                port.write(json.dumps({**company, "forms": forms, "cik": int(cik),
-                    "source_api_url": api_url, "retrieved_at": retrieved_at}) + "\n")
+                path, retrieved_at = companyfacts_file(cik, user_agent, work)
+                sources.add(str(path))
+                port.write(json.dumps({
+                    "company_ordinal": company_ordinal, "entity_id": entity_id, "cik": int(cik),
+                    "source_api_url": SEC_COMPANYFACTS.format(cik=int(cik)), "retrieved_at": retrieved_at,
+                    "path": str(path), "revenue_tag": entity["revenue_tag"],
+                    "operating_income_tag": entity["operating_income_tag"],
+                    "forms": sec_submissions(cik, user_agent)["form"],
+                }, ensure_ascii=False) + "\n")
                 companies[entity_id] = {**entity, "availability": "sec_companyfacts"}
         subprocess.run(
             ["uv", "run", "--no-project", "--with", "dbt-duckdb==1.11.0", "dbt", "run",
              "--profiles-dir", ".", "--target-path", str(work), "--log-path", str(work),
              "--select", "mart_semiconductor_profit_quarters",
              "--vars", json.dumps({"semiconductor_profit_input": str(origin) if origin.stat().st_size else "",
-                                   "semiconductor_profit_export": str(export)})],
+                                   "semiconductor_profit_export": str(export),
+                                   "semiconductor_profit_companyfacts": sorted(sources)})],
             cwd=Path(__file__).resolve().parents[1] / "dbt",
             env={**os.environ, "SEMICON_DBT_DATABASE": str(work / "profit.duckdb")},
             check=True,
