@@ -17,9 +17,7 @@
     copy (
         with quarters as (
             select entity_id, any_value(scale_usd) as scale_usd,
-                list(struct_pack(record := record, ocf_normalized := ocf_normalized,
-                    capex_normalized := capex_normalized, capex_to_ocf := capex_to_ocf)
-                    order by period_end desc, period_start desc) as records
+                list(record order by period_end desc, period_start desc) as records
             from {{ '{{ this }}' }}
             group by entity_id
         )
@@ -152,6 +150,7 @@ select entity_id, period_end, period_start, scale_usd,
     json_object(
         'period_start', period_start, 'period_end', period_end,
         'fiscal_year', fiscal_year, 'fiscal_period', fiscal_period,
+        'capital_expenditure_to_operating_cash_flow', printf('%.4f', capex_to_ocf)::double,
         {% for metric, label in [('ocf', 'operating_cash_flow'), ('capex', 'capital_expenditures')] %}
         '{{ label }}', json_object(
             'value_usd', {{ metric }}_value, 'unit', {{ metric }}_facts[1]->'unit',
@@ -163,11 +162,14 @@ select entity_id, period_end, period_start, scale_usd,
             'fact_tag', {{ metric }}_facts[1]->'tag',
             'source_url', {{ metric }}_sources[-1]->'source_url',
             'source_api_url', source_api_url, 'source_facts', {{ metric }}_sources,
-            'retrieved_at', retrieved_at
+            'retrieved_at', retrieved_at,
+            'normalized_value', coalesce(to_json(printf('%.1f', {{ metric }}_normalized)::double), '0'::json)
         ){% if not loop.last %},{% endif %}
         {% endfor %}
-    ) as record,
+    ) as record, ocf_normalized, capex_normalized, capex_to_ocf
+from disclosures join scales using (entity_id)
+cross join lateral (select
     ocf_value::double / nullif(scale_usd::double, 0) * 100 as ocf_normalized,
     capex_value::double / nullif(scale_usd::double, 0) * 100 as capex_normalized,
     capex_value::double / nullif(ocf_value::double, 0) as capex_to_ocf
-from disclosures join scales using (entity_id)
+) ratios

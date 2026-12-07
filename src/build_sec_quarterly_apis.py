@@ -159,16 +159,7 @@ def build_demand_companies(entities: list[dict[str, Any]], user_agent: str) -> l
                 company = companies_by_id[row.pop("entity_id")]
                 if row["normalization"] is None:
                     del row["normalization"]
-                records = row.pop("quarters")
                 company.update(row)
-                for result in records:
-                    quarter = result["record"]
-                    for metric, label in (("ocf", "operating_cash_flow"), ("capex", "capital_expenditures")):
-                        value = result[f"{metric}_normalized"]
-                        quarter[label]["normalized_value"] = round(value, 1) if value is not None else 0
-                    ratio = result["capex_to_ocf"]
-                    quarter["capital_expenditure_to_operating_cash_flow"] = round(ratio, 4) if ratio is not None else None
-                    company["quarters"].append(quarter)
     return companies
 
 
