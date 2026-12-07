@@ -16,3 +16,8 @@ uv.lock
 /site/public/data/financial-statements.json
 /site/public/data/ai-demand-monthly.json
 /site/public/data/workbench-projection.json
+
+# Company API files are regenerated from their v1 indexes before site builds.
+site/public/api/v1/companies/
+site/public/api/v1/semiconductor-profit/companies/
+site/public/api/v1/demand/companies/

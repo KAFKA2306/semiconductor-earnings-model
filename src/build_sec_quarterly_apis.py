@@ -73,6 +73,22 @@ def write_json(path: Path, payload: dict[str, Any]) -> None:
     path.write_text(json.dumps(payload, ensure_ascii=False, sort_keys=True, indent=2) + "\n", encoding="utf-8")
 
 
+def write_company_files(output: Path, companies: list[dict[str, Any]]) -> None:
+    for company in companies:
+        identifier = company["id"]
+        if (not identifier or identifier in {".", ".."} or "/" in identifier
+                or "\\" in identifier or ":" in identifier):
+            raise ValueError(f"Invalid company identifier: {identifier!r}")
+        write_json(output / "companies" / f"{identifier}.json", company)
+
+
+def publish_company_files(args: argparse.Namespace) -> None:
+    for relative in ("", "semiconductor-profit", "demand"):
+        directory = args.output / relative
+        payload = json.loads((directory / "index.json").read_text(encoding="utf-8"))
+        write_company_files(directory, payload["companies"])
+
+
 def content_hash(payload: dict[str, Any]) -> str:
     canonical = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
@@ -187,8 +203,7 @@ def publish_primary(args: argparse.Namespace) -> None:
     facts = [fact for company in companies for fact in company["facts"]]
     write_json(args.output / "index.json", payload)
     write_json(args.output / "facts.json", {"schema_version": payload["schema_version"], "generated_at": generated_at, "facts": facts})
-    for company in companies:
-        write_json(args.output / "companies" / f"{company['id']}.json", company)
+    write_company_files(args.output, companies)
     print(f"primary_api_companies={len(companies)} primary_facts={len(facts)} output={args.output}")
 
 
@@ -208,8 +223,7 @@ def publish_profit(args: argparse.Namespace) -> None:
     payload = {**payload_core, "content_hash": content_hash(payload_core)}
     write_json(args.output / "index.json", payload)
     write_json(args.output / "facts.json", {"schema_version": payload["schema_version"], "generated_at": generated_at, "facts": [fact for company in companies for fact in company["facts"]]})
-    for company in companies:
-        write_json(args.output / "companies" / f"{company['id']}.json", company)
+    write_company_files(args.output, companies)
     print(f"semiconductor_profit_companies={len(companies)} cohort={len(cohort['company_ids'])} cohort_status={cohort['status']}")
 
 
@@ -225,8 +239,7 @@ def publish_demand(args: argparse.Namespace) -> None:
     }
     payload = {**payload_core, "content_hash": content_hash(payload_core)}
     write_json(args.output / "index.json", payload)
-    for company in companies:
-        write_json(args.output / "companies" / f"{company['id']}.json", company)
+    write_company_files(args.output, companies)
     print(f"demand_api_companies={len(companies)} histories={sum(bool(company['quarters']) for company in companies)}")
 
 
@@ -243,8 +256,11 @@ def main() -> None:
         command.add_argument("--output", type=Path, default=Path(output))
         command.add_argument("--user-agent", default=os.getenv("SEC_USER_AGENT"))
         command.set_defaults(handler=handler)
+    company_files = modes.add_parser("company-files", help="Materialize company files from the published indexes.")
+    company_files.add_argument("--output", type=Path, default=ROOT / "site/public/api/v1")
+    company_files.set_defaults(handler=publish_company_files, user_agent=None)
     args = parser.parse_args()
-    if not args.user_agent:
+    if args.dataset != "company-files" and not args.user_agent:
         raise SystemExit("SEC_USER_AGENT is required; do not use an unidentified or browser-shaped identity")
     args.handler(args)
 
