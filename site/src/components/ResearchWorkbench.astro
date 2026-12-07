@@ -30,7 +30,7 @@ const equipmentCoverage = projection.filter(row => row.kind === 'equipment_order
 const equipmentScopes = projection.filter(row => row.kind === 'equipment_order_scope').map(row => row.record);
 const equipmentBreadth = projection.filter(row => row.kind === 'equipment_order_breadth').map(row => row.record);
 const equipmentMetrics = {
-  equipment_backlog: '装置受注残', new_orders: '新規受注', equipment_revenue: '装置売上', rpo: '残存履行義務（RPO）',
+  equipment_backlog: '装置受注残', reported_backlog: '会社公表の受注残（製品・サービス）', new_orders: '新規受注', equipment_revenue: '装置売上', rpo: '残存履行義務（RPO）',
   capex_commitment: '設備投資契約残', capex_cash: '設備投資支出',
   capex_plan: '設備投資計画', billings: '装置販売額',
 };
