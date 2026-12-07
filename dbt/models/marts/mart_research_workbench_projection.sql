@@ -92,10 +92,28 @@ with projects as (
     from linked_records
     group by entity_id, kind
 )
-select 'company_coverage' as kind, id,
-    json_object('project_count', project_count, 'capacity_projects', capacity_projects,
-        'primary_evidence', primary_evidence) as record
-from coverage
+select 'company' as kind, i.entity_id as id, json_object(
+    'entity_id', i.entity_id,
+    'company', coalesce(nullif(issuer->>'company_name', ''), nullif(issuer->>'name', ''), i.entity_id),
+    'name', coalesce(nullif(issuer->>'company_name', ''), nullif(issuer->>'name', ''), i.entity_id),
+    'ticker', coalesce(nullif(issuer->>'security_code', ''), nullif(issuer->>'ticker', ''), i.entity_id),
+    'role', coalesce(issuer->>'role', ''), 'country', coalesce(issuer->>'country', ''),
+    'status', case when c.project_count > 0 then 'Tracked' else 'No canonical projects' end,
+    'project_count', coalesce(c.project_count, 0),
+    'capacity_projects', coalesce(c.capacity_projects, 0),
+    'primary_evidence', coalesce(c.primary_evidence, 0),
+    'quality', case when c.primary_evidence > 0 then 'primary_source_extracted'
+        when nullif(issuer->'provenance'->0->>'import_source', '') is not null then 'imported_unverified'
+        else '' end,
+    'quality_label', case when c.primary_evidence > 0 then 'Primary'
+        when nullif(issuer->'provenance'->0->>'import_source', '') is not null then 'Imported'
+        else 'Unknown' end,
+    'source_system', coalesce(issuer->'provenance'->0->>'import_source', ''),
+    'source_url', coalesce(nullif(issuer->'provenance'->0->>'original_source_url', ''),
+        nullif(issuer->'index_membership'->0->>'source_url', '')),
+    'source_doc_id', nullif(issuer->'provenance'->0->>'doc_id', '')
+) as record
+from issuers i left join coverage c on c.id = i.entity_id
 union all
 select 'activity', id, json_object('change_type', change_type, 'order', activity_order)
 from classified

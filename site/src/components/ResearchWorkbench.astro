@@ -47,7 +47,7 @@ const equipmentInterpretation = {
   components_disclosed: '増減内訳あり',
 };
 const equipmentPct = (value) => value == null ? '—' : (value > 0 ? '+' : '') + value.toFixed(1) + '%';
-const companyCoverage = new Map(projection.filter(row => row.kind === 'company_coverage').map(row => [row.id, row.record]));
+const companyProjection = new Map(projection.filter(row => row.kind === 'company').map(row => [row.id, row.record]));
 const activityProjection = projection.filter(row => row.kind === 'activity');
 const capacityIds = new Set(projection.filter(row => row.kind === 'capacity_project').map(row => row.id));
 
@@ -89,19 +89,11 @@ const projectRows = projects.map((p) => {
 
 const companyRows = entities.map((e) => {
   const id = e.entity_id || e.id;
-  const coverage = companyCoverage.get(id) || { project_count: 0, capacity_projects: 0, primary_evidence: 0 };
-  const primary = coverage.primary_evidence;
+  const record = companyProjection.get(id);
+  if (!record) throw new Error('Missing dbt company projection: ' + id);
   const pv = prov(e);
   return {
-    id, type: 'company', entity_id: id,
-    company: e.company_name || e.name || id, name: e.company_name || e.name || id,
-    ticker: e.security_code || e.ticker || id, role: e.role || '', country: e.country || '',
-    status: coverage.project_count ? 'Tracked' : 'No canonical projects',
-    project_count: coverage.project_count, capacity_projects: coverage.capacity_projects, primary_evidence: primary,
-    quality: primary ? 'primary_source_extracted' : (pv.import_source ? 'imported_unverified' : ''),
-    quality_label: primary ? 'Primary' : (pv.import_source ? 'Imported' : 'Unknown'),
-    source_system: pv.import_source || '', source_url: pv.original_source_url || e.index_membership?.[0]?.source_url || null,
-    source_doc_id: pv.doc_id || null, import_source: pv.import_source,
+    id, type: 'company', ...record, import_source: pv.import_source,
     import_record_id: pv.import_record_id, imported_at: pv.imported_at, raw: e,
   };
 });
