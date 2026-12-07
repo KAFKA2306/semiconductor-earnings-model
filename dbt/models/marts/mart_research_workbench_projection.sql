@@ -161,6 +161,52 @@ with projects as (
     from read_text('{{ var("repo_root") | replace("'", "''") }}/site/public/api/v2/customer-commitments/index.json'),
         lateral json_each(content::json, '$.commitments') c
 
+), disclosure_workbench as (
+    select kind.row_type || '_row' as kind, l.id,
+        json_object('order', l.source_order, 'row', fields.row) as record
+    from linked_records l
+    join (values ('projects', 'project'), ('evidence', 'evidence'))
+        kind(record_kind, row_type) on l.kind = kind.record_kind
+    join identity_rows i on i.kind = l.identity_kind and i.id = l.id
+    cross join lateral (
+        select to_json(map_from_entries(list(struct_pack(key := field_name, value := field_value) order by position))) as row
+        from (values
+            (1, 'id', to_json(l.id)),
+            (2, 'type', to_json(kind.row_type)),
+            (3, 'entity_id', l.source_row->'entity_id'),
+            (4, 'company', i.record->'company'),
+            (5, 'ticker', i.record->'ticker'),
+            (6, 'role', i.record->'role'),
+            (7, 'country', i.record->'country'),
+            (8, 'project_name', l.source_row->'project_name'),
+            (9, 'product', case when kind.row_type = 'project' then l.source_row->'product' end),
+            (10, 'technology', case when kind.row_type = 'project' then l.source_row->'technology' end),
+            (11, 'location', case when kind.row_type = 'project' then l.source_row->'location' end),
+            (12, 'status', l.source_row->'status'),
+            (13, 'event_type', l.source_row->'event_type'),
+            (14, 'capex', case when kind.row_type = 'project' then i.record->'capex' end),
+            (15, 'currency', case when kind.row_type = 'project' then l.source_row->'currency' end),
+            (16, 'capacity_before', case when kind.row_type = 'project' then l.source_row->'capacity_before' end),
+            (17, 'capacity_after', case when kind.row_type = 'project' then l.source_row->'capacity_after' end),
+            (18, 'capacity_metric', case when kind.row_type = 'project' then l.source_row->'capacity_metric' end),
+            (19, 'capacity_unit', case when kind.row_type = 'project' then l.source_row->'capacity_unit' end),
+            (20, 'target_date', i.record->'target_date'),
+            (21, 'period_end', case when kind.row_type = 'project' then l.source_row->'period_end' end),
+            (22, 'production_start', case when kind.row_type = 'project' then l.source_row->'production_start' end),
+            (23, 'demand_evidence', case when kind.row_type = 'project' then l.source_row->'demand_evidence' end),
+            (24, 'customer_commitment', case when kind.row_type = 'project' then l.source_row->'customer_commitment' end),
+            (25, 'evidence', case when kind.row_type = 'evidence' then l.source_row->'evidence_text' end),
+            (26, 'quality', l.source_row->'quality_flag'),
+            (27, 'quality_label', i.record->'quality_label'),
+            (28, 'source_system', l.source_row->'source_system'),
+            (29, 'source_url', l.source_row->'source_url'),
+            (30, 'source_doc_id', l.source_row->'source_doc_id'),
+            (31, 'import_source', l.source_row->'provenance'->0->'import_source'),
+            (32, 'import_record_id', l.source_row->'provenance'->0->'import_record_id'),
+            (33, 'imported_at', l.source_row->'provenance'->0->'imported_at')
+        ) as values_(position, field_name, field_value)
+        where field_value is not null
+    ) fields
 ), facility_workbench as (
     select l.id, json_object('order', l.source_order, 'row', fields.row) as record
     from linked_records l
@@ -267,7 +313,9 @@ where record->>'capacity_before' is not null
    or record->>'capacity_after' is not null
    or coalesce(record->>'capacity_metric', '') <> ''
 union all
-select kind, id, record from identity_rows where kind not in ('financial_identity', 'facility_identity')
+select kind, id, record from identity_rows where kind in ('project_identity', 'evidence_identity')
+union all
+select kind, id, record from disclosure_workbench
 union all
 select 'facility_row', id, record from facility_workbench
 union all

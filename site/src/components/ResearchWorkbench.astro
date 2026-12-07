@@ -58,35 +58,14 @@ const facilities = facilitiesDoc.facilities || [];
 const commitments = commitmentsDoc.commitments || [];
 const backlog = backlogDoc.backlog || [];
 const facts = factsDoc.facts || [];
-const identities = new Map(projection.filter(row => row.kind.endsWith('_identity')).map(row => [row.kind + ':' + row.id, row.record]));
-const identity = (kind, id) => {
-  const row = identities.get(kind + '_identity:' + id);
-  if (!row) throw new Error('Missing dbt workbench identity: ' + kind + ':' + id);
-  return row;
-};
 const prov = (row) => row?.provenance?.[0] || {};
-
-const projectRows = projects.map((p) => {
-  const pv = prov(p);
-  const {capex, target_date, quality_label, ...issuer} = identity('project', p.project_id);
-  return {
-    id: p.project_id, type: 'project', entity_id: p.entity_id,
-    ...issuer,
-    project_name: p.project_name, product: p.product, technology: p.technology,
-    location: p.location, status: p.status, event_type: p.event_type,
-    capex, currency: p.currency,
-    capacity_before: p.capacity_before, capacity_after: p.capacity_after,
-    capacity_metric: p.capacity_metric, capacity_unit: p.capacity_unit,
-    target_date,
-    period_end: p.period_end, production_start: p.production_start,
-    demand_evidence: p.demand_evidence, customer_commitment: p.customer_commitment,
-    quality: p.quality_flag, quality_label,
-    source_system: p.source_system, source_url: p.source_url, source_doc_id: p.source_doc_id,
-    import_source: pv.import_source, import_record_id: pv.import_record_id, imported_at: pv.imported_at,
-    raw: p,
-  };
-});
-
+const projectedRows = (kind, sourceRows) => {
+  const rows = projection.filter(row => row.kind === kind);
+  if (rows.length !== sourceRows.length) throw new Error('Incomplete dbt workbench projection: ' + kind);
+  return rows.map(({record}) => ({...record.row, raw: sourceRows[record.order]}));
+};
+const projectRows = projectedRows('project_row', projects);
+const evidenceRows = projectedRows('evidence_row', events);
 const companyRows = entities.map((e) => {
   const id = e.entity_id || e.id;
   const record = companyProjection.get(id);
@@ -99,19 +78,6 @@ const companyRows = entities.map((e) => {
 });
 
 const capacityRows = projectRows.filter(row => capacityIds.has(row.id));
-const evidenceRows = events.map((ev) => {
-  const pv = prov(ev);
-  const {capex: _, target_date, quality_label, ...issuer} = identity('evidence', ev.event_id);
-  return {
-    id: ev.event_id, type: 'evidence', entity_id: ev.entity_id,
-    ...issuer, project_name: ev.project_name,
-    status: ev.status, event_type: ev.event_type, target_date,
-    evidence: ev.evidence_text, quality: ev.quality_flag, quality_label,
-    source_system: ev.source_system, source_url: ev.source_url, source_doc_id: ev.source_doc_id,
-    import_source: pv.import_source, import_record_id: pv.import_record_id, imported_at: pv.imported_at, raw: ev,
-  };
-});
-
 const facilityRows = projection.filter(row => row.kind === 'facility_row')
   .map(({record}) => ({...record.row, raw: facilities[record.order]}));
 
