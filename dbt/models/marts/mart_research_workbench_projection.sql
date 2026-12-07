@@ -337,6 +337,37 @@ with projects as (
         union all
         select 'facility_row', id, record from facility_workbench
     )
+), china_ai as (
+    select content::json as document
+    from read_text('{{ var("repo_root") | replace("'", "''") }}/site/public/api/v3/china-ai/index.json')
+), china_ai_observations as (
+    select o.key::bigint as source_order, o.value->>'category' as category,
+        json_merge_patch(o.value, json_object(
+            'source_date', coalesce(s.value->>'date', 'missing'),
+            'source_title', coalesce(s.value->>'title', o.value->>'source'),
+            'source_url', s.value->'url'
+        )) as record
+    from china_ai, lateral json_each(document->'observations') o
+    left join lateral (
+        select src.value
+        from json_each(document->'sources') src
+        where src.key = o.value->>'source'
+        order by src.id desc
+        limit 1
+    ) s on true
+), china_ai_categories as (
+    select category as id, json_object('order', min(source_order),
+        'rows', list(record order by source_order)) as record
+    from china_ai_observations group by category
+), china_ai_summary as (
+    select json_object(
+        'observations', (select count(*) from china_ai_observations),
+        'categories', (select count(*) from china_ai_categories),
+        'sources', (select count(distinct key) from json_each(document->'sources')),
+        'as_of', document->'as_of',
+        'schema_version', document->'schema_version'
+    ) as record
+    from china_ai
 )
 select 'company' as kind, id, record from company_records
 union all
@@ -369,3 +400,7 @@ union all
 select 'linked_entities', entity_id, record from linked_companies
 union all
 select kind, id, record from {{ ref('mart_equipment_orders') }}
+union all
+select 'china_ai_category', id, record from china_ai_categories
+union all
+select 'china_ai_summary', 'china-ai', record from china_ai_summary

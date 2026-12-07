@@ -5,13 +5,13 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const root = process.cwd().endsWith('site') ? path.resolve(process.cwd(), '..') : process.cwd();
-const data = JSON.parse(fs.readFileSync(path.join(root, 'site/public/api/v3/china-ai/index.json'), 'utf8'));
+const projection = JSON.parse(fs.readFileSync(path.join(root, 'site/public/data/workbench-projection.json'), 'utf8'));
+const categories = projection.filter((row) => row.kind === 'china_ai_category');
+const summary = projection.find((row) => row.kind === 'china_ai_summary')?.record;
+if (!summary || categories.length !== summary.categories) throw new Error('Incomplete dbt China AI projection');
 const base = import.meta.env.BASE_URL;
 const buildSha = import.meta.env.PUBLIC_BUILD_SHA;
 if (!buildSha) throw new Error('PUBLIC_BUILD_SHA is required for provenance');
-const observations = data.observations ?? [];
-const sourceMap = data.sources ?? {};
-const categories = [...new Set(observations.map((row) => row.category))];
 const displayValue = (row) => `${row.qualifier === '=' ? '' : row.qualifier}${row.value} ${row.unit}`;
 ---
 <!doctype html>
@@ -31,25 +31,24 @@ const displayValue = (row) => `${row.qualifier === '=' ? '' : row.qualifier}${ro
   </header>
   <PageHeading title="中国AIの定量指標" description="計算資源、価格、利用、売上の観測値を一次資料からたどる。">
     <dl slot="supplement">
-      <div><dt>Observations</dt><dd>{observations.length}</dd></div>
-      <div><dt>Categories</dt><dd>{categories.length}</dd></div>
-      <div><dt>Primary URLs</dt><dd>{Object.keys(sourceMap).length}</dd></div>
-      <div><dt>As of</dt><dd>{data.as_of}</dd></div>
+      <div><dt>Observations</dt><dd>{summary.observations}</dd></div>
+      <div><dt>Categories</dt><dd>{summary.categories}</dd></div>
+      <div><dt>Primary URLs</dt><dd>{summary.sources}</dd></div>
+      <div><dt>As of</dt><dd>{summary.as_of}</dd></div>
     </dl>
   </PageHeading>
-  {categories.map((category) => (
+  {categories.map(({ id: category, record }) => (
     <section>
       <h2>{category.replaceAll('_', ' ')}</h2>
       <div class="table-wrap"><table>
         <thead><tr><th>Entity</th><th>Period</th><th>Metric</th><th>Value</th><th>Source date</th><th>Primary source</th></tr></thead>
-        <tbody>{observations.filter((row) => row.category === category).map((row) => {
-          const source = sourceMap[row.source];
-          return <tr><td>{row.entity}</td><td>{row.period}</td><td><code>{row.metric}</code></td><td><strong>{displayValue(row)}</strong></td><td>{source?.date ?? 'missing'}</td><td><a href={source?.url} rel="noreferrer">{source?.title ?? row.source}</a></td></tr>;
-        })}</tbody>
+        <tbody>{record.rows.map((row) => (
+          <tr><td>{row.entity}</td><td>{row.period}</td><td><code>{row.metric}</code></td><td><strong>{displayValue(row)}</strong></td><td>{row.source_date}</td><td><a href={row.source_url} rel="noreferrer">{row.source_title}</a></td></tr>
+        ))}</tbody>
       </table></div>
     </section>
   ))}
-  <footer><span>SCHEMA</span><code>{data.schema_version}</code><span>BUILD SHA</span><code>{buildSha}</code></footer>
+  <footer><span>SCHEMA</span><code>{summary.schema_version}</code><span>BUILD SHA</span><code>{buildSha}</code></footer>
 </main>
 </body>
 </html>
