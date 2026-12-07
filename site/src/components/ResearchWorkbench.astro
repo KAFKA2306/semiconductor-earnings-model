@@ -112,18 +112,8 @@ const evidenceRows = events.map((ev) => {
   };
 });
 
-const facilityRows = facilities.map((f) => {
-  const pv = prov(f);
-  const {capex: _, target_date, quality_label, ...issuer} = identity('facility', f.facility_id);
-  return {
-    id: f.facility_id, type: 'facility', entity_id: f.entity_id,
-    ...issuer, project_name: f.facility_name,
-    location: f.location, status: 'Facility', target_date,
-    land_area_m2: f.land_area_m2, quality: f.quality_flag, quality_label,
-    source_system: f.source_system, source_url: f.source_url, source_doc_id: f.source_doc_id,
-    import_source: pv.import_source, imported_at: pv.imported_at, raw: f,
-  };
-});
+const facilityRows = projection.filter(row => row.kind === 'facility_row')
+  .map(({record}) => ({...record.row, raw: facilities[record.order]}));
 
 const financialActuals = financialDoc.views?.latest_actuals || [];
 const financialRows = projection.filter(row => row.kind === 'financial_row')

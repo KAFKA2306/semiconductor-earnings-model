@@ -161,6 +161,36 @@ with projects as (
     from read_text('{{ var("repo_root") | replace("'", "''") }}/site/public/api/v2/customer-commitments/index.json'),
         lateral json_each(content::json, '$.commitments') c
 
+), facility_workbench as (
+    select l.id, json_object('order', l.source_order, 'row', fields.row) as record
+    from linked_records l
+    join identity_rows i on i.kind = l.identity_kind and i.id = l.id
+    cross join lateral (
+        select to_json(map_from_entries(list(struct_pack(key := field_name, value := field_value) order by position))) as row
+        from (values
+            (1, 'id', l.source_row->'facility_id'),
+            (2, 'type', '"facility"'::json),
+            (3, 'entity_id', l.source_row->'entity_id'),
+            (4, 'company', i.record->'company'),
+            (5, 'ticker', i.record->'ticker'),
+            (6, 'role', i.record->'role'),
+            (7, 'country', i.record->'country'),
+            (8, 'project_name', l.source_row->'facility_name'),
+            (9, 'location', l.source_row->'location'),
+            (10, 'status', '"Facility"'::json),
+            (11, 'target_date', i.record->'target_date'),
+            (12, 'land_area_m2', l.source_row->'land_area_m2'),
+            (13, 'quality', l.source_row->'quality_flag'),
+            (14, 'quality_label', i.record->'quality_label'),
+            (15, 'source_system', l.source_row->'source_system'),
+            (16, 'source_url', l.source_row->'source_url'),
+            (17, 'source_doc_id', l.source_row->'source_doc_id'),
+            (18, 'import_source', l.source_row->'provenance'->0->'import_source'),
+            (19, 'imported_at', l.source_row->'provenance'->0->'imported_at')
+        ) as values_(position, field_name, field_value)
+        where field_value is not null
+    ) fields
+    where l.kind = 'facilities'
 ), linked_fields as (
     select * from (values
         ('projects', ['project_name', 'status', 'target_date'], ['project_name', 'status', null]),
@@ -237,7 +267,9 @@ where record->>'capacity_before' is not null
    or record->>'capacity_after' is not null
    or coalesce(record->>'capacity_metric', '') <> ''
 union all
-select kind, id, record from identity_rows where kind <> 'financial_identity'
+select kind, id, record from identity_rows where kind not in ('financial_identity', 'facility_identity')
+union all
+select 'facility_row', id, record from facility_workbench
 union all
 select 'financial_row', id, record from financial_workbench
 union all
