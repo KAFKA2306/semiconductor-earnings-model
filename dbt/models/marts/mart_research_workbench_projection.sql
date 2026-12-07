@@ -70,27 +70,107 @@ with projects as (
         h.value->'history' as history
     from financial_snapshot, lateral json_each(document, '$.views.workbench_history') h
     qualify row_number() over (partition by entity_id, concept_id order by h.key::bigint desc) = 1
+), identity_rows as (
+    select r.kind, r.id, json_object(
+        'company', coalesce(nullif(issuer->>'company_name', ''), nullif(issuer->>'name', ''), r.entity_id),
+        'ticker', coalesce(nullif(issuer->>'security_code', ''), nullif(issuer->>'ticker', ''), r.entity_id),
+        'role', coalesce(issuer->>'role', ''),
+        'country', coalesce(r.facility_country, nullif(issuer->>'country', ''), ''),
+        'quality_label', case r.source_row->>'quality_flag'
+            when 'primary_source_extracted' then 'Primary' when 'imported_unverified' then 'Imported'
+            else coalesce(nullif(r.source_row->>'quality_flag', ''), 'Unknown') end,
+        'target_date', case r.kind
+            when 'project_identity' then coalesce(nullif(r.source_row->>'period_end', ''),
+                nullif(r.source_row->>'planned_start', ''), r.source_row->>'production_start')
+            when 'evidence_identity' then coalesce(nullif(r.source_row->>'period_end', ''), r.source_row->>'announcement_date')
+            when 'facility_identity' then coalesce(nullif(r.source_row->>'fiscal_year', '0'), '')
+        end,
+        -- Keep the full amount object (value, unit, and qualifiers) from the selected source field.
+        'capex', coalesce(
+            nullif(r.source_row->'capex_plan', 'null'::json),
+            nullif(r.source_row->'capex_actual', 'null'::json))
+    ) as record
+    from issuer_references r left join issuers i using (entity_id)
+    union all
+    select 'financial_identity' as kind, o.value->>'id' as id, json_object(
+        'company', coalesce(nullif(i.issuer->>'name', ''), nullif(i.issuer->>'company_name', ''), o.value->>'entity_id'),
+        'ticker', coalesce(nullif(i.issuer->>'ticker', ''), nullif(i.issuer->>'stock_code', ''), o.value->>'entity_id'),
+        'role', coalesce(i.issuer->>'role', ''),
+        'country', coalesce(i.issuer->>'country', ''),
+        'history', coalesce(nullif(h.history, 'null'::json), '[]'::json),
+        'value', coalesce(nullif(o.value->'value', 'null'::json),
+            nullif(o.value->'value_low', 'null'::json), nullif(o.value->'value_high', 'null'::json)),
+        'target_date', coalesce(nullif(o.value->>'period_end', ''), o.value->>'as_of'),
+        'quality', case when o.value->>'source_tier' in ('primary_regulatory', 'primary_company')
+            then 'primary_source_extracted' else o.value->>'source_tier' end,
+        'quality_label', coalesce(nullif(o.value->>'source_tier', ''), 'Unknown')
+    )
+    from (
+        select o.value
+        from financial_snapshot, lateral json_each(document, '$.views.latest_actuals') o
+    ) o
+    left join financial_issuers i on i.entity_id = o.value->>'entity_id'
+    left join financial_history h on h.entity_id = o.value->>'entity_id' and h.concept_id = o.value->>'concept_id'
 ), linked_records as (
-    select 'projects' as kind, record->>'entity_id' as entity_id, record->>'project_id' as id, source_order
+    select 'projects' as kind, record->>'entity_id' as entity_id, record->>'project_id' as id, source_order, record as source_row, 'project_identity' as identity_kind
     from projects
     union all
-    select 'evidence', record->>'entity_id', record->>'event_id', source_order from events
+    select 'evidence', record->>'entity_id', record->>'event_id', source_order, record, 'evidence_identity' from events
     union all
-    select 'facilities', f.value->>'entity_id', f.value->>'facility_id', f.key::bigint
+    select 'facilities', f.value->>'entity_id', f.value->>'facility_id', f.key::bigint, f.value, 'facility_identity'
     from read_text('{{ var("repo_root") | replace("'", "''") }}/site/public/api/v2/facilities/index.json'),
         lateral json_each(content::json, '$.facilities') f
     union all
-    select 'financials', o.value->>'entity_id', o.value->>'id', o.key::bigint
+    select 'financials', o.value->>'entity_id', o.value->>'id', o.key::bigint, o.value, 'financial_identity'
     from financial_snapshot, lateral json_each(document, '$.views.latest_actuals') o
     union all
-    select 'commitments', c.value->>'entity_id', c.value->>'commitment_id', c.key::bigint
+    select 'commitments', c.value->>'entity_id', c.value->>'commitment_id', c.key::bigint, c.value, null
     from read_text('{{ var("repo_root") | replace("'", "''") }}/site/public/api/v2/customer-commitments/index.json'),
         lateral json_each(content::json, '$.commitments') c
-), linked_ids as (
-    select entity_id, kind,
-        list_slice(list(id order by source_order), 1, case when kind = 'financials' then 24 else 12 end) as ids
-    from linked_records
-    group by entity_id, kind
+
+), linked_fields as (
+    select * from (values
+        ('projects', ['project_name', 'status', 'target_date'], ['project_name', 'status', null]),
+        ('evidence', ['project_name', 'event_type', 'status', 'target_date'], ['project_name', 'event_type', 'status', null]),
+        ('facilities', ['facility_name', 'location', 'target_date'], ['facility_name', 'location', null]),
+        ('financials', ['concept_id', 'value', 'unit', 'target_date'], ['concept_id', null, 'unit', null]),
+        ('commitments', ['customer_name', 'commitment_type', 'status', 'period_end'], ['customer_name', 'commitment_type', 'contract_status', 'period_end'])
+    ) t(kind, output_keys, input_keys)
+), linked_compact as (
+    select l.entity_id, l.kind, l.source_order,
+        attributes.record
+    from linked_records l
+    join linked_fields f using (kind)
+    left join identity_rows i on i.kind = l.identity_kind and i.id = l.id
+    cross join lateral (
+        select coalesce(to_json(map_from_entries(list(
+            struct_pack(key := key, value := value) order by sequence))), '{}'::json) as record
+        from (
+            select 0 as sequence, 'id' as key, to_json(l.id) as value
+            union all
+            select slot as sequence, f.output_keys[slot] as key,
+                case when f.input_keys[slot] is null then i.record -> f.output_keys[slot]
+                     else l.source_row -> f.input_keys[slot] end as value
+            from range(1, len(f.output_keys) + 1) as slots(slot)
+        ) fields
+        -- A missing key was omitted by JSON.stringify; a source JSON null is kept.
+        where value is not null
+    ) attributes
+    qualify row_number() over (partition by l.entity_id, l.kind order by l.source_order)
+        <= case when l.kind = 'financials' then 24 else 12 end
+), linked_sets as (
+    select entity_id, kind, to_json(list(record order by source_order)) as records
+    from linked_compact group by entity_id, kind
+), linked_companies as (
+    select i.entity_id, json_object(
+        'projects', coalesce(any_value(l.records) filter (where l.kind = 'projects'), '[]'::json),
+        'evidence', coalesce(any_value(l.records) filter (where l.kind = 'evidence'), '[]'::json),
+        'facilities', coalesce(any_value(l.records) filter (where l.kind = 'facilities'), '[]'::json),
+        'financials', coalesce(any_value(l.records) filter (where l.kind = 'financials'), '[]'::json),
+        'commitments', coalesce(any_value(l.records) filter (where l.kind = 'commitments'), '[]'::json)
+    ) as record
+    from issuers i left join linked_sets l using (entity_id)
+    group by i.entity_id
 )
 select 'company' as kind, i.entity_id as id, json_object(
     'entity_id', i.entity_id,
@@ -124,49 +204,8 @@ where record->>'capacity_before' is not null
    or record->>'capacity_after' is not null
    or coalesce(record->>'capacity_metric', '') <> ''
 union all
-select r.kind, r.id, json_object(
-    'company', coalesce(nullif(issuer->>'company_name', ''), nullif(issuer->>'name', ''), r.entity_id),
-    'ticker', coalesce(nullif(issuer->>'security_code', ''), nullif(issuer->>'ticker', ''), r.entity_id),
-    'role', coalesce(issuer->>'role', ''),
-    'country', coalesce(r.facility_country, nullif(issuer->>'country', ''), ''),
-    'quality_label', case r.source_row->>'quality_flag'
-        when 'primary_source_extracted' then 'Primary' when 'imported_unverified' then 'Imported'
-        else coalesce(nullif(r.source_row->>'quality_flag', ''), 'Unknown') end,
-    'target_date', case r.kind
-        when 'project_identity' then coalesce(nullif(r.source_row->>'period_end', ''),
-            nullif(r.source_row->>'planned_start', ''), r.source_row->>'production_start')
-        when 'evidence_identity' then coalesce(nullif(r.source_row->>'period_end', ''), r.source_row->>'announcement_date')
-        when 'facility_identity' then coalesce(nullif(r.source_row->>'fiscal_year', '0'), '')
-    end,
-    -- Keep the full amount object (value, unit, and qualifiers) from the selected source field.
-    'capex', coalesce(
-        nullif(r.source_row->'capex_plan', 'null'::json),
-        nullif(r.source_row->'capex_actual', 'null'::json))
-) as record
-from issuer_references r left join issuers i using (entity_id)
+select kind, id, record from identity_rows
 union all
-select 'financial_identity', o.value->>'id', json_object(
-    'company', coalesce(nullif(i.issuer->>'name', ''), nullif(i.issuer->>'company_name', ''), o.value->>'entity_id'),
-    'ticker', coalesce(nullif(i.issuer->>'ticker', ''), nullif(i.issuer->>'stock_code', ''), o.value->>'entity_id'),
-    'role', coalesce(i.issuer->>'role', ''),
-    'country', coalesce(i.issuer->>'country', ''),
-    'history', coalesce(nullif(h.history, 'null'::json), '[]'::json),
-    'value', coalesce(nullif(o.value->'value', 'null'::json),
-        nullif(o.value->'value_low', 'null'::json), nullif(o.value->'value_high', 'null'::json)),
-    'target_date', coalesce(nullif(o.value->>'period_end', ''), o.value->>'as_of'),
-    'quality', case when o.value->>'source_tier' in ('primary_regulatory', 'primary_company')
-        then 'primary_source_extracted' else o.value->>'source_tier' end,
-    'quality_label', coalesce(nullif(o.value->>'source_tier', ''), 'Unknown')
-)
-from (
-    select o.value
-    from financial_snapshot, lateral json_each(document, '$.views.latest_actuals') o
-) o
-left join financial_issuers i on i.entity_id = o.value->>'entity_id'
-left join financial_history h on h.entity_id = o.value->>'entity_id' and h.concept_id = o.value->>'concept_id'
-union all
-select 'linked_entities', i.entity_id, json_group_object(l.kind, l.ids)
-from linked_ids l join issuers i using (entity_id)
-group by i.entity_id
+select 'linked_entities', entity_id, record from linked_companies
 union all
 select kind, id, record from {{ ref('mart_equipment_orders') }}

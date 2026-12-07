@@ -212,28 +212,9 @@ const apiPaths = {
 };
 const defaultSortByView = {activity:'target_date',quality:'quality'};
 const defaultDirByView = {activity:'desc',quality:'asc'};
-const compactLinked = (row, kind) => {
-  if (kind === 'projects') return {id:row.id,project_name:row.project_name,status:row.status,target_date:row.target_date};
-  if (kind === 'evidence') return {id:row.id,project_name:row.project_name,event_type:row.event_type,status:row.status,target_date:row.target_date};
-  if (kind === 'facilities') return {id:row.id,facility_name:row.project_name,location:row.location,target_date:row.target_date};
-  if (kind === 'financials') return {id:row.id,concept_id:row.concept_id,value:row.value,unit:row.unit,target_date:row.target_date};
-  if (kind === 'commitments') return {id:row.commitment_id,customer_name:row.customer_name,commitment_type:row.commitment_type,status:row.contract_status,period_end:row.period_end};
-  return {id:row.id};
-};
-const linkedIds = new Map(projection.filter(row => row.kind === 'linked_entities').map(row => [row.id, row.record]));
-const linkedLookups = {
-  projects: new Map(projectRows.map(row => [row.id, row])),
-  evidence: evidenceById,
-  facilities: new Map(facilityRows.map(row => [row.id, row])),
-  financials: new Map(financialRows.map(row => [row.id, row])),
-  commitments: new Map(commitments.map(row => [row.commitment_id, row])),
-};
-const linkedByEntity = Object.fromEntries(entities.map((entity) => {
-  const id = entity.entity_id || entity.id;
-  const related = linkedIds.get(id);
-  return [id, Object.fromEntries(Object.entries(linkedLookups).map(([kind, byId]) =>
-    [kind, (related?.[kind] || []).map(id => compactLinked(byId.get(id), kind))]))];
-}));
+const linkedByEntity = Object.fromEntries(
+  projection.filter(row => row.kind === 'linked_entities').map(row => [row.id, row.record]),
+);
 const payload = {
   view:normalizedView, rows, columns:activeColumns,
   defaultSort:defaultSortByView[normalizedView] || 'company',
