@@ -3,60 +3,14 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import math
 import os
 import subprocess
 from datetime import date, timedelta
 from pathlib import Path
-from statistics import mean
 from tempfile import TemporaryDirectory
 from typing import Any, Iterable, Sequence
 
 HORIZON_DAYS = {"1m": 30, "3m": 91, "6m": 182, "12m": 365}
-
-
-def _rank(values: Sequence[float]) -> list[float]:
-    order = sorted(range(len(values)), key=values.__getitem__)
-    out = [0.0] * len(values)
-    i = 0
-    while i < len(order):
-        j = i + 1
-        while j < len(order) and values[order[j]] == values[order[i]]:
-            j += 1
-        average_rank = (i + 1 + j) / 2.0
-        for k in range(i, j):
-            out[order[k]] = average_rank
-        i = j
-    return out
-
-
-def pearson(x: Sequence[float], y: Sequence[float]) -> float | None:
-    if len(x) != len(y) or len(x) < 2:
-        return None
-    mx, my = mean(x), mean(y)
-    dx = [value - mx for value in x]
-    dy = [value - my for value in y]
-    denominator = math.sqrt(sum(value * value for value in dx) * sum(value * value for value in dy))
-    if denominator == 0:
-        return None
-    return sum(a * b for a, b in zip(dx, dy, strict=True)) / denominator
-
-
-def spearman(x: Sequence[float], y: Sequence[float]) -> float | None:
-    if len(x) != len(y) or len(x) < 2:
-        return None
-    return pearson(_rank(x), _rank(y))
-
-
-def quantile_labels(values: Sequence[float], bins: int) -> list[int]:
-    if bins < 2:
-        raise ValueError("bins must be >= 2")
-    order = sorted(range(len(values)), key=values.__getitem__)
-    labels = [0] * len(values)
-    size = len(values)
-    for position, index in enumerate(order):
-        labels[index] = min(bins, position * bins // size + 1)
-    return labels
 
 
 def attach_forward_returns(

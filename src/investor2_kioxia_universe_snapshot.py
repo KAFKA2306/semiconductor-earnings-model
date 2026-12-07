@@ -21,9 +21,6 @@ BASE_PLAN_PATH = ROOT / "config" / "project.json"
 PROJECTIONS_ROOT = ROOT / "data" / "edinetdb_projections" / "KAFKA2306__investor2"
 OUTPUT_PATH = ROOT / "data" / "financial_analysis" / "investor2" / "investor2-kioxia-semiconductor-universe-50-5y-quarterly.json"
 
-# Only deterministic first-party/official filing channels are canonical by default.
-# Other fetched rows are retained, but quarantined instead of silently discarded.
-CANONICAL_SOURCE_TYPES = {"edinet_annual", "edinet_quarterly", "quarterly_disclosure"}
 FLOW_FIELDS = (
     "revenue",
     "operating_income",
@@ -125,23 +122,11 @@ def build_plan() -> dict[str, Any]:
     }
 
 
-def canonical_reason(record: dict[str, Any]) -> tuple[bool, str | None]:
-    source_type = record.get("source_type")
-    if source_type not in CANONICAL_SOURCE_TYPES:
-        if source_type == "kabupro":
-            return False, "third_party_backfill"
-        if source_type == "ir_pdf":
-            return False, "ir_pdf_extraction_requires_primary_url_verification"
-        return False, "source_type_not_first_party_allowlisted"
-    if not record.get("doc_id") and not record.get("edinet_filing_url"):
-        return False, "official_source_identifier_missing"
-    return True, None
-
-
-def populate_annual_tables(companies: list[dict[str, Any]]) -> None:
+def populate_financial_tables(companies: list[dict[str, Any]]) -> dict[str, Any]:
     with TemporaryDirectory(prefix="kioxia-universe-") as temp:
         work = Path(temp)
         source, export = work / "quarters.ndjson", work / "annual.json"
+        quarterly_export = work / "quarterly.json"
         with source.open("w", encoding="utf-8") as stream:
             for ordinal, company in enumerate(companies):
                 stream.write(json.dumps({"company_ordinal": ordinal, "quarterly": company["quarterly"]},
@@ -149,24 +134,32 @@ def populate_annual_tables(companies: list[dict[str, Any]]) -> None:
         subprocess.run(
             ["uv", "run", "--no-project", "--with", "dbt-duckdb==1.11.0", "dbt", "run",
              "--profiles-dir", ".", "--target-path", str(work), "--log-path", str(work),
-             "--select", "mart_investor2_kioxia_universe_annual",
+             "--select", "+mart_investor2_kioxia_universe_annual",
              "--vars", json.dumps({"investor2_kioxia_quarters_input": str(source),
-                                   "investor2_kioxia_annual_export": str(export)})],
+                                   "investor2_kioxia_annual_export": str(export),
+                                   "investor2_kioxia_quarterly_export": str(quarterly_export)})],
             cwd=ROOT / "dbt", check=True,
             env={**os.environ, "SEMICON_DBT_DATABASE": str(work / "annual.duckdb"),
                  "DBT_SEND_ANONYMOUS_USAGE_STATS": "false"},
         )
         for row in json.loads(export.read_text(encoding="utf-8")):
             companies[row["company_ordinal"]]["annual_derived_from_quarters"] = row["annual"]
+        result, = json.loads(quarterly_export.read_text(encoding="utf-8"))
+        report = result["record"]
+        for company in companies:
+            company["quarterly"] = []
+        for row in report["rows"]:
+            companies[row["company_ordinal"]]["quarterly"].append({
+                **row["record"], "canonical_eligible": row["canonical_eligible"],
+                "quarantine_reason": row["quarantine_reason"],
+            })
+        return report
 
 
 def aggregate() -> dict[str, Any]:
     universe = load_json(UNIVERSE_PATH)
     companies_out = []
     missing = []
-    canonical_count = 0
-    quarantined_count = 0
-    fetched_count = 0
 
     for company in universe["companies"]:
         code = company["edinet_code"]
@@ -175,16 +168,6 @@ def aggregate() -> dict[str, Any]:
             missing.append(code)
             continue
         projection = load_json(path)
-        records = []
-        for raw in projection.get("records", []):
-            row = dict(raw)
-            eligible, reason = canonical_reason(row)
-            row["canonical_eligible"] = eligible
-            row["quarantine_reason"] = reason
-            records.append(row)
-            fetched_count += 1
-            canonical_count += int(eligible)
-            quarantined_count += int(not eligible)
 
         companies_out.append(
             {
@@ -196,14 +179,14 @@ def aggregate() -> dict[str, Any]:
                     "fetched_at": projection.get("fetched_at"),
                     "source_endpoint": projection.get("source_endpoint"),
                 },
-                "quarterly": records,
+                "quarterly": projection.get("records", []),
                 "annual_derived_from_quarters": [],
             }
         )
 
     if missing:
         raise RuntimeError(f"missing company projections: {', '.join(missing)}")
-    populate_annual_tables(companies_out)
+    report = populate_financial_tables(companies_out)
 
     fetched_times = [
         row["projection"]["fetched_at"]
@@ -221,16 +204,12 @@ def aggregate() -> dict[str, Any]:
         "period": "quarterly_standalone",
         "annual_policy": "derive annual flow totals only when Q1-Q4 standalone values are all present; use Q4 period-end stock values; do not derive annual EPS",
         "canonical_policy": {
-            "allowlisted_source_types": sorted(CANONICAL_SOURCE_TYPES),
+            "allowlisted_source_types": report["allowlisted_source_types"],
             "non_allowlisted_rows_are_retained": True,
             "non_allowlisted_rows_location": "company.quarterly with canonical_eligible=false and quarantine_reason",
             "null_is_never_zero": True,
         },
-        "counts": {
-            "fetched_quarter_rows": fetched_count,
-            "canonical_eligible_quarter_rows": canonical_count,
-            "quarantined_quarter_rows": quarantined_count,
-        },
+        "counts": report["counts"],
         "universe": universe,
         "companies": companies_out,
         "provider": "EDINET DB",

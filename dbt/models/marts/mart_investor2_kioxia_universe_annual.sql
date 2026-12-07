@@ -1,4 +1,3 @@
-{% set input = var('investor2_kioxia_quarters_input', '') %}
 {% set output = var('investor2_kioxia_annual_export', '') %}
 {% set flow = ['revenue', 'operating_income', 'ordinary_income', 'net_income', 'profit_ifrs',
     'cf_operating', 'cf_investing', 'cf_financing', 'gross_profit', 'sga', 'capex'] %}
@@ -13,14 +12,7 @@ copy (
 {{ config(post_hook=[export_query] if output else []) }}
 
 with input as (
-    {% if input %}
-    select company_ordinal, q.key::integer as ordinal, q.value as record
-    from read_ndjson('{{ input | replace("'", "''") }}',
-        columns = {company_ordinal: 'INTEGER', quarterly: 'JSON'}),
-        lateral json_each(quarterly) q
-    {% else %}
-    select null::integer as company_ordinal, null::integer as ordinal, null::json as record where false
-    {% endif %}
+    select * from {{ ref('stg_edinetdb__investor2_kioxia_quarters') }}
 ), quarters as (
     select *, (record->>'fiscal_year')::bigint as fiscal_year,
         case when json_type(record->'quarter') in ('BIGINT', 'UBIGINT', 'DOUBLE')
@@ -33,7 +25,7 @@ with input as (
 ), annual as (
     select company_ordinal, fiscal_year,
         count(quarter) = 4 as complete,
-        count(quarter) = 4 and coalesce(bool_and((record->>'canonical_eligible')::boolean)
+        count(quarter) = 4 and coalesce(bool_and(canonical_eligible)
             filter (where quarter is not null), false) as canonical,
         coalesce(list(json_object('quarter', quarter, 'source_type', record->'source_type',
             'doc_id', record->'doc_id', 'edinet_filing_url', record->'edinet_filing_url')
