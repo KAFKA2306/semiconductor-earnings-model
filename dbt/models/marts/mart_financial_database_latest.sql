@@ -28,7 +28,13 @@ with input as (
         '2', ''
     from derived d, lateral json_each(d.record->'evidence_ids') as evidence
 ), observations as (
-    select ordinal, record, record->>'entity_id' as first_key,
+    select ordinal, case
+        when coalesce(json_type(record->'id'), 'NULL') <> 'VARCHAR'
+            then error('Observation requires a string ID')
+        when count(*) over (partition by record->>'id') > 1
+            then error('Observation IDs are not unique')
+        else record end as record,
+        record->>'entity_id' as first_key,
         coalesce(record->>'period_end', '') as second_key,
         'source:' || left(sha256(nullif(record->>'source_url', '')), 24) as source_id
     from accepted

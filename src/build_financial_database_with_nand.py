@@ -107,14 +107,6 @@ def manual_facts(
     return rows
 
 
-def observation_records(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    records = [row["record"] for row in rows if row["kind"] == "observation"]
-    ids = [row["id"] for row in records]
-    if len(ids) != len(set(ids)):
-        raise ValueError("Observation IDs are not unique")
-    return records
-
-
 def run_financial_models(
     inputs: dict[str, list[dict[str, Any]]],
 ) -> list[dict[str, Any]]:
@@ -147,7 +139,7 @@ def build_financial_views(
     list[dict[str, Any]], dict[str, Any], dict[str, Any],
 ]:
     r = run_financial_models(inputs)
-    records = observation_records(r)
+    records = [row["record"] for row in r if row["kind"] == "observation"]
     sources = [row["record"] for row in r if row["kind"] == "source"]
     entities = [row["record"] for row in r if row["kind"] == "entity"]
     evidence = [row["record"] for row in r if row["kind"] == "evidence_edge"]
