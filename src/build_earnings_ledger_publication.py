@@ -679,9 +679,15 @@ def write_lineage_verification(args: argparse.Namespace) -> int:
     return 0
 
 
+def stage_publication() -> None:
+    PUBLIC.parent.mkdir(parents=True, exist_ok=True)
+    PUBLIC.write_bytes(SNAPSHOT.read_bytes())
+
+
 def main() -> int | None:
     parser = argparse.ArgumentParser(description="Publish the earnings ledger and its supporting artifacts")
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--stage-publication", action="store_true")
     mode.add_argument("--source-state", action="store_true")
     mode.add_argument("--cross-ledger-identity", action="store_true")
     mode.add_argument("--run-coherence", action="store_true")
@@ -691,6 +697,9 @@ def main() -> int | None:
     parser.add_argument("--manifest", type=Path, default=Path("data/earnings_ledger/lineage_latest.json"))
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
+    if args.stage_publication:
+        stage_publication()
+        return 0
     if args.lineage:
         return write_lineage_manifest()
     if args.verify_lineage:
@@ -704,8 +713,7 @@ def main() -> int | None:
     payload = build_publication()
     text = json.dumps(payload, ensure_ascii=False, indent=2) + "\n"
     SNAPSHOT.write_text(text, encoding="utf-8")
-    PUBLIC.parent.mkdir(parents=True, exist_ok=True)
-    PUBLIC.write_text(text, encoding="utf-8")
+    stage_publication()
     print(
         f"published {payload['accepted_events_total']} fresh audited earnings events; "
         f"excluded {payload['expired_events_total']} expired events"

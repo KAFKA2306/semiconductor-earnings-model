@@ -841,13 +841,13 @@ jobs:
       if: github.event_name != 'pull_request'
       shell: bash
       run: |
-        if [ -z "$(git status --porcelain -- data/earnings_ledger site/public/api/v1/earnings-ledger)" ]; then
+        if [ -z "$(git status --porcelain -- data/earnings_ledger)" ]; then
           echo "No ledger publication changes."
           exit 0
         fi
         git config user.name "github-actions[bot]"
         git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-        git add data/earnings_ledger site/public/api/v1/earnings-ledger
+        git add data/earnings_ledger
         git commit -m "data: update earnings event ledger"
         bash src/push_earnings_commit_with_retry.sh
     concurrency:
