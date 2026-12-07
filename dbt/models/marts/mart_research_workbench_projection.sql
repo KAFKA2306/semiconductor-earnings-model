@@ -41,11 +41,14 @@ with projects as (
         when regexp_matches(description, 'project|construction|build|ramp|production') then 'project_update'
         else 'disclosure_update' end as change_type
     from event_text
-), issuers as (
-    select coalesce(nullif(e.value->>'entity_id', ''), e.value->>'id') as entity_id, e.value as issuer
+), issuer_source as (
+    select coalesce(nullif(e.value->>'entity_id', ''), e.value->>'id') as entity_id,
+        e.value as issuer, e.key::bigint as source_order
     from read_text('{{ var("repo_root") | replace("'", "''") }}/site/public/api/v2/entities/index.json'),
         lateral json_each(content::json, '$.entities') e
-    qualify row_number() over (partition by entity_id order by e.key::bigint desc) = 1
+), issuers as (
+    select entity_id, issuer from issuer_source
+    qualify row_number() over (partition by entity_id order by source_order desc) = 1
 ), issuer_references as (
     select 'project_identity' as kind, record->>'project_id' as id,
         record->>'entity_id' as entity_id, null::varchar as facility_country, record as source_row
@@ -280,29 +283,50 @@ with projects as (
     ) as record
     from issuers i left join linked_sets l using (entity_id)
     group by i.entity_id
+), company_records as (
+    select i.entity_id as id, json_object(
+        'entity_id', i.entity_id,
+        'company', coalesce(nullif(issuer->>'company_name', ''), nullif(issuer->>'name', ''), i.entity_id),
+        'name', coalesce(nullif(issuer->>'company_name', ''), nullif(issuer->>'name', ''), i.entity_id),
+        'ticker', coalesce(nullif(issuer->>'security_code', ''), nullif(issuer->>'ticker', ''), i.entity_id),
+        'role', coalesce(issuer->>'role', ''), 'country', coalesce(issuer->>'country', ''),
+        'status', case when c.project_count > 0 then 'Tracked' else 'No canonical projects' end,
+        'project_count', coalesce(c.project_count, 0),
+        'capacity_projects', coalesce(c.capacity_projects, 0),
+        'primary_evidence', coalesce(c.primary_evidence, 0),
+        'quality', case when c.primary_evidence > 0 then 'primary_source_extracted'
+            when nullif(issuer->'provenance'->0->>'import_source', '') is not null then 'imported_unverified'
+            else '' end,
+        'quality_label', case when c.primary_evidence > 0 then 'Primary'
+            when nullif(issuer->'provenance'->0->>'import_source', '') is not null then 'Imported'
+            else 'Unknown' end,
+        'source_system', coalesce(issuer->'provenance'->0->>'import_source', ''),
+        'source_url', coalesce(nullif(issuer->'provenance'->0->>'original_source_url', ''),
+            nullif(issuer->'index_membership'->0->>'source_url', '')),
+        'source_doc_id', nullif(issuer->'provenance'->0->>'doc_id', '')
+    ) as record
+    from issuers i left join coverage c on c.id = i.entity_id
+), company_workbench as (
+    select c.id, json_object('order', src.source_order, 'row', to_json(map_concat(
+        map(['id', 'type'], [to_json(c.id), '"company"'::json]),
+        c.record::map(varchar, json),
+        provenance.fields
+    ))) as record
+    from issuer_source src join company_records c on c.id = src.entity_id
+    cross join lateral (
+        select coalesce(map_from_entries(list(struct_pack(key := name, value := value) order by position)),
+                        map()) as fields
+        from (values
+            (1, 'import_source', src.issuer->'provenance'->0->'import_source'),
+            (2, 'import_record_id', src.issuer->'provenance'->0->'import_record_id'),
+            (3, 'imported_at', src.issuer->'provenance'->0->'imported_at')
+        ) v(position, name, value)
+        where value is not null
+    ) provenance
 )
-select 'company' as kind, i.entity_id as id, json_object(
-    'entity_id', i.entity_id,
-    'company', coalesce(nullif(issuer->>'company_name', ''), nullif(issuer->>'name', ''), i.entity_id),
-    'name', coalesce(nullif(issuer->>'company_name', ''), nullif(issuer->>'name', ''), i.entity_id),
-    'ticker', coalesce(nullif(issuer->>'security_code', ''), nullif(issuer->>'ticker', ''), i.entity_id),
-    'role', coalesce(issuer->>'role', ''), 'country', coalesce(issuer->>'country', ''),
-    'status', case when c.project_count > 0 then 'Tracked' else 'No canonical projects' end,
-    'project_count', coalesce(c.project_count, 0),
-    'capacity_projects', coalesce(c.capacity_projects, 0),
-    'primary_evidence', coalesce(c.primary_evidence, 0),
-    'quality', case when c.primary_evidence > 0 then 'primary_source_extracted'
-        when nullif(issuer->'provenance'->0->>'import_source', '') is not null then 'imported_unverified'
-        else '' end,
-    'quality_label', case when c.primary_evidence > 0 then 'Primary'
-        when nullif(issuer->'provenance'->0->>'import_source', '') is not null then 'Imported'
-        else 'Unknown' end,
-    'source_system', coalesce(issuer->'provenance'->0->>'import_source', ''),
-    'source_url', coalesce(nullif(issuer->'provenance'->0->>'original_source_url', ''),
-        nullif(issuer->'index_membership'->0->>'source_url', '')),
-    'source_doc_id', nullif(issuer->'provenance'->0->>'doc_id', '')
-) as record
-from issuers i left join coverage c on c.id = i.entity_id
+select 'company' as kind, id, record from company_records
+union all
+select 'company_row', id, record from company_workbench
 union all
 select 'activity', id, json_object('change_type', change_type, 'order', activity_order)
 from classified
