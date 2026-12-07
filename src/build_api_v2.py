@@ -18,6 +18,7 @@ def build(root: Path = ROOT) -> dict[str, int]:
     canonical = root / "data/canonical"
     derived = root / "data/derived"
     inputs = {
+        "entity_registry": load_json(root / "data/registry/entities.json", {"entities": []}),
         "datasets": {
             name: load_jsonl(canonical / f"{filename}.jsonl")
             for name, filename in (
@@ -44,9 +45,7 @@ def build(root: Path = ROOT) -> dict[str, int]:
         )
         publications = json.loads(export.read_text(encoding="utf-8"))
 
-    entities = load_json(root / "data/registry/entities.json", {"entities": []})
-    write_json(output / "entities/index.json", entities)
-    counts = {"entities/index.json": len(entities.get("entities", [])) if isinstance(entities, dict) else 0}
+    counts: dict[str, int] = {}
     for row in publications:
         write_json(output / row["path"], row["payload"])
         counts[row["path"]] = row["record_count"]

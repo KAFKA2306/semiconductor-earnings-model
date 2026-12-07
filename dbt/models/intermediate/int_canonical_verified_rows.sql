@@ -32,17 +32,29 @@ copy (
                 else raw.payload->'datasets'->r.dataset end as records
         from routes r cross join raw cross join (values ('silver'), ('gold')) tiers(tier)
         left join verified v on v.dataset = r.dataset
+    ), export_rows as (
+        select path,
+            case when tier = 'silver' and route = 'projects' then json_object(
+                'schema_version', schema_version, 'publication_tier', tier, dataset, records,
+                'economics', input->'economics', 'earnings_inputs', input->'earnings_inputs'
+            ) else json_object('schema_version', schema_version, 'publication_tier', tier, dataset, records) end as payload,
+            json_array_length(records) as record_count,
+            case when tier = 'silver' then ordinal
+                else 7 + list_position(['facts', 'facilities', 'customer-commitments', 'orders-backlog',
+                    'events', 'capex', 'projects'], route) end as export_order
+        from publications
+        union all
+        select 'entities/index.json', payload->'entity_registry',
+            case
+                when json_type(payload->'entity_registry'->'entities') = 'ARRAY'
+                    then json_array_length(payload->'entity_registry'->'entities')
+                when not json_exists(payload->'entity_registry', '$.entities') then 0
+                else error('entity registry entities must be an array')
+            end,
+            0
+        from raw
     )
-    select path,
-        case when tier = 'silver' and route = 'projects' then json_object(
-            'schema_version', schema_version, 'publication_tier', tier, dataset, records,
-            'economics', input->'economics', 'earnings_inputs', input->'earnings_inputs'
-        ) else json_object('schema_version', schema_version, 'publication_tier', tier, dataset, records) end as payload,
-        json_array_length(records) as record_count
-    from publications
-    order by case when tier = 'silver' then ordinal
-        else 7 + list_position(['facts', 'facilities', 'customer-commitments', 'orders-backlog',
-            'events', 'capex', 'projects'], route) end
+    select path, payload, record_count from export_rows order by export_order
 ) to '{{ export_path | replace("'", "''") }}' (format json, array true)
 {% endset %}
 {{ config(post_hook=[export_query] if export_path else []) }}
