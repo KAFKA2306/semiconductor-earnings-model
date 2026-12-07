@@ -19,7 +19,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Mapping, Sequence
 from datetime import date, datetime, timedelta, timezone
 from html.parser import HTMLParser
 from pathlib import Path
@@ -247,18 +247,10 @@ def parse_sia_monthly_sales(text: str, *, source_url: str, fetched_at: str) -> l
     raise DataContractError("SIA release lacks an unambiguous monthly sales fact")
 
 
-def observation_key(item: Mapping[str, Any]) -> tuple[str, str, str, str]:
-    return tuple(str(item[key]) for key in ("source_id", "entity", "metric", "observed_date"))  # type: ignore[return-value]
-
-
-def merge_observations(existing: Iterable[Mapping[str, Any]], new: Iterable[Mapping[str, Any]]) -> list[dict[str, Any]]:
-    merged = {observation_key(item): dict(item) for item in [*existing, *new]}
-    return sorted(merged.values(), key=lambda item: (item["entity"], item["metric"], item["observed_date"], item["source_id"]))
-
-
 def calculate_market_positioning(
     observations: Sequence[Mapping[str, Any]], *, fetched_at: str, merge_source: bool,
-) -> tuple[list[Mapping[str, Any]], list[dict[str, Any]]]:
+    first_new_ordinal: int | None = None,
+) -> tuple[list[Mapping[str, Any]], list[dict[str, Any]], int]:
     candidates = [
         {"entity": item.get("entity"), "metric": item.get("metric"),
          "day": str(item.get("observed_date") or "").strip(),
@@ -281,7 +273,8 @@ if merge_source:
     models.append("int_market_positioning_publication")
 compiled = dbtRunner().invoke(["--quiet", "compile", "--profiles-dir", ".",
     "--target-path", str(work), "--log-path", str(work),
-    "--vars", json.dumps({"market_positioning_in_memory": True, "market_merge_source": merge_source}),
+    "--vars", json.dumps({"market_positioning_in_memory": True, "market_merge_source": merge_source,
+        "market_first_new_ordinal": json.loads(sys.argv[3])}),
     "--select", *models])
 if not compiled.success:
     raise RuntimeError("dbt could not compile market positioning indicators")
@@ -289,21 +282,25 @@ query, = work.glob("compiled/*/models/intermediate/int_market_positioning_indica
 with duckdb.connect(":memory:", config={"temp_directory": ""}) as db:
     db.execute("create temporary table market_positioning_input as select ?::json as doc", [sys.stdin.read()])
     indices = []
+    new_sia_count = 0
     if merge_source:
         publication, = work.glob("compiled/*/models/intermediate/int_market_positioning_publication.sql")
         selection = publication.read_text(encoding="utf-8").strip().removesuffix(";")
         db.execute("create temporary table market_source_selection as " + selection)
-        indices = [row[0] for row in db.execute(
-            "select ordinal from market_source_selection order by source_order"
-        ).fetchall()]
+        selected = db.execute(
+            "select ordinal, new_sia_count from market_source_selection order by source_order"
+        ).fetchall()
+        indices = [row[0] for row in selected]
+        if selected:
+            new_sia_count = selected[0][1]
     results = db.execute(query.read_text(encoding="utf-8")).fetchone()[0]
     print("\\n__MARKET_INDICATORS_JSON__")
-    print(json.dumps({"indices": indices, "rows": json.loads(results)}))
+    print(json.dumps({"indices": indices, "rows": json.loads(results), "new_sia_count": new_sia_count}))
 """
     with TemporaryDirectory(prefix="market-positioning-") as temp:
         root = Path(temp)
         result = subprocess.run(
-            ["uv", "run", "--no-project", "--with", "dbt-duckdb==1.11.0", "python", "-c", script, str(root), "1" if merge_source else "0"],
+            ["uv", "run", "--no-project", "--with", "dbt-duckdb==1.11.0", "python", "-c", script, str(root), "1" if merge_source else "0", json.dumps(first_new_ordinal)],
             cwd=Path(__file__).resolve().parents[1] / "dbt", text=True, capture_output=True,
             input=json.dumps(candidates, ensure_ascii=False),
             env={**os.environ, "SEMICON_DBT_DATABASE": str(root / "compile.duckdb")},
@@ -323,7 +320,7 @@ with duckdb.connect(":memory:", config={"temp_directory": ""}) as db:
             round(row["value"], 8), row["unit"], row["source_url"], fetched_at, evidence,
             row["frequency"], "derived",
         ))
-    return [observations[i] for i in computed["indices"]], output_rows
+    return [observations[i] for i in computed["indices"]], output_rows, computed["new_sia_count"]
 
 
 def build_derived_observations(observations: Sequence[Mapping[str, Any]], *, fetched_at: str) -> list[dict[str, Any]]:
@@ -545,7 +542,6 @@ def collect_sia(*, fetched_at: str, max_releases: int = 24) -> tuple[list[dict[s
             )
         except Exception as exc:
             release_errors.append(f"{link}: {exc}")
-    observations = merge_observations([], observations)
     status = "ok" if observations else "error"
     return observations, {
         "status": status,
@@ -609,9 +605,14 @@ def main() -> int:
     existing_derived = [
         item for item in existing if item.get("source_id") == "derived_market_positioning"
     ]
-    source_for_calculation, new_derived = calculate_market_positioning(
+    source_for_calculation, new_derived, new_sia_count = calculate_market_positioning(
         [*existing_source, *all_new], fetched_at=fetched_at, merge_source=True,
+        first_new_ordinal=len(existing_source),
     )
+    sia_state = next(state for state in states if state["source"] == "sia_wsts")
+    new_count = len(all_new) - sia_state.get("observations", 0) + new_sia_count
+    if "observations" in sia_state:
+        sia_state["observations"] = new_sia_count
 
     persistable_source = [
         item
@@ -631,7 +632,7 @@ def main() -> int:
         "schema_version": "1.0.0",
         "generated_at": fetched_at,
         "sources": states,
-        "new_observations": len(all_new),
+        "new_observations": new_count,
         "total_observations": len(merged),
     }
     write_json(OBSERVATIONS_PATH, payload)

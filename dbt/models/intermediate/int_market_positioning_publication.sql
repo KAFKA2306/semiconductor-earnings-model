@@ -27,7 +27,10 @@ with incoming as (
     ) = 1
 )
 {% if var('market_merge_source', false) %}
-select ordinal, row_number() over (order by entity, metric, observed_date, source_id) as source_order
+{% set first_new = var('market_first_new_ordinal', none) %}
+select ordinal, row_number() over (order by entity, metric, observed_date, source_id) as source_order,
+    count(*) filter (where source_id = 'sia_wsts_monthly_sales'
+        and ordinal >= {{ 'null' if first_new is none else first_new | int }}) over () as new_sia_count
 from merged
 {% else %}
 select *, row_number() over (

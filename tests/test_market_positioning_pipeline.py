@@ -8,7 +8,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from update_market_positioning import (  # noqa: E402
     build_derived_observations,
-    merge_observations,
+    calculate_market_positioning,
     parse_jquants_margin_interest,
     parse_kofia_credit_balance,
     parse_kofia_market_funds,
@@ -104,16 +104,21 @@ def test_sia_monthly_release_parser_requires_explicit_month_year_and_value():
 
 def test_merge_is_idempotent_and_new_record_replaces_same_source_key():
     old = {
-        "source_id": "x",
-        "entity": "e",
-        "metric": "m",
+        "source_id": "sia_wsts_monthly_sales",
+        "entity": "WORLD:semiconductors",
+        "metric": "monthly_sales_usd_bn_3mma",
         "observed_date": "2026-01-01",
         "value": 1,
     }
+    earlier = {**old, "observed_date": "2025-12-01"}
     new = {**old, "value": 2}
-    merged = merge_observations([old], [new, new])
-    assert len(merged) == 1
-    assert merged[0]["value"] == 2
+    merged, derived, new_sia_count = calculate_market_positioning(
+        [old, earlier, new, new], fetched_at=FETCHED_AT, merge_source=True,
+        first_new_ordinal=2,
+    )
+    assert merged == [earlier, new]
+    assert derived[0]["value"] == 100
+    assert new_sia_count == 1
 
 
 def test_derived_korea_credit_ratio_and_drawdown_are_point_in_time():
