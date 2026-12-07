@@ -301,10 +301,21 @@ def validate_provenance(record: dict[str, Any]) -> list[str]:
     if not isinstance(provenance, list) or not provenance:
         return ["missing:provenance"]
     for idx, item in enumerate(provenance):
-        for field in ("import_source", "spreadsheet_id", "sheet_name", "source_row", "imported_at", "original_source_url", "doc_id"):
+        if record.get("metric") and record.get("side") in ("supplier", "buyer", "industry") and item.get("source_locator") and item.get("source_url"):
+            fields = ("doc_id", "source_locator", "source_url")
+        else:
+            fields = ("import_source", "spreadsheet_id", "sheet_name", "source_row", "imported_at", "original_source_url", "doc_id")
+        for field in fields:
             if field not in item:
                 errors.append(f"provenance[{idx}].missing:{field}")
     return errors
+
+
+BACKLOG_NUMERIC_FIELDS = ("value", "new_orders_gross", "backlog_consumed", "cancellations", "fx_scope_adjustment")
+BACKLOG_OBSERVATION_FIELDS = (
+    "company", "side", "metric", "end_market", "frequency", "period_start", "period_end",
+    "published_at", "unit", "basis", "definition", "source_locator", *BACKLOG_NUMERIC_FIELDS,
+)
 
 
 def canonical_key(record_type: str, record: dict[str, Any]) -> str:
@@ -344,7 +355,7 @@ def dedupe_or_conflict(
             "project": ("entity_id", "project_name", "capex_plan", "capex_actual", "capacity_before", "capacity_after", "status"),
             "facility": ("entity_id", "facility_name", "fiscal_year", "book_value_total"),
             "commitment": ("entity_id", "customer_name", "commitment_type", "amount", "volume", "period_start", "period_end"),
-            "backlog": ("entity_id", "fiscal_year", "segment", "orders_received", "order_backlog"),
+            "backlog": ("entity_id", "fiscal_year", "segment", "orders_received", "order_backlog", "currency", *BACKLOG_OBSERVATION_FIELDS),
         }.get(record_type, ())
         equal = all(semantic_equal(current.get(field), incoming.get(field)) for field in compare_fields)
         if equal:

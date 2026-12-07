@@ -137,3 +137,5 @@ union all
 select 'linked_entities', i.entity_id, json_group_object(l.kind, l.ids)
 from linked_ids l join issuers i using (entity_id)
 group by i.entity_id
+union all
+select kind, id, record from {{ ref('mart_equipment_orders') }}

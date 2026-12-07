@@ -11,6 +11,7 @@ from typing import Any
 from src.export_google_sheets import build_projection
 from src.ingest_google_sheets import DEFAULT_SPREADSHEET_ID, build_import, parse_xlsx_bytes
 from src.infrastructure_ledger import (
+    BACKLOG_OBSERVATION_FIELDS,
     DERIVED_METRICS, blank_to_none, canonical_key, load_json, load_jsonl,
     normalize_header, validate_fact, validate_provenance, write_json,
 )
@@ -79,7 +80,8 @@ def _signature(record_type: str, row: dict[str, Any]) -> tuple[Any, ...]:
     if record_type == "commitment":
         return (row.get("commitment_id"), row.get("entity_id"), row.get("customer_name"), row.get("commitment_type"), row.get("amount"), row.get("volume"))
     if record_type == "backlog":
-        return (row.get("record_id"), row.get("entity_id"), row.get("fiscal_year"), row.get("segment"), row.get("orders_received"), row.get("order_backlog"))
+        return tuple(row.get(key) for key in ("record_id", "entity_id", "fiscal_year", "segment",
+            "orders_received", "order_backlog", "currency", *BACKLOG_OBSERVATION_FIELDS))
     raise KeyError(record_type)
 
 

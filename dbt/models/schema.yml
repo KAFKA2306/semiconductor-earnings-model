@@ -365,3 +365,9 @@ models:
     config:
       meta:
         grain: 対象 × 指標 × 観測日
+
+  - name: mart_equipment_orders
+    description: 装置の受注残・新規受注・半導体メーカーの取得契約残を、用途と開示範囲を維持して比較する。
+    config:
+      meta:
+        grain: 観測の最新開示版1行、または最新四半期の企業別収録有無・指標別増減社数1行

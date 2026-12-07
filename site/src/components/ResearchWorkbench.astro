@@ -25,6 +25,28 @@ const factsDoc = read('site/public/api/v2/facts/index.json');
 const financialDoc = readOptional('site/public/api/v3/financial-database/index.json', {entities:[],views:{latest_actuals:[]},audit:{counts:{}}});
 
 const projection = read('site/public/data/workbench-projection.json');
+const equipmentRows = projection.filter(row => row.kind === 'equipment_order_observation').map(row => row.record);
+const equipmentCoverage = projection.filter(row => row.kind === 'equipment_order_coverage').map(row => row.record);
+const equipmentScopes = projection.filter(row => row.kind === 'equipment_order_scope').map(row => row.record);
+const equipmentBreadth = projection.filter(row => row.kind === 'equipment_order_breadth').map(row => row.record);
+const equipmentMetrics = {
+  equipment_backlog: '装置受注残', new_orders: '新規受注', equipment_revenue: '装置売上', rpo: '残存履行義務（RPO）',
+  capex_commitment: '設備投資契約残', capex_cash: '設備投資支出',
+  capex_plan: '設備投資計画', billings: '装置販売額',
+};
+const equipmentFrequency = { quarter: '四半期', half_year: '半期', annual: '通期' };
+const equipmentSides = { supplier: '装置メーカー', buyer: '半導体メーカー', industry: '業界統計' };
+const equipmentMarket = { compound_semiconductors: '化合物半導体', assembly: '後工程', nand: 'NAND', unknown: '用途内訳なし' };
+const equipmentAmount = (value, currency) => value == null ? '—'
+  : new Intl.NumberFormat('ja-JP', {maximumFractionDigits: 1, roundingMode: 'trunc'})
+      .format(currency === 'JPY' || currency === 'KRW' ? value / 100 : value);
+const equipmentUnits = { USD: '百万ドル', EUR: '百万ユーロ', JPY: '億円', KRW: '億ウォン' };
+const equipmentInterpretation = {
+  balance_down_cash_up: '残高減・支出増。減少要因は未開示',
+  backlog_movement_unreconciled: '要因内訳なし',
+  components_disclosed: '増減内訳あり',
+};
+const equipmentPct = (value) => value == null ? '—' : (value > 0 ? '+' : '') + value.toFixed(1) + '%';
 const companyCoverage = new Map(projection.filter(row => row.kind === 'company_coverage').map(row => [row.id, row.record]));
 const activityProjection = projection.filter(row => row.kind === 'activity');
 const capacityIds = new Set(projection.filter(row => row.kind === 'capacity_project').map(row => row.id));
@@ -269,6 +291,48 @@ const hrefFor = (key) => base + key + '/';
         <span><b>{summary.facilities}</b> 拠点</span><span><b>{summary.commitments}</b> 顧客契約</span><span><b>{summary.facts}</b> 観測</span>
       </div>
       </PageHeading>
+
+    {view === 'capacity' && (
+      <section class="wb-grid-panel" id="equipment-orders" aria-labelledby="equipment-orders-heading">
+        <h2 id="equipment-orders-heading">製造装置の受注残と設備投資</h2>
+        <p>期末残高・新規受注・支出は別系列。受注資料で増減の内訳がそろうときだけ残高変動を照合する。</p>
+        {equipmentScopes.map((scope) => (
+          <p>{equipmentSides[scope.side]}：四半期末残高 {scope.observed}／{scope.targets}社
+            （NAND内訳 {scope.observed_nand}社）{scope.nand_status === 'insufficient_nand_data' && '。NANDの増減判定には開示不足。'}</p>
+        ))}
+        {equipmentBreadth.map((row) => (
+          <p>{equipmentMetrics[row.metric]}・{equipmentMarket[row.end_market] ?? row.end_market}：
+            前四半期比 {row.up}社増、{row.down}社減、比較可能 {row.comparable}／観測 {row.observed}社</p>
+        ))}
+        <details>
+          <summary>対象企業と四半期末残高の収録状況</summary>
+          <ul>{equipmentCoverage.map((row) => <li>{row.company}：{row.observed_balance ? '収録あり' : '未収録'}</li>)}</ul>
+        </details>
+        <div class="wb-table-wrap">
+          <table class="wb-table">
+            <caption>開示時点を残した原通貨比較。— は比較・算定不可。</caption>
+            <thead><tr>
+              <th scope="col">企業</th><th scope="col">指標</th><th scope="col">用途</th><th scope="col">対象期末</th>
+              <th scope="col">公開日</th><th scope="col">単位</th><th class="num" scope="col">金額</th>
+              <th class="num" scope="col">前四半期比</th><th class="num" scope="col">前年比</th><th scope="col">増減の根拠</th><th scope="col">一次資料</th>
+            </tr></thead>
+            <tbody>
+              {equipmentRows.map((row) => (
+                <tr>
+                  <td>{row.company}</td>
+                  <td title={row.definition}>{equipmentMetrics[row.metric]}（{equipmentFrequency[row.frequency]}{row.basis === 'calculated' ? '・算定' : ''}）</td>
+                  <td>{equipmentMarket[row.end_market] ?? row.end_market}</td><td>{row.period_end}</td>
+                  <td>{row.published_at}</td><td>{equipmentUnits[row.currency]}</td>
+                  <td class="num">{row.previous_plan != null && <>{equipmentAmount(row.previous_plan, row.currency)} → </>}{equipmentAmount(row.value, row.currency)}</td>
+                  <td class="num">{equipmentPct(row.qoq_pct)}</td><td class="num">{equipmentPct(row.yoy_pct)}</td>
+                  <td>{equipmentInterpretation[row.interpretation] ?? '—'}</td><td><a href={row.source_url}>{row.source_locator}</a></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    )}
 
     <header class="wb-topbar">
       <button class="wb-top-action wb-mobile-menu" type="button" data-open-mobile-nav aria-label="Open navigation">Menu</button>

@@ -17,6 +17,8 @@ from typing import Any
 from xml.etree import ElementTree as ET
 
 from src.infrastructure_ledger import (
+    BACKLOG_NUMERIC_FIELDS,
+    BACKLOG_OBSERVATION_FIELDS,
     CANONICAL_EVENT_TYPES,
     DERIVED_METRICS,
     blank_to_none,
@@ -748,13 +750,18 @@ def _backlog_records(sheet: dict[str, Any], snapshot: dict[str, Any], invalid: l
             continue
         orders = coerce_number(_get(row, "orders_received", "orders"))
         backlog = coerce_number(_get(row, "order_backlog", "backlog"))
-        if orders is None and backlog is None:
+        observation = {
+            field: coerce_number(_get(row, field)) if field in BACKLOG_NUMERIC_FIELDS else _get(row, field)
+            for field in BACKLOG_OBSERVATION_FIELDS
+        } if _get(row, "metric") else {}
+        if orders is None and backlog is None and observation.get("value") is None:
             continue
         p = _provenance(snapshot, sheet["name"], source_row, row)
         out.append({
             "record_id": str(_get(row, "record_id") or f"backlog:{stable_hash([entity_id, fy, _get(row, 'segment')])}"),
             "entity_id": entity_id, "fiscal_year": fy, "segment": _get(row, "segment") or "total",
             "orders_received": orders, "order_backlog": backlog, "currency": _get(row, "currency"),
+            **observation,
             "source_system": _source_system(row, snapshot),
             "source_doc_id": str(_get(row, "source_doc_id", "doc_id") or p["doc_id"]),
             "source_url": _source_url(row), "quality_flag": _get(row, "quality_flag", "status") or "imported_unverified",

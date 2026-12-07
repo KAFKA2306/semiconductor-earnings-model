@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "prebuild": "cd ../dbt && uv run --no-project --with dbt-duckdb==1.11.0 dbt run --profiles-dir . --select mart_research_workbench_projection --vars '{\"workbench_projection_export\":\"../site/public/data/workbench-projection.json\"}' && cd ../site && node scripts/audit-units.ts",
+    "prebuild": "cd ../dbt && uv run --no-project --with dbt-duckdb==1.11.0 dbt run --profiles-dir . --select +mart_research_workbench_projection --vars '{\"workbench_projection_export\":\"../site/public/data/workbench-projection.json\"}' && cd ../site && node scripts/audit-units.ts",
     "build": "astro build",
     "postbuild": "node scripts/test-workspace-state.ts && node scripts/test-chart-engine.ts && node scripts/test-activity-change.ts && node scripts/test-workbench-performance.ts && node scripts/verify-build.ts",
     "test:unit-audit": "node scripts/test-unit-audit.ts",
