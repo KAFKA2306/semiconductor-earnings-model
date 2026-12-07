@@ -1,9 +1,39 @@
 {% set export_path = var('financial_views_export', '') %}
+{% set export_query -%}
+with grouped as (
+    select kind, list(record order by first_key, second_key,
+        case when kind = 'observation' then record->>'concept_id' end,
+        case when kind = 'observation' then record->>'id' end, ordinal) as records
+    from {{ '{{ this }}' }}
+    group by kind
+), sections as (
+    select coalesce(map(list(kind), list(records)), map()) as records from grouped
+)
+select
+    coalesce(records['entity'], []::json[]) as entities,
+    coalesce(records['source'], []::json[]) as sources,
+    coalesce(records['observation'], []::json[]) as observations,
+    coalesce(records['evidence_edge'], []::json[]) as evidence_edges,
+    json_object(
+        {% for kind in ['latest_actuals','workbench_history','latest_metrics','nand_kpi_comparisons'] %}
+        '{{ kind }}', coalesce(records['{{ kind }}'], []::json[]),
+        {% endfor %}
+        'entity_lookup', case when len(records['entity_lookup']) = 1 then records['entity_lookup'][1]
+            else error('Financial database requires one entity lookup') end,
+        'recipes', '[
+            {"id": "latest_company_snapshot", "inputs": ["entity_id"], "uses": ["latest_actuals", "latest_metrics", "evaluations"]},
+            {"id": "earnings_comparison", "inputs": ["entity_id", "period_end"], "comparisons": ["yoy", "qoq", "vs_company_guidance", "vs_analyst_consensus"]},
+            {"id": "capex_roi_review", "inputs": ["entity_id"], "uses": ["capital_expenditures", "operating_cash_flow", "free_cash_flow", "revenue", "depreciation_amortization", "remaining_performance_obligations"]},
+            {"id": "semiconductor_cycle_review", "inputs": ["entity_id"], "uses": ["revenue", "operating_margin", "inventory", "memory_asp_change", "bit_shipments_change", "fab_utilization", "backlog"]},
+            {"id": "downside_resilience", "inputs": ["entity_id", "scenario_id"], "uses": ["liquid_reserve", "total_debt", "free_cash_flow", "evaluations"]}
+        ]'::json
+    ) as views,
+    case when len(records['audit']) = 1 then records['audit'][1]
+        else error('Financial database requires one audit') end as audit
+from sections
+{%- endset %}
 {{ config(post_hook=[
-    "copy (select kind, record from {{ this }} " ~
-      "order by kind, first_key, second_key, case when kind = 'observation' then record->>'concept_id' end, " ~
-      "case when kind = 'observation' then record->>'id' end, ordinal) to '" ~
-      (export_path | replace("'", "''")) ~ "' (format json, array true)"
+    "copy (" ~ export_query ~ ") to '" ~ (export_path | replace("'", "''")) ~ "' (format json, array true)"
 ] if export_path else []) }}
 
 with input as (

@@ -109,7 +109,7 @@ def manual_facts(
 
 def run_financial_models(
     inputs: dict[str, list[dict[str, Any]]],
-) -> list[dict[str, Any]]:
+) -> dict[str, Any]:
     with TemporaryDirectory(prefix="financial-views-") as temp:
         root = Path(temp)
         source = root / "input.ndjson"
@@ -129,76 +129,8 @@ def run_financial_models(
             cwd=ROOT.resolve() / "dbt", check=True,
             env={**os.environ, "SEMICON_DBT_DATABASE": str(root / "views.duckdb")},
         )
-        return json.loads(output.read_text(encoding="utf-8"))
-
-
-def build_financial_views(
-    inputs: dict[str, list[dict[str, Any]]],
-) -> tuple[
-    list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]],
-    list[dict[str, Any]], dict[str, Any], dict[str, Any],
-]:
-    r = run_financial_models(inputs)
-    records = [row["record"] for row in r if row["kind"] == "observation"]
-    sources = [row["record"] for row in r if row["kind"] == "source"]
-    entities = [row["record"] for row in r if row["kind"] == "entity"]
-    evidence = [row["record"] for row in r if row["kind"] == "evidence_edge"]
-    audit, = [row["record"] for row in r if row["kind"] == "audit"]
-    entity_lookup, = [row["record"] for row in r if row["kind"] == "entity_lookup"]
-    return entities, records, sources, evidence, {
-        "latest_actuals": [row["record"] for row in r if row["kind"] == "latest_actuals"],
-        "workbench_history": [row["record"] for row in r if row["kind"] == "workbench_history"],
-        "latest_metrics": [row["record"] for row in r if row["kind"] == "latest_metrics"],
-        "nand_kpi_comparisons": [row["record"] for row in r if row["kind"] == "nand_kpi_comparisons"],
-        "entity_lookup": entity_lookup,
-        "recipes": [
-            {
-                "id": "latest_company_snapshot",
-                "inputs": ["entity_id"],
-                "uses": ["latest_actuals", "latest_metrics", "evaluations"],
-            },
-            {
-                "id": "earnings_comparison",
-                "inputs": ["entity_id", "period_end"],
-                "comparisons": [
-                    "yoy",
-                    "qoq",
-                    "vs_company_guidance",
-                    "vs_analyst_consensus",
-                ],
-            },
-            {
-                "id": "capex_roi_review",
-                "inputs": ["entity_id"],
-                "uses": [
-                    "capital_expenditures",
-                    "operating_cash_flow",
-                    "free_cash_flow",
-                    "revenue",
-                    "depreciation_amortization",
-                    "remaining_performance_obligations",
-                ],
-            },
-            {
-                "id": "semiconductor_cycle_review",
-                "inputs": ["entity_id"],
-                "uses": [
-                    "revenue",
-                    "operating_margin",
-                    "inventory",
-                    "memory_asp_change",
-                    "bit_shipments_change",
-                    "fab_utilization",
-                    "backlog",
-                ],
-            },
-            {
-                "id": "downside_resilience",
-                "inputs": ["entity_id", "scenario_id"],
-                "uses": ["liquid_reserve", "total_debt", "free_cash_flow", "evaluations"],
-            },
-        ],
-    }, audit
+        projection, = json.loads(output.read_text(encoding="utf-8"))
+        return projection
 
 
 def write_sqlite(payload: dict[str, Any]) -> None:
@@ -350,7 +282,7 @@ def publish_database() -> dict[str, Any]:
     research_db = research.get("database", {})
     metrics = research_db.get("derived_metrics", [])
     evaluations = research_db.get("evaluations", [])
-    entities, observations, sources, edges, views, audit = build_financial_views({
+    projection = run_financial_models({
         **entity_inputs,
         "research_fact": research_db.get("reported_facts", []),
         "research_evidence_edge": research_db.get("evidence_edges", []),
@@ -359,11 +291,12 @@ def publish_database() -> dict[str, Any]:
         "audit_concept": catalog["concepts"],
         "audit_context": [{"generated_date": datetime.now(timezone.utc).date().isoformat()}],
     })
-    core={"schema_version":"financial-database.v3","extensions":["nand-operating-kpis.v1"],"source_api_hashes":{"primary":primary.get("snapshot_hash") or primary.get("content_hash"),"semiconductor_research":research.get("content_hash"),"metric_catalog":canonical_hash(catalog),"manual_observations":canonical_hash(manual),"micron_business_unit_revenue_fy2026":canonical_hash(micron_bu),"micron_business_unit_operating_margin_fy2026":canonical_hash(micron_bu_margin),"industry_entities":canonical_hash(industry),"nand_kpi_observations":canonical_hash(ledger),"nand_kpi_collection_state":canonical_hash(state)},"catalog":catalog,"entities":entities,"sources":sources,"observations":observations,"derived_metrics":metrics,"evaluations":evaluations,"evidence_edges":edges,"views":views,"collection_state":{"nand_kpi":state},"audit":audit}
+    audit = projection["audit"]
+    core={"schema_version":"financial-database.v3","extensions":["nand-operating-kpis.v1"],"source_api_hashes":{"primary":primary.get("snapshot_hash") or primary.get("content_hash"),"semiconductor_research":research.get("content_hash"),"metric_catalog":canonical_hash(catalog),"manual_observations":canonical_hash(manual),"micron_business_unit_revenue_fy2026":canonical_hash(micron_bu),"micron_business_unit_operating_margin_fy2026":canonical_hash(micron_bu_margin),"industry_entities":canonical_hash(industry),"nand_kpi_observations":canonical_hash(ledger),"nand_kpi_collection_state":canonical_hash(state)},"catalog":catalog,**projection,"derived_metrics":metrics,"evaluations":evaluations,"collection_state":{"nand_kpi":state}}
     payload={**core,"generated_at":datetime.now(timezone.utc).isoformat(),"content_hash":canonical_hash(core),"sqlite_path":"financial.db"}
     if audit["status"]!="PASS": raise AssertionError(f"Financial database NAND audit failed: {audit['issues']}")
     OUTPUT_DIR.mkdir(parents=True,exist_ok=True); JSON_PATH.write_text(json.dumps(payload,ensure_ascii=False,sort_keys=True,indent=2)+"\n",encoding="utf-8"); write_sqlite(payload)
-    print(f"financial_database_v3_nand=entities={len(entities)} observations={len(observations)} nand_actuals={audit['counts']['nand_actual_observations']} nand_derived={audit['counts']['nand_derived_observations']} periods={len(views['nand_kpi_comparisons'])} hash={payload['content_hash']}")
+    print(f"financial_database_v3_nand=entities={len(projection['entities'])} observations={len(projection['observations'])} nand_actuals={audit['counts']['nand_actual_observations']} nand_derived={audit['counts']['nand_derived_observations']} periods={len(projection['views']['nand_kpi_comparisons'])} hash={payload['content_hash']}")
     return payload
 
 
