@@ -11,7 +11,25 @@ copy (
     from {% raw %}{{ this }}{% endraw %}
 ) to '{{ export_path | replace("'", "''") }}' (format json, array true)
 {% endset %}
-{{ config(post_hook=[export_query] if export_path else []) }}
+{% set metrics_export = var('earnings_ledger_metrics_export', '') %}
+{% set ledger_root = var('repo_root') | replace("'", "''") ~ '/data/earnings_ledger' %}
+{% set metrics_query %}
+copy (
+    with published as (
+        select distinct event.value->>'event_id' as event_id
+        from read_text('{{ ledger_root }}/publication_latest.json'),
+            lateral json_each(content::json, '$.events') event
+    ), metrics as (
+        select metric.key::bigint as ordinal, metric.value as record
+        from read_text('{{ ledger_root }}/verified_revenue_latest.json'),
+            lateral json_each(content::json, '$.metrics') metric
+    )
+    select coalesce(list(record order by ordinal) filter (where event_id is not null), []) as metrics,
+        count(*) filter (where event_id is null) as hidden_by_freshness
+    from metrics left join published on metrics.record->>'event_id' = published.event_id
+) to '{{ metrics_export | replace("'", "''") }}' (format json, array true)
+{% endset %}
+{{ config(post_hook=([export_query] if export_path else []) + ([metrics_query] if metrics_export else [])) }}
 
 with input as (
     {% if input_path %}

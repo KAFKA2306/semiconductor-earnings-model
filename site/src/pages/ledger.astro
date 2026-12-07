@@ -44,15 +44,13 @@ if (
   throw new Error('Earnings publication freshness accounting is inconsistent');
 }
 
-const publishableEventIds = new Set(
-  publication.events.map((event) => {
-    if (!event?.event_id) throw new Error('Published earnings event is missing event_id');
-    return event.event_id;
-  }),
+if (publication.events.some((event) => !event?.event_id)) {
+  throw new Error('Published earnings event is missing event_id');
+}
+const projectionPath = path.join(root, 'dbt/target/earnings-ledger-metrics.json');
+const [{ metrics, hidden_by_freshness: hiddenByFreshness }] = JSON.parse(
+  fs.readFileSync(projectionPath, 'utf8'),
 );
-const rawMetrics = revenue.metrics || [];
-const metrics = rawMetrics.filter((metric) => publishableEventIds.has(metric.event_id));
-const hiddenByFreshness = rawMetrics.length - metrics.length;
 const disabledSources = publication.unsupported_or_disabled_sources || [];
 
 const base = import.meta.env.BASE_URL;
