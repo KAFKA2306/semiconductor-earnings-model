@@ -35,13 +35,8 @@ def build_projection(root: Path = ROOT) -> dict[str, list[list[Any]]]:
     }
     with TemporaryDirectory(prefix="google-sheets-") as temp:
         work = Path(temp)
-        source, output = work / "sources.ndjson", work / "sheets.json"
-        with source.open("w", encoding="utf-8") as port:
-            for dataset, rows in sources.items():
-                for ordinal, record in enumerate(rows):
-                    port.write(json.dumps({
-                        "dataset": dataset, "ordinal": ordinal, "record": record,
-                    }, ensure_ascii=False) + "\n")
+        source, output = work / "sources.json", work / "sheets.json"
+        source.write_text(json.dumps(sources, ensure_ascii=False), encoding="utf-8")
         subprocess.run(
             ["uv", "run", "--no-project", "--with", "dbt-duckdb==1.11.0", "dbt", "run",
              "--profiles-dir", ".", "--target-path", str(work), "--log-path", str(work),

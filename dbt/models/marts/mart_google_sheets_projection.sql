@@ -23,8 +23,11 @@
 
 with input as (
     {% if input %}
-    select * from read_ndjson('{{ input | replace("'", "''") }}',
-        columns = {dataset: 'VARCHAR', ordinal: 'BIGINT', record: 'JSON'})
+    select datasets.key as dataset, records.key::bigint as ordinal, records.value as record
+    from read_text('{{ input | replace("'", "''") }}') source,
+        lateral json_each(source.content::json) datasets,
+        lateral json_each(case when json_type(datasets.value) = 'ARRAY' then datasets.value
+            else error('Sheets input dataset must be an array: ' || datasets.key) end) records
     {% else %}
     select null::varchar as dataset, null::bigint as ordinal, null::json as record where false
     {% endif %}
