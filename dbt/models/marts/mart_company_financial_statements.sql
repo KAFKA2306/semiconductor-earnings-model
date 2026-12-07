@@ -117,7 +117,14 @@ with raw as (
             when role = 'assets' then 0
             when role in ('liabilities','equity','mezzanine') then
                 case when prior_value >= 0 then prior_positive_start else prior_negative_start end
-        end as chart_prior_start
+        end as chart_prior_start,
+        case
+            when role in ('revenue', 'opening') then 'opening'
+            when role in ('component', 'operating', 'investing', 'financing', 'other') then 'movement'
+            when role in ('profit', 'closing') then 'closing'
+            when role = 'assets' then 'assets'
+            when role in ('liabilities', 'equity', 'mezzanine') then 'liabilities_equity'
+        end as chart_group
     from chart_offsets
 ), statements as (
 select company_id, company_name, fiscal_period, current_end, currency, '100万米ドル' as unit,
@@ -131,10 +138,11 @@ select company_id, company_name, fiscal_period, current_end, currency, '100万�
         numbers := [current_value, prior_value]) order by ord) as rows,
     list(struct_pack(concept := concept, label := label, delta := delta) order by ord)
       filter (where concept in ('revenue','net_income','receivables','long_term_debt','net_property_equipment','customer_contract_liabilities_noncurrent','operating_cf','stock_repurchases','property_equipment_purchases')) as changes,
-    list(struct_pack(label := label, role := role,
+    list(struct_pack(label := label, role := role, chart_group := chart_group,
+        is_increase := case when chart_group = 'movement' then current_value >= 0 end,
         starts := [chart_current_start, chart_prior_start],
         ends := [chart_current_start + current_value, chart_prior_start + prior_value]) order by ord)
-        filter (where role in ('revenue','component','profit','opening','operating','investing','financing','other','closing','assets','liabilities','equity','mezzanine')) as chart_rows,
+        filter (where chart_group is not null) as chart_rows,
     case when max(statement) in ('PL','CF') then struct_pack(
         start_value := sum(current_value) filter (where role in ('revenue','component','opening','operating','investing','financing','other')),
         end_value := max(current_value) filter (where role in ('profit','closing'))

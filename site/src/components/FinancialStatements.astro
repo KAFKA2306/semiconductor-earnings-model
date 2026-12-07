@@ -11,7 +11,9 @@ type Statement = {
   chart_rows: ChartRow[]; chart_difference: { start_value: number; end_value: number } | null;
 };
 type Row = { label: string; role: string; display: string[]; numbers: (number | null)[] };
-type ChartRow = { label: string; role: string; starts: (number | null)[]; ends: (number | null)[] };
+type ChartRow = { label: string; role: string;
+  chart_group: 'opening' | 'movement' | 'closing' | 'assets' | 'liabilities_equity';
+  is_increase: boolean | null; starts: (number | null)[]; ends: (number | null)[] };
 type Bar = { label: string; start: number; end: number; fill: string };
 const { companyId } = Astro.props;
 const cwd = process.cwd();
@@ -39,9 +41,9 @@ const chartLabel = (label: string) => {
 };
 const tone = { total: '#4d5454', up: '#176c62', down: '#a34438', diff: '#787161',
   assets: '#3b6e63', liabilities: '#a46b36', equity: '#528678', mezzanine: '#786597' };
-const unique = (rows: ChartRow[], role: string) => {
-  const matches = rows.filter(row => row.role === role);
-  if (matches.length !== 1) throw new Error('Expected exactly one financial role: ' + role);
+const unique = (rows: ChartRow[], key: 'role' | 'chart_group', value: string) => {
+  const matches = rows.filter(row => row[key] === value);
+  if (matches.length !== 1) throw new Error('Expected exactly one financial chart entry: ' + value);
   return matches[0];
 };
 function bar(row: ChartRow, index: number, fill: string): Bar {
@@ -52,26 +54,28 @@ function bar(row: ChartRow, index: number, fill: string): Bar {
   }
   return { label: chartLabel(row.label), start, end, fill };
 }
-function waterfall(statement: Statement, open: string, middle: string[], end: string): Bar[] {
+function waterfall(statement: Statement): Bar[] {
   const rows = statement.chart_rows;
   const difference = statement.chart_difference;
   if (!difference || !Number.isFinite(difference.start_value) || !Number.isFinite(difference.end_value)) {
     throw new Error('Missing financial chart difference');
   }
   return [
-    bar(unique(rows, open), 0, tone.total),
-    ...rows.filter(row => middle.includes(row.role)).map(row =>
-      bar(row, 0, row.ends[0]! >= row.starts[0]! ? tone.up : tone.down)),
+    bar(unique(rows, 'chart_group', 'opening'), 0, tone.total),
+    ...rows.filter(row => row.chart_group === 'movement').map(row => {
+      if (typeof row.is_increase !== 'boolean') throw new Error('Missing financial chart change direction');
+      return bar(row, 0, row.is_increase ? tone.up : tone.down);
+    }),
     { label: 'Difference', start: difference.start_value, end: difference.end_value, fill: tone.diff },
-    bar(unique(rows, end), 0, tone.total),
+    bar(unique(rows, 'chart_group', 'closing'), 0, tone.total),
   ];
 }
 function balance(statement: Statement) {
   const rows = statement.chart_rows;
-  const assets = unique(rows, 'assets');
-  unique(rows, 'liabilities');
-  unique(rows, 'equity');
-  const roles = rows.filter(row => ['liabilities', 'mezzanine', 'equity'].includes(row.role));
+  const assets = unique(rows, 'chart_group', 'assets');
+  unique(rows, 'role', 'liabilities');
+  unique(rows, 'role', 'equity');
+  const roles = rows.filter(row => row.chart_group === 'liabilities_equity');
   return [1, 0].flatMap(index => [
     { label: statement.dates[index] + ' 資産', bars: [bar(assets, index, tone.assets)] },
     { label: statement.dates[index] + ' 負債・資本', bars: roles.map(row =>
@@ -79,9 +83,9 @@ function balance(statement: Statement) {
   ]);
 }
 const panels = model.length ? [
-  { title: 'Exhibit 1: 純利益', groups: waterfall(model[0], 'revenue', ['component'], 'profit').map(bar => ({ label: bar.label, bars: [bar] })) },
+  { title: 'Exhibit 1: 純利益', groups: waterfall(model[0]).map(bar => ({ label: bar.label, bars: [bar] })) },
   { title: 'Exhibit 2: 貸借対照表', groups: balance(model[1]) },
-  { title: 'Exhibit 3: キャッシュフロー', groups: waterfall(model[2], 'opening', ['operating', 'investing', 'financing', 'other'], 'closing').map(bar => ({ label: bar.label, bars: [bar] })) },
+  { title: 'Exhibit 3: キャッシュフロー', groups: waterfall(model[2]).map(bar => ({ label: bar.label, bars: [bar] })) },
 ] : [];
 const m = model[0];
 ---
