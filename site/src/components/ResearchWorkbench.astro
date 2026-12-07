@@ -125,18 +125,9 @@ const facilityRows = facilities.map((f) => {
   };
 });
 
-const financialRows = (financialDoc.views?.latest_actuals || []).map((o) => {
-  const { value, target_date, quality, quality_label, ...issuer } = identity('financial', o.id);
-  return {
-    id: o.id, type: 'financial', entity_id: o.entity_id,
-    ...issuer, name: issuer.company,
-    concept_id: o.concept_id, value, unit: o.unit,
-    value_type: o.value_type, status: o.value_type, target_date,
-    period_end: o.period_end, source_system: o.source_tier, source_url: o.source_url,
-    source_doc_id: o.id, quality, quality_label, evidence: o.reported_text || '',
-    raw: o,
-  };
-});
+const financialActuals = financialDoc.views?.latest_actuals || [];
+const financialRows = projection.filter(row => row.kind === 'financial_row')
+  .map(({record}) => ({...record.row, raw: financialActuals[record.order]}));
 const evidenceById = new Map(evidenceRows.map(row => [row.id, row]));
 if (activityProjection.length !== evidenceById.size) throw new Error('Incomplete dbt activity projection');
 const activityRows = activityProjection.map(({id, record}) => {

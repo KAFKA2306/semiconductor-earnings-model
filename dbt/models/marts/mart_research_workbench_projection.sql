@@ -111,6 +111,39 @@ with projects as (
     ) o
     left join financial_issuers i on i.entity_id = o.value->>'entity_id'
     left join financial_history h on h.entity_id = o.value->>'entity_id' and h.concept_id = o.value->>'concept_id'
+), financial_workbench as (
+    select o.value->>'id' as id,
+        json_object('order', o.key::bigint, 'row', fields.row) as record
+    from financial_snapshot, lateral json_each(document, '$.views.latest_actuals') o
+    join identity_rows i on i.kind = 'financial_identity' and i.id = o.value->>'id'
+    cross join lateral (
+        select to_json(map_from_entries(list(struct_pack(key := field_name, value := field_value) order by position))) as row
+        from (values
+            (1, 'id', o.value->'id'),
+            (2, 'type', '"financial"'::json),
+            (3, 'entity_id', o.value->'entity_id'),
+            (4, 'company', i.record->'company'),
+            (5, 'ticker', i.record->'ticker'),
+            (6, 'role', i.record->'role'),
+            (7, 'country', i.record->'country'),
+            (8, 'history', i.record->'history'),
+            (9, 'name', i.record->'company'),
+            (10, 'concept_id', o.value->'concept_id'),
+            (11, 'value', i.record->'value'),
+            (12, 'unit', o.value->'unit'),
+            (13, 'value_type', o.value->'value_type'),
+            (14, 'status', o.value->'value_type'),
+            (15, 'target_date', i.record->'target_date'),
+            (16, 'period_end', o.value->'period_end'),
+            (17, 'source_system', o.value->'source_tier'),
+            (18, 'source_url', o.value->'source_url'),
+            (19, 'source_doc_id', o.value->'id'),
+            (20, 'quality', i.record->'quality'),
+            (21, 'quality_label', i.record->'quality_label'),
+            (22, 'evidence', to_json(coalesce(o.value->>'reported_text', '')))
+        ) as values_(position, field_name, field_value)
+        where field_value is not null
+    ) fields
 ), linked_records as (
     select 'projects' as kind, record->>'entity_id' as entity_id, record->>'project_id' as id, source_order, record as source_row, 'project_identity' as identity_kind
     from projects
@@ -204,7 +237,9 @@ where record->>'capacity_before' is not null
    or record->>'capacity_after' is not null
    or coalesce(record->>'capacity_metric', '') <> ''
 union all
-select kind, id, record from identity_rows
+select kind, id, record from identity_rows where kind <> 'financial_identity'
+union all
+select 'financial_row', id, record from financial_workbench
 union all
 select 'linked_entities', entity_id, record from linked_companies
 union all
