@@ -86,7 +86,7 @@ def parse_timestamp(value: str, field: str) -> datetime:
     return parsed.astimezone(timezone.utc)
 
 
-def _dbt_export(model: str, work: Path, **variables: str) -> None:
+def _dbt_export(model: str, work: Path, **variables: str | bool) -> None:
     subprocess.run(
         ["uv", "run", "--no-project", "--with", "dbt-duckdb==1.11.0", "dbt", "run",
          "--profiles-dir", ".", "--target-path", str(work), "--log-path", str(work),

@@ -6,13 +6,16 @@ from __future__ import annotations
 import argparse
 import json
 import os
-import subprocess
-import sys
 from datetime import date, datetime, timezone
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Any
 from urllib.parse import urlparse
+
+if __package__:
+    from .build_earnings_ledger_publication import _dbt_export
+else:
+    from build_earnings_ledger_publication import _dbt_export
 
 ROOT = Path(__file__).resolve().parents[1]
 LEDGER_DIR = ROOT / "data" / "earnings_ledger"
@@ -62,15 +65,10 @@ def project_actuals(metrics: list[tuple[dict[str, Any], list[dict[str, Any]]]]) 
                         "end_date": end.isoformat() if end else None, "value_key": str(value_key),
                         "fact": row,
                     }) + "\n")
-        subprocess.run(
-            ["uv", "run", "--no-project", "--with", "dbt-duckdb==1.11.0", "dbt", "run",
-             "--profiles-dir", ".", "--target-path", str(work), "--log-path", str(work),
-             "--select", "int_sec_verified_revenue_durations", "--vars", json.dumps({
-                 "verified_revenue_duration_input": str(source), "verified_revenue_duration_export": str(output),
-             })],
-            cwd=ROOT / "dbt", check=True,
-            env={**os.environ, "SEMICON_DBT_DATABASE": str(work / "actuals.duckdb")},
-            stdout=sys.stderr,
+        _dbt_export(
+            "int_sec_verified_revenue_durations", work,
+            verified_revenue_duration_input=str(source),
+            verified_revenue_duration_export=str(output),
         )
         return [item["record"] for item in json.loads(output.read_text(encoding="utf-8"))]
 
@@ -113,17 +111,11 @@ def select_periods(metrics: list[dict[str, Any]], actuals: list[dict[str, Any]],
             for kind, rows in (("metric", metrics), ("actual", actuals)):
                 for ordinal, record in enumerate(rows):
                     port.write(json.dumps({"kind": kind, "ordinal": ordinal, "record": record}) + "\n")
-        subprocess.run(
-            ["uv", "run", "--no-project", "--with", "dbt-duckdb==1.11.0", "dbt", "run",
-             "--profiles-dir", ".", "--target-path", str(root), "--log-path", str(root),
-             "--select", "int_persisted_revenue_growth", "--vars", json.dumps({
-                 "persisted_revenue_growth_input": str(source),
-                 "persisted_revenue_growth_export": str(output),
-                 "revenue_growth_live_sec": live_sec,
-             })],
-            cwd=ROOT / "dbt", check=True,
-            env={**os.environ, "SEMICON_DBT_DATABASE": str(root / "growth.duckdb")},
-            stdout=sys.stderr,
+        _dbt_export(
+            "int_persisted_revenue_growth", root,
+            persisted_revenue_growth_input=str(source),
+            persisted_revenue_growth_export=str(output),
+            revenue_growth_live_sec=live_sec,
         )
         return json.loads(output.read_text(encoding="utf-8"))
 
@@ -319,10 +311,6 @@ def audit_growth(doc: dict[str, Any]) -> dict[str, Any]:
             item[slot] = parsed_date.isoformat() if parsed_date else None
 
     if candidates:
-        if __package__:
-            from .build_earnings_ledger_publication import _dbt_export
-        else:
-            from build_earnings_ledger_publication import _dbt_export
         with TemporaryDirectory(prefix="revenue-yoy-duration-") as directory:
             work = Path(directory)
             source, output = work / "growth.ndjson", work / "report.json"
