@@ -337,6 +337,16 @@ with projects as (
         union all
         select 'facility_row', id, record from facility_workbench
     )
+), earnings_index as (
+    select c.value->>'id' as id, json_object(
+        'source_order', c.key::bigint,
+        'latest_quarter_order', case when json_array_length(c.value->'quarters') > 0 then 0 end,
+        'order', row_number() over (order by
+            coalesce(c.value->'quarters'->0->>'period_end', '') desc,
+            icu_sort_key(c.value->>'name', 'en_us'), c.key::bigint)
+    ) as record
+    from read_text('{{ var("repo_root") | replace("'", "''") }}/site/public/api/v1/semiconductor-profit/index.json'),
+        lateral json_each(content::json, '$.companies') c
 ), china_ai as (
     select content::json as document
     from read_text('{{ var("repo_root") | replace("'", "''") }}/site/public/api/v3/china-ai/index.json')
@@ -404,3 +414,6 @@ union all
 select 'china_ai_category', id, record from china_ai_categories
 union all
 select 'china_ai_summary', 'china-ai', record from china_ai_summary
+
+union all
+select 'earnings_index', id, record from earnings_index

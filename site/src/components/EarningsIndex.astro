@@ -1,16 +1,11 @@
 ---
 import PageHeading from './PageHeading.astro';
 import EarningsLayout from './EarningsLayout.astro';
-import { earningsApi, formatUsdMillions, readEarnings } from '../lib/earnings-pages.ts';
+import { earningsApi, formatUsdMillions, readEarningsIndex } from '../lib/earnings-pages.ts';
 
 const { previousView } = Astro.props;
 const base = import.meta.env.BASE_URL;
-const { companies, generated_at: generatedAt } = readEarnings();
-const entries = companies.map(company => ({ company, latest: company.quarters[0] }));
-entries.sort((a, b) =>
-  (b.latest?.period_end ?? '').localeCompare(a.latest?.period_end ?? '') ||
-  a.company.name.localeCompare(b.company.name)
-);
+const { entries, generated_at: generatedAt } = readEarningsIndex();
 const snapshotDate = new Intl.DateTimeFormat('ja-JP', {
   dateStyle: 'medium',
   timeZone: 'Asia/Tokyo',
