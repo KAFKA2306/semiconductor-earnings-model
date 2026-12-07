@@ -163,8 +163,7 @@ def select_sec_periods(metrics: list[dict[str, Any]], payloads: dict[str, dict[s
             units = payload.get("facts", {}).get("us-gaap", {}).get(concept, {}).get("units", {}).get("USD", [])
             for row in units if isinstance(units, list) else ():
                 start, end = sec_fact_date(row.get("start")), sec_fact_date(row.get("end"))
-                val = row.get("val")
-                if start is None or end is None or not isinstance(val, (int, float)):
+                if start is None or end is None:
                     continue
                 facts.append({
                     "company_id": company, "concept": concept, "unit": "USD", "source_group": group,

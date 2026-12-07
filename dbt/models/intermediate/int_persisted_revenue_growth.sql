@@ -45,6 +45,9 @@ with input as (
     select * from projected where kind = 'metric'
 ), actuals as (
     select * from projected where kind = 'actual' and (record->>'unit') = 'USD'
+    {% if live_sec %}
+        and json_type(record, '$.raw.val') in ('BIGINT', 'UBIGINT', 'DOUBLE', 'BOOLEAN')
+    {% endif %}
 ), current_facts as (
     select m.ordinal as event_order, a.record as current_fact, a.end_date as current_end,
         a.duration_days as current_duration, a.amount as current_amount
