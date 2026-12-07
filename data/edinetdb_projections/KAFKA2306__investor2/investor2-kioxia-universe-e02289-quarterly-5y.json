@@ -7,8 +7,8 @@
   "provider_terms": "https://edinetdb.jp/legal/terms",
   "source_endpoint": "/v1/companies/E02289/financials",
   "request_fingerprint": "a2e164bafeb1930285180fa8a13fffc0ae4ff2bf7ecef58d983e610d5e7589fb",
-  "fetched_at": "2026-12-06T15:01:57Z",
-  "response_sha256": "cf16dfd3862407728af1d8df3e1ffea18bb7a73da724f892a5e668add59f0139",
+  "fetched_at": "2026-12-07T23:32:39Z",
+  "response_sha256": "ade2c1ee9bb0f8e39e5134fab46240a393d8d35603258c3de0b3b64c91bb4886",
   "record_count": 18,
   "records": [
     {
