@@ -112,14 +112,12 @@ def aggregate_cash(sources: list[dict[str, Any]]) -> dict[str, Any]:
             env={**os.environ, "SEMICON_DBT_DATABASE": str(work / "summary.duckdb")},
         )
         result, = json.loads(output.read_text(encoding="utf-8"))
-    if result["capital_expenditures_fact_tag_count"] == 1:
+    result = result["record"]
+    if "capital_expenditures_total_usd" in result:
         result["capital_expenditures_to_operating_cash_flow"] = str(
             Decimal(result["capital_expenditures_total_usd"])
             / Decimal(result["operating_cash_flow_total_usd"])
         )
-    else:
-        result.pop("capital_expenditures_total_usd")
-        result.pop("residual_cash_flow_usd")
     return result
 
 

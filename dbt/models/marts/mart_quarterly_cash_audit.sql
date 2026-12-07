@@ -1,7 +1,9 @@
 {% set input_path = var('quarterly_cash_input', '') %}
 {% set export_path = var('quarterly_cash_export', '') %}
 {{ config(post_hook=[
-    "copy (select * from {{ this }}) to '" ~
+    "copy (select case when capital_expenditures_fact_tag_count = 1 then to_json(a) " ~
+      "else json_merge_patch(to_json(a), json_object('capital_expenditures_total_usd', null, " ~
+      "'residual_cash_flow_usd', null)) end as record from {{ this }} a) to '" ~
       (export_path | replace("'", "''")) ~ "' (format json, array true)"
 ] if export_path else []) }}
 
