@@ -74,10 +74,6 @@ def canonical_hash(payload: Any) -> str:
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
 
-def research_facts(research: dict[str, Any]) -> list[dict[str, Any]]:
-    return research.get("database", {}).get("reported_facts", [])
-
-
 def manual_facts(
     manual: dict[str, Any], catalog: dict[str, Any], entity_ids: set[str]
 ) -> list[dict[str, Any]]:
@@ -154,7 +150,7 @@ def build_financial_views(
     records = observation_records(r)
     sources = [row["record"] for row in r if row["kind"] == "source"]
     entities = [row["record"] for row in r if row["kind"] == "entity"]
-    evidence = [row["record"] for row in r if row["kind"] == "nand_evidence"]
+    evidence = [row["record"] for row in r if row["kind"] == "evidence_edge"]
     audit, = [row["record"] for row in r if row["kind"] == "audit"]
     entity_lookup, = [row["record"] for row in r if row["kind"] == "entity_lookup"]
     return entities, records, sources, evidence, {
@@ -359,17 +355,18 @@ def publish_database() -> dict[str, Any]:
         for dataset in (manual, micron_bu, micron_bu_margin, ledger)
         for fact in manual_facts(dataset, catalog, ids)
     ]
-    metrics = research.get("database", {}).get("derived_metrics", [])
-    evaluations = research.get("database", {}).get("evaluations", [])
-    entities, observations, sources, nand_edges, views, audit = build_financial_views({
+    research_db = research.get("database", {})
+    metrics = research_db.get("derived_metrics", [])
+    evaluations = research_db.get("evaluations", [])
+    entities, observations, sources, edges, views, audit = build_financial_views({
         **entity_inputs,
-        "research_fact": research_facts(research),
+        "research_fact": research_db.get("reported_facts", []),
+        "research_evidence_edge": research_db.get("evidence_edges", []),
         "manual_fact": validated_manual_facts,
         "metric": metrics,
         "audit_concept": catalog["concepts"],
         "audit_context": [{"generated_date": datetime.now(timezone.utc).date().isoformat()}],
     })
-    edges = research.get("database", {}).get("evidence_edges", []) + nand_edges
     core={"schema_version":"financial-database.v3","extensions":["nand-operating-kpis.v1"],"source_api_hashes":{"primary":primary.get("snapshot_hash") or primary.get("content_hash"),"semiconductor_research":research.get("content_hash"),"metric_catalog":canonical_hash(catalog),"manual_observations":canonical_hash(manual),"micron_business_unit_revenue_fy2026":canonical_hash(micron_bu),"micron_business_unit_operating_margin_fy2026":canonical_hash(micron_bu_margin),"industry_entities":canonical_hash(industry),"nand_kpi_observations":canonical_hash(ledger),"nand_kpi_collection_state":canonical_hash(state)},"catalog":catalog,"entities":entities,"sources":sources,"observations":observations,"derived_metrics":metrics,"evaluations":evaluations,"evidence_edges":edges,"views":views,"collection_state":{"nand_kpi":state},"audit":audit}
     payload={**core,"generated_at":datetime.now(timezone.utc).isoformat(),"content_hash":canonical_hash(core),"sqlite_path":"financial.db"}
     if audit["status"]!="PASS": raise AssertionError(f"Financial database NAND audit failed: {audit['issues']}")

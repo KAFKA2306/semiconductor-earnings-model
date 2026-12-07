@@ -19,10 +19,13 @@ with input as (
 ), accepted as (
     {{ distinct_financial_observations('candidates') }}
 ), evidence_edges as (
-    select 'nand_evidence' as kind,
+    select 'evidence_edge' as kind, record, ordinal, '1' as first_key, '' as second_key
+    from input where kind = 'research_evidence_edge'
+    union all
+    select 'evidence_edge',
         json_object('from_id', d.record->'id', 'relationship', 'derived_from', 'to_id', evidence.value) as record,
         row_number() over (order by d.ordinal, cast(evidence.key as bigint)) as ordinal,
-        '' as first_key, '' as second_key
+        '2', ''
     from derived d, lateral json_each(d.record->'evidence_ids') as evidence
 ), observations as (
     select ordinal, record, record->>'entity_id' as first_key,
