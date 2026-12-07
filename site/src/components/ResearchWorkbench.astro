@@ -75,11 +75,10 @@ const facilityRows = projection.filter(row => row.kind === 'facility_row')
 const financialActuals = financialDoc.views?.latest_actuals || [];
 const financialRows = projection.filter(row => row.kind === 'financial_row')
   .map(({record}) => ({...record.row, raw: financialActuals[record.order]}));
-const evidenceById = new Map(evidenceRows.map(row => [row.id, row]));
-if (activityProjection.length !== evidenceById.size) throw new Error('Incomplete dbt activity projection');
+if (activityProjection.length !== evidenceRows.length) throw new Error('Incomplete dbt activity projection');
 const activityRows = activityProjection.map(({id, record}) => {
-  const row = evidenceById.get(id);
-  if (!row) throw new Error('Unknown dbt activity: ' + id);
+  const row = evidenceRows[record.source_order];
+  if (!row || row.id !== id) throw new Error('Unknown dbt activity: ' + id);
   return {...row, change_type: record.change_type};
 });
 const qualitySources = {project_row: projectRows, evidence_row: evidenceRows, facility_row: facilityRows};

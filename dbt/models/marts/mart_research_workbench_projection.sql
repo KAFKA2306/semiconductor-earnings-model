@@ -21,7 +21,7 @@ with projects as (
     from read_text('{{ var("repo_root") | replace("'", "''") }}/site/public/api/v2/events/index.json'),
         lateral json_each(content::json, '$.events') e
 ), event_text as (
-    select record->>'event_id' as id,
+    select record->>'event_id' as id, source_order,
         row_number() over (order by
             coalesce(nullif(record->>'period_end', ''), record->>'announcement_date', '') desc,
             coalesce(record->'provenance'->0->>'imported_at', '') desc,
@@ -31,7 +31,7 @@ with projects as (
             record->>'project_name', record->>'evidence_text')) as description
     from events
 ), classified as (
-    select id, activity_order, case
+    select id, activity_order, source_order, case
         when regexp_matches(description, 'guidance|forecast|outlook') then 'new_guidance'
         when regexp_matches(description, 'commitment|agreement|lta|customer') then 'customer_commitment'
         when regexp_matches(description, 'capacity|wafer|production capacity') then 'capacity_change'
@@ -342,7 +342,7 @@ select 'company' as kind, id, record from company_records
 union all
 select 'company_row', id, record from company_workbench
 union all
-select 'activity', id, json_object('change_type', change_type, 'order', activity_order)
+select 'activity', id, json_object('change_type', change_type, 'order', activity_order, 'source_order', source_order)
 from classified
 union all
 select 'capacity_project', d.id, json_object('order', (d.record->>'order')::bigint)
