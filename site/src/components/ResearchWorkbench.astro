@@ -37,9 +37,8 @@ const equipmentMetrics = {
 const equipmentFrequency = { quarter: '四半期', half_year: '半期', annual: '通期' };
 const equipmentSides = { supplier: '装置メーカー', buyer: '半導体メーカー', industry: '業界統計' };
 const equipmentMarket = { compound_semiconductors: '化合物半導体', assembly: '後工程', nand: 'NAND', unknown: '用途内訳なし' };
-const equipmentAmount = (value, currency) => value == null ? '—'
-  : new Intl.NumberFormat('ja-JP', {maximumFractionDigits: 1, roundingMode: 'trunc'})
-      .format(currency === 'JPY' || currency === 'KRW' ? value / 100 : value);
+const equipmentNumber = new Intl.NumberFormat('ja-JP', {maximumFractionDigits: 1, roundingMode: 'trunc'});
+const equipmentAmount = (value) => value == null ? '—' : equipmentNumber.format(value);
 const equipmentUnits = { USD: '百万ドル', EUR: '百万ユーロ', JPY: '億円', KRW: '億ウォン' };
 const equipmentInterpretation = {
   balance_down_cash_up: '残高減・支出増。減少要因は未開示',
@@ -241,7 +240,7 @@ const hrefFor = (key) => base + key + '/';
                   <td title={row.definition}>{equipmentMetrics[row.metric]}（{equipmentFrequency[row.frequency]}{row.basis === 'calculated' ? '・算定' : ''}）</td>
                   <td>{equipmentMarket[row.end_market] ?? row.end_market}</td><td>{row.period_end}</td>
                   <td>{row.published_at}</td><td>{equipmentUnits[row.currency]}</td>
-                  <td class="num">{row.previous_plan != null && <>{equipmentAmount(row.previous_plan, row.currency)} → </>}{equipmentAmount(row.value, row.currency)}</td>
+                  <td class="num">{row.display_previous_plan != null && <>{equipmentAmount(row.display_previous_plan)} → </>}{equipmentAmount(row.display_value)}</td>
                   <td class="num">{equipmentPct(row.qoq_pct)}</td><td class="num">{equipmentPct(row.yoy_pct)}</td>
                   <td>{equipmentInterpretation[row.interpretation] ?? '—'}</td><td><a href={row.source_url}>{row.source_locator}</a></td>
                 </tr>

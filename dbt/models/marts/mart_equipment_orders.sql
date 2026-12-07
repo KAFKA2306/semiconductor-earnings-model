@@ -37,6 +37,8 @@ with eligible as (
         and o.metric = annual.metric and o.quarter = annual.quarter + interval '1 year'
 ), interpreted as (
     select b.* exclude (reporting_scope),
+        b.value::double / display_divisor as display_value,
+        b.previous_plan::double / display_divisor as display_previous_plan,
         case when b.metric = 'capex_commitment' and b.qoq_pct < 0 and exists (
                  select 1 from comparisons paid
                  where paid.metric = 'capex_cash' and paid.qoq_pct > 0
@@ -46,6 +48,9 @@ with eligible as (
              when b.metric = 'equipment_backlog' then 'components_disclosed' end as interpretation,
         row_number() over (order by b.period_end desc, b.side, b.company, b.metric, b.record_id) as "order"
     from comparisons b
+    cross join lateral (
+        select case when b.currency in ('JPY', 'KRW') then 100 else 1 end as display_divisor
+    ) display_scale
 ), latest_quarter as (
     select max(quarter) as quarter from comparisons where frequency = 'quarter' and value is not null
 ), coverage as (
