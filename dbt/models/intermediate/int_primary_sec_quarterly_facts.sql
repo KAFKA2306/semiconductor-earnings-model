@@ -18,17 +18,7 @@ with companies as (
         null::json as fact_tags where false
     {% endif %}
 ), source_facts as (
-    {% if sec_paths %}
-    select filename as path,
-        case when json_type(content::json, '$.facts."us-gaap"') = 'OBJECT'
-            then json_extract(content::json, '$.facts."us-gaap"')
-            else error('Missing SEC US GAAP facts: ' || filename) end as facts
-    from read_text([
-        {% for path in sec_paths %}'{{ path | replace("'", "''") }}'{{ ',' if not loop.last }}{% endfor %}
-    ])
-    {% else %}
-    select null::varchar as path, null::json as facts where false
-    {% endif %}
+    {{ sec_companyfacts_us_gaap(sec_paths) }}
 ), input as (
     select entity_id, metric, tag, f.value as record
     from companies join source_facts using (path),

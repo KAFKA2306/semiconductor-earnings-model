@@ -1,20 +1,29 @@
 {% set input_path = var('demand_cash_flow_input', '') %}
+{% set sec_paths = var('demand_cash_flow_companyfacts', []) %}
 {% set export_path = var('demand_cash_flow_export', '') %}
 {{ config(post_hook=[
     "copy (select * from {{ this }} order by entity_id, period_end desc, period_start desc) to '"
     ~ (export_path | replace("'", "''")) ~ "' (format json, array true)"
 ] if export_path else []) }}
 
-with input as (
+with source_context as (
     {% if input_path %}
     select * from read_ndjson('{{ input_path | replace("'", "''") }}',
-        columns = {entity_id: 'VARCHAR', metric: 'VARCHAR', ordinal: 'BIGINT', record: 'JSON',
-            cik: 'BIGINT', source_api_url: 'VARCHAR', retrieved_at: 'VARCHAR'})
+        columns = {entity_id: 'VARCHAR', cik: 'BIGINT', source_api_url: 'VARCHAR',
+            retrieved_at: 'VARCHAR', path: 'VARCHAR', fact_tags: 'JSON'})
     {% else %}
-    select null::varchar as entity_id, null::varchar as metric,
-        null::bigint as ordinal, null::json as record, null::bigint as cik,
-        null::varchar as source_api_url, null::varchar as retrieved_at where false
+    select null::varchar as entity_id, null::bigint as cik, null::varchar as source_api_url,
+        null::varchar as retrieved_at, null::varchar as path, null::json as fact_tags where false
     {% endif %}
+), source_facts as (
+    {{ sec_companyfacts_us_gaap(sec_paths) }}
+), input as (
+    select entity_id, metric, f.key::bigint as ordinal,
+        json_merge_patch(f.value, json_object('tag', tag, 'unit', 'USD')) as record
+    from source_context join source_facts using (path),
+        lateral (values ('ocf', fact_tags->>'operating_cash_flow'),
+            ('capex', fact_tags->>'capital_expenditures')) m(metric, tag),
+        lateral json_each(json_extract(facts, tag), '$.units.USD') f
 ), raw as (
     select *, (record->>'start')::date as period_start,
         (record->>'end')::date as period_end, (record->>'fy')::integer as fiscal_year,
@@ -103,8 +112,6 @@ with input as (
         ) as scale_usd
     from period_scale
     group by entity_id
-), source_context as (
-    select distinct entity_id, cik, source_api_url, retrieved_at from input
 ), disclosures as (
     select paired.*, c.source_api_url, c.retrieved_at,
         {% for metric in ['ocf', 'capex'] %}

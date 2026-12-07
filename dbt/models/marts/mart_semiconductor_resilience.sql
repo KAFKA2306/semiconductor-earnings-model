@@ -44,17 +44,7 @@ with input as (
         (7, 'debt_noncurrent', false, ['LongTermDebtNoncurrent', 'LongTermDebtAndFinanceLeaseObligationsNoncurrent']),
         (8, 'debt_total_fallback', false, ['LongTermDebtAndFinanceLeaseObligations', 'LongTermDebt'])
 ), source_facts as (
-    {% if sec_paths %}
-    select filename as path,
-        case when json_type(content::json, '$.facts."us-gaap"') = 'OBJECT'
-            then json_extract(content::json, '$.facts."us-gaap"')
-            else error('Missing SEC US GAAP facts: ' || filename) end as facts
-    from read_text([
-        {% for path in sec_paths %}'{{ path | replace("'", "''") }}'{{ ',' if not loop.last }}{% endfor %}
-    ])
-    {% else %}
-    select null::varchar as path, null::json as facts where false
-    {% endif %}
+    {{ sec_companyfacts_us_gaap(sec_paths) }}
     union all
     select 'selection', doc->'selection'->'facts'
     from input where coalesce(json_type(doc->'selection'), 'NULL') <> 'NULL'

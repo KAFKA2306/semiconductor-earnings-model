@@ -14,11 +14,11 @@ from tempfile import TemporaryDirectory
 from typing import Any
 
 try:
-    from src.sec_bulk import API_URLS, companyfacts, companyfacts_file, request_json
+    from src.sec_bulk import API_URLS, companyfacts_file, request_json
 except ModuleNotFoundError as exc:
     if exc.name != "src":
         raise
-    from sec_bulk import API_URLS, companyfacts, companyfacts_file, request_json
+    from sec_bulk import API_URLS, companyfacts_file, request_json
 
 SEC_COMPANYFACTS = API_URLS["companyfacts"]
 SEC_SUBMISSIONS = API_URLS["submissions"]
@@ -128,7 +128,8 @@ def build_demand_companies(entities: list[dict[str, Any]], user_agent: str) -> l
     companies_by_id = {}
     with TemporaryDirectory(prefix="demand-cash-flow-") as temp:
         work = Path(temp)
-        origin, export = work / "source.ndjson", work / "quarters.json"
+        origin, export = work / "companies.ndjson", work / "quarters.json"
+        sources = set()
         with origin.open("w", encoding="utf-8") as port:
             for entity in entities:
                 company = {**entity, "quarters": []}
@@ -138,31 +139,26 @@ def build_demand_companies(entities: list[dict[str, Any]], user_agent: str) -> l
                     continue
                 cik = str(entity["cik"]).zfill(10)
                 api_url = SEC_COMPANYFACTS.format(cik=int(cik))
-                payload, retrieved_at = companyfacts(cik, user_agent)
-                facts = payload.get("facts", {}).get("us-gaap", {})
-                company.update(availability="sec_companyfacts" if facts else "sec_companyfacts_without_us_gaap",
+                path, retrieved_at = companyfacts_file(cik, user_agent, work)
+                has_us_gaap = bool(json.loads(path.read_bytes()).get("facts", {}).get("us-gaap", {}))
+                company.update(availability="sec_companyfacts" if has_us_gaap else "sec_companyfacts_without_us_gaap",
                                quantitative_status="public_no_quarterly_demand_facts")
-                if not facts:
+                if not has_us_gaap:
                     continue
                 company["normalization"] = {"method": "within_company_shared_absolute_max",
                                             "scale_usd": 0, "display_range": "-100 to +100"}
                 companies_by_id[entity["id"]] = company
-                tags = entity.get("fact_tags", {})
-                for metric, label in (("ocf", "operating_cash_flow"), ("capex", "capital_expenditures")):
-                    tag = tags.get(label)
-                    if not tag or tag not in facts:
-                        continue
-                    for ordinal, record in enumerate(facts[tag]["units"].get("USD", [])):
-                        row = {"entity_id": entity["id"], "metric": metric, "ordinal": ordinal,
-                               "record": {**record, "tag": tag, "unit": "USD"}, "cik": int(cik),
-                               "source_api_url": api_url, "retrieved_at": retrieved_at}
-                        port.write(json.dumps(row, ensure_ascii=False) + "\n")
+                sources.add(str(path))
+                port.write(json.dumps({"entity_id": entity["id"], "cik": int(cik),
+                    "source_api_url": api_url, "retrieved_at": retrieved_at, "path": str(path),
+                    "fact_tags": entity.get("fact_tags", {})}, ensure_ascii=False) + "\n")
         if origin.stat().st_size:
             subprocess.run(
                 ["uv", "run", "--no-project", "--with", "dbt-duckdb==1.11.0", "dbt", "run",
                  "--profiles-dir", ".", "--target-path", str(work), "--log-path", str(work),
                  "--select", "mart_demand_cash_flow_quarters",
-                 "--vars", json.dumps({"demand_cash_flow_input": str(origin), "demand_cash_flow_export": str(export)})],
+                 "--vars", json.dumps({"demand_cash_flow_input": str(origin),
+                    "demand_cash_flow_companyfacts": sorted(sources), "demand_cash_flow_export": str(export)})],
                 cwd=Path(__file__).resolve().parents[1] / "dbt",
                 env={**os.environ, "SEMICON_DBT_DATABASE": str(work / "demand.duckdb")}, check=True,
             )

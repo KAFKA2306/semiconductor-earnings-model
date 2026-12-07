@@ -19,17 +19,7 @@ with source_context as (
         null::varchar as operating_income_tag where false
     {% endif %}
 ), source_facts as (
-    {% if sec_paths %}
-    select filename as path,
-        case when json_type(content::json, '$.facts."us-gaap"') = 'OBJECT'
-            then json_extract(content::json, '$.facts."us-gaap"')
-            else error('Missing SEC US GAAP facts: ' || filename) end as facts
-    from read_text([
-        {% for path in sec_paths %}'{{ path | replace("'", "''") }}'{{ ',' if not loop.last }}{% endfor %}
-    ])
-    {% else %}
-    select null::varchar as path, null::json as facts where false
-    {% endif %}
+    {{ sec_companyfacts_us_gaap(sec_paths) }}
 ), input as (
     select company_ordinal, entity_id, metric, f.key::bigint as ordinal,
         json_merge_patch(f.value, json_object('tag', tag, 'unit', 'USD')) as record
