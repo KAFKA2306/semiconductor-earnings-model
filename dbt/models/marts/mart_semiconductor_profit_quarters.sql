@@ -10,11 +10,11 @@ with input as (
     select * from read_ndjson('{{ input_path | replace("'", "''") }}',
         columns = {company_ordinal: 'BIGINT', entity_id: 'VARCHAR', metric: 'VARCHAR',
             ordinal: 'BIGINT', record: 'JSON',
-            cik: 'BIGINT', source_api_url: 'VARCHAR', retrieved_at: 'VARCHAR'})
+            cik: 'BIGINT', source_api_url: 'VARCHAR', retrieved_at: 'VARCHAR', forms: 'VARCHAR[]'})
     {% else %}
     select null::bigint as company_ordinal, null::varchar as entity_id, null::varchar as metric,
         null::bigint as ordinal, null::json as record, null::bigint as cik,
-        null::varchar as source_api_url, null::varchar as retrieved_at where false
+        null::varchar as source_api_url, null::varchar as retrieved_at, null::varchar[] as forms where false
     {% endif %}
 ), direct_quarters as (
     select *, (record->>'start')::date as period_start, (record->>'end')::date as period_end,
@@ -56,12 +56,13 @@ with input as (
             order by period_start, period_end), []) as candidate_periods
     from coverage
 ), source_context as (
-    select distinct company_ordinal, cik, source_api_url, retrieved_at from input
+    select company_ordinal, entity_id, cik, source_api_url, retrieved_at, forms
+    from input where metric is null
 ), disclosures as (
     select p.company_ordinal, p.entity_id, period_start, period_end,
         {{ sec_quarter_fact('p.revenue', 'p.entity_id', 'c', 'SEC EDGAR Companyfacts / 10-Q', 'revenue') }} as revenue,
         {{ sec_quarter_fact('p.operating_income', 'p.entity_id', 'c', 'SEC EDGAR Companyfacts / 10-Q', 'operating_income') }} as operating_income
-    from paired p join source_context c using (company_ordinal)
+    from paired p join source_context c using (company_ordinal, entity_id)
 ), output as (
     select company_ordinal, entity_id,
         list(json_object('period_start', period_start, 'period_end', period_end,
@@ -73,7 +74,12 @@ with input as (
     group by company_ordinal, entity_id
 )
 select 'company' as kind, company_ordinal, null::date as period_start, null::date as period_end,
-    json_object('entity_id', entity_id, 'quarters', quarters, 'facts', facts) as record
-from output
+    json_object('entity_id', entity_id, 'quarters', coalesce(quarters, []), 'facts', coalesce(facts, []),
+        'quantitative_status', case
+            when quarters is not null then 'reported_profit_facts_same_period'
+            when list_contains(forms, '10-Q') then 'public_no_quarterly_profit_facts'
+            else 'public_no_10q_facts_yet'
+        end) as record
+from source_context left join output using (company_ordinal, entity_id)
 union all
 select 'cohort', null, null, null, to_json(cohort) from cohort

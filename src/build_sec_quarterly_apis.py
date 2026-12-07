@@ -99,19 +99,17 @@ def build_profit_companies(
                 api_url = SEC_COMPANYFACTS.format(cik=int(cik))
                 payload, retrieved_at = companyfacts(cik, user_agent)
                 facts = payload["facts"]["us-gaap"]
+                company = {"company_ordinal": company_ordinal, "entity_id": entity_id}
                 for metric, tag in (("revenue", entity["revenue_tag"]), ("operating_income", entity["operating_income_tag"])):
                     if tag not in facts:
                         continue
                     for ordinal, record in enumerate(facts[tag]["units"].get("USD", [])):
-                        port.write(json.dumps({"company_ordinal": company_ordinal, "entity_id": entity_id,
-                            "metric": metric, "ordinal": ordinal, "record": {**record, "tag": tag, "unit": "USD"},
-                            "cik": int(cik), "source_api_url": api_url, "retrieved_at": retrieved_at},
-                            ensure_ascii=False) + "\n")
+                        port.write(json.dumps({**company, "metric": metric, "ordinal": ordinal,
+                            "record": {**record, "tag": tag, "unit": "USD"}}, ensure_ascii=False) + "\n")
                 forms = sec_submissions(cik, user_agent)["form"]
-                companies[entity_id] = {
-                    **entity, "availability": "sec_companyfacts", "facts": [], "quarters": [],
-                    "quantitative_status": "public_no_quarterly_profit_facts" if "10-Q" in forms else "public_no_10q_facts_yet",
-                }
+                port.write(json.dumps({**company, "forms": forms, "cik": int(cik),
+                    "source_api_url": api_url, "retrieved_at": retrieved_at}) + "\n")
+                companies[entity_id] = {**entity, "availability": "sec_companyfacts"}
         subprocess.run(
             ["uv", "run", "--no-project", "--with", "dbt-duckdb==1.11.0", "dbt", "run",
              "--profiles-dir", ".", "--target-path", str(work), "--log-path", str(work),
@@ -128,10 +126,7 @@ def build_profit_companies(
             if result["kind"] == "cohort":
                 cohort = row
                 continue
-            company = companies[row["entity_id"]]
-            company["quarters"] = row["quarters"]
-            company["facts"] = row["facts"]
-            company["quantitative_status"] = "reported_profit_facts_same_period"
+            companies[row.pop("entity_id")].update(row)
         if cohort is None:
             raise ValueError("dbt export is missing the profit cohort")
         return list(companies.values()), cohort
