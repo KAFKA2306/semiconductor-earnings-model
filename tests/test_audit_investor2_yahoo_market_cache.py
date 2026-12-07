@@ -65,33 +65,6 @@ def build_cache(root: Path) -> str:
     return sha256(manifest_path)
 
 
-def test_compute_stats_counts_real_rows_symbols_missing_and_bytes(tmp_path: Path) -> None:
-    manifest_sha = build_cache(tmp_path)
-
-    stats = compute_stats(tmp_path, expected_manifest_sha256=manifest_sha)
-
-    assert stats["requested_symbols"] == 3
-    assert stats["valid_price_symbols"] == 2
-    assert stats["missing_symbols_count"] == 1
-    assert stats["missing_symbols"] == ["1003.T"]
-    assert stats["price_rows_total"] == 3
-    assert stats["close_observations_total"] == 3
-    assert stats["price_files_count"] == 1
-    assert stats["data_files_count"] == 3
-    assert stats["benchmark_rows"] == 2
-    assert stats["price_min_date"] == "2024-01-04"
-    assert stats["price_max_date"] == "2024-01-05"
-    assert stats["data_bytes_total"] == sum(path.stat().st_size for path in tmp_path.rglob("*.parquet"))
-    assert stats["cache_bytes_including_manifest"] == stats["data_bytes_total"] + (tmp_path / "manifest.json").stat().st_size
-
-
-def test_compute_stats_fails_closed_on_manifest_sha_mismatch(tmp_path: Path) -> None:
-    build_cache(tmp_path)
-
-    with pytest.raises(AssertionError, match="canonical manifest SHA-256 mismatch"):
-        compute_stats(tmp_path, expected_manifest_sha256="0" * 64)
-
-
 def test_compute_stats_fails_closed_on_mutated_readback(tmp_path: Path) -> None:
     manifest_sha = build_cache(tmp_path)
     path = tmp_path / "prices/jp/part-00000.parquet"

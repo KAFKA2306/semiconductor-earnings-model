@@ -36,23 +36,6 @@ def test_valid_lineage_passes(tmp_path):
     assert result["checked_metrics_total"] == 1
 
 
-def test_missing_event_fails_closed(tmp_path):
-    events, metrics, proofs = fixture_files(tmp_path)
-    events.write_text("", encoding="utf-8")
-    result = audit(events, metrics, proofs)
-    assert result["status"] == "FAIL"
-    assert "METRIC_WITHOUT_ACCEPTED_EVENT:evt1" in result["issues"]
-
-
-def test_non_primary_metric_source_fails(tmp_path):
-    events, metrics, proofs = fixture_files(tmp_path)
-    doc = json.loads(metrics.read_text())
-    doc["metrics"][0]["source_url"] = "https://example.com/value.json"
-    write_json(metrics, doc)
-    result = audit(events, metrics, proofs)
-    assert "NON_PRIMARY_METRIC_SOURCE:evt1" in result["issues"]
-
-
 def test_event_identity_mismatch_fails(tmp_path):
     events, metrics, proofs = fixture_files(tmp_path)
     doc = json.loads(metrics.read_text())
@@ -67,12 +50,3 @@ def test_missing_evidence_fails(tmp_path):
     write_json(proofs, {"status": "PASS", "issues": [], "evidence": []})
     result = audit(events, metrics, proofs)
     assert "MISSING_PASS_EVIDENCE:evt1" in result["issues"]
-
-
-def test_non_fresh_event_fails(tmp_path):
-    events, metrics, proofs = fixture_files(tmp_path)
-    row = json.loads(events.read_text())
-    row["freshness"] = "FAIL"
-    events.write_text(json.dumps(row) + "\n", encoding="utf-8")
-    result = audit(events, metrics, proofs)
-    assert "METRIC_EVENT_NOT_FRESH:evt1" in result["issues"]

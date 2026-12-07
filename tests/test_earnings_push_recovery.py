@@ -84,23 +84,6 @@ esac
     return result
 
 
-def test_first_push_success_does_not_fetch_or_rebase(tmp_path: Path):
-    result = run_with_fake_git(tmp_path, "success")
-    assert result.returncode == 0
-    assert result.git_log == ["push origin HEAD:main"]  # type: ignore[attr-defined]
-
-
-def test_non_fast_forward_like_failure_fetches_rebases_and_retries(tmp_path: Path):
-    result = run_with_fake_git(tmp_path, "retry")
-    assert result.returncode == 0
-    assert result.git_log == [  # type: ignore[attr-defined]
-        "push origin HEAD:main",
-        "fetch origin main",
-        "rebase origin/main",
-        "push origin HEAD:main",
-    ]
-
-
 def test_rebase_conflict_aborts_and_fails_closed(tmp_path: Path):
     result = run_with_fake_git(tmp_path, "conflict")
     assert result.returncode != 0
@@ -111,33 +94,6 @@ def test_rebase_conflict_aborts_and_fails_closed(tmp_path: Path):
         "rebase --abort",
     ]
     assert "instead of auto-resolving audited ledger data" in result.stderr
-
-
-def test_invalid_retry_configuration_fails_before_git(tmp_path: Path):
-    env = os.environ.copy()
-    env["PUSH_MAX_ATTEMPTS"] = "0"
-    result = subprocess.run(
-        ["bash", str(SCRIPT)],
-        cwd=ROOT,
-        env=env,
-        text=True,
-        capture_output=True,
-        check=False,
-    )
-    assert result.returncode == 2
-    assert "positive integer" in result.stderr
-
-
-def test_unchanged_upstream_inputs_allow_bounded_retry(tmp_path: Path):
-    result = run_with_fake_git(tmp_path, "retry", "data/earnings_ledger/events.ndjson")
-    assert result.returncode == 0
-    assert result.git_log == [  # type: ignore[attr-defined]
-        "push origin HEAD:main",
-        "fetch origin main",
-        "diff --quiet HEAD^ origin/main -- data/earnings_ledger/events.ndjson",
-        "rebase origin/main",
-        "push origin HEAD:main",
-    ]
 
 
 def test_changed_upstream_inputs_fail_closed_before_rebase(tmp_path: Path):

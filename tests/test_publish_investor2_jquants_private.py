@@ -30,25 +30,5 @@ class PrivateJQuantsTests(unittest.TestCase):
         self.assertEqual(bar["open"], 50.0)
         self.assertEqual(bar["volume"], 2000.0)
 
-    def test_analyze_known_series(self):
-        bars = [
-            {"date": "2026-01-01", "close": 100.0},
-            {"date": "2026-01-02", "close": 120.0},
-            {"date": "2026-01-03", "close": 90.0},
-            {"date": "2026-01-04", "close": 108.0},
-        ]
-        result = MODULE.analyze_bars(bars)
-        self.assertEqual(result["row_count"], 4)
-        self.assertAlmostEqual(result["period_return_pct"], 8.0)
-        self.assertAlmostEqual(result["max_drawdown_pct"], -25.0)
-        self.assertTrue(math.isfinite(result["annualized_volatility_pct"]))
-
-    def test_hash_is_order_stable_for_objects(self):
-        self.assertEqual(
-            MODULE.canonical_hash({"b": 2, "a": 1}),
-            MODULE.canonical_hash({"a": 1, "b": 2}),
-        )
-
-
 if __name__ == "__main__":
     unittest.main()

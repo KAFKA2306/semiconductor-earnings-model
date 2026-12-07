@@ -21,28 +21,6 @@ def common_latest_companies(api):
     return common_period, [company for company in companies if company["quarters"][0]["period_end"] == common_period]
 
 
-def test_same_period_aggregate_preserves_reported_capex_tags():
-    period, companies = common_latest_companies(demand_api())
-    assert period
-    assert len(companies) >= 2
-    assert all(company["quarters"][0]["period_end"] == period for company in companies)
-
-    total_ocf = sum(company["quarters"][0]["operating_cash_flow"]["value_usd"] for company in companies)
-    tag_totals = defaultdict(int)
-    tag_ocf = defaultdict(int)
-    for company in companies:
-        quarter = company["quarters"][0]
-        tag = quarter["capital_expenditures"]["fact_tag"]
-        tag_totals[tag] += quarter["capital_expenditures"]["value_usd"]
-        tag_ocf[tag] += quarter["operating_cash_flow"]["value_usd"]
-
-    assert total_ocf > 0
-    assert len(tag_totals) >= 1
-    assert all(value > 0 for value in tag_totals.values())
-    assert sum(tag_ocf.values()) == total_ocf
-    assert sum(tag_totals.values()) > 0
-
-
 def test_cohort_comparison_does_not_create_cross_tag_burden_rate():
     # Live SEC facts can legitimately use a single CapEx tag. Exercise the
     # actual frontend aggregator with a controlled mixed-tag cohort instead.

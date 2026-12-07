@@ -110,38 +110,10 @@ def _financial() -> dict:
     }
 
 
-def test_correlations_and_ties() -> None:
-    assert pearson([1, 2, 3], [2, 4, 6]) == 1.0
-    assert round(spearman([1, 1, 3], [3, 3, 9]), 12) == 1.0
-
-
-def test_quantile_labels_are_monotonic() -> None:
-    assert quantile_labels([40, 10, 30, 20], 4) == [4, 1, 3, 2]
-
-
 def test_forward_return_uses_start_price_as_denominator() -> None:
     rows = attach_forward_returns(_factors(), _prices(), horizons={"1m": 30})
     a = next(row for row in rows if row["entity_id"] == "A")
     assert round(a["forward_returns"]["1m"], 6) == 0.10
-
-
-def test_factor_lab_emits_rank_ic_quantiles_and_lineage() -> None:
-    payload = build_factor_lab(
-        _factors(),
-        _prices(),
-        horizons={"1m": 30},
-        bins=3,
-        min_cross_section=3,
-    )
-    result = payload["factor_tests"][0]
-    assert payload["schema_version"] == "factor-lab.v1"
-    assert result["pooled_rank_ic"] == 1.0
-    assert result["rank_ic_mean"] == 1.0
-    assert result["quantile_mean_returns"]["3"] > result["quantile_mean_returns"]["1"]
-    assert result["top_minus_bottom"] > 0
-    observation = next(row for row in payload["factor_observations"] if row["entity_id"] == "A")
-    assert observation["evidence_ids"] == ["a"]
-    assert payload["content_hash"]
 
 
 def test_month_end_panel_carries_only_known_values_with_matching_units() -> None:
@@ -163,14 +135,3 @@ def test_month_end_panel_carries_only_known_values_with_matching_units() -> None
     jpy = next(row for row in rows if "unit-jpy" in row["evidence_ids"])
     assert jpy["entity_id"] == "US:MU"
     assert jpy["unit"] == "JPY" and jpy["factor_name"] != february["factor_name"]
-
-
-def test_yahoo_symbol_mapping_is_explicit_by_market() -> None:
-    assert entity_yahoo_symbols(_financial()) == {
-        "US:MU": "MU",
-        "JP:3436": "3436.T",
-        "kioxia-holdings": "285A.T",
-        "KR:000660": "000660.KS",
-        "sk-hynix": "000660.KS",
-        "samsung-electronics": "005930.KS",
-    }

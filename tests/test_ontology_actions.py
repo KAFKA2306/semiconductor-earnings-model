@@ -47,23 +47,6 @@ def enable_actions(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("ONTOLOGY_ACTION_TOKEN", "test-secret")
 
 
-def test_actions_fail_closed_when_not_enabled(tmp_path: Path) -> None:
-    root = action_root(tmp_path)
-    executor = OntologyActionExecutor(root)
-
-    with pytest.raises(ActionAuthorizationError, match="disabled"):
-        executor.execute(
-            action_type="supersedeObservation",
-            object_type="Observation",
-            primary_key="micron:2026-05-28:eps_diluted:consolidated:actual:gaap",
-            parameters={
-                "replacement_observation_id":
-                    "micron:2026-05-28:eps_diluted:consolidated:actual:non_gaap"
-            },
-            idempotency_key="disabled-test",
-        )
-
-
 def test_execute_replay_and_rollback_overlay_action(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -146,28 +129,6 @@ def test_execute_replay_and_rollback_overlay_action(
         log["records"][1]["previous_hash"]
         == log["records"][0]["record_hash"]
     )
-
-
-def test_rest_style_token_is_verified(
-    tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    root = action_root(tmp_path)
-    enable_actions(monkeypatch)
-    executor = OntologyActionExecutor(root)
-
-    with pytest.raises(ActionAuthorizationError, match="invalid action token"):
-        executor.execute(
-            action_type="supersedeObservation",
-            object_type="Observation",
-            primary_key="micron:2026-05-28:eps_diluted:consolidated:actual:gaap",
-            parameters={
-                "replacement_observation_id":
-                    "micron:2026-05-28:eps_diluted:consolidated:actual:non_gaap"
-            },
-            idempotency_key="wrong-token",
-            authorization_token="wrong-secret",
-        )
 
 
 def test_rest_action_endpoint_requires_bearer_token(

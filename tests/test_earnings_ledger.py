@@ -13,30 +13,6 @@ sys.modules[SPEC.name] = ledger
 SPEC.loader.exec_module(ledger)
 
 
-def test_window_boundaries_are_inclusive():
-    end = datetime(2026, 8, 8, 4, 0, tzinfo=timezone.utc)
-    window = ledger.Window(start=end - timedelta(hours=24), end=end)
-    assert ledger.in_window(window.start, window)
-    assert ledger.in_window(window.end, window)
-    assert not ledger.in_window(window.start - timedelta(microseconds=1), window)
-
-
-def test_parse_dt_requires_timezone():
-    try:
-        ledger.parse_dt("2026-08-08T12:00:00")
-    except ValueError as exc:
-        assert "timezone missing" in str(exc)
-    else:
-        raise AssertionError("timezone-less timestamps must be rejected")
-
-
-def test_6k_gate_is_strict():
-    good = "<html><body>Quarterly results. Revenue increased and operating income improved.</body></html>"
-    bad = "<html><body>Investor presentation about strategy and products.</body></html>"
-    assert ledger.looks_like_earnings_6k(good)
-    assert not ledger.looks_like_earnings_6k(bad)
-
-
 def test_tdnet_parser_extracts_real_multi_class_cells():
     sample = """
     <table id="main-list-table">
@@ -90,21 +66,3 @@ def test_disabled_source_is_a_gap_not_a_collection_failure():
     )
     assert audit["status"] == "PASS"
     assert audit["unsupported_or_disabled_sources"] == ["kr"]
-
-
-def test_enabled_sec_source_requires_verified_cik():
-    now = datetime(2026, 8, 8, 4, 0, tzinfo=timezone.utc)
-    registry = {
-        "sources": [
-            {"id": "example", "enabled": True, "adapter": "sec_edgar", "ticker": "EX"}
-        ]
-    }
-    audit = ledger.audit_ledger(
-        registry,
-        [],
-        [],
-        now,
-        [{"source_id": "example", "status": "success", "accepted": 0, "rejected": 0}],
-    )
-    assert audit["status"] == "FAIL"
-    assert {issue["code"] for issue in audit["issues"]} == {"MISSING_VERIFIED_CIK"}

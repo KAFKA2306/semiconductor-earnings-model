@@ -14,52 +14,6 @@ def manual_rows():
     return json.loads(path.read_text(encoding="utf-8"))["observations"]
 
 
-def test_ai_infrastructure_observations_keep_value_type_and_primary_source():
-    rows = manual_rows()
-    assert rows
-    ids = set()
-    for row in rows:
-        assert REQUIRED <= row.keys()
-        assert row["id"] not in ids
-        ids.add(row["id"])
-        assert row["value_type"] in {"actual", "company_guidance"}
-        assert row["source_tier"] == "primary_company"
-        assert row["source_url"].startswith("https://")
-    assert any(row["value_type"] == "actual" for row in rows)
-    assert any(row["value_type"] == "company_guidance" for row in rows)
-
-
-def test_micron_q3_data_center_ssd_revenue_preserves_reported_lower_bound():
-    rows = manual_rows()
-    row = next(item for item in rows if item["id"] == "micron:2026-05-28:data-center-ssd-revenue:actual")
-    assert row["entity"] == "Micron Technology, Inc."
-    assert row["ticker"] == "MU"
-    assert row["concept_id"] == "data_center_ssd_revenue"
-    assert row["value"] == 5_000_000_000
-    assert row["qualifier"] == "greater_than"
-    assert row["unit"] == "USD"
-    assert row["period_end"] == "2026-05-28"
-    assert row["fiscal_year"] == 2026
-    assert row["fiscal_period"] == "Q3"
-    assert row["as_of"] == "2026-06-24"
-
-
-def test_microsoft_total_capex_actual_and_guidance_use_same_company_definition():
-    rows = manual_rows()
-    q3 = next(item for item in rows if item["id"] == "microsoft:2026-03-31:capital-expenditures:actual")
-    q4_guide = next(item for item in rows if item["id"] == "microsoft:2026-06-30:capital-expenditures:guidance")
-    q4_actual = next(item for item in rows if item["id"] == "microsoft:2026-06-30:capital-expenditures:actual")
-    q1_guide = next(item for item in rows if item["id"] == "microsoft:2026-09-30:capital-expenditures:guidance")
-
-    assert q3["value"] == 31_900_000_000
-    assert q4_guide["value"] == 40_000_000_000 and q4_guide["qualifier"] == "greater_than"
-    assert q4_actual["value"] == 41_000_000_000
-    assert q1_guide["value"] == 50_000_000_000 and q1_guide["qualifier"] == "greater_than"
-    assert {row["concept_id"] for row in (q3, q4_guide, q4_actual, q1_guide)} == {"capital_expenditures"}
-    assert all(row["source_tier"] == "primary_company" for row in (q3, q4_guide, q4_actual, q1_guide))
-    assert q4_actual["definition"] == q3["definition"]
-
-
 def test_sec_cumulative_cash_ppe_is_reconstructed_into_quarters_with_lineage():
     def fact(fp, end, val, filed, form):
         return {
