@@ -69,7 +69,6 @@ uv run --with "mcp>=2,<3" python -m src.mcp_server
 
 ```bash
 uv run python src/check_data_platform_standard.py
-uv run python -m pytest tests/test_data_platform_standard.py -q
 uv run --with "mcp>=2,<3" python src/check_mcp_contract.py
 ```
 

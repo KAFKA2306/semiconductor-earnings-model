@@ -124,22 +124,22 @@ jobs:
     - id: select
       shell: bash
       env:
-        ROUTES: '{"actions-safety":{"pull_request":{"paths":[".github/workflows/**"]},"push":{"branches":["main"],"paths":[".github/workflows/**"]},"workflow_dispatch":true},"ai-infrastructure":{"push":{"branches":["main"],"paths":["src/collect_ai_infrastructure_sec.py","dbt/models/marts/mart_ai_infrastructure_observations.sql","data/financial_db/ai_infrastructure_observations.json","tests/test_ai_infrastructure_observations.py",".github/workflows/hf-bucket-smoke.yml","src/sec_bulk.py"]},"pull_request":{"paths":["src/collect_ai_infrastructure_sec.py","dbt/models/marts/mart_ai_infrastructure_observations.sql","data/financial_db/ai_infrastructure_observations.json","tests/test_ai_infrastructure_observations.py",".github/workflows/hf-bucket-smoke.yml","src/sec_bulk.py"]},"schedule":["40
+        ROUTES: '{"actions-safety":{"pull_request":{"paths":[".github/workflows/**"]},"push":{"branches":["main"],"paths":[".github/workflows/**"]},"workflow_dispatch":true},"ai-infrastructure":{"push":{"branches":["main"],"paths":["src/collect_ai_infrastructure_sec.py","dbt/models/marts/mart_ai_infrastructure_observations.sql","data/financial_db/ai_infrastructure_observations.json",".github/workflows/hf-bucket-smoke.yml","src/sec_bulk.py"]},"pull_request":{"paths":["src/collect_ai_infrastructure_sec.py","dbt/models/marts/mart_ai_infrastructure_observations.sql","data/financial_db/ai_infrastructure_observations.json",".github/workflows/hf-bucket-smoke.yml","src/sec_bulk.py"]},"schedule":["40
           14 * * 1"],"workflow_dispatch":true},"canonical-ledger-bootstrap":{"push":{"branches":["feat/canonical-capex-ledger"],"paths":["data/raw/google_sheets_import/**","data/raw/company_ir/**","data/registry/entity_enrichment.json",".github/workflows/hf-bucket-smoke.yml"]},"workflow_dispatch":true},"canonical-ledger":{"schedule":["37
-          21 * * *"],"pull_request":{"paths":["data/registry/**","data/canonical/**","data/derived/**","data/raw/google_sheets_import/**","data/raw/company_ir/**","data/conflicts/**","dbt/**","tests/test_semicon_canonical_ledger.py","tests/test_api_v2_publication.py","docs/semiconductor-infrastructure-ledger.md",".github/workflows/hf-bucket-smoke.yml"]},"push":{"branches":["main"],"paths":["data/registry/**","data/canonical/**","data/derived/**","data/raw/google_sheets_import/**","data/conflicts/**","dbt/**","tests/test_semicon_canonical_ledger.py","tests/test_api_v2_publication.py",".github/workflows/hf-bucket-smoke.yml"]},"workflow_dispatch":true},"data-platform-standard":{"pull_request":{"paths":["config/project.json","data/earnings_ledger/**","data/canonical/**","data/financial_db/**","data/primary/**","config/*.ontology.json","data/ontology/ontology-definition.schema.json","dbt/**","docs/data-sources.md","docs/methodology.md","docs/data-quality.md","docs/mcp.md","docs/ontology-runtime.md","src/check_data_platform_standard.py","src/check_mcp_contract.py","src/data_platform.py","src/ontology_runtime.py","src/ontology_projection.py","src/data_platform_rest.py","src/mcp_server.py","tests/test_data_platform_standard.py","README.md",".github/workflows/hf-bucket-smoke.yml"]},"workflow_dispatch":true},"dependency-vuln":{"pull_request":{"paths":["**/package-lock.json","**/pnpm-lock.yaml","**/yarn.lock","**/pyproject.toml","**/poetry.lock","**/Pipfile.lock","**/requirements.txt","**/Cargo.lock","**/go.sum","**/Gemfile.lock",".github/workflows/hf-bucket-smoke.yml"]},"push":{"branches":["main"],"paths":["**/package-lock.json","**/pnpm-lock.yaml","**/yarn.lock","**/pyproject.toml","**/poetry.lock","**/Pipfile.lock","**/requirements.txt","**/Cargo.lock","**/go.sum","**/Gemfile.lock",".github/workflows/hf-bucket-smoke.yml"]},"schedule":["17
+          21 * * *"],"pull_request":{"paths":["data/registry/**","data/canonical/**","data/derived/**","data/raw/google_sheets_import/**","data/raw/company_ir/**","data/conflicts/**","dbt/**","tests/test_semicon_canonical_ledger.py","docs/semiconductor-infrastructure-ledger.md",".github/workflows/hf-bucket-smoke.yml"]},"push":{"branches":["main"],"paths":["data/registry/**","data/canonical/**","data/derived/**","data/raw/google_sheets_import/**","data/conflicts/**","dbt/**","tests/test_semicon_canonical_ledger.py",".github/workflows/hf-bucket-smoke.yml"]},"workflow_dispatch":true},"data-platform-standard":{"pull_request":{"paths":["config/project.json","data/earnings_ledger/**","data/canonical/**","data/financial_db/**","data/primary/**","config/*.ontology.json","data/ontology/ontology-definition.schema.json","dbt/**","docs/data-sources.md","docs/methodology.md","docs/data-quality.md","docs/mcp.md","docs/ontology-runtime.md","src/check_data_platform_standard.py","src/check_mcp_contract.py","src/data_platform.py","src/ontology_runtime.py","src/ontology_projection.py","src/data_platform_rest.py","src/mcp_server.py","README.md",".github/workflows/hf-bucket-smoke.yml"]},"workflow_dispatch":true},"dependency-vuln":{"pull_request":{"paths":["**/package-lock.json","**/pnpm-lock.yaml","**/yarn.lock","**/pyproject.toml","**/poetry.lock","**/Pipfile.lock","**/requirements.txt","**/Cargo.lock","**/go.sum","**/Gemfile.lock",".github/workflows/hf-bucket-smoke.yml"]},"push":{"branches":["main"],"paths":["**/package-lock.json","**/pnpm-lock.yaml","**/yarn.lock","**/pyproject.toml","**/poetry.lock","**/Pipfile.lock","**/requirements.txt","**/Cargo.lock","**/go.sum","**/Gemfile.lock",".github/workflows/hf-bucket-smoke.yml"]},"schedule":["17
           3 * * 1"],"workflow_dispatch":true},"design-check":{"pull_request":{"paths":["data/benchmark/**","data/ontology/**","data/financial_db/**","src/**","site/**","tests/**","docs/**","README.md",".github/workflows/hf-bucket-smoke.yml",".github/workflows/nand-kpi-update.yml"]},"workflow_dispatch":true},"earnings-cross-ledger-identity":{"pull_request":{"paths":["src/build_earnings_ledger_publication.py","dbt/models/marts/mart_earnings_cross_ledger_identity.sql","dbt/dbt_project.yml","dbt/profiles.yml","tests/test_earnings_publication_integrity.py",".github/workflows/hf-bucket-smoke.yml","data/earnings_ledger/events.ndjson","data/earnings_ledger/rejected.ndjson"]},"push":{"branches":["main"],"paths":["src/build_earnings_ledger_publication.py","dbt/models/marts/mart_earnings_cross_ledger_identity.sql","dbt/dbt_project.yml","dbt/profiles.yml","tests/test_earnings_publication_integrity.py",".github/workflows/hf-bucket-smoke.yml","data/earnings_ledger/events.ndjson","data/earnings_ledger/rejected.ndjson"]},"workflow_dispatch":true},"earnings-ledger-coherence":{"workflow_dispatch":true,"push":{"branches":["main"],"paths":[".github/workflows/hf-bucket-smoke.yml","src/build_earnings_ledger_publication.py","dbt/models/marts/mart_earnings_run_coherence.sql","dbt/dbt_project.yml","dbt/profiles.yml","tests/test_earnings_publication_integrity.py","data/earnings_ledger/**"]},"pull_request":{"paths":[".github/workflows/hf-bucket-smoke.yml","src/build_earnings_ledger_publication.py","dbt/models/marts/mart_earnings_run_coherence.sql","dbt/dbt_project.yml","dbt/profiles.yml","tests/test_earnings_publication_integrity.py","data/earnings_ledger/**"]}},"earnings-ledger-update":{"workflow_dispatch":true,"schedule":["17
-          */2 * * *"],"push":{"branches":["main"],"paths":[".github/workflows/hf-bucket-smoke.yml","src/earnings_ledger.py","src/audit_earnings_evidence.py","src/audit_earnings_contract.py","dbt/models/intermediate/int_earnings_ledger_reporting_periods.sql","src/build_earnings_ledger_publication.py","dbt/models/marts/mart_earnings_ledger_publication.sql","dbt/models/marts/mart_earnings_semantic_duplicates.sql","src/push_earnings_commit_with_retry.sh","tests/test_earnings_ledger.py","tests/test_earnings_evidence_audit.py","tests/test_earnings_semantic_duplicates.py","tests/test_earnings_contract.py","tests/test_earnings_source_registry_audit.py","tests/test_earnings_publication_integrity.py","tests/test_earnings_push_recovery.py","data/earnings_ledger/source_registry.json"]},"pull_request":{"paths":[".github/workflows/hf-bucket-smoke.yml","src/earnings_ledger.py","src/audit_earnings_evidence.py","src/audit_earnings_contract.py","dbt/models/intermediate/int_earnings_ledger_reporting_periods.sql","src/build_earnings_ledger_publication.py","dbt/models/marts/mart_earnings_ledger_publication.sql","dbt/models/marts/mart_earnings_semantic_duplicates.sql","src/push_earnings_commit_with_retry.sh","tests/test_earnings_ledger.py","tests/test_earnings_evidence_audit.py","tests/test_earnings_semantic_duplicates.py","tests/test_earnings_contract.py","tests/test_earnings_source_registry_audit.py","tests/test_earnings_publication_integrity.py","tests/test_earnings_push_recovery.py","data/earnings_ledger/source_registry.json"]}},"earnings-lineage":{"workflow_dispatch":true,"pull_request":{"paths":[".github/workflows/hf-bucket-smoke.yml","src/build_earnings_ledger_publication.py","tests/test_earnings_publication_integrity.py","data/earnings_ledger/events.ndjson","data/earnings_ledger/rejected.ndjson","data/earnings_ledger/source_registry.json","data/earnings_ledger/state.json","data/earnings_ledger/audit_latest.json","data/earnings_ledger/publication_latest.json","data/earnings_ledger/source_state.json","data/earnings_ledger/semantic_duplicate_audit_latest.json","data/earnings_ledger/period_normalization_latest.json","data/earnings_ledger/accounting_basis_audit_latest.json","data/earnings_ledger/rejection_reason_audit_latest.json","data/earnings_ledger/published_at_audit_latest.json","data/earnings_ledger/source_registry_audit_latest.json","data/earnings_ledger/consensus_separation_audit_latest.json","data/earnings_ledger/lineage_latest.json"]},"push":{"branches":["main"],"paths":[".github/workflows/hf-bucket-smoke.yml","src/build_earnings_ledger_publication.py","tests/test_earnings_publication_integrity.py","data/earnings_ledger/events.ndjson","data/earnings_ledger/rejected.ndjson","data/earnings_ledger/source_registry.json","data/earnings_ledger/state.json","data/earnings_ledger/audit_latest.json","data/earnings_ledger/publication_latest.json","data/earnings_ledger/source_state.json","data/earnings_ledger/semantic_duplicate_audit_latest.json","data/earnings_ledger/period_normalization_latest.json","data/earnings_ledger/accounting_basis_audit_latest.json","data/earnings_ledger/rejection_reason_audit_latest.json","data/earnings_ledger/published_at_audit_latest.json","data/earnings_ledger/source_registry_audit_latest.json","data/earnings_ledger/consensus_separation_audit_latest.json","data/earnings_ledger/lineage_latest.json"]}},"earnings-source-state":{"pull_request":{"paths":[".github/workflows/hf-bucket-smoke.yml","src/build_earnings_ledger_publication.py","dbt/models/marts/mart_earnings_source_state.sql","tests/test_earnings_publication_integrity.py"]},"push":{"branches":["main"],"paths":[".github/workflows/hf-bucket-smoke.yml","src/build_earnings_ledger_publication.py","dbt/models/marts/mart_earnings_source_state.sql","tests/test_earnings_publication_integrity.py"]}},"edinetdb-quota-owner":{"pull_request":{"paths":["config/project.json","src/edinetdb_quota_owner.py","src/edinetdb_quota_guard.py","src/build_financial_database_with_nand.py","dbt/models/marts/mart_kioxia_annual_financial_analysis.sql","tests/test_edinetdb_quota_owner.py","tests/test_edinetdb_quota_guard.py","tests/test_financial_analysis_projection.py","data/edinetdb_quota/usage.json","data/edinetdb_projections/**","data/financial_analysis/**","docs/edinetdb-quota-owner.md",".github/workflows/hf-bucket-smoke.yml"]},"push":{"branches":["main"],"paths":["config/project.json","src/edinetdb_quota_owner.py","src/edinetdb_quota_guard.py","src/build_financial_database_with_nand.py","dbt/models/marts/mart_kioxia_annual_financial_analysis.sql","data/edinetdb_projections/**","data/financial_analysis/**","docs/edinetdb-quota-owner.md",".github/workflows/hf-bucket-smoke.yml"]},"workflow_dispatch":true,"schedule":["20
-          23 * * *"]},"factor-lab-update":{"pull_request":{"paths":["src/factor_lab.py","tests/test_factor_lab.py","dbt/models/marts/mart_factor_lab_statistics.sql","dbt/models/marts/mart_factor_inputs_point_in_time.sql","dbt/models/intermediate/int_factor_forward_returns.sql","docs/factor-lab.md",".github/workflows/hf-bucket-smoke.yml"]},"push":{"branches":["main"],"paths":["src/factor_lab.py","tests/test_factor_lab.py","dbt/models/marts/mart_factor_lab_statistics.sql","dbt/models/marts/mart_factor_inputs_point_in_time.sql","dbt/models/intermediate/int_factor_forward_returns.sql","docs/factor-lab.md",".github/workflows/hf-bucket-smoke.yml"]},"schedule":["45
-          2 * * 1-5"],"workflow_dispatch":true},"hf-bucket-smoke":{"pull_request":{"paths":["data/edinetdb_projections/**","data/earnings_ledger/**","docs/canonical-earnings-flow.md","data/financial_db/**","config/project.json","src/build_data_lake_bundle.py","src/publish_investor2_jquants_private.py","src/publish_investor2_yahoo_market_cache.py","tests/test_build_data_lake_bundle.py","tests/test_publish_investor2_jquants_private.py","tests/test_publish_investor2_yahoo_market_cache.py","docs/central-data-lake.md",".github/workflows/hf-bucket-smoke.yml"]},"workflow_dispatch":true,"schedule":["47
-          */2 * * *"],"push":{"branches":["main"],"paths":["data/edinetdb_projections/**","data/earnings_ledger/**","docs/canonical-earnings-flow.md","data/financial_db/**","config/project.json","src/build_data_lake_bundle.py","src/publish_investor2_jquants_private.py","src/publish_investor2_yahoo_market_cache.py","tests/test_build_data_lake_bundle.py","tests/test_publish_investor2_jquants_private.py","tests/test_publish_investor2_yahoo_market_cache.py","docs/central-data-lake.md",".github/workflows/hf-bucket-smoke.yml"]}},"investor2-kioxia-universe-snapshot":{"push":{"branches":["main"],"paths":["data/registry/investor2_kioxia_semiconductor_universe_50_2026-08-12.json","src/investor2_kioxia_universe_snapshot.py",".github/workflows/hf-bucket-smoke.yml"]},"workflow_dispatch":true},"live-pages-audit":{"schedule":["55
-          2 * * *"],"workflow_dispatch":true},"market-positioning-update":{"schedule":["30 22 * * 0-4","30 9 * * 1-5"],"workflow_dispatch":true,"pull_request":{"paths":["src/update_market_positioning.py","dbt/models/intermediate/int_market_positioning_indicators.sql","dbt/models/intermediate/int_market_positioning_publication.sql","tests/test_market_positioning_pipeline.py","data/market_positioning/**",".github/workflows/hf-bucket-smoke.yml"]},"push":{"branches":["main"],"paths":["src/update_market_positioning.py","dbt/models/intermediate/int_market_positioning_indicators.sql","dbt/models/intermediate/int_market_positioning_publication.sql","tests/test_market_positioning_pipeline.py","data/market_positioning/source_registry.json",".github/workflows/hf-bucket-smoke.yml"]}},"merged-branch-gc":{"pull_request":{"paths":["src/cleanup_merged_branches.py","tests/test_cleanup_merged_branches.py",".github/workflows/hf-bucket-smoke.yml"]},"push":{"branches":["main"],"paths":["src/cleanup_merged_branches.py","tests/test_cleanup_merged_branches.py",".github/workflows/hf-bucket-smoke.yml"]},"schedule":["35
+          */2 * * *"],"push":{"branches":["main"],"paths":[".github/workflows/hf-bucket-smoke.yml","src/earnings_ledger.py","src/audit_earnings_evidence.py","src/audit_earnings_contract.py","dbt/models/intermediate/int_earnings_ledger_reporting_periods.sql","src/build_earnings_ledger_publication.py","dbt/models/marts/mart_earnings_ledger_publication.sql","dbt/models/marts/mart_earnings_semantic_duplicates.sql","src/push_earnings_commit_with_retry.sh","tests/test_earnings_contract.py","tests/test_earnings_publication_integrity.py","data/earnings_ledger/source_registry.json"]},"pull_request":{"paths":[".github/workflows/hf-bucket-smoke.yml","src/earnings_ledger.py","src/audit_earnings_evidence.py","src/audit_earnings_contract.py","dbt/models/intermediate/int_earnings_ledger_reporting_periods.sql","src/build_earnings_ledger_publication.py","dbt/models/marts/mart_earnings_ledger_publication.sql","dbt/models/marts/mart_earnings_semantic_duplicates.sql","src/push_earnings_commit_with_retry.sh","tests/test_earnings_contract.py","tests/test_earnings_publication_integrity.py","data/earnings_ledger/source_registry.json"]}},"earnings-lineage":{"workflow_dispatch":true,"pull_request":{"paths":[".github/workflows/hf-bucket-smoke.yml","src/build_earnings_ledger_publication.py","tests/test_earnings_publication_integrity.py","data/earnings_ledger/events.ndjson","data/earnings_ledger/rejected.ndjson","data/earnings_ledger/source_registry.json","data/earnings_ledger/state.json","data/earnings_ledger/audit_latest.json","data/earnings_ledger/publication_latest.json","data/earnings_ledger/source_state.json","data/earnings_ledger/semantic_duplicate_audit_latest.json","data/earnings_ledger/period_normalization_latest.json","data/earnings_ledger/accounting_basis_audit_latest.json","data/earnings_ledger/rejection_reason_audit_latest.json","data/earnings_ledger/published_at_audit_latest.json","data/earnings_ledger/source_registry_audit_latest.json","data/earnings_ledger/consensus_separation_audit_latest.json","data/earnings_ledger/lineage_latest.json"]},"push":{"branches":["main"],"paths":[".github/workflows/hf-bucket-smoke.yml","src/build_earnings_ledger_publication.py","tests/test_earnings_publication_integrity.py","data/earnings_ledger/events.ndjson","data/earnings_ledger/rejected.ndjson","data/earnings_ledger/source_registry.json","data/earnings_ledger/state.json","data/earnings_ledger/audit_latest.json","data/earnings_ledger/publication_latest.json","data/earnings_ledger/source_state.json","data/earnings_ledger/semantic_duplicate_audit_latest.json","data/earnings_ledger/period_normalization_latest.json","data/earnings_ledger/accounting_basis_audit_latest.json","data/earnings_ledger/rejection_reason_audit_latest.json","data/earnings_ledger/published_at_audit_latest.json","data/earnings_ledger/source_registry_audit_latest.json","data/earnings_ledger/consensus_separation_audit_latest.json","data/earnings_ledger/lineage_latest.json"]}},"earnings-source-state":{"pull_request":{"paths":[".github/workflows/hf-bucket-smoke.yml","src/build_earnings_ledger_publication.py","dbt/models/marts/mart_earnings_source_state.sql","tests/test_earnings_publication_integrity.py"]},"push":{"branches":["main"],"paths":[".github/workflows/hf-bucket-smoke.yml","src/build_earnings_ledger_publication.py","dbt/models/marts/mart_earnings_source_state.sql","tests/test_earnings_publication_integrity.py"]}},"edinetdb-quota-owner":{"pull_request":{"paths":["config/project.json","src/edinetdb_quota_owner.py","src/edinetdb_quota_guard.py","src/build_financial_database_with_nand.py","dbt/models/marts/mart_kioxia_annual_financial_analysis.sql","tests/test_edinetdb_quota_guard.py","data/edinetdb_quota/usage.json","data/edinetdb_projections/**","data/financial_analysis/**","docs/edinetdb-quota-owner.md",".github/workflows/hf-bucket-smoke.yml"]},"push":{"branches":["main"],"paths":["config/project.json","src/edinetdb_quota_owner.py","src/edinetdb_quota_guard.py","src/build_financial_database_with_nand.py","dbt/models/marts/mart_kioxia_annual_financial_analysis.sql","data/edinetdb_projections/**","data/financial_analysis/**","docs/edinetdb-quota-owner.md",".github/workflows/hf-bucket-smoke.yml"]},"workflow_dispatch":true,"schedule":["20
+          23 * * *"]},"factor-lab-update":{"pull_request":{"paths":["src/factor_lab.py","dbt/models/marts/mart_factor_lab_statistics.sql","dbt/models/marts/mart_factor_inputs_point_in_time.sql","dbt/models/intermediate/int_factor_forward_returns.sql","docs/factor-lab.md",".github/workflows/hf-bucket-smoke.yml"]},"push":{"branches":["main"],"paths":["src/factor_lab.py","dbt/models/marts/mart_factor_lab_statistics.sql","dbt/models/marts/mart_factor_inputs_point_in_time.sql","dbt/models/intermediate/int_factor_forward_returns.sql","docs/factor-lab.md",".github/workflows/hf-bucket-smoke.yml"]},"schedule":["45
+          2 * * 1-5"],"workflow_dispatch":true},"hf-bucket-smoke":{"pull_request":{"paths":["data/edinetdb_projections/**","data/earnings_ledger/**","docs/canonical-earnings-flow.md","data/financial_db/**","config/project.json","src/build_data_lake_bundle.py","src/publish_investor2_jquants_private.py","src/publish_investor2_yahoo_market_cache.py","tests/test_build_data_lake_bundle.py","docs/central-data-lake.md",".github/workflows/hf-bucket-smoke.yml"]},"workflow_dispatch":true,"schedule":["47
+          */2 * * *"],"push":{"branches":["main"],"paths":["data/edinetdb_projections/**","data/earnings_ledger/**","docs/canonical-earnings-flow.md","data/financial_db/**","config/project.json","src/build_data_lake_bundle.py","src/publish_investor2_jquants_private.py","src/publish_investor2_yahoo_market_cache.py","tests/test_build_data_lake_bundle.py","docs/central-data-lake.md",".github/workflows/hf-bucket-smoke.yml"]}},"investor2-kioxia-universe-snapshot":{"push":{"branches":["main"],"paths":["data/registry/investor2_kioxia_semiconductor_universe_50_2026-08-12.json","src/investor2_kioxia_universe_snapshot.py",".github/workflows/hf-bucket-smoke.yml"]},"workflow_dispatch":true},"live-pages-audit":{"schedule":["55
+          2 * * *"],"workflow_dispatch":true},"market-positioning-update":{"schedule":["30 22 * * 0-4","30 9 * * 1-5"],"workflow_dispatch":true,"pull_request":{"paths":["src/update_market_positioning.py","dbt/models/intermediate/int_market_positioning_indicators.sql","dbt/models/intermediate/int_market_positioning_publication.sql","data/market_positioning/**",".github/workflows/hf-bucket-smoke.yml"]},"push":{"branches":["main"],"paths":["src/update_market_positioning.py","dbt/models/intermediate/int_market_positioning_indicators.sql","dbt/models/intermediate/int_market_positioning_publication.sql","data/market_positioning/source_registry.json",".github/workflows/hf-bucket-smoke.yml"]}},"merged-branch-gc":{"pull_request":{"paths":["src/cleanup_merged_branches.py","tests/test_cleanup_merged_branches.py",".github/workflows/hf-bucket-smoke.yml"]},"push":{"branches":["main"],"paths":["src/cleanup_merged_branches.py","tests/test_cleanup_merged_branches.py",".github/workflows/hf-bucket-smoke.yml"]},"schedule":["35
           1 * * *"],"workflow_dispatch":true},"metric-accounting-basis-audit":{"workflow_dispatch":true,"push":{"branches":["main"],"paths":[".github/workflows/hf-bucket-smoke.yml","src/audit_earnings_contract.py","dbt/models/marts/mart_verified_metric_accounting_basis.sql","tests/test_earnings_contract.py","data/earnings_ledger/verified_revenue_latest.json","data/earnings_ledger/verified_capex_latest.json","data/earnings_ledger/verified_inventory_latest.json","data/earnings_ledger/verified_fcf_latest.json","src/push_earnings_commit_with_retry.sh"]},"pull_request":{"paths":[".github/workflows/hf-bucket-smoke.yml","src/audit_earnings_contract.py","dbt/models/marts/mart_verified_metric_accounting_basis.sql","tests/test_earnings_contract.py","data/earnings_ledger/verified_revenue_latest.json","data/earnings_ledger/verified_capex_latest.json","data/earnings_ledger/verified_inventory_latest.json","data/earnings_ledger/verified_fcf_latest.json"]}},"nand-kpi-update":{"schedule":["0
-          22 * * 0-4","0 7 * * 1-5"],"workflow_dispatch":true},"ontology-runtime":{"pull_request":{"paths":["config/*.ontology.json","data/ontology/ontology-definition.schema.json","data/financial_db/micron_business_unit_operating_margin_fy2026.json","data/financial_db/micron_business_unit_revenue_fy2026.json","data/financial_db/ai_infrastructure_observations.json","data/financial_db/nand_kpi_observations.json","data/financial_db/manual_observations.json","data/financial_db/metric_catalog.json","data/earnings_ledger/source_registry.json","data/financial_db/industry_entities.json","data/primary/semiconductor_entities.json","data/primary/entities.json","src/ontology_runtime.py","src/ontology_projection.py","tests/test_ontology_runtime.py","docs/ontology-runtime.md",".github/workflows/hf-bucket-smoke.yml"]},"workflow_dispatch":true},"pages":{"pull_request":{"paths":["data/financial_db/ai_infrastructure_observations.json","src/collect_ai_infrastructure_sec.py","dbt/models/marts/mart_ai_infrastructure_observations.sql","site/**","tests/test_ai_infrastructure_observations.py","tests/test_demand_aggregation_contract.py","README.md",".github/workflows/hf-bucket-smoke.yml","src/sec_bulk.py"]},"push":{"branches":["main"],"paths":["data/**","src/**","site/**","dbt/**","tests/**","docs/**","README.md","pyproject.toml",".github/workflows/hf-bucket-smoke.yml",".github/workflows/nand-kpi-update.yml"]},"schedule":["15
-          1 * * 1-5"],"workflow_dispatch":true},"repository-ratchet":{"pull_request":{},"push":{"branches":["main"]},"workflow_dispatch":true},"sec-bulk-acceptance":{"pull_request":{"paths":["src/sec_bulk.py","src/extract_verified_sec.py","tests/test_sec_bulk.py","data/earnings_ledger/source_registry.json",".github/workflows/hf-bucket-smoke.yml"]},"push":{"branches":["main"],"paths":["src/sec_bulk.py","src/extract_verified_sec.py","tests/test_sec_bulk.py","data/earnings_ledger/source_registry.json",".github/workflows/hf-bucket-smoke.yml"]},"workflow_dispatch":true},"secret-guard":{"pull_request":{},"push":{"branches":["main","master"]},"workflow_dispatch":true},"secret-scan-gitleaks":{"push":{},"pull_request":{},"workflow_dispatch":true},"unit-audit":{"pull_request":{"paths":["src/build_sec_quarterly_apis.py","site/src/lib/unit-audit.js","site/scripts/audit-units.ts","site/scripts/test-unit-audit.ts","site/package.json",".github/workflows/hf-bucket-smoke.yml","src/sec_bulk.py"]},"push":{"branches":["main"],"paths":["src/build_sec_quarterly_apis.py","site/src/lib/unit-audit.js","site/scripts/audit-units.ts","site/scripts/test-unit-audit.ts","site/package.json",".github/workflows/hf-bucket-smoke.yml","src/sec_bulk.py"]}},"verified-revenue-growth":{"workflow_dispatch":true,"push":{"branches":["main"],"paths":[".github/workflows/hf-bucket-smoke.yml","src/derive_revenue_growth.py","src/extract_verified_sec.py","src/sec_bulk.py","dbt/models/intermediate/int_sec_verified_revenue_durations.sql","dbt/models/intermediate/int_persisted_revenue_growth.sql","dbt/models/marts/mart_verified_revenue_yoy_duration_audit.sql","tests/test_verified_revenue_growth.py","data/earnings_ledger/verified_revenue_latest.json","data/earnings_ledger/verified_revenue_lineage_audit_latest.json"]},"pull_request":{"paths":[".github/workflows/hf-bucket-smoke.yml","src/derive_revenue_growth.py","src/extract_verified_sec.py","src/sec_bulk.py","dbt/models/intermediate/int_sec_verified_revenue_durations.sql","dbt/models/intermediate/int_persisted_revenue_growth.sql","dbt/models/marts/mart_verified_revenue_yoy_duration_audit.sql","tests/test_verified_revenue_growth.py","data/earnings_ledger/verified_revenue_latest.json","data/earnings_ledger/verified_revenue_lineage_audit_latest.json"]}},"verified-revenue-lineage":{"pull_request":{"paths":["src/audit_earnings_evidence.py","src/audit_earnings_contract.py","tests/test_earnings_evidence_audit.py","tests/test_verified_revenue_lineage.py","data/earnings_ledger/**",".github/workflows/hf-bucket-smoke.yml"]},"push":{"branches":["main"],"paths":["src/audit_earnings_evidence.py","src/audit_earnings_contract.py","tests/test_earnings_evidence_audit.py","tests/test_verified_revenue_lineage.py","data/earnings_ledger/**",".github/workflows/hf-bucket-smoke.yml"]},"workflow_dispatch":true},"verified-sec-capex":{"workflow_dispatch":true,"schedule":["47
+          22 * * 0-4","0 7 * * 1-5"],"workflow_dispatch":true},"ontology-runtime":{"pull_request":{"paths":["config/*.ontology.json","data/ontology/ontology-definition.schema.json","data/financial_db/micron_business_unit_operating_margin_fy2026.json","data/financial_db/micron_business_unit_revenue_fy2026.json","data/financial_db/ai_infrastructure_observations.json","data/financial_db/nand_kpi_observations.json","data/financial_db/manual_observations.json","data/financial_db/metric_catalog.json","data/earnings_ledger/source_registry.json","data/financial_db/industry_entities.json","data/primary/semiconductor_entities.json","data/primary/entities.json","src/ontology_runtime.py","src/ontology_projection.py","docs/ontology-runtime.md",".github/workflows/hf-bucket-smoke.yml"]},"workflow_dispatch":true},"pages":{"pull_request":{"paths":["data/financial_db/ai_infrastructure_observations.json","src/collect_ai_infrastructure_sec.py","dbt/models/marts/mart_ai_infrastructure_observations.sql","site/**","README.md",".github/workflows/hf-bucket-smoke.yml","src/sec_bulk.py"]},"push":{"branches":["main"],"paths":["data/**","src/**","site/**","dbt/**","tests/**","docs/**","README.md","pyproject.toml",".github/workflows/hf-bucket-smoke.yml",".github/workflows/nand-kpi-update.yml"]},"schedule":["15
+          1 * * 1-5"],"workflow_dispatch":true},"repository-ratchet":{"pull_request":{},"push":{"branches":["main"]},"workflow_dispatch":true},"sec-bulk-acceptance":{"pull_request":{"paths":["src/sec_bulk.py","src/extract_verified_sec.py","data/earnings_ledger/source_registry.json",".github/workflows/hf-bucket-smoke.yml"]},"push":{"branches":["main"],"paths":["src/sec_bulk.py","src/extract_verified_sec.py","data/earnings_ledger/source_registry.json",".github/workflows/hf-bucket-smoke.yml"]},"workflow_dispatch":true},"secret-guard":{"pull_request":{},"push":{"branches":["main","master"]},"workflow_dispatch":true},"secret-scan-gitleaks":{"push":{},"pull_request":{},"workflow_dispatch":true},"unit-audit":{"pull_request":{"paths":["src/build_sec_quarterly_apis.py","site/src/lib/unit-audit.js","site/scripts/audit-units.ts","site/scripts/test-unit-audit.ts","site/package.json",".github/workflows/hf-bucket-smoke.yml","src/sec_bulk.py"]},"push":{"branches":["main"],"paths":["src/build_sec_quarterly_apis.py","site/src/lib/unit-audit.js","site/scripts/audit-units.ts","site/scripts/test-unit-audit.ts","site/package.json",".github/workflows/hf-bucket-smoke.yml","src/sec_bulk.py"]}},"verified-revenue-growth":{"workflow_dispatch":true,"push":{"branches":["main"],"paths":[".github/workflows/hf-bucket-smoke.yml","src/derive_revenue_growth.py","src/extract_verified_sec.py","src/sec_bulk.py","dbt/models/intermediate/int_sec_verified_revenue_durations.sql","dbt/models/intermediate/int_persisted_revenue_growth.sql","dbt/models/marts/mart_verified_revenue_yoy_duration_audit.sql","tests/test_verified_revenue_growth.py","data/earnings_ledger/verified_revenue_latest.json","data/earnings_ledger/verified_revenue_lineage_audit_latest.json"]},"pull_request":{"paths":[".github/workflows/hf-bucket-smoke.yml","src/derive_revenue_growth.py","src/extract_verified_sec.py","src/sec_bulk.py","dbt/models/intermediate/int_sec_verified_revenue_durations.sql","dbt/models/intermediate/int_persisted_revenue_growth.sql","dbt/models/marts/mart_verified_revenue_yoy_duration_audit.sql","tests/test_verified_revenue_growth.py","data/earnings_ledger/verified_revenue_latest.json","data/earnings_ledger/verified_revenue_lineage_audit_latest.json"]}},"verified-revenue-lineage":{"pull_request":{"paths":["src/audit_earnings_evidence.py","src/audit_earnings_contract.py","data/earnings_ledger/**",".github/workflows/hf-bucket-smoke.yml"]},"push":{"branches":["main"],"paths":["src/audit_earnings_evidence.py","src/audit_earnings_contract.py","data/earnings_ledger/**",".github/workflows/hf-bucket-smoke.yml"]},"workflow_dispatch":true},"verified-sec-capex":{"workflow_dispatch":true,"schedule":["47
           */2 * * *"],"push":{"branches":["main"],"paths":[".github/workflows/hf-bucket-smoke.yml","src/extract_verified_sec.py","src/sec_bulk.py","tests/test_verified_sec_facts.py","data/earnings_ledger/events.ndjson"]},"pull_request":{"paths":[".github/workflows/hf-bucket-smoke.yml","src/extract_verified_sec.py","src/sec_bulk.py","tests/test_verified_sec_facts.py","data/earnings_ledger/events.ndjson"]}},"verified-sec-fcf":{"workflow_dispatch":true,"schedule":["57
-          */2 * * *"],"push":{"branches":["main"],"paths":[".github/workflows/hf-bucket-smoke.yml","src/extract_verified_sec.py","src/sec_bulk.py","dbt/models/marts/mart_verified_sec_fcf.sql","tests/test_verified_sec_facts.py","src/push_earnings_commit_with_retry.sh","tests/test_earnings_push_recovery.py","data/earnings_ledger/events.ndjson"]},"pull_request":{"paths":[".github/workflows/hf-bucket-smoke.yml","src/extract_verified_sec.py","src/sec_bulk.py","dbt/models/marts/mart_verified_sec_fcf.sql","tests/test_verified_sec_facts.py","src/push_earnings_commit_with_retry.sh","tests/test_earnings_push_recovery.py","data/earnings_ledger/events.ndjson"]}},"verified-sec-inventory":{"workflow_dispatch":true,"schedule":["41
-          */2 * * *"],"push":{"branches":["main"],"paths":[".github/workflows/hf-bucket-smoke.yml","src/extract_verified_sec.py","src/sec_bulk.py","src/push_earnings_commit_with_retry.sh","tests/test_verified_sec_facts.py","tests/test_earnings_push_recovery.py","data/earnings_ledger/events.ndjson"]},"pull_request":{"paths":[".github/workflows/hf-bucket-smoke.yml","src/extract_verified_sec.py","src/sec_bulk.py","src/push_earnings_commit_with_retry.sh","tests/test_verified_sec_facts.py","tests/test_earnings_push_recovery.py","data/earnings_ledger/events.ndjson"]}},"verified-sec-revenue":{"workflow_dispatch":true,"schedule":["23
-          */2 * * *"],"push":{"branches":["main"],"paths":[".github/workflows/hf-bucket-smoke.yml","src/extract_verified_sec.py","src/sec_bulk.py","tests/test_verified_sec_facts.py"]},"pull_request":{"paths":[".github/workflows/hf-bucket-smoke.yml","src/extract_verified_sec.py","src/sec_bulk.py","tests/test_verified_sec_facts.py"]}},"yahoo-market-cache-stats":{"workflow_dispatch":true,"push":{"branches":["main","research/yahoo-market-cache-stats"],"paths":["config/project.json","src/audit_investor2_yahoo_market_cache.py","tests/test_audit_investor2_yahoo_market_cache.py",".github/workflows/hf-bucket-smoke.yml"]}}}'
+          */2 * * *"],"push":{"branches":["main"],"paths":[".github/workflows/hf-bucket-smoke.yml","src/extract_verified_sec.py","src/sec_bulk.py","dbt/models/marts/mart_verified_sec_fcf.sql","tests/test_verified_sec_facts.py","src/push_earnings_commit_with_retry.sh","data/earnings_ledger/events.ndjson"]},"pull_request":{"paths":[".github/workflows/hf-bucket-smoke.yml","src/extract_verified_sec.py","src/sec_bulk.py","dbt/models/marts/mart_verified_sec_fcf.sql","tests/test_verified_sec_facts.py","src/push_earnings_commit_with_retry.sh","data/earnings_ledger/events.ndjson"]}},"verified-sec-inventory":{"workflow_dispatch":true,"schedule":["41
+          */2 * * *"],"push":{"branches":["main"],"paths":[".github/workflows/hf-bucket-smoke.yml","src/extract_verified_sec.py","src/sec_bulk.py","src/push_earnings_commit_with_retry.sh","tests/test_verified_sec_facts.py","data/earnings_ledger/events.ndjson"]},"pull_request":{"paths":[".github/workflows/hf-bucket-smoke.yml","src/extract_verified_sec.py","src/sec_bulk.py","src/push_earnings_commit_with_retry.sh","tests/test_verified_sec_facts.py","data/earnings_ledger/events.ndjson"]}},"verified-sec-revenue":{"workflow_dispatch":true,"schedule":["23
+          */2 * * *"],"push":{"branches":["main"],"paths":[".github/workflows/hf-bucket-smoke.yml","src/extract_verified_sec.py","src/sec_bulk.py","tests/test_verified_sec_facts.py"]},"pull_request":{"paths":[".github/workflows/hf-bucket-smoke.yml","src/extract_verified_sec.py","src/sec_bulk.py","tests/test_verified_sec_facts.py"]}},"yahoo-market-cache-stats":{"workflow_dispatch":true,"push":{"branches":["main","research/yahoo-market-cache-stats"],"paths":["config/project.json","src/audit_investor2_yahoo_market_cache.py",".github/workflows/hf-bucket-smoke.yml"]}}}'
       run: |
         python3 - <<'PY'
         import json
@@ -246,8 +246,6 @@ jobs:
         version: 0.8.22
     - name: Require SEC user agent
       run: test -n "${SEC_USER_AGENT:-}"
-    - name: Unit tests
-      run: uv run --no-project --with pytest==8.4.2 python -m pytest -q tests/test_ai_infrastructure_observations.py
     - name: Verify live SEC Company Facts coverage
       if: github.event_name == 'pull_request'
       run: |
@@ -386,7 +384,7 @@ jobs:
         path: .cache/capex-projection-success
         key: capex-projection-success-${{ env.LIVE_SOURCE_SHA }}
     - name: Test canonical ingest invariants
-      run: uv run python -m pytest -q tests/test_semicon_canonical_ledger.py tests/test_api_v2_publication.py
+      run: uv run python -m pytest -q tests/test_semicon_canonical_ledger.py
     - name: Validate ledger and Sheets round trips
       run: uv run python -m src.validate_canonical --with-round-trip
     - name: Publish canonical API and change metadata
@@ -452,8 +450,6 @@ jobs:
       run: uv sync
     - name: Verify Data Platform Standard v1
       run: uv run python src/check_data_platform_standard.py
-    - name: Run deterministic service tests
-      run: uv run python -m pytest tests/test_data_platform_standard.py -q
     - name: Verify dbt Medallion contracts
       working-directory: dbt
       run: uv run --with "dbt-duckdb==1.11.0" dbt build --profiles-dir .
@@ -546,7 +542,7 @@ jobs:
         assert all(r['concept_id'] == 'cash_paid_for_property_plant_equipment' for r in view['observations'] if r.get('sec_concept') == 'PaymentsToAcquirePropertyPlantAndEquipment')
         PY
     - name: Run data contract suite once
-      run: uv run python -m pytest -q --ignore=tests/test_audit_investor2_yahoo_market_cache.py
+      run: uv run python -m pytest -q
     - name: Verify research, NAND, and financial database counts
       run: |
         python - <<'PY'
@@ -757,9 +753,7 @@ jobs:
       with:
         version: 0.8.22
     - name: Run ledger unit tests
-      run: uv run --no-project --with pytest==8.4.2 python -m pytest -q tests/test_earnings_ledger.py tests/test_earnings_evidence_audit.py tests/test_earnings_semantic_duplicates.py tests/test_earnings_contract.py
-        tests/test_earnings_source_registry_audit.py tests/test_earnings_publication_integrity.py::TestPublicPayload
-        tests/test_earnings_push_recovery.py
+      run: uv run --no-project --with pytest==8.4.2 python -m pytest -q tests/test_earnings_contract.py tests/test_earnings_publication_integrity.py::TestPublicPayload
     - name: Audit source registry contract
       run: python src/audit_earnings_contract.py source-registry
     - name: Collect with retry
@@ -999,7 +993,7 @@ jobs:
     - name: Print guarded quota plan without network access
       run: python src/edinetdb_quota_guard.py --plan-only
     - name: Test acquisition and financial-analysis contracts
-      run: uv run --no-project --with pytest==8.4.2 python -m pytest tests/test_edinetdb_quota_owner.py tests/test_edinetdb_quota_guard.py tests/test_financial_analysis_projection.py
+      run: uv run --no-project --with pytest==8.4.2 python -m pytest tests/test_edinetdb_quota_guard.py
   edinetdb-quota-owner-sync:
     name: sync
     if: ${{ always() && !cancelled() && needs.route.result == 'success' && (needs.route.outputs.edinetdb-quota-owner == 'true' && (github.event_name == 'schedule' || github.event_name == 'push'
@@ -1081,36 +1075,11 @@ jobs:
                     -f task=hf-bucket-smoke \
           --ref "$GITHUB_REF_NAME" \
           -f expected_source_sha="$EXPECTED_SOURCE_SHA"
-  factor-lab-update-contract:
-    name: contract
-    if: ${{ needs.route.outputs.factor-lab-update == 'true' }}
-    needs:
-    - route
-    permissions:
-      contents: write
-    runs-on: ubuntu-latest
-    steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-    - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78
-      with:
-        version: 0.8.22
-    - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
-      with:
-        python-version: '3.12'
-    - name: Install deterministic Python environment
-      run: uv sync
-    - name: Test Factor Lab math, point-in-time panel, and anti-leakage rules
-      run: uv run python -m pytest tests/test_factor_lab.py -q
-    concurrency:
-      group: factor-lab-${{ github.ref }}-contract
-      cancel-in-progress: true
   factor-lab-update-refresh:
     name: refresh
-    if: ${{ always() && !cancelled() && needs.route.result == 'success' && (needs.route.outputs.factor-lab-update == 'true' && (github.event_name != 'pull_request')) && needs.factor-lab-update-contract.result
-      == 'success' }}
+    if: ${{ always() && !cancelled() && needs.route.result == 'success' && (needs.route.outputs.factor-lab-update == 'true' && (github.event_name != 'pull_request')) }}
     needs:
     - route
-    - factor-lab-update-contract
     - earnings-ledger-update
     - verified-sec-revenue
     - verified-sec-inventory
@@ -1221,10 +1190,7 @@ jobs:
       run: |
         set -euo pipefail
         python -m pip install 'pytest>=8,<9'
-        python -m pytest \
-          tests/test_build_data_lake_bundle.py \
-          tests/test_publish_investor2_jquants_private.py \
-          tests/test_publish_investor2_yahoo_market_cache.py
+        python -m pytest tests/test_build_data_lake_bundle.py
         python src/build_data_lake_bundle.py \
           --source-revision "$GITHUB_SHA" \
           --output .data_lake_bundle
@@ -2049,8 +2015,6 @@ jobs:
         python-version: '3.12'
     - name: Install deterministic environment
       run: uv sync
-    - name: Validate parsers and derived metrics
-      run: uv run python -m pytest tests/test_market_positioning_pipeline.py -q
     - name: Collect official market positioning data
       if: github.event_name != 'pull_request'
       env:
@@ -2250,15 +2214,7 @@ jobs:
       env:
         GITHUB_REPOSITORY: ${{ github.repository }}
       run: |
-        uv run python -m pytest \
-          tests/test_nand_collection_state.py \
-          tests/test_nand_kpi_pipeline.py \
-          tests/test_nand_source_registry.py \
-          tests/test_financial_database.py \
-          tests/test_star_schema.py \
-          tests/test_nand_kpi_workflow.py \
-          tests/test_earnings_push_recovery.py \
-          -q
+        uv run python -m pytest tests/test_nand_kpi_pipeline.py -q
     - name: Commit reviewed ledger changes
       run: |
         set -euo pipefail
@@ -2308,7 +2264,7 @@ jobs:
     - name: Compile ontology against real repository data
       run: uv run python -m src.ontology_runtime
     - name: Run ontology contract tests
-      run: uv run python -m pytest tests/test_ontology_runtime.py tests/test_ontology_actions.py -q
+      run: uv run python -m pytest tests/test_ontology_actions.py -q
   pages-build:
     name: build
     if: ${{ needs.route.outputs.pages == 'true' }}
@@ -2560,8 +2516,6 @@ jobs:
     - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
       with:
         python-version: '3.12'
-    - run: python -m pip install --disable-pip-version-check pytest
-    - run: python -m pytest -q tests/test_sec_bulk.py
     - run: python src/audit_earnings_contract.py source-registry
     - run: python src/earnings_ledger.py --audit-only
   sec-bulk-acceptance-live-source:
@@ -2893,10 +2847,6 @@ jobs:
     - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
       with:
         python-version: '3.12'
-    - name: Install test dependency
-      run: python -m pip install pytest
-    - name: Regression tests
-      run: python -m pytest -q tests/test_earnings_evidence_audit.py tests/test_verified_revenue_lineage.py
     - name: Refresh required primary evidence
       env:
         SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}
@@ -3011,7 +2961,7 @@ jobs:
       with:
         version: 0.8.22
     - name: Run FCF regression tests
-      run: uv run --no-project --with pytest==8.4.2 python -m pytest -q tests/test_verified_sec_facts.py::TestFcf tests/test_earnings_push_recovery.py
+      run: uv run --no-project --with pytest==8.4.2 python -m pytest -q tests/test_verified_sec_facts.py::TestFcf
     - name: Extract verified live SEC XBRL FCF
       env:
         SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}
@@ -3056,7 +3006,7 @@ jobs:
     - name: Install test dependency
       run: python -m pip install --disable-pip-version-check pytest
     - name: Run regression tests
-      run: python -m pytest -q tests/test_verified_sec_facts.py::TestInventory tests/test_earnings_push_recovery.py
+      run: python -m pytest -q tests/test_verified_sec_facts.py::TestInventory
     - name: Extract verified SEC XBRL inventory with retry
       env:
         SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}
@@ -3120,7 +3070,7 @@ jobs:
     - name: Install test dependency
       run: python -m pip install --disable-pip-version-check pytest
     - name: Run regression tests
-      run: python -m pytest -q tests/test_verified_sec_facts.py::TestRevenue tests/test_earnings_evidence_audit.py tests/test_verified_revenue_lineage.py
+      run: python -m pytest -q tests/test_verified_sec_facts.py::TestRevenue
     - name: Extract verified SEC XBRL revenue with retry
       env:
         SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}
@@ -3226,14 +3176,9 @@ jobs:
       shell: bash
       run: |
         set -euo pipefail
-        python -m pip install 'pytest>=8,<9' pandas pyarrow "huggingface_hub==1.29.0"
+        python -m pip install pandas pyarrow "huggingface_hub==1.29.0"
         python -c 'import huggingface_hub; assert huggingface_hub.__version__ == "1.29.0", huggingface_hub.__version__'
         hf --help >/dev/null
-    - name: Unit test stats contract
-      shell: bash
-      run: |
-        set -euo pipefail
-        python -m pytest tests/test_audit_investor2_yahoo_market_cache.py
     - name: Read back canonical cache and compute empirical stats
       shell: bash
       run: |

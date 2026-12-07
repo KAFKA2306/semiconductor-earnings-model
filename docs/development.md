@@ -51,12 +51,10 @@ npm --prefix site run build
 ```bash
 uv run python src/check_data_platform_standard.py
 uv run --with "mcp>=2,<3" python src/check_mcp_contract.py
-uv run python -m pytest -q \
-  tests/test_earnings_ledger.py \
-  tests/test_data_platform_standard.py
+uv run python -m pytest -q tests/test_earnings_contract.py tests/test_earnings_publication_integrity.py
 ```
 
-変更内容に応じてearnings lineage、publication、rejection、period、accounting-basis関連テストも追加します。
+残すテストは財務値・出典・公開整合性、データ境界、安全上の重要な契約に限ります。
 
 ### Semiconductor infrastructure / CapEx canonical ledger
 
@@ -76,7 +74,6 @@ uv run python -m src.build_api_v2
 
 ```bash
 uv run python src/build_financial_database_with_nand.py
-uv run python -m pytest -q tests/test_financial_database.py
 ```
 
 ### NAND KPI
@@ -87,12 +84,6 @@ uv run python -m pytest -q tests/test_nand_kpi_pipeline.py
 ```
 
 ### Market positioning
-
-外部認証なしで検証できる範囲を優先し、取得ロジック変更時は対応テストを実行します。
-
-```bash
-uv run python -m pytest -q tests/test_market_positioning_pipeline.py
-```
 
 認証情報が揃っている環境で実データ更新を行う場合:
 

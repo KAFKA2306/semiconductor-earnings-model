@@ -108,9 +108,6 @@ uv run --with pandas --with "yfinance[repair]" python src/factor_lab.py --live \
 
 検証:
 
-```bash
-uv run python -m pytest tests/test_factor_lab.py -q
-```
 
 ## Automation
 

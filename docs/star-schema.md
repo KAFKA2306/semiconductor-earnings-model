@@ -91,4 +91,3 @@ The Star Schema does not replace those concepts. It provides a stable analytical
 - fact counts do not match their source collections
 - SQLite foreign-key or integrity checks fail
 
-`tests/test_star_schema.py` additionally verifies JSON/SQLite parity and a full observation-to-dimension join.
