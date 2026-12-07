@@ -6,22 +6,44 @@ cast('0x' || substr(sha256(concat_ws('|', 'period', coalesce((record->>'period_s
 {%- endset %}
 {% set input_path = var('financial_star_input', '') %}
 {% set export_path = var('financial_star_export', '') %}
-{% set published_relations = {
-    "dimensions": ["dim_company", "dim_metric", "dim_period", "dim_source", "dim_value_type", "dim_scope", "dim_rule"],
-    "facts": ["fact_observation", "fact_derived_metric", "fact_evaluation", "fact_evidence_edge"]
+{% set fact_sources = {
+    "fact_observation": "observations", "fact_derived_metric": "derived_metrics",
+    "fact_evaluation": "evaluations", "fact_evidence_edge": "evidence_edges"
 } %}
+{% set dimension_names = ["dim_company", "dim_metric", "dim_period", "dim_source", "dim_value_type", "dim_scope", "dim_rule"] %}
+{% set published_relations = {"dimensions": dimension_names, "facts": fact_sources.keys()} %}
 {% set export_query %}
 copy (
-    select
-    {% for section, relations in published_relations.items() %}
-        struct_pack(
-        {% for name in relations %}
-            {{ name }} := coalesce(list(record order by row_key, ordinal)
-                filter (where relation = '{{ name }}'), []){{ ',' if not loop.last }}
+    with published as (
+        select
+        {% for section, relations in published_relations.items() %}
+            struct_pack(
+            {% for name in relations %}
+                {{ name }} := coalesce(list(record order by row_key, ordinal)
+                    filter (where relation = '{{ name }}'), []){{ ',' if not loop.last }}
+            {% endfor %}
+            ) as {{ section }}{{ ',' if not loop.last }}
         {% endfor %}
-        ) as {{ section }}{{ ',' if not loop.last }}
-    {% endfor %}
-    from {% raw %}{{ this }}{% endraw %}
+        from {% raw %}{{ this }}{% endraw %}
+    ),
+    source as (
+        select content::json as doc from read_text('{{ input_path | replace("'", "''") }}')
+    )
+    select published.*,
+        struct_pack(
+        {% for fact_name, source_name in fact_sources.items() %}
+            source_{{ source_name }} := case
+                when json_type(source.doc, '$.{{ source_name }}') <> 'ARRAY'
+                then error('expected array: {{ source_name }}')
+                else coalesce(json_array_length(source.doc, '$.{{ source_name }}'), 0)
+            end,
+            fact_{{ source_name }} := array_length(published.facts.{{ fact_name }}),
+        {% endfor %}
+        {% for name in dimension_names %}
+            {{ name }} := array_length(published.dimensions.{{ name }}){{ ',' if not loop.last }}
+        {% endfor %}
+        ) as counts
+    from published cross join source
 ) to '{{ export_path | replace("'", "''") }}' (format json, array true)
 {% endset %}
 {{ config(post_hook=[export_query] if export_path else []) }}

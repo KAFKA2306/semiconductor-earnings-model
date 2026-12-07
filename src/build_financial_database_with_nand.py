@@ -412,17 +412,7 @@ def build_star(financial: dict[str, Any]) -> dict[str, Any]:
         "facts": facts,
         "audit": {
             "status": "PASS",
-            "counts": {
-                "source_observations": len(financial.get("observations", [])),
-                "fact_observations": len(facts["fact_observation"]),
-                "source_derived_metrics": len(financial.get("derived_metrics", [])),
-                "fact_derived_metrics": len(facts["fact_derived_metric"]),
-                "source_evaluations": len(financial.get("evaluations", [])),
-                "fact_evaluations": len(facts["fact_evaluation"]),
-                "source_evidence_edges": len(financial.get("evidence_edges", [])),
-                "fact_evidence_edges": len(facts["fact_evidence_edge"]),
-                **{name: len(rows) for name, rows in dimensions.items()},
-            },
+            "counts": result["counts"],
         },
     }
     return {**core, "content_hash": canonical_hash(core)}
