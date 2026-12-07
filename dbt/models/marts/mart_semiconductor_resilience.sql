@@ -2,7 +2,6 @@
 {% set sec_paths = var('semiconductor_resilience_companyfacts', []) %}
 {% set export_path = var('semiconductor_resilience_export', '') %}
 {% set export_query -%}
-    {% if sec_paths %}
     select entity_id,
         to_json(map(
             list(record->>'metric' order by scenario_ordinal) filter (where kind = 'tag'),
@@ -14,10 +13,6 @@
             else 'insufficient_annual_resilience_facts' end as quantitative_status
     from {{ '{{ this }}' }}
     group by entity_id order by entity_id
-    {% else %}
-    select kind, entity_id, year_ordinal, record from {{ '{{ this }}' }}
-    order by kind, entity_id, year_ordinal, scenario_ordinal
-    {% endif %}
 {%- endset %}
 {{ config(post_hook=[
     "copy (" ~ export_query ~ ") to '" ~ (export_path | replace("'", "''")) ~ "' (format json, array true)"
@@ -45,35 +40,28 @@ with input as (
         (8, 'debt_total_fallback', false, ['LongTermDebtAndFinanceLeaseObligations', 'LongTermDebt'])
 ), source_facts as (
     {{ sec_companyfacts_us_gaap(sec_paths) }}
-    union all
-    select 'selection', doc->'selection'->'facts'
-    from input where coalesce(json_type(doc->'selection'), 'NULL') <> 'NULL'
 ), requests as (
     select entity_id, metric, annual, metadata->>'path' as path,
         case when metric = 'revenue' then [metadata->>'revenue_tag'] else tags end as tags
     from source_metadata cross join policy
-    union all
-    select 'selection', 'selection', (doc->'selection'->>'annual')::boolean, 'selection',
-        (doc->'selection'->'tags')::varchar[]
-    from input where coalesce(json_type(doc->'selection'), 'NULL') <> 'NULL'
 ), equivalents as (
     select ['RevenueFromContractWithCustomerExcludingAssessedTax', 'Revenues', 'SalesRevenueNet'] as revenue,
         ['PaymentsToAcquirePropertyPlantAndEquipment', 'PaymentsForAdditionsToPropertyPlantAndEquipment',
          'PaymentsToAcquireProductiveAssets'] as capex
 ), tag_requests as (
-    select entity_id, metric, annual, path, (doc->>'prefer_recency')::boolean as prefer_recency,
+    select entity_id, metric, annual, path,
         case
-            when annual and prefer_recency and len(tags) = 1 and list_contains(revenue, tags[1]) then tags || revenue
-            when annual and prefer_recency and len(tags) > 0 and list_has_all(capex, tags) then tags || capex
+            when annual and len(tags) = 1 and list_contains(revenue, tags[1]) then tags || revenue
+            when annual and len(tags) > 0 and list_has_all(capex, tags) then tags || capex
             else tags
         end as expanded
-    from requests cross join equivalents cross join input
+    from requests cross join equivalents
 ), tag_priorities as (
-    select entity_id, metric, annual, path, prefer_recency, t.tag, t.priority
+    select entity_id, metric, annual, path, t.tag, t.priority
     from tag_requests, lateral unnest(expanded) with ordinality t(tag, priority)
     qualify row_number() over (partition by entity_id, metric, t.tag order by t.priority) = 1
 ), candidates as (
-    select entity_id, metric, tag, priority, annual, prefer_recency,
+    select entity_id, metric, tag, priority, annual,
         f.key::bigint as ordinal, f.value as record,
         f.value->>'start' as period_start, f.value->>'end' as period_end
     from tag_priorities join source_facts using (path),
@@ -91,11 +79,10 @@ with input as (
 ), winning_tags as (
     select entity_id, metric, tag, priority
     from selected_filings
-    group by entity_id, metric, tag, priority, prefer_recency
+    group by entity_id, metric, tag, priority
     qualify row_number() over (
         partition by entity_id, metric
-        order by case when prefer_recency then max(period_end) end desc,
-            case when prefer_recency then count(*) end desc, priority
+        order by max(period_end) desc, count(*) desc, priority
     ) = 1
 ), picked as (
     select f.* replace (json_merge_patch(f.record,
@@ -123,13 +110,11 @@ with input as (
     where revenue is not null and operating_cash_flow is not null and capital_expenditures is not null and cash is not null
     qualify year_ordinal < 5
 ), raw_periods as (
-    select e.value as period from input, lateral json_each(doc, '$.periods') e
-    union all
     select json_object('entity_id', entity_id, 'year_ordinal', year_ordinal,
         {% for metric in ['cash','short_term_investments','operating_cash_flow','capital_expenditures','debt_current','debt_noncurrent','debt_total_reported'] %}
         '{{ metric }}', {{ metric }}->'val'{{ ',' if not loop.last }}
         {% endfor %}
-    ) from paired
+    ) as period from paired
 ), periods as (
     select json_extract_string(period, '$.entity_id') as entity_id,
         (period->>'year_ordinal')::integer as year_ordinal,
@@ -180,9 +165,6 @@ select 'tag', s.entity_id, null, p.ordinal, json_object('metric', p.metric, 'tag
 from source_metadata s cross join policy p left join winning_tags w
     on w.entity_id = s.entity_id and w.metric = p.metric
 union all
-select 'tag', entity_id, null, null, json_object('metric', metric, 'tag', tag)
-from winning_tags where metric = 'selection'
-union all
 select 'public_year', p.entity_id, p.year_ordinal, null, json_object(
     'period_start', p.period_start, 'period_end', p.period_end, 'fiscal_year', p.revenue->'fy',
     {% for metric in ['revenue','operating_cash_flow','capital_expenditures','cash','short_term_investments',
@@ -216,7 +198,3 @@ select 'public_year', p.entity_id, p.year_ordinal, null, json_object(
 )
 from paired p join balances b using (entity_id, year_ordinal)
 join source_metadata s using (entity_id)
-union all
-select 'selected', entity_id, null, null, json_object('metric', metric, 'annual', annual, 'fact', record)
-from picked
-where (select coalesce(bool_or((doc->>'return_selected')::boolean), false) from input)

@@ -11,7 +11,7 @@ import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from typing import Any, Iterable
+from typing import Any
 
 try:
     from src.sec_bulk import companyfacts_file
@@ -55,35 +55,13 @@ SCENARIOS = (
 )
 
 
-def choose_tag_rows(
-    facts: dict[str, Any], tags: Iterable[str], *, annual: bool, prefer_recency: bool = False
-) -> tuple[str | None, dict[Any, dict[str, Any]]]:
-    selected_tag = None
-    selected = {}
-    for row in financial_models([], selection={"facts": facts, "tags": list(tags), "annual": annual},
-                                prefer_recency=prefer_recency, return_selected=True):
-        if row["kind"] == "tag":
-            selected_tag = row["record"]["tag"]
-        elif row["kind"] == "selected":
-            fact = row["record"]["fact"]
-            key = (fact["start"], fact["end"]) if annual else fact["end"]
-            selected[key] = fact
-    return selected_tag, selected
-
-
-def financial_models(
-    periods: list[dict[str, Any]], scenarios=SCENARIOS, *, selection: dict[str, Any] | None = None,
-    prefer_recency: bool = False, return_selected: bool = False,
-    company_sources: dict[str, Any] | None = None,
-) -> list[dict[str, Any]]:
-    if not periods and not selection and not company_sources:
+def financial_models(company_sources: dict[str, Any]) -> list[dict[str, Any]]:
+    if not company_sources:
         return []
     with TemporaryDirectory(prefix="semiconductor-resilience-") as temp:
         work = Path(temp)
         source, output = work / "input.json", work / "results.json"
-        source.write_text(json.dumps({"periods": periods, "scenarios": scenarios, "selection": selection,
-                                      "prefer_recency": prefer_recency, "return_selected": return_selected,
-                                      "company_sources": company_sources or {}}),
+        source.write_text(json.dumps({"scenarios": SCENARIOS, "company_sources": company_sources}),
                           encoding="utf-8")
         subprocess.run(
             ["uv", "run", "--no-project", "--with", "dbt-duckdb==1.11.0", "dbt", "run",
@@ -92,17 +70,11 @@ def financial_models(
              "--vars", json.dumps({"semiconductor_resilience_input": str(source),
                                    "semiconductor_resilience_export": str(output),
                                    "semiconductor_resilience_companyfacts":
-                                       sorted({company["path"] for company in (company_sources or {}).values()})})],
+                                       sorted({company["path"] for company in company_sources.values()})})],
             cwd=Path(__file__).resolve().parents[1] / "dbt",
             env={**os.environ, "SEMICON_DBT_DATABASE": str(work / "resilience.duckdb")}, check=True,
         )
         return json.loads(output.read_text(encoding="utf-8"))
-
-
-def scenario_result(liquid_reserve: int, operating_cash_flow: int, capex: int, scenario: dict[str, Any]) -> dict[str, Any]:
-    rows = financial_models([{"entity_id": "scenario", "year_ordinal": 0, "cash": liquid_reserve,
-                             "operating_cash_flow": operating_cash_flow, "capital_expenditures": capex}], [scenario])
-    return next(row["record"] for row in rows if row["kind"] == "scenario")
 
 
 def build_companies(
@@ -122,7 +94,7 @@ def build_companies(
                 **entity, "availability": "sec_companyfacts", "quantitative_status": "insufficient_annual_resilience_facts",
                 "selected_tags": {}, "years": [], "scenarios": [],
             }
-        rows = financial_models([], prefer_recency=True, company_sources=source_info)
+        rows = financial_models(source_info)
 
     for row in rows:
         company = companies[row.pop("entity_id")]
