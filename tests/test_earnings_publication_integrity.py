@@ -504,7 +504,9 @@ class TestCrossLedgerIdentity:
 
     def test_invalid_url_is_not_invented_but_event_id_still_provides_identity(self):
         row = {"event_id": "a", "source_adapter": "tdnet_public", "source_url": "not-a-url"}
-        assert publication.identity_keys(row) == {"event_id:a"}
+        result = publication.audit_cross_ledger_identity([row], [])
+        assert result["status"] == "PASS"
+        assert result["accepted_identity_keys_total"] == 1
 
 
 def source_registry() -> dict:

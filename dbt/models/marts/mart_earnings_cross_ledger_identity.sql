@@ -5,15 +5,31 @@
     ~ (destination | replace("'", "''")) ~ "' (format json, array true)"
 ] if destination else []) }}
 
-with filings as (
+{% set whitespace = '[\\x09-\\x0d\\x1c-\\x20\\x{0085}\\p{Z}]' %}
+with input_rows as (
     {% if input %}
     select *
     from read_ndjson('{{ input | replace("'", "''") }}',
-        columns = {ledger: 'VARCHAR', ordinal: 'BIGINT', event_id: 'VARCHAR', identities: 'VARCHAR[]'})
+        columns = {ledger: 'VARCHAR', ordinal: 'BIGINT', record: 'JSON', normalized_url: 'VARCHAR'})
     {% else %}
-    select null::varchar as ledger, null::bigint as ordinal, null::varchar as event_id,
-        null::varchar[] as identities where false
+    select null::varchar as ledger, null::bigint as ordinal, null::json as record,
+        null::varchar as normalized_url where false
     {% endif %}
+), identifiers as (
+    select ledger, ordinal, normalized_url,
+        case when json_type(record, '$.event_id') = 'VARCHAR' then record->>'event_id' end as event_id,
+        case when (record->>'source_adapter') = 'sec_edgar' and json_type(record, '$.accession_number') = 'VARCHAR'
+            then replace(record->>'accession_number', '-', '') end as accession
+    from input_rows
+), cleaned as (
+    select *, nullif(regexp_replace(event_id, '^{{ whitespace }}+|{{ whitespace }}+$', '', 'g'), '') as event_key,
+        nullif(regexp_replace(accession, '^{{ whitespace }}+|{{ whitespace }}+$', '', 'g'), '') as accession_key
+    from identifiers
+), filings as (
+    select ledger, ordinal, case when event_key is not null then event_id end as event_id,
+        list_filter(['event_id:' || event_key, 'sec_accession:' || accession_key,
+            'source_url:' || normalized_url], lambda key: key is not null) as identities
+    from cleaned
 ), identity_index as (
     select ledger, identity, arg_min(event_id, ordinal) as first_event_id
     from filings, lateral unnest(identities) as k(identity)

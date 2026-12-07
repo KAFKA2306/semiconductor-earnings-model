@@ -315,27 +315,6 @@ def normalize_url(value: object) -> str | None:
     return urlunsplit((parts.scheme.lower(), parts.netloc.lower(), parts.path, parts.query, ""))
 
 
-def identity_keys(row: dict[str, Any]) -> set[str]:
-    keys: set[str] = set()
-
-    event_id = row.get("event_id")
-    if isinstance(event_id, str) and event_id.strip():
-        keys.add(f"event_id:{event_id.strip()}")
-
-    source_adapter = row.get("source_adapter")
-    accession = row.get("accession_number")
-    if source_adapter == "sec_edgar" and isinstance(accession, str) and accession.strip():
-        normalized_accession = accession.replace("-", "").strip()
-        if normalized_accession:
-            keys.add(f"sec_accession:{normalized_accession}")
-
-    source_url = normalize_url(row.get("source_url"))
-    if source_url:
-        keys.add(f"source_url:{source_url}")
-
-    return keys
-
-
 def audit_cross_ledger_identity(accepted: list[dict], rejected: list[dict]) -> dict:
     with TemporaryDirectory(prefix="earnings-identity-") as temp:
         work = Path(temp)
@@ -343,12 +322,11 @@ def audit_cross_ledger_identity(accepted: list[dict], rejected: list[dict]) -> d
         with source.open("w", encoding="utf-8") as port:
             for ledger, rows in (("accepted", accepted), ("rejected", rejected)):
                 for ordinal, row in enumerate(rows, start=1):
-                    event_id = row.get("event_id")
                     port.write(json.dumps({
                         "ledger": ledger,
                         "ordinal": ordinal,
-                        "event_id": event_id if isinstance(event_id, str) and event_id.strip() else None,
-                        "identities": sorted(identity_keys(row)),
+                        "record": {key: row.get(key) for key in ("event_id", "source_adapter", "accession_number")},
+                        "normalized_url": normalize_url(row.get("source_url")),
                     }, ensure_ascii=False) + "\n")
         _dbt_export(
             "mart_earnings_cross_ledger_identity", work,
