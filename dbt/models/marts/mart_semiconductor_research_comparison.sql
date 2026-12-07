@@ -25,11 +25,10 @@ copy (
         from rows where kind = 'classification' group by entity_id
     )
     select (
-        select coalesce(list(struct_pack(
-            company := case when r.record is null then c.record else to_json(map_concat(
-                c.record::map(varchar, json), (r.record->'fields')::map(varchar, json))) end,
-            reason_inputs := r.record->'reason_inputs'
-        ) order by c.first_ordinal), [])
+        select coalesce(list(
+            case when r.record is null then c.record else to_json(map_concat(
+                c.record::map(varchar, json), (r.record->'fields')::map(varchar, json))) end
+            order by c.first_ordinal), [])
         from companies c left join classifications r using (entity_id)
     ) as companies,
         coalesce(list(record order by entity_id, ordinal) filter (where kind = 'group'), []) as peer_groups,
@@ -192,7 +191,7 @@ with source as (
     group by m.id, m.metric, m.ordinal, m.value
 ), peer_contexts as (
     select id, json_group_object(metric, json_object('peer_median', peer_median, 'peer_count', peer_count,
-        'peer_percentile', peer_percentile)) as peer_context
+        'peer_percentile', printf('%.4f', peer_percentile)::double)) as peer_context
     from peers group by id
 ), peer_medians as (
     select peer_group_id, metric, median(value) as value
@@ -265,6 +264,15 @@ select 'classification', id, ordinal,
         'fields', json_object(
             'classification', classification, 'metrics', metrics, 'evaluations', coalesce(evaluations, []),
             'peer_context', coalesce(peer_context, '{}'::json), 'latest_quarter_period', quarter->'period_end',
+            'classification_reasons', list_filter([
+                case when self_funding then '深い下振れ後もFCF黒字'
+                    else '深い下振れ耐久 ' || coalesce(metrics->>'severe_runway_years', 'None') || '年' end,
+                'FCF黒字 ' || positive_years || '/' || years || '年',
+                case when metrics->>'net_liquidity_usd' is null then '純流動性は負債fact不足'
+                    when (metrics->>'net_liquidity_usd')::double >= 0 then '純流動性は非負' else '純流動性は負' end,
+                printf('直近営業利益率 %.1f%%', (metrics->>'operating_margin')::double * 100),
+                printf('データ充足率 %.0f%%', (metrics->>'data_completeness')::double * 100)
+            ], lambda reason: reason is not null),
             'quality', json_object('selected_tags', company->'quality'->'selected_tags', 'required_checks', checks,
                 'flags', list_filter([
                     case when years < 5 then 'annual_history_under_five_years' end,
@@ -273,8 +281,7 @@ select 'classification', id, ordinal,
                     case when company->'quality'->'selected_tags'->>'capital_expenditures' = 'PaymentsToAcquireProductiveAssets' then 'alternative_capex_concept' end,
                     case when not checks.quarterly_profit then 'quarterly_profit_unavailable' end,
                     case when prior is null then 'prior_year_comparable_quarter_unavailable' end
-                ], lambda flag: flag is not null))),
-        'reason_inputs', json_object('positive_years', positive_years, 'self_funding', self_funding))
+                ], lambda flag: flag is not null))))
 from companies
 left join company_evaluations using (id)
 left join peer_contexts using (id)

@@ -99,15 +99,10 @@ def financial_models(
         return json.loads(output.read_text(encoding="utf-8"))
 
 
-def scenario_record(record: dict[str, Any]) -> dict[str, Any]:
-    runway = record["liquid_reserve_runway_years"]
-    return {**record, "liquid_reserve_runway_years": None if runway is None else round(runway, 2)}
-
-
 def scenario_result(liquid_reserve: int, operating_cash_flow: int, capex: int, scenario: dict[str, Any]) -> dict[str, Any]:
     rows = financial_models([{"entity_id": "scenario", "year_ordinal": 0, "cash": liquid_reserve,
                              "operating_cash_flow": operating_cash_flow, "capital_expenditures": capex}], [scenario])
-    return scenario_record(next(row["record"] for row in rows if row["kind"] == "scenario"))
+    return next(row["record"] for row in rows if row["kind"] == "scenario")
 
 
 def build_companies(
@@ -131,7 +126,6 @@ def build_companies(
 
     for row in rows:
         company = companies[row.pop("entity_id")]
-        row["scenarios"] = [scenario_record(scenario) for scenario in row["scenarios"]]
         company.update(row)
     return list(companies.values())
 
@@ -148,24 +142,6 @@ def write_json(path: Path, payload: dict[str, Any]) -> None:
 
 def load(path: Path) -> dict[str, Any]:
     return json.loads(path.read_text(encoding="utf-8"))
-
-
-def format_company_comparison(company: dict[str, Any], reason_inputs: dict[str, Any]) -> None:
-    metrics = company["metrics"]
-    for record in company["peer_context"].values():
-        rank = record["peer_percentile"]
-        record["peer_percentile"] = None if rank is None else round(rank, 4)
-    years = company["history_years"]
-    operating_margin, net_liquidity = metrics["operating_margin"], metrics["net_liquidity_usd"]
-    reasons = [
-        "深い下振れ後もFCF黒字" if reason_inputs["self_funding"] else f"深い下振れ耐久 {metrics['severe_runway_years']}年",
-        f"FCF黒字 {reason_inputs['positive_years']}/{years}年",
-        "純流動性は負債fact不足" if net_liquidity is None else "純流動性は非負" if net_liquidity >= 0 else "純流動性は負",
-    ]
-    if operating_margin is not None:
-        reasons.append(f"直近営業利益率 {operating_margin:.1%}")
-    reasons.append(f"データ充足率 {metrics['data_completeness']:.0%}")
-    company["classification_reasons"] = reasons
 
 
 def build_comparison(resilience: list[dict[str, Any]], profit: list[dict[str, Any]], benchmark: dict[str, Any]) -> tuple[
@@ -186,13 +162,7 @@ def build_comparison(resilience: list[dict[str, Any]], profit: list[dict[str, An
             env={**os.environ, "SEMICON_DBT_DATABASE": str(work / "comparison.duckdb")}, check=True,
         )
         result, = json.loads(output.read_text(encoding="utf-8"))
-    companies = []
-    for row in result["companies"]:
-        company = row["company"]
-        if row["reason_inputs"] is not None:
-            format_company_comparison(company, row["reason_inputs"])
-        companies.append(company)
-    return companies, result["peer_groups"], result["summary"], result["database"]
+    return result["companies"], result["peer_groups"], result["summary"], result["database"]
 
 
 def publish_research(resilience: dict[str, Any]) -> None:

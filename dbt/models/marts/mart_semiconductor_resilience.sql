@@ -168,7 +168,7 @@ select 'scenario' as kind, entity_id, year_ordinal, scenario_ordinal,
     json_object('scenario_id', scenario_id, 'stressed_operating_cash_flow_usd', stressed_operating_cash_flow_usd,
         'stressed_capital_expenditures_usd', stressed_capital_expenditures_usd, 'stressed_free_cash_flow_usd',
         stressed_free_cash_flow_usd, 'annual_cash_burn_usd', annual_cash_burn_usd,
-        'liquid_reserve_runway_years', liquid_reserve_runway_years, 'runway_band', case
+        'liquid_reserve_runway_years', printf('%.2f', liquid_reserve_runway_years)::double, 'runway_band', case
             when annual_cash_burn_usd = 0 then 'self_funding'
             when liquid_reserve_runway_years >= 5 then 'five_years_plus'
             when liquid_reserve_runway_years >= 2 then 'two_to_five_years'
