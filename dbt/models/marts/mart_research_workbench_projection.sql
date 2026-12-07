@@ -345,11 +345,16 @@ union all
 select 'activity', id, json_object('change_type', change_type, 'order', activity_order)
 from classified
 union all
-select 'capacity_project', record->>'project_id', json_object()
-from projects
-where record->>'capacity_before' is not null
-   or record->>'capacity_after' is not null
-   or coalesce(record->>'capacity_metric', '') <> ''
+select 'capacity_project', d.id, json_object('order', (d.record->>'order')::bigint)
+from disclosure_workbench d
+where d.kind = 'project_row'
+  and exists (
+    select 1 from projects p
+    where (p.record->>'project_id') is not distinct from d.id
+      and (p.record->>'capacity_before' is not null
+        or p.record->>'capacity_after' is not null
+        or coalesce(p.record->>'capacity_metric', '') <> '')
+  )
 union all
 select kind, id, record from identity_rows where kind in ('project_identity', 'evidence_identity')
 union all

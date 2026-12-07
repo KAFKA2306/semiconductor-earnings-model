@@ -47,7 +47,6 @@ const equipmentInterpretation = {
 };
 const equipmentPct = (value) => value == null ? '—' : (value > 0 ? '+' : '') + value.toFixed(1) + '%';
 const activityProjection = projection.filter(row => row.kind === 'activity');
-const capacityIds = new Set(projection.filter(row => row.kind === 'capacity_project').map(row => row.id));
 
 const entities = entitiesDoc.entities || [];
 const projects = projectsDoc.projects || [];
@@ -65,7 +64,11 @@ const projectRows = projectedRows('project_row', projects);
 const evidenceRows = projectedRows('evidence_row', events);
 const companyRows = projectedRows('company_row', entities);
 
-const capacityRows = projectRows.filter(row => capacityIds.has(row.id));
+const capacityRows = projection.filter(row => row.kind === 'capacity_project').map(({id, record}) => {
+  const row = projectRows[record.order];
+  if (!row || row.id !== id) throw new Error('Unknown dbt capacity project: ' + id);
+  return row;
+});
 const facilityRows = projection.filter(row => row.kind === 'facility_row')
   .map(({record}) => ({...record.row, raw: facilities[record.order]}));
 
