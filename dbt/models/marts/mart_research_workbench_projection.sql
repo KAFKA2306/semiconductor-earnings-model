@@ -323,6 +323,20 @@ with projects as (
         ) v(position, name, value)
         where value is not null
     ) provenance
+), quality_workbench as (
+    select id, json_object(
+        'order', row_number() over (order by
+            icu_sort_key(coalesce(record->'row'->>'quality', ''), 'en_us'),
+            case kind when 'project_row' then 0 when 'evidence_row' then 1 else 2 end,
+            (record->>'order')::bigint),
+        'source_kind', kind,
+        'source_order', (record->>'order')::bigint
+    ) as record
+    from (
+        select kind, id, record from disclosure_workbench
+        union all
+        select 'facility_row', id, record from facility_workbench
+    )
 )
 select 'company' as kind, id, record from company_records
 union all
@@ -342,6 +356,8 @@ union all
 select kind, id, record from disclosure_workbench
 union all
 select 'facility_row', id, record from facility_workbench
+union all
+select 'quality_row', id, record from quality_workbench
 union all
 select 'financial_row', id, record from financial_workbench
 union all
