@@ -48,12 +48,12 @@ with projects as (
     qualify row_number() over (partition by entity_id order by e.key::bigint desc) = 1
 ), issuer_references as (
     select 'project_identity' as kind, record->>'project_id' as id,
-        record->>'entity_id' as entity_id, null::varchar as facility_country
+        record->>'entity_id' as entity_id, null::varchar as facility_country, record as source_row
     from projects
     union all
-    select 'evidence_identity', record->>'event_id', record->>'entity_id', null::varchar from events
+    select 'evidence_identity', record->>'event_id', record->>'entity_id', null::varchar, record from events
     union all
-    select 'facility_identity', f.value->>'facility_id', f.value->>'entity_id', nullif(f.value->>'country', '')
+    select 'facility_identity', f.value->>'facility_id', f.value->>'entity_id', nullif(f.value->>'country', ''), f.value
     from read_text('{{ var("repo_root") | replace("'", "''") }}/site/public/api/v2/facilities/index.json'),
         lateral json_each(content::json, '$.facilities') f
 ), financial_snapshot as (
@@ -110,7 +110,20 @@ select r.kind, r.id, json_object(
     'company', coalesce(nullif(issuer->>'company_name', ''), nullif(issuer->>'name', ''), r.entity_id),
     'ticker', coalesce(nullif(issuer->>'security_code', ''), nullif(issuer->>'ticker', ''), r.entity_id),
     'role', coalesce(issuer->>'role', ''),
-    'country', coalesce(r.facility_country, nullif(issuer->>'country', ''), '')
+    'country', coalesce(r.facility_country, nullif(issuer->>'country', ''), ''),
+    'quality_label', case r.source_row->>'quality_flag'
+        when 'primary_source_extracted' then 'Primary' when 'imported_unverified' then 'Imported'
+        else coalesce(nullif(r.source_row->>'quality_flag', ''), 'Unknown') end,
+    'target_date', case r.kind
+        when 'project_identity' then coalesce(nullif(r.source_row->>'period_end', ''),
+            nullif(r.source_row->>'planned_start', ''), r.source_row->>'production_start')
+        when 'evidence_identity' then coalesce(nullif(r.source_row->>'period_end', ''), r.source_row->>'announcement_date')
+        when 'facility_identity' then coalesce(nullif(r.source_row->>'fiscal_year', '0'), '')
+    end,
+    -- Keep the full amount object (value, unit, and qualifiers) from the selected source field.
+    'capex', coalesce(
+        nullif(r.source_row->'capex_plan', 'null'::json),
+        nullif(r.source_row->'capex_actual', 'null'::json))
 ) as record
 from issuer_references r left join issuers i using (entity_id)
 union all

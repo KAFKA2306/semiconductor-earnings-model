@@ -65,23 +65,22 @@ const identity = (kind, id) => {
   return row;
 };
 const prov = (row) => row?.provenance?.[0] || {};
-const capexAmount = (project) => project.capex_plan || project.capex_actual || null;
-const qualityLabel = (q) => q === 'primary_source_extracted' ? 'Primary' : q === 'imported_unverified' ? 'Imported' : (q || 'Unknown');
 
 const projectRows = projects.map((p) => {
   const pv = prov(p);
+  const {capex, target_date, quality_label, ...issuer} = identity('project', p.project_id);
   return {
     id: p.project_id, type: 'project', entity_id: p.entity_id,
-    ...identity('project', p.project_id),
+    ...issuer,
     project_name: p.project_name, product: p.product, technology: p.technology,
     location: p.location, status: p.status, event_type: p.event_type,
-    capex: capexAmount(p), currency: p.currency,
+    capex, currency: p.currency,
     capacity_before: p.capacity_before, capacity_after: p.capacity_after,
     capacity_metric: p.capacity_metric, capacity_unit: p.capacity_unit,
-    target_date: p.period_end || p.planned_start || p.production_start,
+    target_date,
     period_end: p.period_end, production_start: p.production_start,
     demand_evidence: p.demand_evidence, customer_commitment: p.customer_commitment,
-    quality: p.quality_flag, quality_label: qualityLabel(p.quality_flag),
+    quality: p.quality_flag, quality_label,
     source_system: p.source_system, source_url: p.source_url, source_doc_id: p.source_doc_id,
     import_source: pv.import_source, import_record_id: pv.import_record_id, imported_at: pv.imported_at,
     raw: p,
@@ -110,11 +109,12 @@ const companyRows = entities.map((e) => {
 const capacityRows = projectRows.filter(row => capacityIds.has(row.id));
 const evidenceRows = events.map((ev) => {
   const pv = prov(ev);
+  const {capex: _, target_date, quality_label, ...issuer} = identity('evidence', ev.event_id);
   return {
     id: ev.event_id, type: 'evidence', entity_id: ev.entity_id,
-    ...identity('evidence', ev.event_id), project_name: ev.project_name,
-    status: ev.status, event_type: ev.event_type, target_date: ev.period_end || ev.announcement_date,
-    evidence: ev.evidence_text, quality: ev.quality_flag, quality_label: qualityLabel(ev.quality_flag),
+    ...issuer, project_name: ev.project_name,
+    status: ev.status, event_type: ev.event_type, target_date,
+    evidence: ev.evidence_text, quality: ev.quality_flag, quality_label,
     source_system: ev.source_system, source_url: ev.source_url, source_doc_id: ev.source_doc_id,
     import_source: pv.import_source, import_record_id: pv.import_record_id, imported_at: pv.imported_at, raw: ev,
   };
@@ -122,11 +122,12 @@ const evidenceRows = events.map((ev) => {
 
 const facilityRows = facilities.map((f) => {
   const pv = prov(f);
+  const {capex: _, target_date, quality_label, ...issuer} = identity('facility', f.facility_id);
   return {
     id: f.facility_id, type: 'facility', entity_id: f.entity_id,
-    ...identity('facility', f.facility_id), project_name: f.facility_name,
-    location: f.location, status: 'Facility', target_date: f.fiscal_year ? String(f.fiscal_year) : '',
-    land_area_m2: f.land_area_m2, quality: f.quality_flag, quality_label: qualityLabel(f.quality_flag),
+    ...issuer, project_name: f.facility_name,
+    location: f.location, status: 'Facility', target_date,
+    land_area_m2: f.land_area_m2, quality: f.quality_flag, quality_label,
     source_system: f.source_system, source_url: f.source_url, source_doc_id: f.source_doc_id,
     import_source: pv.import_source, imported_at: pv.imported_at, raw: f,
   };
