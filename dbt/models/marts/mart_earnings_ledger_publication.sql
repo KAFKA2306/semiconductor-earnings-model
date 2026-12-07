@@ -26,7 +26,7 @@ copy (
     )
     select coalesce(list(
         case when record->>'unit' = 'USD' then json_merge_patch(record, json_object(
-            'display_value', (record->'value')::hugeint // 1000000, 'display_unit', 'USD M'
+            'display_value', trunc((record->'value')::double / 1000000)::hugeint, 'display_unit', 'USD M'
         )) else json_merge_patch(record, json_object(
             'display_value', record->'value', 'display_unit', record->'unit'
         )) end order by ordinal
