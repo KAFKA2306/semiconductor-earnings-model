@@ -2379,38 +2379,49 @@ jobs:
         set -euo pipefail
         test -n "$PAGE_URL"
         base="${PAGE_URL%/}"
-        test "$(curl -fsS -o /dev/null -w '%{http_code}' "$base/")" = "200"
-        test "$(curl -fsS -o /dev/null -w '%{http_code}' "$base/companies/")" = "200"
-        test "$(curl -fsS -o /dev/null -w '%{http_code}' "$base/financials/")" = "200"
-        test "$(curl -fsS -o /dev/null -w '%{http_code}' "$base/capacity/")" = "200"
-        test "$(curl -fsS -o /dev/null -w '%{http_code}' "$base/facilities/")" = "200"
-        test "$(curl -fsS -o /dev/null -w '%{http_code}' "$base/activity/")" = "200"
-        test "$(curl -fsS -o /dev/null -w '%{http_code}' "$base/evidence/")" = "200"
-        test "$(curl -fsS -o /dev/null -w '%{http_code}' "$base/quality/")" = "200"
-        test "$(curl -fsS -o /dev/null -w '%{http_code}' "$base/earnings/")" = "200"
-        test "$(curl -fsS -o /dev/null -w '%{http_code}' "$base/model/")" = "200"
-        test "$(curl -fsS -o /dev/null -w '%{http_code}' "$base/resilience/")" = "200"
-        test "$(curl -fsS -o /dev/null -w '%{http_code}' "$base/api/v1/index.json")" = "200"
-        test "$(curl -fsS -o /dev/null -w '%{http_code}' "$base/api/v1/ai-infrastructure/index.json")" = "200"
-        test "$(curl -fsS -o /dev/null -w '%{http_code}' "$base/api/v1/semiconductor-profit/index.json")" = "200"
-        test "$(curl -fsS -o /dev/null -w '%{http_code}' "$base/api/v1/semiconductor-resilience/index.json")" = "200"
-        test "$(curl -fsS -o /dev/null -w '%{http_code}' "$base/api/v1/demand/index.json")" = "200"
-        test "$(curl -fsS -o /dev/null -w '%{http_code}' "$base/api/v2/semiconductor-research/index.json")" = "200"
-        test "$(curl -fsS -o /dev/null -w '%{http_code}' "$base/api/v3/financial-database/index.json")" = "200"
-        test "$(curl -fsS -o /dev/null -w '%{http_code}' "$base/api/v3/financial-database/star-schema.json")" = "200"
-        test "$(curl -fsS -o /dev/null -w '%{http_code}' "$base/api/v3/financial-database/financial.db")" = "200"
-        test "$(curl -fsS -o /dev/null -w '%{http_code}' "$base/data/quant-audit.json")" = "200"
+        public_response="$(mktemp)"
+        trap 'rm -f "$public_response"' EXIT
+        public_get() {
+          curl -fsS --retry 2 --retry-max-time 12 --output "$1" --write-out '%{http_code}' "${@:2}"
+        }
+        read_public() {
+          local status
+          status="$(public_get "$public_response" --location "$1")" && test "$status" = 200 && cat "$public_response"
+        }
+        for pathname in / \
+          /companies/ \
+          /financials/ \
+          /capacity/ \
+          /facilities/ \
+          /activity/ \
+          /evidence/ \
+          /quality/ \
+          /earnings/ \
+          /model/ \
+          /resilience/ \
+          /api/v1/index.json \
+          /api/v1/ai-infrastructure/index.json \
+          /api/v1/semiconductor-profit/index.json \
+          /api/v1/semiconductor-resilience/index.json \
+          /api/v1/demand/index.json \
+          /api/v2/semiconductor-research/index.json \
+          /api/v3/financial-database/index.json \
+          /api/v3/financial-database/star-schema.json \
+          /api/v3/financial-database/financial.db \
+          /data/quant-audit.json; do
+          test "$(public_get /dev/null "$base$pathname")" = 200
+        done
 
-        projects_html="$(curl -fsSL "$base/projects/")"
-        root_html="$(curl -fsSL "$base/")"
-        earnings_html="$(curl -fsSL "$base/earnings/")"
-        model_html="$(curl -fsSL "$base/model/")"
-        resilience_html="$(curl -fsSL "$base/resilience/")"
-        ai_json="$(curl -fsSL "$base/api/v1/ai-infrastructure/index.json")"
-        resilience_json="$(curl -fsSL "$base/api/v1/semiconductor-resilience/index.json")"
-        research_json="$(curl -fsSL "$base/api/v2/semiconductor-research/index.json")"
-        financial_json="$(curl -fsSL "$base/api/v3/financial-database/index.json")"
-        star_json="$(curl -fsSL "$base/api/v3/financial-database/star-schema.json")"
+        projects_html="$(read_public "$base/projects/")"
+        root_html="$(read_public "$base/")"
+        earnings_html="$(read_public "$base/earnings/")"
+        model_html="$(read_public "$base/model/")"
+        resilience_html="$(read_public "$base/resilience/")"
+        ai_json="$(read_public "$base/api/v1/ai-infrastructure/index.json")"
+        resilience_json="$(read_public "$base/api/v1/semiconductor-resilience/index.json")"
+        research_json="$(read_public "$base/api/v2/semiconductor-research/index.json")"
+        financial_json="$(read_public "$base/api/v3/financial-database/index.json")"
+        star_json="$(read_public "$base/api/v3/financial-database/star-schema.json")"
         financial_hash="$(jq -er '.content_hash' <<< "$financial_json")"
         resilience_hash="$(jq -er '.content_hash' <<< "$resilience_json")"
         research_hash="$(jq -er '.content_hash' <<< "$research_json")"
@@ -2429,8 +2440,8 @@ jobs:
 
         grep -Fq "data-earnings-page" <<< "$earnings_html"
         grep -Fq "半導体企業の四半期決算" <<< "$earnings_html"
-        company_id="$(jq -er '[.companies[] | select(.quarters | length > 0)][0].id' <<< "$(curl -fsSL "$base/api/v1/semiconductor-profit/index.json")")"
-        company_html="$(curl -fsSL "$base/earnings/$company_id/")"
+        company_id="$(jq -er '[.companies[] | select(.quarters | length > 0)][0].id' <<< "$(read_public "$base/api/v1/semiconductor-profit/index.json")")"
+        company_html="$(read_public "$base/earnings/$company_id/")"
         grep -Fq "/earnings/$company_id/" <<< "$root_html"
         grep -Fq "https://www.sec.gov/Archives/" <<< "$company_html"
         grep -Fq "data-build-sha=\"$EXPECTED_BUILD_SHA\"" <<< "$company_html"
