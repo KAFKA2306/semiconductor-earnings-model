@@ -1,4 +1,4 @@
-{% set input_path = var('primary_sec_quarter_input', '') %}
+{% set sec_paths = var('primary_sec_quarter_companyfacts', []) %}
 {% set context_path = var('primary_sec_quarter_context', '') %}
 {% set export_path = var('primary_sec_quarter_export', '') %}
 {% set export_query %}
@@ -7,14 +7,36 @@
 {% endset %}
 {{ config(post_hook=[export_query] if export_path else []) }}
 
-with input as (
-    {% if input_path %}
-    select * from read_ndjson('{{ input_path | replace("'", "''") }}',
-        columns = {entity_id: 'VARCHAR', metric: 'VARCHAR', tag: 'VARCHAR', record: 'JSON'})
+with companies as (
+    {% if context_path %}
+    select * from read_json('{{ context_path | replace("'", "''") }}', format = 'array',
+        columns = {entity_id: 'VARCHAR', cik: 'BIGINT', source_api_url: 'VARCHAR',
+            retrieved_at: 'VARCHAR', submissions: 'JSON', path: 'VARCHAR', fact_tags: 'JSON'})
     {% else %}
-    select null::varchar as entity_id, null::varchar as metric, null::varchar as tag,
-        null::json as record where false
+    select null::varchar as entity_id, null::bigint as cik, null::varchar as source_api_url,
+        null::varchar as retrieved_at, null::json as submissions, null::varchar as path,
+        null::json as fact_tags where false
     {% endif %}
+), source_facts as (
+    {% if sec_paths %}
+    select filename as path,
+        case when json_type(content::json, '$.facts."us-gaap"') = 'OBJECT'
+            then json_extract(content::json, '$.facts."us-gaap"')
+            else error('Missing SEC US GAAP facts: ' || filename) end as facts
+    from read_text([
+        {% for path in sec_paths %}'{{ path | replace("'", "''") }}'{{ ',' if not loop.last }}{% endfor %}
+    ])
+    {% else %}
+    select null::varchar as path, null::json as facts where false
+    {% endif %}
+), input as (
+    select entity_id, metric, tag, f.value as record
+    from companies join source_facts using (path),
+        lateral (values
+            ('operating_cash_flow', fact_tags->>'operating_cash_flow'),
+            ('capital_expenditures', fact_tags->>'capital_expenditures')
+        ) m(metric, tag),
+        lateral json_each(json_extract(facts, tag), '$.units.USD') f
 ), dated as (
     select *, (record->>'end')::date as period_end,
         date_diff('day', (record->>'start')::date, period_end) as days
@@ -33,15 +55,6 @@ with input as (
         end as record
     from latest
     group by entity_id, metric
-), companies as (
-    {% if context_path %}
-    select * from read_json('{{ context_path | replace("'", "''") }}', format = 'array',
-        columns = {entity_id: 'VARCHAR', cik: 'BIGINT', source_api_url: 'VARCHAR',
-            retrieved_at: 'VARCHAR', submissions: 'JSON'})
-    {% else %}
-    select null::varchar as entity_id, null::bigint as cik, null::varchar as source_api_url,
-        null::varchar as retrieved_at, null::json as submissions where false
-    {% endif %}
 ), filing_rows as (
     select entity_id, cik, forms.key::bigint as ordinal, json_extract_string(forms.value, '$') as form,
         submissions->'filingDate'->forms.key::bigint->>'$' as filed,
