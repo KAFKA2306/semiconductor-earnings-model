@@ -45,12 +45,14 @@ json_object(
         )
 {% endmacro %}
 
-{% macro sec_companyfacts_us_gaap(sec_paths) %}
+{% macro sec_companyfacts_us_gaap(sec_paths, allow_missing=false) %}
     {% if sec_paths %}
     select filename as path,
         case when json_type(content::json, '$.facts."us-gaap"') = 'OBJECT'
             then json_extract(content::json, '$.facts."us-gaap"')
-            else error('Missing SEC US GAAP facts: ' || filename) end as facts
+            {% if allow_missing %}when not json_exists(content::json, '$.facts."us-gaap"') then null{% endif %}
+            else error('Missing or invalid SEC US GAAP facts: ' || filename)
+        end as facts
     from read_text([
         {% for path in sec_paths %}'{{ path | replace("'", "''") }}'{{ ',' if not loop.last }}{% endfor %}
     ])

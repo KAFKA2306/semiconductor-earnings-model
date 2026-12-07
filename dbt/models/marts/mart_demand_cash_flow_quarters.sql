@@ -1,12 +1,7 @@
 {% set input_path = var('demand_cash_flow_input', '') %}
 {% set sec_paths = var('demand_cash_flow_companyfacts', []) %}
 {% set export_path = var('demand_cash_flow_export', '') %}
-{{ config(post_hook=[
-    "copy (select * from {{ this }} order by entity_id, period_end desc, period_start desc) to '"
-    ~ (export_path | replace("'", "''")) ~ "' (format json, array true)"
-] if export_path else []) }}
-
-with source_context as (
+{% set context_sql %}
     {% if input_path %}
     select * from read_ndjson('{{ input_path | replace("'", "''") }}',
         columns = {entity_id: 'VARCHAR', cik: 'BIGINT', source_api_url: 'VARCHAR',
@@ -15,8 +10,41 @@ with source_context as (
     select null::varchar as entity_id, null::bigint as cik, null::varchar as source_api_url,
         null::varchar as retrieved_at, null::varchar as path, null::json as fact_tags where false
     {% endif %}
+{% endset %}
+{% set gaap_sql %}{{ sec_companyfacts_us_gaap(sec_paths, allow_missing=true) }}{% endset %}
+{% if export_path %}
+    {% set export_sql %}
+    copy (
+        with quarters as (
+            select entity_id, any_value(scale_usd) as scale_usd,
+                list(struct_pack(record := record, ocf_normalized := ocf_normalized,
+                    capex_normalized := capex_normalized, capex_to_ocf := capex_to_ocf)
+                    order by period_end desc, period_start desc) as records
+            from {{ '{{ this }}' }}
+            group by entity_id
+        )
+        select c.entity_id,
+            case when has_us_gaap then 'sec_companyfacts'
+                else 'sec_companyfacts_without_us_gaap' end as availability,
+            case when q.entity_id is not null then 'reported_or_derived_quarterly_facts'
+                else 'public_no_quarterly_demand_facts' end as quantitative_status,
+            case when has_us_gaap then json_object('method', 'within_company_shared_absolute_max',
+                'scale_usd', coalesce(q.scale_usd, '0'::json), 'display_range', '-100 to +100')
+            end as normalization,
+            coalesce(q.records, []) as quarters
+        from ({{ context_sql }}) c join ({{ gaap_sql }}) g using (path)
+        left join quarters q on q.entity_id = c.entity_id,
+        lateral (select coalesce(len(json_keys(g.facts)) > 0, false) as has_us_gaap)
+        order by c.entity_id
+    ) to '{{ export_path | replace("'", "''") }}' (format json, array true)
+    {% endset %}
+    {{ config(post_hook=[export_sql]) }}
+{% endif %}
+
+with source_context as (
+    {{ context_sql }}
 ), source_facts as (
-    {{ sec_companyfacts_us_gaap(sec_paths) }}
+    {{ gaap_sql }}
 ), input as (
     select entity_id, metric, f.key::bigint as ordinal,
         json_merge_patch(f.value, json_object('tag', tag, 'unit', 'USD')) as record

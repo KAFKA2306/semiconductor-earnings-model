@@ -140,13 +140,6 @@ def build_demand_companies(entities: list[dict[str, Any]], user_agent: str) -> l
                 cik = str(entity["cik"]).zfill(10)
                 api_url = SEC_COMPANYFACTS.format(cik=int(cik))
                 path, retrieved_at = companyfacts_file(cik, user_agent, work)
-                has_us_gaap = bool(json.loads(path.read_bytes()).get("facts", {}).get("us-gaap", {}))
-                company.update(availability="sec_companyfacts" if has_us_gaap else "sec_companyfacts_without_us_gaap",
-                               quantitative_status="public_no_quarterly_demand_facts")
-                if not has_us_gaap:
-                    continue
-                company["normalization"] = {"method": "within_company_shared_absolute_max",
-                                            "scale_usd": 0, "display_range": "-100 to +100"}
                 companies_by_id[entity["id"]] = company
                 sources.add(str(path))
                 port.write(json.dumps({"entity_id": entity["id"], "cik": int(cik),
@@ -163,16 +156,19 @@ def build_demand_companies(entities: list[dict[str, Any]], user_agent: str) -> l
                 env={**os.environ, "SEMICON_DBT_DATABASE": str(work / "demand.duckdb")}, check=True,
             )
             for row in json.loads(export.read_text(encoding="utf-8")):
-                company = companies_by_id[row["entity_id"]]
-                company["normalization"]["scale_usd"] = row["scale_usd"]
-                company["quantitative_status"] = "reported_or_derived_quarterly_facts"
-                quarter = row["record"]
-                for metric, label in (("ocf", "operating_cash_flow"), ("capex", "capital_expenditures")):
-                    value = row[f"{metric}_normalized"]
-                    quarter[label]["normalized_value"] = round(value, 1) if value is not None else 0
-                ratio = row["capex_to_ocf"]
-                quarter["capital_expenditure_to_operating_cash_flow"] = round(ratio, 4) if ratio is not None else None
-                company["quarters"].append(quarter)
+                company = companies_by_id[row.pop("entity_id")]
+                if row["normalization"] is None:
+                    del row["normalization"]
+                records = row.pop("quarters")
+                company.update(row)
+                for result in records:
+                    quarter = result["record"]
+                    for metric, label in (("ocf", "operating_cash_flow"), ("capex", "capital_expenditures")):
+                        value = result[f"{metric}_normalized"]
+                        quarter[label]["normalized_value"] = round(value, 1) if value is not None else 0
+                    ratio = result["capex_to_ocf"]
+                    quarter["capital_expenditure_to_operating_cash_flow"] = round(ratio, 4) if ratio is not None else None
+                    company["quarters"].append(quarter)
     return companies
 
 
