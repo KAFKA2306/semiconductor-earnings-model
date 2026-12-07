@@ -245,6 +245,9 @@ models:
       - name: markdown
         data_type: varchar
         description: fin-stylerの役割・単位・比較期を含む表
+      - name: is_latest
+        data_type: boolean
+        description: 企業ごとの最新対象期末ならtrue
 
   - name: stg_financial_database__view_inputs
     description: 財務DBの観測値・派生指標・企業情報を読み込む。

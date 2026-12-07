@@ -4,7 +4,7 @@ import { basename, resolve } from 'node:path';
 
 type Change = { concept: string; label: string; delta: number };
 type Statement = {
-  company_id: string; company_name: string; fiscal_period: string; current_end: string;
+  company_id: string; company_name: string; fiscal_period: string; current_end: string; is_latest: boolean;
   currency: string; unit: string; accounting_standard: string; scope: string;
   source_form: string; assurance: string; source_date: string; source_url: string; update_url?: string;
   update_note?: string; statement: 'PL' | 'BS' | 'CF'; dates: string[]; rows: Row[]; changes: Change[];
@@ -17,9 +17,9 @@ const { companyId } = Astro.props;
 const cwd = process.cwd();
 const file = resolve(cwd, ...(basename(cwd) === 'site' ? [] : ['site']), 'public/data/financial-statements.json');
 const records: Statement[] = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : [];
-const candidates = records.filter(row => row.company_id === companyId);
-const latest = candidates.map(row => row.current_end).sort().at(-1);
-const statements = (['PL', 'BS', 'CF'] as const).flatMap(kind => candidates.filter(row => row.current_end === latest && row.statement === kind));
+if (records.some(row => typeof row.is_latest !== 'boolean')) throw new Error('Missing dbt financial statement period selection');
+const latest = records.filter(row => row.company_id === companyId && row.is_latest);
+const statements = (['PL', 'BS', 'CF'] as const).flatMap(kind => latest.filter(row => row.statement === kind));
 const sectionTitles = { PL: '損益計算書（PL）', BS: '貸借対照表（BS）', CF: 'キャッシュフロー計算書（CF）' };
 const model = statements;
 if (model.length && (model.length !== 3 || model.map(item => item.statement).join('') !== 'PLBSCF'

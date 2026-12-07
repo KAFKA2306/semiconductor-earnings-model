@@ -119,7 +119,7 @@ with raw as (
                 case when prior_value >= 0 then prior_positive_start else prior_negative_start end
         end as chart_prior_start
     from chart_offsets
-)
+), statements as (
 select company_id, company_name, fiscal_period, current_end, currency, '100万米ドル' as unit,
     accounting_standard, scope, source_form, assurance, source_id, source_date, source_url, update_url, update_note, statement,
     '| 項目 | ' || max(current_label) || ' | ' || max(prior_label) || ' |' || chr(10)
@@ -141,3 +141,8 @@ select company_id, company_name, fiscal_period, current_end, currency, '100万�
     ) end as chart_difference
 from chart_positions
 group by all
+), ranked as (
+    select *, current_end = max(current_end) over (partition by company_id) as is_latest
+    from statements
+)
+select * from ranked
