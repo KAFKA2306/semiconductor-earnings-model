@@ -57,7 +57,7 @@ const base = import.meta.env.BASE_URL;
 const buildSha = import.meta.env.PUBLIC_BUILD_SHA;
 if (!buildSha) throw new Error('PUBLIC_BUILD_SHA is required for provenance');
 
-const usd = (value) => `$${(Number(value) / 1_000_000_000).toFixed(3)}B`;
+const amount = new Intl.NumberFormat('ja-JP', { maximumFractionDigits: 20 });
 const dateJP = (value) => {
   const [year, month, day] = String(value).slice(0, 10).split('-').map(Number);
   return `${year}年${month}月${day}日`;
@@ -130,7 +130,7 @@ const dateJP = (value) => {
               <article class="metric-card" data-event-id={metric.event_id}>
                 <div class="metric-head"><span>{metric.ticker}</span><small>{metric.document_type}</small></div>
                 <h3>{metric.metric === 'revenue' ? '売上高' : metric.metric}</h3>
-                <strong>{metric.unit === 'USD' ? usd(metric.value) : `${metric.value} ${metric.unit}`}</strong>
+                <strong>{amount.format(metric.display_value)} {metric.display_unit}</strong>
                 <dl>
                   <div><dt>対象期末</dt><dd>{dateJP(metric.period_end)}</dd></div>
                   <div><dt>Taxonomy</dt><dd>{metric.taxonomy}</dd></div>
