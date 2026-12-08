@@ -8,7 +8,7 @@ copy (
     benchmark as (
         select content::json as data from read_text('{{ benchmark_path | replace("'", "''") }}')
     ), benchmark_counts as (
-        select
+        select data as document,
             case when json_type(data->'platforms') = 'ARRAY' then json_array_length(data->'platforms')
                  else error('benchmark platforms must be an array') end as platforms,
             case when json_type(data->'implementation_target'->'implemented') = 'ARRAY'
@@ -34,6 +34,8 @@ copy (
         from companies c left join classifications r using (entity_id)
     ) as companies,
         coalesce(list(record order by entity_id, ordinal) filter (where kind = 'group'), []) as peer_groups,
+        any_value(record) filter (where kind = 'source_api_hashes') as source_api_hashes,
+        (select document from benchmark_counts) as benchmark,
         struct_pack(
             company_count := (select count(*) from companies),
             reported_fact_count := count(*) filter (where kind = 'db_reported_facts'),
@@ -58,17 +60,23 @@ copy (
 {% endset %}
 {{ config(post_hook=[export_query] if export_path else []) }}
 
-with source as (
+with source as materialized (
     {% if resilience_path and profit_path %}
     select
-        case when json_type(r.content::json->'companies') = 'ARRAY'
-             then r.content::json->'companies' else error('resilience companies must be an array') end as annual,
-        case when json_type(p.content::json->'companies') = 'ARRAY'
-             then p.content::json->'companies' else error('profit companies must be an array') end as quarterly
-    from read_text('{{ resilience_path | replace("'", "''") }}') r
-    cross join read_text('{{ profit_path | replace("'", "''") }}') p
+        case when json_type(resilience->'companies') = 'ARRAY'
+             then resilience->'companies' else error('resilience companies must be an array') end as annual,
+        case when json_type(profit->'companies') = 'ARRAY'
+             then profit->'companies' else error('profit companies must be an array') end as quarterly,
+        case when json_exists(resilience, '$.content_hash') and json_exists(profit, '$.content_hash')
+            then json_object('resilience', resilience->'content_hash', 'profit', profit->'content_hash')
+            else error('research input is missing a content_hash') end as hashes
+    from (
+        select r.content::json as resilience, p.content::json as profit
+        from read_text('{{ resilience_path | replace("'", "''") }}') r
+        cross join read_text('{{ profit_path | replace("'", "''") }}') p
+    )
     {% else %}
-    select null::json as annual, null::json as quarterly where false
+    select null::json as annual, null::json as quarterly, null::json as hashes where false
     {% endif %}
 ), profit as (
     select p.value->>'id' as id, p.value->'quarters' as quarters
@@ -340,3 +348,5 @@ select 'db_entities', company->>'id', ordinal::bigint,
         'ticker', company->'ticker', 'cik', company->'cik', 'role', company->'role',
         'peer_group_id', company->'peer_group_id')
 from input
+union all
+select 'source_api_hashes', '', 0, hashes from source

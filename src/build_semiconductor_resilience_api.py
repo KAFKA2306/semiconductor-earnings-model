@@ -82,9 +82,7 @@ def load(path: Path) -> dict[str, Any]:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def build_comparison(resilience: Path, profit: Path, benchmark: Path) -> tuple[
-    list[dict[str, Any]], list[dict[str, Any]], dict[str, Any], dict[str, list[dict[str, Any]]]
-]:
+def build_comparison(resilience: Path, profit: Path, benchmark: Path) -> dict[str, Any]:
     with TemporaryDirectory(prefix="semiconductor-research-") as temp:
         work = Path(temp)
         output = work / "comparison.json"
@@ -100,27 +98,25 @@ def build_comparison(resilience: Path, profit: Path, benchmark: Path) -> tuple[
             env={**os.environ, "SEMICON_DBT_DATABASE": str(work / "comparison.duckdb")}, check=True,
         )
         result, = json.loads(output.read_text(encoding="utf-8"))
-    return result["companies"], result["peer_groups"], result["summary"], result["database"]
+    return result
 
 
 def publish_research(resilience_path: Path) -> None:
-    resilience, profit = load(resilience_path), load(PROFIT_PATH)
-    ontology, benchmark = load(ONTOLOGY_PATH), load(BENCHMARK_PATH)
-    companies, peer_groups, summary, database = build_comparison(resilience_path, PROFIT_PATH, BENCHMARK_PATH)
-    reported_facts, derived_metrics, evaluations, evidence_edges = (
-        database[key] for key in ("reported_facts", "derived_metrics", "evaluations", "evidence_edges")
-    )
+    comparison = build_comparison(resilience_path, PROFIT_PATH, BENCHMARK_PATH)
     payload_core = {
-        "schema_version":"semiconductor-research-workbench.v2","generated_at":datetime.now(timezone.utc).isoformat(),
-        "source_api_hashes":{"resilience":resilience["content_hash"],"profit":profit["content_hash"]},
-        "ontology":ontology,"benchmark":benchmark,
-        "summary":summary,
-        "peer_groups":peer_groups,"companies":companies,
-        "database":{"entities":database["entities"],"reported_facts":reported_facts,"derived_metrics":derived_metrics,"evaluations":evaluations,"evidence_edges":evidence_edges},
+        "schema_version": "semiconductor-research-workbench.v2",
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "ontology": load(ONTOLOGY_PATH),
+        **comparison,
     }
-    payload = {**payload_core,"content_hash":content_hash(payload_core)}
+    payload = {**payload_core, "content_hash": content_hash(payload_core)}
     write_json(RESEARCH_PATH, payload)
-    print(f"semiconductor_research_workbench={len(companies)} facts={len(reported_facts)} metrics={len(derived_metrics)} evaluations={len(evaluations)} edges={len(evidence_edges)}")
+    summary = comparison["summary"]
+    print(
+        f"semiconductor_research_workbench={summary['company_count']} "
+        f"facts={summary['reported_fact_count']} metrics={summary['derived_metric_count']} "
+        f"evaluations={summary['evaluation_count']} edges={summary['evidence_edge_count']}"
+    )
 
 
 def main() -> None:
