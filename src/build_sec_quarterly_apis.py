@@ -25,47 +25,38 @@ SEC_SUBMISSIONS = API_URLS["submissions"]
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def build_primary_facts(collected: list[dict[str, Any]], work: Path) -> dict[str, dict[str, Any]]:
+def build_primary_companies(entities: list[dict[str, Any]], user_agent: str, work: Path) -> list[dict[str, Any]]:
     result = work / "quarters.json"
     context = work / "companies.json"
-    companies = [entity for entity in collected if entity["availability"] == "sec_companyfacts"]
-    context.write_text(json.dumps([
-        {"entity_id": entity["id"], "cik": int(entity["cik"]),
-         "source_api_url": SEC_COMPANYFACTS.format(cik=int(entity["cik"])),
-         "retrieved_at": entity["retrieved_at"], "submissions": entity["submissions"],
-         "path": entity["_sec_path"], "fact_tags": entity["fact_tags"]}
-        for entity in companies
-    ]), encoding="utf-8")
+    sources = set()
+    companies = []
+    for ordinal, entity in enumerate(entities):
+        row = {"company_ordinal": ordinal, "entity_id": entity["id"],
+               "registry_entity": entity}
+        if entity["class"] == "public":
+            cik = str(entity["cik"]).zfill(10)
+            path, retrieved_at = companyfacts_file(cik, user_agent, work)
+            sources.add(str(path))
+            row.update(cik=int(cik), source_api_url=SEC_COMPANYFACTS.format(cik=int(cik)),
+                       retrieved_at=retrieved_at, path=str(path),
+                       submissions=sec_submissions(cik, user_agent), fact_tags=entity["fact_tags"])
+        companies.append(row)
+    context.write_text(json.dumps(companies, ensure_ascii=False), encoding="utf-8")
     subprocess.run(
         ["uv", "run", "--no-project", "--with", "dbt-duckdb==1.11.0", "dbt", "run",
          "--profiles-dir", ".", "--target-path", str(work), "--log-path", str(work),
          "--select", "int_primary_sec_quarterly_facts", "--vars", json.dumps({
              "primary_sec_quarter_context": str(context),
-             "primary_sec_quarter_companyfacts": sorted({entity["_sec_path"] for entity in companies}),
+             "primary_sec_quarter_companyfacts": sorted(sources),
              "primary_sec_quarter_export": str(result),
          })], cwd=ROOT / "dbt", check=True,
         env={**os.environ, "SEMICON_DBT_DATABASE": str(work / "quarters.duckdb")},
     )
-    return {row.pop("entity_id"): row
-            for row in json.loads(result.read_text(encoding="utf-8"))}
+    return [row["record"] for row in json.loads(result.read_text(encoding="utf-8"))]
 
 
 def sec_submissions(cik: str, user_agent: str) -> dict[str, list[str]]:
     return request_json(SEC_SUBMISSIONS.format(cik=int(cik)), user_agent, retries=1)["filings"]["recent"]
-
-
-def collect_company(entity: dict[str, Any], user_agent: str, work: Path) -> dict[str, Any]:
-    if entity["class"] != "public":
-        return {
-            **entity,
-            "availability": "no_public_sec_10q_10k",
-            "facts": [],
-            "quantitative_status": "excluded_without_estimate",
-        }
-    cik = str(entity["cik"]).zfill(10)
-    path, retrieved_at = companyfacts_file(cik, user_agent, work)
-    return {**entity, "availability": "sec_companyfacts", "_sec_path": str(path),
-            "submissions": sec_submissions(cik, user_agent), "retrieved_at": retrieved_at}
 
 
 def write_json(path: Path, payload: dict[str, Any]) -> None:
@@ -178,15 +169,7 @@ def publish_primary(args: argparse.Namespace) -> None:
     registry = json.loads(args.registry.read_text(encoding="utf-8"))
     with TemporaryDirectory(prefix="primary-sec-") as temp:
         work = Path(temp)
-        collected = [collect_company(entity, args.user_agent, work) for entity in registry["entities"]]
-        facts_by_company = build_primary_facts(collected, work)
-    for entity in collected:
-        if entity["availability"] == "sec_companyfacts":
-            del entity["retrieved_at"]
-            del entity["submissions"]
-            del entity["_sec_path"]
-            entity.update(facts_by_company[entity["id"]])
-    companies = collected
+        companies = build_primary_companies(registry["entities"], args.user_agent, work)
     generated_at = datetime.now(timezone.utc).isoformat()
     payload_core = {
         "schema_version": "primary-finance-api.v1",

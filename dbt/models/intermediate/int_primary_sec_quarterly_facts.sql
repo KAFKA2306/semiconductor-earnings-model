@@ -2,31 +2,35 @@
 {% set context_path = var('primary_sec_quarter_context', '') %}
 {% set export_path = var('primary_sec_quarter_export', '') %}
 {% set export_query %}
-    copy (select * from {% raw %}{{ this }}{% endraw %} order by entity_id)
+    copy (select record from {% raw %}{{ this }}{% endraw %} order by company_ordinal)
     to '{{ export_path | replace("'", "''") }}' (format json, array true)
 {% endset %}
 {{ config(post_hook=[export_query] if export_path else []) }}
 
-with companies as (
+with registry as (
     {% if context_path %}
     select * from read_json('{{ context_path | replace("'", "''") }}', format = 'array',
-        columns = {entity_id: 'VARCHAR', cik: 'BIGINT', source_api_url: 'VARCHAR',
-            retrieved_at: 'VARCHAR', submissions: 'JSON', path: 'VARCHAR', fact_tags: 'JSON'})
+        columns = {company_ordinal: 'BIGINT', entity_id: 'VARCHAR', cik: 'BIGINT', source_api_url: 'VARCHAR',
+            retrieved_at: 'VARCHAR', submissions: 'JSON', path: 'VARCHAR', fact_tags: 'JSON', registry_entity: 'JSON'})
     {% else %}
-    select null::varchar as entity_id, null::bigint as cik, null::varchar as source_api_url,
+    select null::bigint as company_ordinal, null::varchar as entity_id, null::bigint as cik, null::varchar as source_api_url,
         null::varchar as retrieved_at, null::json as submissions, null::varchar as path,
-        null::json as fact_tags where false
+        null::json as fact_tags, null::json as registry_entity where false
     {% endif %}
+), companies as (
+    select * from registry where path is not null
 ), source_facts as (
     {{ sec_companyfacts_us_gaap(sec_paths) }}
-), input as (
-    select entity_id, metric, tag, f.value as record
+), tagged as materialized (
+    select entity_id, metric, tag, json_extract(facts, tag) as metric_facts
     from companies join source_facts using (path),
         lateral (values
             ('operating_cash_flow', fact_tags->>'operating_cash_flow'),
             ('capital_expenditures', fact_tags->>'capital_expenditures')
-        ) m(metric, tag),
-        lateral json_each(json_extract(facts, tag), '$.units.USD') f
+        ) m(metric, tag)
+), input as (
+    select entity_id, metric, tag, f.value as record
+    from tagged, lateral json_each(metric_facts, '$.units.USD') f
 ), dated as (
     select *, (record->>'end')::date as period_end,
         date_diff('day', (record->>'start')::date, period_end) as days
@@ -77,7 +81,7 @@ with companies as (
         else error('incomplete SEC submissions row: ' || entity_id) end as recent_filings
     from filing_urls
     group by entity_id
-)
+), reported as (
 select c.entity_id, list_filter([
         case when ocf.record is not null then
             {{ sec_quarter_fact('ocf.record', 'c.entity_id', 'c', 'SEC EDGAR Companyfacts / 10-Q', 'operating_cash_flow', false) }} end,
@@ -98,3 +102,12 @@ from companies c
 left join filings f using (entity_id)
 left join selected ocf on c.entity_id = ocf.entity_id and ocf.metric = 'operating_cash_flow'
 left join selected capex on c.entity_id = capex.entity_id and capex.metric = 'capital_expenditures'
+
+)
+select company_ordinal, json_merge_patch(registry_entity, case
+    when path is null then json_object('availability', 'no_public_sec_10q_10k',
+        'facts', '[]'::json, 'quantitative_status', 'excluded_without_estimate')
+    else json_object('availability', 'sec_companyfacts', 'facts', facts,
+        'recent_filings', recent_filings, 'quantitative_status', quantitative_status)
+    end) as record
+from registry left join reported using (entity_id)
