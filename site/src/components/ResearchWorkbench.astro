@@ -49,7 +49,6 @@ const equipmentComparison = {
   not_collected: '比較期未収録', not_disclosed: '当期未開示', previous_not_disclosed: '比較期未開示', zero_base: '比較期ゼロ（増減率算出不可）', comparable: '比較可能',
 };
 const equipmentBasis = { reported: '開示値', calculated: '算定値', guidance: '会社予想' };
-const isBalance = (row) => ['equipment_backlog', 'capex_commitment'].includes(row.metric);
 const activityProjection = projection.filter(row => row.kind === 'activity');
 
 const entities = entitiesDoc.entities || [];
@@ -243,14 +242,14 @@ const hrefFor = (key) => base + key + '/';
                   <td>{equipmentMarket[row.end_market] ?? row.end_market}</td><td>{row.period_start && <>{row.period_start}〜<br /></>}{row.period_end}</td>
                   <td>{row.published_at}</td><td>{row.currency} / {row.unit}</td>
                   <td class="num">{row.previous_plan != null && <>{equipmentComponent(row.previous_plan)} → </>}{row.value == null && row.null_reason === 'not_disclosed' ? '未開示' : equipmentComponent(row.value)}</td>
-                  <td>{isBalance(row) && row.frequency === 'quarter' ? row.comparison_status === 'previous_not_disclosed' ? '未開示' : equipmentComponent(row.opening_balance) : '対象外'}</td>
-                  <td>{isBalance(row) ? row.value == null && row.null_reason === 'not_disclosed' ? '未開示' : equipmentComponent(row.closing_balance) : '対象外'}</td>
-                  <td>{isBalance(row) || row.metric === 'new_orders' ? equipmentComponent(row.disclosed_orders) : '対象外'}</td>
-                  <td>{isBalance(row) ? equipmentComponent(row.backlog_consumed) : '対象外'}</td>
-                  <td>{isBalance(row) ? equipmentComponent(row.cancellations) : '対象外'}</td>
-                  <td>{isBalance(row) ? equipmentComponent(row.delivery_postponements) : '対象外'}</td>
-                  <td>{isBalance(row) ? equipmentComponent(row.fx_scope_adjustment) : '対象外'}</td>
-                  <td>{isBalance(row) ? equipmentComponent(row.unexplained_residual) : '対象外'}</td>
+                  <td>{row.opening_balance_applicable ? row.comparison_status === 'previous_not_disclosed' ? '未開示' : equipmentComponent(row.opening_balance) : '対象外'}</td>
+                  <td>{row.is_balance_metric ? row.value == null && row.null_reason === 'not_disclosed' ? '未開示' : equipmentComponent(row.closing_balance) : '対象外'}</td>
+                  <td>{row.new_orders_applicable ? equipmentComponent(row.disclosed_orders) : '対象外'}</td>
+                  <td>{row.is_balance_metric ? equipmentComponent(row.backlog_consumed) : '対象外'}</td>
+                  <td>{row.is_balance_metric ? equipmentComponent(row.cancellations) : '対象外'}</td>
+                  <td>{row.is_balance_metric ? equipmentComponent(row.delivery_postponements) : '対象外'}</td>
+                  <td>{row.is_balance_metric ? equipmentComponent(row.fx_scope_adjustment) : '対象外'}</td>
+                  <td>{row.is_balance_metric ? equipmentComponent(row.unexplained_residual) : '対象外'}</td>
                   <td class="num">{equipmentPct(row.qoq_pct)}<br />{equipmentComparison[row.comparison_status]}</td><td class="num">{equipmentPct(row.yoy_pct)}</td>
                   <td>{equipmentInterpretation[row.interpretation] ?? ''}{row.movement_evidence && <><br />{row.movement_evidence}</>}{!row.movement_evidence && row.metric === 'new_orders' && row.comparison_status !== 'comparable' && '判定材料不足'}</td>
                   <td><a href={row.source_url}>{row.source_locator}</a>{row.previous_quarter_source_url && <><br /><a href={row.previous_quarter_source_url}>比較期 {row.previous_quarter_end}：{row.previous_quarter_source_locator}</a></>}</td>
