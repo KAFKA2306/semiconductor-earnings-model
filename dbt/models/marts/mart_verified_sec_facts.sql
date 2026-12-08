@@ -13,10 +13,10 @@ with inputs as (
     {% if input_path %}
     select * from read_ndjson('{{ input_path | replace("'", "''") }}',
         columns = {ordinal: 'BIGINT', accession: 'VARCHAR', form: 'VARCHAR',
-            report_date: 'VARCHAR', ocf_facts: 'JSON', facts: 'JSON'})
+            report_date: 'VARCHAR', ocf_facts: 'JSON', facts: 'JSON', evidence: 'JSON'})
     {% else %}
     select null::bigint as ordinal, null::varchar as accession, null::varchar as form,
-        null::varchar as report_date, null::json as ocf_facts, null::json as facts
+        null::varchar as report_date, null::json as ocf_facts, null::json as facts, null::json as evidence
     where false
     {% endif %}
 ), legs as (
@@ -69,6 +69,7 @@ with inputs as (
 {% if metric in ('revenue', 'inventory') %}
 select ordinal, fact, signatures, issue_code from classified
 {% elif metric == 'capex' %}
+, finished as (
 select ordinal, fact, signatures,
     case
         when issue_code is not null then issue_code
@@ -79,6 +80,7 @@ from (
     select *, cast(fact ->> 'start_date' as date) as start_date,
         cast(fact ->> 'end_date' as date) as end_date
     from classified
+)
 )
 {% else %}
 , paired as (
@@ -100,7 +102,7 @@ from (
             when start_date is null or end_date is null or start_date > end_date then 'INVALID_FCF_PERIOD'
         end as period_issue
     from paired
-)
+), finished as (
 select ordinal, ocf, capex, ocf_issue, capex_issue, ocf_signatures, capex_signatures, period_issue,
     case when coalesce(ocf_issue, capex_issue, period_issue) is null
         then date_diff('day', start_date, end_date) + 1 end as duration_days,
@@ -112,4 +114,59 @@ select ordinal, ocf, capex, ocf_issue, capex_issue, ocf_signatures, capex_signat
         else to_json(cast(operating_cash_flow as double) - cast(capital_expenditures as double))
     end as value
 from matched
+)
+{% endif %}
+{% if has_duration %}
+select f.*, case
+    {% if metric == 'capex' %}
+    when f.issue_code is null then json_object(
+    {% else %}
+    when coalesce(f.ocf_issue, f.capex_issue, f.period_issue) is null then json_object(
+    {% endif %}
+        'event_id', i.evidence->'event_id',
+        'company_id', i.evidence->'company_id',
+        'ticker', i.evidence->'ticker',
+        'accession_number', i.accession,
+        {% if metric == 'capex' %}
+        'period_start', f.fact->'start',
+        'period_end', f.fact->'end',
+        {% else %}
+        'period_start', f.ocf->'start',
+        'period_end', f.ocf->'end',
+        {% endif %}
+        'duration_days', f.duration_days,
+        'document_type', i.form,
+        {% if metric == 'capex' %}
+        'metric', 'capital_expenditures',
+        'value', f.fact->'val',
+        {% else %}
+        'metric', 'free_cash_flow',
+        'value', f.value,
+        {% endif %}
+        'unit', 'USD',
+        {% if metric == 'capex' %}
+        'taxonomy', 'us-gaap',
+        'concept', f.fact->'tag',
+        'frame', f.fact->'frame',
+        'fiscal_year', f.fact->'fy',
+        'fiscal_period', f.fact->'fp',
+        'filed', f.fact->'filed',
+        {% else %}
+        'accounting_basis', 'derived-non-gaap',
+        'derivation', 'NetCashProvidedByUsedInOperatingActivities - PaymentsToAcquirePropertyPlantAndEquipment',
+        'inputs', json_object(
+            'operating_cash_flow', json_object('taxonomy', 'us-gaap', 'concept', f.ocf->'tag', 'value', f.ocf->'val'),
+            'capital_expenditures', json_object('taxonomy', 'us-gaap', 'concept', f.capex->'tag', 'value', f.capex->'val')
+        ),
+        'filed', f.ocf->'filed',
+        {% endif %}
+        'source', 'SEC Company Facts API',
+        'source_url', i.evidence->'source_url',
+        {% if metric == 'capex' %}
+        'verification', 'live <=24h event + exact accession + exact form + exact period end + one unambiguous duration + USD + us-gaap PaymentsToAcquirePropertyPlantAndEquipment'
+        {% else %}
+        'verification', 'derived only from two live <=24h SEC Company Facts USD inputs sharing exact accession, form, period start and period end; FCF is explicitly non-GAAP derived'
+        {% endif %}
+    ) end as record
+from finished f join inputs i using (ordinal)
 {% endif %}

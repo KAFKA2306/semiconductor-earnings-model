@@ -240,32 +240,6 @@ def audit_standard(events: list[dict[str, Any]], payloads_by_cik: dict[int, dict
     }
 
 
-def format_capex(event: dict[str, Any], result: dict[str, Any]) -> dict[str, Any]:
-    chosen = result["fact"]
-    return {
-        "event_id": str(event["event_id"]),
-        "company_id": event.get("company_id"),
-        "ticker": event.get("ticker"),
-        "accession_number": str(event["accession_number"]),
-        "period_start": chosen["start"],
-        "period_end": chosen["end"],
-        "duration_days": result["duration_days"],
-        "document_type": str(event["document_type"]),
-        "metric": "capital_expenditures",
-        "value": chosen["val"],
-        "unit": "USD",
-        "taxonomy": "us-gaap",
-        "concept": CAPEX_CONCEPT,
-        "frame": chosen.get("frame"),
-        "fiscal_year": chosen.get("fy"),
-        "fiscal_period": chosen.get("fp"),
-        "filed": chosen.get("filed"),
-        "source": "SEC Company Facts API",
-        "source_url": SEC_COMPANYFACTS_URL.format(cik=int(event["cik"])),
-        "verification": "live <=24h event + exact accession + exact form + exact period end + one unambiguous duration + USD + us-gaap PaymentsToAcquirePropertyPlantAndEquipment",
-    }
-
-
 def audit_capex(events: list[dict[str, Any]], payloads_by_cik: dict[int, dict[str, Any]], now: datetime) -> dict[str, Any]:
     now = now.astimezone(timezone.utc)
     inputs, issues_by_event, eligible, stale = collect_sec_inputs(events, payloads_by_cik, now, metric="capex")
@@ -282,7 +256,7 @@ def audit_capex(events: list[dict[str, Any]], payloads_by_cik: dict[int, dict[st
                 issue["facts"] = ordered_signatures(result["signatures"])
             issues_by_event[ordinal] = [issue]
         else:
-            metrics.append(format_capex(event, result))
+            metrics.append(result["record"])
     issues = [issue for ordinal in sorted(issues_by_event) for issue in issues_by_event[ordinal]]
     return {
         "schema_version": "verified-sec-capex.v1",
@@ -338,45 +312,6 @@ def sec_facts(
     return rows if has_concept else None
 
 
-def format_fcf(event: dict[str, Any], result: dict[str, Any]) -> dict[str, Any]:
-    event_id = str(event["event_id"])
-    accession = str(event["accession_number"])
-    form = str(event["document_type"])
-    cik = int(event["cik"])
-    ocf, capex = result["ocf"], result["capex"]
-    return {
-        "event_id": event_id,
-        "company_id": event.get("company_id"),
-        "ticker": event.get("ticker"),
-        "accession_number": accession,
-        "period_start": ocf["start"],
-        "period_end": ocf["end"],
-        "duration_days": result["duration_days"],
-        "document_type": form,
-        "metric": "free_cash_flow",
-        "value": result["value"],
-        "unit": "USD",
-        "accounting_basis": "derived-non-gaap",
-        "derivation": "NetCashProvidedByUsedInOperatingActivities - PaymentsToAcquirePropertyPlantAndEquipment",
-        "inputs": {
-            "operating_cash_flow": {
-                "taxonomy": "us-gaap",
-                "concept": OCF_CONCEPT,
-                "value": ocf["val"],
-            },
-            "capital_expenditures": {
-                "taxonomy": "us-gaap",
-                "concept": CAPEX_CONCEPT,
-                "value": capex["val"],
-            },
-        },
-        "filed": ocf.get("filed"),
-        "source": "SEC Company Facts API",
-        "source_url": SEC_COMPANYFACTS_URL.format(cik=cik),
-        "verification": "derived only from two live <=24h SEC Company Facts USD inputs sharing exact accession, form, period start and period end; FCF is explicitly non-GAAP derived",
-    }
-
-
 def ordered_signatures(facts: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return sorted(facts, key=lambda fact: (fact["start"], fact["end"], fact["value"]))
 
@@ -418,6 +353,11 @@ def sec_event_input(event: dict[str, Any], payload: dict[str, Any], metric: str)
     tags = tag_sets.get(metric, (CAPEX_CONCEPT,))
     row = {"accession": accession, "report_date": period_end, "form": form,
            "facts": sec_facts(payload, tags, metric)}
+    if metric in {"capex", "fcf"}:
+        row["evidence"] = {
+            "event_id": event_id, "company_id": event.get("company_id"), "ticker": event.get("ticker"),
+            "source_url": SEC_COMPANYFACTS_URL.format(cik=int(event["cik"])),
+        }
     if metric == "fcf":
         row["ocf_facts"] = sec_facts(payload, (OCF_CONCEPT,), metric)
     return row, []
@@ -485,7 +425,7 @@ def audit_fcf(events: list[dict[str, Any]], payloads_by_cik: dict[int, dict[str,
         if failures:
             issues_by_event[ordinal] = failures
         else:
-            metrics.append(format_fcf(event, result))
+            metrics.append(result["record"])
     issues = [issue for ordinal in sorted(issues_by_event) for issue in issues_by_event[ordinal]]
     return {
         "schema_version": "verified-sec-fcf.v1",
