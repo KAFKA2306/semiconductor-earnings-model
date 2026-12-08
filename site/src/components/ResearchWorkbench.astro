@@ -19,12 +19,11 @@ const entitiesDoc = read('site/public/api/v2/entities/index.json');
 const projectsDoc = read('site/public/api/v2/projects/index.json');
 const eventsDoc = read('site/public/api/v2/events/index.json');
 const facilitiesDoc = read('site/public/api/v2/facilities/index.json');
-const commitmentsDoc = read('site/public/api/v2/customer-commitments/index.json');
-const backlogDoc = read('site/public/api/v2/orders-backlog/index.json');
-const factsDoc = read('site/public/api/v2/facts/index.json');
 const financialDoc = readOptional('site/public/api/v3/financial-database/index.json', {entities:[],views:{latest_actuals:[]},audit:{counts:{}}});
 
 const projection = read('site/public/data/workbench-projection.json');
+const summary = projection.find(row => row.kind === 'workbench_summary')?.record;
+if (!summary) throw new Error('Missing dbt workbench coverage summary');
 const equipmentRows = projection.filter(row => row.kind === 'equipment_order_observation').map(row => row.record);
 const equipmentCoverage = projection.filter(row => row.kind === 'equipment_order_coverage').map(row => row.record);
 const equipmentScopes = projection.filter(row => row.kind === 'equipment_order_scope').map(row => row.record);
@@ -57,9 +56,6 @@ const entities = entitiesDoc.entities || [];
 const projects = projectsDoc.projects || [];
 const events = eventsDoc.events || [];
 const facilities = facilitiesDoc.facilities || [];
-const commitments = commitmentsDoc.commitments || [];
-const backlog = backlogDoc.backlog || [];
-const facts = factsDoc.facts || [];
 const projectedRows = (kind, sourceRows) => {
   const rows = projection.filter(row => row.kind === kind);
   if (rows.length !== sourceRows.length) throw new Error('Incomplete dbt workbench projection: ' + kind);
@@ -141,7 +137,6 @@ const rowsByView = {projects:projectRows,companies:companyRows,financials:financ
 const normalizedView = rowsByView[view] ? view : 'projects';
 const rows = rowsByView[normalizedView];
 const activeColumns = columns[normalizedView];
-const summary = {entities:entities.length,projects:projects.length,facilities:facilities.length,commitments:commitments.length,backlog:backlog.length,facts:facts.length};
 const titles = {
   projects:['設備投資','設備投資と生産能力の計画を、案件ごとの出典から調べる。'],
   companies:['企業','企業ごとの案件数と一次資料の収録状況を比べる。'],
@@ -220,7 +215,7 @@ const hrefFor = (key) => base + key + '/';
       <section class="wb-grid-panel" id="equipment-orders" aria-labelledby="equipment-orders-heading">
         <h2 id="equipment-orders-heading">製造装置の受注残と設備投資</h2>
         <p>期末残高・新規受注・支出は別系列。RPOは商業上の受注残ではない。設備支出・装置売上を納入消化とみなさない。開示された内訳がそろう場合だけ残高変動を照合する。</p>
-        <p><a href={base + 'api/v2/orders-backlog/index.json'}>受注・契約残の既存API（原データ）</a>：{backlog.length}件。件数は残高ではない。</p>
+        <p><a href={base + 'api/v2/orders-backlog/index.json'}>受注・契約残の既存API（原データ）</a>：{summary.backlog}件。件数は残高ではない。</p>
         {equipmentScopes.map((scope) => (
           <p>{equipmentSides[scope.side]}：四半期末残高 {scope.observed}／{scope.targets}社
             （{scope.quarter}期、NAND残高収録 {scope.observed_nand}社、NAND比較可能 {scope.comparable_nand}／{scope.targets}社）{scope.nand_status === 'insufficient_nand_data' ? '。NANDは判定材料不足。' : '。一部の開示のみ。'}</p>

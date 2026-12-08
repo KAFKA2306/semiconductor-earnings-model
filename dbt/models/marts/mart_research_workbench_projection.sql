@@ -422,3 +422,20 @@ select 'china_ai_summary', 'china-ai', record from china_ai_summary
 
 union all
 select 'earnings_index', id, record from earnings_index
+{% if export_path %}
+union all
+select 'workbench_summary', 'all',
+    json_group_object(dataset, coalesce(json_array_length(document, '$.' || dataset), 0))
+from (
+    select case parse_path(filename, 'both_slash')[-2]
+            when 'customer-commitments' then 'commitments'
+            when 'orders-backlog' then 'backlog'
+            else parse_path(filename, 'both_slash')[-2]
+        end as dataset, content::json as document
+    from read_text([
+        {% for dataset in ['entities', 'projects', 'facilities', 'customer-commitments', 'orders-backlog', 'facts'] %}
+        '{{ var("repo_root") | replace("'", "''") }}/site/public/api/v2/{{ dataset }}/index.json'{% if not loop.last %},{% endif %}
+        {% endfor %}
+    ])
+)
+{% endif %}
