@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 from datetime import date, datetime, timedelta, timezone
@@ -37,6 +38,7 @@ OCF_CONCEPT = "NetCashProvidedByUsedInOperatingActivities"
 CAPEX_CONCEPT = "PaymentsToAcquirePropertyPlantAndEquipment"
 ELIGIBLE_FORMS = {"10-K", "10-Q"}
 FRESHNESS_HOURS = 24
+SEC_CALENDAR_DAY = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
 
 
 def iso_now() -> str:
@@ -290,13 +292,17 @@ def sec_facts(
                 continue
             if metric in {"fcf", "capex"} and not (isinstance(start, str) and isinstance(end, str)):
                 continue
-            start_date = end_date = None
-            if metric != "inventory":
+            legacy_dates = {}
+            if metric != "inventory" and not (
+                isinstance(start, str) and isinstance(end, str)
+                and SEC_CALENDAR_DAY.fullmatch(start) and SEC_CALENDAR_DAY.fullmatch(end)
+            ):
+                # Preserve accepted legacy ISO week dates, compact dates and timestamps.
                 try:
                     parse = date.fromisoformat if metric == "revenue" else lambda v: datetime.fromisoformat(v).date()
-                    start_date, end_date = parse(str(start)).isoformat(), parse(str(end)).isoformat()
+                    legacy_dates = {"start_date": parse(str(start)).isoformat(), "end_date": parse(str(end)).isoformat()}
                 except ValueError:
-                    start_date = end_date = None
+                    legacy_dates = {"start_date": None, "end_date": None}
             # Keep exact Python numeric equality without rounding large integers to doubles.
             value_key = (
                 str(int(value)) if isinstance(value, bool) or (isinstance(value, float) and value.is_integer())
@@ -306,7 +312,7 @@ def sec_facts(
                 "tag": tag, "accn": fact.get("accn"), "form": fact.get("form"),
                 "start": start, "end": end, "has_start": "start" in fact,
                 "frame": fact.get("frame"), "fy": fact.get("fy"), "fp": fact.get("fp"),
-                "start_date": start_date, "end_date": end_date, "val": value,
+                **legacy_dates, "val": value,
                 "value_text": str(value), "value_key": value_key, "filed": fact.get("filed"),
             })
     return rows if has_concept else None

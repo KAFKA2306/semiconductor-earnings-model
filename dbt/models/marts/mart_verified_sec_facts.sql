@@ -31,7 +31,7 @@ with inputs as (
         {% if metric == 'revenue' %}
         case when l.form = '10-Q' then 65 else 330 end as min_days,
         case when l.form = '10-Q' then 110 else 380 end as max_days,
-        date_diff('day', cast(f.value ->> 'start_date' as date), cast(f.value ->> 'end_date' as date)) + 1 as days,
+        date_diff('day', {{ verified_sec_fact_date('f.value', 'start') }}, {{ verified_sec_fact_date('f.value', 'end') }}) + 1 as days,
         bool_or(cast(f.value ->> 'has_start' as boolean)) over (partition by l.ordinal) as require_duration,
         {% endif %}
         {% if has_duration %}f.value ->> 'start'{% else %}null::varchar{% endif %} as start_day,
@@ -77,8 +77,8 @@ select ordinal, fact, signatures,
     end as issue_code,
     date_diff('day', start_date, end_date) + 1 as duration_days
 from (
-    select *, cast(fact ->> 'start_date' as date) as start_date,
-        cast(fact ->> 'end_date' as date) as end_date
+    select *, {{ verified_sec_fact_date('fact', 'start') }} as start_date,
+        {{ verified_sec_fact_date('fact', 'end') }} as end_date
     from classified
 )
 )
@@ -87,8 +87,8 @@ from (
     select a.ordinal, a.fact as ocf, b.fact as capex,
         a.issue_code as ocf_issue, b.issue_code as capex_issue,
         a.signatures as ocf_signatures, b.signatures as capex_signatures,
-        cast(a.fact ->> 'start_date' as date) as start_date,
-        cast(a.fact ->> 'end_date' as date) as end_date,
+        {{ verified_sec_fact_date('a.fact', 'start') }} as start_date,
+        {{ verified_sec_fact_date('a.fact', 'end') }} as end_date,
         a.fact ->> 'value_text' as operating_cash_flow,
         b.fact ->> 'value_text' as capital_expenditures
     from classified a

@@ -80,3 +80,11 @@ json_object(
     ) attributes
 )
 {% endmacro %}
+
+{% macro verified_sec_fact_date(fact, field) -%}
+    case
+        when json_exists({{ fact }}, '{{ field }}_date') then cast({{ fact }}->>'{{ field }}_date' as date)
+        when left({{ fact }}->>'{{ field }}', 4) <> '0000'
+            then try_strptime({{ fact }}->>'{{ field }}', '%Y-%m-%d')::date
+    end
+{%- endmacro %}
