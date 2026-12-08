@@ -152,30 +152,29 @@ def run_audit(snapshot: dict[str, Any]) -> AuditState:
     return finish(state)
 
 
-def select_facts(api: dict[str, Any]) -> tuple[dict[str, str], list[dict[str, Any]]]:
+def select_facts(api_path: Path) -> tuple[dict[str, Any], dict[str, str], list[dict[str, Any]]]:
     with TemporaryDirectory(prefix="primary-facts-snapshot-") as temp:
         work = Path(temp)
-        source, output = work / "primary.json", work / "selection.json"
-        source.write_text(json.dumps(api, ensure_ascii=False), encoding="utf-8")
+        output = work / "selection.json"
         subprocess.run(
             ["uv", "run", "--no-project", "--with", "dbt-duckdb==1.11.0", "dbt", "run",
              "--profiles-dir", ".", "--target-path", str(work), "--log-path", str(work),
              "--select", "mart_primary_facts_snapshot",
-             "--vars", json.dumps({"primary_snapshot_input": str(source),
+             "--vars", json.dumps({"primary_snapshot_input": str(api_path.resolve()),
                                    "primary_snapshot_export": str(output)})],
             cwd=Path(__file__).resolve().parents[1] / "dbt", check=True,
             env={**os.environ, "SEMICON_DBT_DATABASE": str(work / "snapshot.duckdb")},
         )
-        rows = json.loads(output.read_text(encoding="utf-8"))
-    periods = [row["record"] for row in rows if row["kind"] == "period"]
+        selection, = json.loads(output.read_text(encoding="utf-8"))
+    periods = selection["periods"]
     if not periods:
         raise SystemExit("no common reported quarter")
     if len(periods) != 1:
         raise SystemExit(f"ambiguous common quarters: {[(r['start'], r['end']) for r in periods]}")
-    sources = [row["record"] for row in rows if row["kind"] == "source"]
+    sources = selection["sources"]
     if not sources:
         raise SystemExit("no primary facts selected")
-    return periods[0], sources
+    return selection["header"], periods[0], sources
 
 
 def write_audit(snapshot: dict[str, Any], destination: Path) -> None:
@@ -192,7 +191,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--api", type=Path, default=Path("site/public/api/v1/index.json"))
     parser.add_argument("--output", type=Path, default=Path("data/quant_audit/semiconductor_latest.json"))
-    parser.add_argument("--snapshot", type=Path, help="Audit a saved snapshot without rebuilding it")
+    parser.add_argument("--snapshot", type=Path, help="Audit a saved snapshot or published audit without rebuilding it")
     parser.add_argument("--audit-output", type=Path)
     args = parser.parse_args()
     if args.audit_output:
@@ -200,11 +199,14 @@ def main() -> None:
     if args.snapshot:
         if args.audit_output is None:
             parser.error("--snapshot requires --audit-output")
-        write_audit(json.loads(args.snapshot.read_text(encoding="utf-8")), args.audit_output)
+        saved = json.loads(args.snapshot.read_text(encoding="utf-8"))
+        snapshot = saved.get("snapshot", saved)
+        if snapshot is not saved and saved.get("snapshot_hash") != stable_hash(snapshot):
+            raise SystemExit("quant audit blocked: saved snapshot hash mismatch")
+        write_audit(snapshot, args.audit_output)
         return
 
-    api = json.loads(args.api.read_text(encoding="utf-8"))
-    period, sources = select_facts(api)
+    api, period, sources = select_facts(args.api)
 
     snapshot = {
         "schema_version": "primary-facts-snapshot.v1",

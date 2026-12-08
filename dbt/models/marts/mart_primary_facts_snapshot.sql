@@ -1,18 +1,24 @@
 {% set input_path = var('primary_snapshot_input', '') %}
 {% set export_path = var('primary_snapshot_export', '') %}
-{{ config(post_hook=[
-    "copy (select kind, record from {{ this }} order by kind, ordinal) to '"
-    ~ (export_path | replace("'", "''")) ~ "' (format json, array true)"
-] if export_path else []) }}
+{% set export_query %}
+copy (
+    select any_value(record) filter (where kind = 'header') as header,
+        coalesce(to_json(list(record order by ordinal) filter (where kind = 'period')), '[]'::json) as periods,
+        coalesce(to_json(list(record order by ordinal) filter (where kind = 'source')), '[]'::json) as sources
+    from {% raw %}{{ this }}{% endraw %}
+) to '{{ export_path | replace("'", "''") }}' (format json, array true)
+{% endset %}
+{{ config(post_hook=[export_query] if export_path else []) }}
 
-with input as (
+with document as materialized (
     {% if input_path %}
-    select e.key::bigint as company_ordinal, e.value as company
-    from read_text('{{ input_path | replace("'", "''") }}'),
-        lateral json_each(content::json, '$.companies') e
+    select content::json as api from read_text('{{ input_path | replace("'", "''") }}')
     {% else %}
-    select null::bigint as company_ordinal, null::json as company where false
+    select null::json as api where false
     {% endif %}
+), input as (
+    select e.key::bigint as company_ordinal, e.value as company
+    from document, lateral json_each(api, '$.companies') e
 ), facts as (
     select company_ordinal, company, f.key::bigint as fact_ordinal, f.value as fact,
         f.value->>'kind' as kind, f.value->>'period_start' as period_start, f.value->>'period_end' as period_end
@@ -60,3 +66,9 @@ select 'source', company_ordinal,
         'source_api_url', capex->'source_api_url', 'source_kind', 'SEC EDGAR Companyfacts / 10-Q')
 from selected
 
+union all
+select 'header', 0,
+    case when json_exists(api, '$.generated_at') and json_exists(api, '$.content_hash')
+        then json_object('generated_at', api->'generated_at', 'content_hash', api->'content_hash')
+        else error('primary API is missing generation time or content hash') end
+from document
