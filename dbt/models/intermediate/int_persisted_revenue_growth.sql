@@ -26,22 +26,31 @@ with input as (
         record
         {% endif %}
     from input
+), period_keys as (
+    select *,
+        {% if live_sec %}
+        case when kind = 'actual' then ({{ verified_sec_fact_date("record->'raw'", 'start', "record->'date_overrides'") }})::varchar
+            else record->>'period_start' end as start_key,
+        case when kind = 'actual' then ({{ verified_sec_fact_date("record->'raw'", 'end', "record->'date_overrides'") }})::varchar
+            else record->>'period_end' end as end_key
+        {% else %}
+        record->>'period_start' as start_key, record->>'period_end' as end_key
+        {% endif %}
+    from normalized
 ), projected as (
     select *, record->>'company_id' as issuer, record->>'concept' as concept,
         record->>'accession_number' as accession, record->>'document_type' as form,
         record->>'{{ "source_url" if live_sec else "source_group" }}' as source_scope,
         record->>'requested_growth_type' as requested_growth_type,
         record->>'fiscal_period' as fiscal_period,
-        record->>'period_start' as start_key, record->>'period_end' as end_key,
-        try_cast(record->>'period_end' as date) as end_date,
-        try_cast(record->>'period_start' as date) as start_date,
+        try_cast(end_key as date) as end_date, try_cast(start_key as date) as start_date,
         {% if live_sec %}
         date_diff('day', start_date, end_date) as duration_days,
         {% else %}
         try_cast(record->>'duration_days' as integer) as duration_days,
         {% endif %}
         try_cast(record->>'value' as decimal(32, 9)) as amount
-    from normalized
+    from period_keys
 ), metrics as (
     select * from projected where kind = 'metric'
 ), actuals as (

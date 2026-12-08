@@ -81,10 +81,11 @@ json_object(
 )
 {% endmacro %}
 
-{% macro verified_sec_fact_date(fact, field) -%}
+{% macro verified_sec_fact_date(fact, field, overrides=none) -%}
+    {%- set overrides = fact if overrides is none else overrides %}
     case
-        when json_exists({{ fact }}, '{{ field }}_date') then cast({{ fact }}->>'{{ field }}_date' as date)
-        when left({{ fact }}->>'{{ field }}', 4) <> '0000'
-            then try_strptime({{ fact }}->>'{{ field }}', '%Y-%m-%d')::date
+        when json_exists({{ overrides }}, '{{ field }}_date') then cast(({{ overrides }})->>'{{ field }}_date' as date)
+        when left(({{ fact }})->>'{{ field }}', 4) <> '0000'
+            then try_strptime(({{ fact }})->>'{{ field }}', '%Y-%m-%d')::date
     end
 {%- endmacro %}

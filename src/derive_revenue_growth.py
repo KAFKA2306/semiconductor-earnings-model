@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 from datetime import date, datetime, timezone
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -24,6 +25,7 @@ LINEAGE_PATH = LEDGER_DIR / "verified_revenue_lineage_audit_latest.json"
 ACTUALS_PATH = LEDGER_DIR / "verified_revenue_actuals.ndjson"
 MANIFEST_PATH = LEDGER_DIR / "verified_revenue_actuals_manifest.json"
 DURATION_OUTPUT = LEDGER_DIR / "verified_revenue_growth_duration_audit_latest.json"
+SEC_CALENDAR_DAY = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
 GROWTH_OUTPUTS = {
     "persisted": LEDGER_DIR / "verified_revenue_persisted_growth_latest.json",
     "yoy": LEDGER_DIR / "verified_revenue_growth_latest.json",
@@ -55,14 +57,12 @@ def project_actuals(metrics: list[tuple[dict[str, Any], list[dict[str, Any]]]]) 
                     value = row.get("val")
                     if not isinstance(value, (int, float)):
                         continue
-                    start, end = sec_fact_date(row.get("start")), sec_fact_date(row.get("end"))
                     value_key = value.as_integer_ratio() if isinstance(value, float) else (int(value), 1)
                     sink.write(json.dumps({
                         "metric_ordinal": metric_ordinal, "row_ordinal": row_ordinal,
                         "company_id": metric.get("company_id"), "concept": metric.get("concept"),
                         "ticker": metric.get("ticker"), "source_url": str(metric.get("source_url") or ""),
-                        "start_date": start.isoformat() if start else None,
-                        "end_date": end.isoformat() if end else None, "value_key": str(value_key),
+                        **sec_date_overrides(row), "value_key": str(value_key),
                         "fact": row,
                     }) + "\n")
         _dbt_export(
@@ -127,6 +127,18 @@ def sec_fact_date(value: Any) -> date | None:
         return None
 
 
+def sec_date_overrides(row: dict[str, Any]) -> dict[str, dict[str, str | None]]:
+    # DuckDB parses standard dates; retain the previous ISO forms and rejection rules.
+    overrides: dict[str, str | None] = {}
+    for field in ("start", "end"):
+        value = row.get(field)
+        if isinstance(value, str) and SEC_CALENDAR_DAY.fullmatch(value):
+            continue
+        parsed = sec_fact_date(value)
+        overrides[f"{field}_date"] = parsed.isoformat() if parsed else None
+    return {"date_overrides": overrides} if overrides else {}
+
+
 def sec_metric_is_eligible(metric: dict[str, Any], growth_type: str) -> bool:
     source_url = metric.get("source_url")
     if not isinstance(source_url, str):
@@ -162,12 +174,9 @@ def select_sec_periods(metrics: list[dict[str, Any]], payloads: dict[str, dict[s
             seen.add(key)
             units = payload.get("facts", {}).get("us-gaap", {}).get(concept, {}).get("units", {}).get("USD", [])
             for row in units if isinstance(units, list) else ():
-                start, end = sec_fact_date(row.get("start")), sec_fact_date(row.get("end"))
-                if start is None or end is None:
-                    continue
                 facts.append({
                     "company_id": company, "concept": concept, "unit": "USD", "source_url": source_url,
-                    "period_start": start.isoformat(), "period_end": end.isoformat(), "raw": row,
+                    **sec_date_overrides(row), "raw": row,
                 })
         available.append({**metric, "requested_growth_type": growth_type, "input_index": index})
     if available:

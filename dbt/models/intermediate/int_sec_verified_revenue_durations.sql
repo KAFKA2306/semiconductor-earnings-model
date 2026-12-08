@@ -11,16 +11,18 @@ with candidates as (
     select * from read_ndjson('{{ src | replace("'", "''") }}',
         columns = {metric_ordinal: 'BIGINT', row_ordinal: 'BIGINT', company_id: 'VARCHAR',
             concept: 'VARCHAR', ticker: 'VARCHAR', source_url: 'VARCHAR',
-            start_date: 'DATE', end_date: 'DATE', value_key: 'VARCHAR', fact: 'JSON'})
+            date_overrides: 'JSON', value_key: 'VARCHAR', fact: 'JSON'})
     {% else %}
     select null::bigint as metric_ordinal, null::bigint as row_ordinal, null::varchar as company_id,
         null::varchar as concept, null::varchar as ticker, null::varchar as source_url,
-        null::date as start_date, null::date as end_date, null::varchar as value_key,
+        null::json as date_overrides, null::varchar as value_key,
         null::json as fact where false
     {% endif %}
 ), facts as (
     select *, fact->>'start' as start_raw, fact->>'end' as end_raw,
-        fact->>'accn' as accession, fact->>'form' as form
+        fact->>'accn' as accession, fact->>'form' as form,
+        {{ verified_sec_fact_date('fact', 'start', 'date_overrides') }} as start_date,
+        {{ verified_sec_fact_date('fact', 'end', 'date_overrides') }} as end_date
     from candidates
 ), durations as (
     select *, date_diff('day', start_date, end_date) as duration_days,
