@@ -2,7 +2,7 @@
 {% set sec_paths = var('semiconductor_profit_companyfacts', []) %}
 {% set export_path = var('semiconductor_profit_export', '') %}
 {{ config(post_hook=[
-    "copy (select kind, record from {{ this }} order by kind, company_ordinal, period_end desc, period_start desc) to '"
+    "copy (select kind, record from {{ this }} order by kind, company_ordinal) to '"
     ~ (export_path | replace("'", "''")) ~ "' (format json, array true)"
 ] if export_path else []) }}
 
@@ -11,12 +11,12 @@ with source_context as (
     select * from read_ndjson('{{ input_path | replace("'", "''") }}',
         columns = {company_ordinal: 'BIGINT', entity_id: 'VARCHAR', cik: 'BIGINT',
             source_api_url: 'VARCHAR', retrieved_at: 'VARCHAR', forms: 'VARCHAR[]', path: 'VARCHAR',
-            revenue_tag: 'VARCHAR', operating_income_tag: 'VARCHAR'})
+            revenue_tag: 'VARCHAR', operating_income_tag: 'VARCHAR', registry_entity: 'JSON'})
     {% else %}
     select null::bigint as company_ordinal, null::varchar as entity_id, null::bigint as cik,
         null::varchar as source_api_url, null::varchar as retrieved_at, null::varchar[] as forms,
         null::varchar as path, null::varchar as revenue_tag,
-        null::varchar as operating_income_tag where false
+        null::varchar as operating_income_tag, null::json as registry_entity where false
     {% endif %}
 ), source_facts as (
     {{ sec_companyfacts_us_gaap(sec_paths) }}
@@ -79,14 +79,20 @@ with source_context as (
         flatten(list([revenue, operating_income] order by period_end desc, period_start desc)) as facts
     from disclosures
     group by company_ordinal, entity_id
-)
-select 'company' as kind, company_ordinal, null::date as period_start, null::date as period_end,
-    json_object('entity_id', entity_id, 'quarters', coalesce(quarters, []), 'facts', coalesce(facts, []),
-        'quantitative_status', case
+), companies as (
+    select min(company_ordinal) over (partition by entity_id) as first_ordinal,
+        json_merge_patch(registry_entity, json_object(
+            'availability', 'sec_companyfacts', 'quarters', coalesce(quarters, []), 'facts', coalesce(facts, []),
+            'quantitative_status', case
             when quarters is not null then 'reported_profit_facts_same_period'
             when list_contains(forms, '10-Q') then 'public_no_quarterly_profit_facts'
             else 'public_no_10q_facts_yet'
-        end) as record
-from source_context left join output using (company_ordinal, entity_id)
+        end)) as record
+    from source_context left join output using (company_ordinal, entity_id)
+    qualify row_number() over (partition by entity_id order by company_ordinal desc) = 1
+)
+select 'company' as kind, first_ordinal as company_ordinal,
+    null::date as period_start, null::date as period_end, record
+from companies
 union all
 select 'cohort', null, null, null, to_json(cohort) from cohort

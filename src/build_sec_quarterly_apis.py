@@ -109,7 +109,6 @@ def content_hash(payload: dict[str, Any]) -> str:
 def build_profit_companies(
     entities: list[dict[str, Any]], user_agent: str
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
-    companies: dict[str, dict[str, Any]] = {}
     with TemporaryDirectory(prefix="semiconductor-profit-") as temp:
         work = Path(temp)
         origin, export = work / "companies.ndjson", work / "quarters.json"
@@ -122,12 +121,12 @@ def build_profit_companies(
                 sources.add(str(path))
                 port.write(json.dumps({
                     "company_ordinal": company_ordinal, "entity_id": entity_id, "cik": int(cik),
+                    "registry_entity": entity,
                     "source_api_url": SEC_COMPANYFACTS.format(cik=int(cik)), "retrieved_at": retrieved_at,
                     "path": str(path), "revenue_tag": entity["revenue_tag"],
                     "operating_income_tag": entity["operating_income_tag"],
                     "forms": sec_submissions(cik, user_agent)["form"],
                 }, ensure_ascii=False) + "\n")
-                companies[entity_id] = {**entity, "availability": "sec_companyfacts"}
         subprocess.run(
             ["uv", "run", "--no-project", "--with", "dbt-duckdb==1.11.0", "dbt", "run",
              "--profiles-dir", ".", "--target-path", str(work), "--log-path", str(work),
@@ -139,16 +138,10 @@ def build_profit_companies(
             env={**os.environ, "SEMICON_DBT_DATABASE": str(work / "profit.duckdb")},
             check=True,
         )
-        cohort = None
-        for result in json.loads(export.read_text(encoding="utf-8")):
-            row = result["record"]
-            if result["kind"] == "cohort":
-                cohort = row
-                continue
-            companies[row.pop("entity_id")].update(row)
-        if cohort is None:
+        rows = json.loads(export.read_text(encoding="utf-8"))
+        if not rows or rows[0]["kind"] != "cohort":
             raise ValueError("dbt export is missing the profit cohort")
-        return list(companies.values()), cohort
+        return [row["record"] for row in rows[1:]], rows[0]["record"]
 
 
 def build_demand_companies(entities: list[dict[str, Any]], user_agent: str) -> list[dict[str, Any]]:
