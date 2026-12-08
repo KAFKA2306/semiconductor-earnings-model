@@ -197,6 +197,15 @@ with canonical_rows as (
     join (values ('projects', 'project'), ('evidence', 'evidence'))
         kind(record_kind, row_type) on l.kind = kind.record_kind
     join identity_rows i on i.kind = l.identity_kind and i.id = l.id
+    left join money_units u on i.record->'capex'->>'scale' = 'million'
+        and u.unit = coalesce(nullif(i.record->'capex'->>'currency', ''), l.source_row->>'currency')
+    cross join lateral (
+        select i.record->'capex'->>'low' as raw_low, i.record->'capex'->>'high' as raw_high
+    ) capex
+    cross join lateral (
+        select try_cast(raw_low as decimal(38, 12)) as low_amount,
+            try_cast(raw_high as decimal(38, 12)) as high_amount
+    ) amounts
     cross join lateral (
         select to_json(map_from_entries(list(struct_pack(key := field_name, value := field_value) order by position))) as row
         from (values
@@ -232,7 +241,15 @@ with canonical_rows as (
             (30, 'source_doc_id', l.source_row->'source_doc_id'),
             (31, 'import_source', l.source_row->'provenance'->0->'import_source'),
             (32, 'import_record_id', l.source_row->'provenance'->0->'import_record_id'),
-            (33, 'imported_at', l.source_row->'provenance'->0->'imported_at')
+            (33, 'imported_at', l.source_row->'provenance'->0->'imported_at'),
+            (34, 'capex_display', case when kind.row_type = 'project' and u.scale is not null
+                and (low_amount is not null or high_amount is not null)
+                and (raw_low is null or low_amount is not null)
+                and (raw_high is null or high_amount is not null) then json_object(
+                    'low', trunc(low_amount)::hugeint // (u.scale // 1000000),
+                    'high', trunc(high_amount)::hugeint // (u.scale // 1000000),
+                    'unit', u.label
+                ) end)
         ) as values_(position, field_name, field_value)
         where field_value is not null
     ) fields

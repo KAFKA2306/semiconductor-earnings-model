@@ -105,13 +105,16 @@
   const escapeHtml = value => String(value ?? '')
     .replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 
-  const formatCapex = row => {
-    const capex = row.capex;
+  const financialAmount = new Intl.NumberFormat('ja-JP');
+  const formatCapex = (row, forExport = false) => {
+    const display = forExport ? null : row.capex_display;
+    const capex = display ?? row.capex;
     if (!capex || (capex.low == null && capex.high == null)) return '<span class="wb-null">—</span>';
     const cur = capex.currency || row.currency || '';
     const scale = capex.scale || '';
     const fmt = v => {
       if (v == null) return null;
+      if (display) return financialAmount.format(v);
       const n = Number(v);
       if (scale === 'million') {
         if (n >= 1000) return (n / 1000).toLocaleString(undefined,{maximumFractionDigits:1}) + 'B';
@@ -123,7 +126,8 @@
     const high = fmt(capex.high);
     const body = low != null && high != null && low !== high ? low + '–' + high : (high ?? low);
     const qualifier = capex.low == null && capex.high != null ? '≤' : (capex.high == null && capex.low != null ? '≥' : '');
-    return escapeHtml(cur) + ' ' + qualifier + escapeHtml(body || '—');
+    return display ? qualifier + escapeHtml(body) + ' ' + escapeHtml(display.unit)
+      : escapeHtml(cur) + ' ' + qualifier + escapeHtml(body || '—');
   };
 
   const formatCapacity = row => {
@@ -133,7 +137,6 @@
   };
 
   const cellValue = dataEngine.cellValue;
-  const financialAmount = new Intl.NumberFormat('ja-JP');
   const financialDisplayCell = (row, key) => {
     if (row.type !== 'financial' || row.display_value == null) return null;
     if (key === 'value') return financialAmount.format(row.display_value);
@@ -731,7 +734,7 @@
     const csv = [
       exportCols.map(c=>c.label),
       ...selectedRows.map(row=>exportCols.map(c => {
-        const value = c.key === 'capex' ? formatCapex(row).replace(/<[^>]+>/g,'') : cellValue(row,c.key);
+        const value = c.key === 'capex' ? formatCapex(row, true).replace(/<[^>]+>/g,'') : cellValue(row,c.key);
         const plain = value == null ? '' : String(value);
         return '"' + plain.replaceAll('"','""') + '"';
       }))
