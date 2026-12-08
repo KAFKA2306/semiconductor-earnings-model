@@ -300,19 +300,15 @@ def publish_database() -> dict[str, Any]:
     return payload
 
 
-def build_star(financial: dict[str, Any]) -> dict[str, Any]:
-    if financial.get("schema_version") != "financial-database.v3":
-        raise ValueError(f"unsupported source schema: {financial.get('schema_version')!r}")
-
+def build_star(financial_path: Path) -> dict[str, Any]:
     with TemporaryDirectory(prefix="financial-star-") as temp:
         work = Path(temp)
-        source, export = work / "input.json", work / "relations.json"
-        source.write_text(json.dumps(financial, ensure_ascii=False), encoding="utf-8")
+        export = work / "relations.json"
         subprocess.run(
             ["uv", "run", "--no-project", "--with", "dbt-duckdb==1.11.0", "dbt", "run",
              "--profiles-dir", ".", "--target-path", str(work), "--log-path", str(work),
              "--select", "mart_financial_star_schema",
-             "--vars", json.dumps({"financial_star_input": str(source), "financial_star_export": str(export)})],
+             "--vars", json.dumps({"financial_star_input": str(financial_path.resolve()), "financial_star_export": str(export)})],
             cwd=ROOT.resolve() / "dbt",
             env={**os.environ, "SEMICON_DBT_DATABASE": str(work / "star.duckdb")},
             check=True,
@@ -322,8 +318,8 @@ def build_star(financial: dict[str, Any]) -> dict[str, Any]:
 
     core = {
         "schema_version": SCHEMA_VERSION,
-        "source_schema_version": financial["schema_version"],
-        "source_content_hash": financial.get("content_hash"),
+        "source_schema_version": result["source_schema_version"],
+        "source_content_hash": result["source_content_hash"],
         "grain": {
             "fact_observation": "one source-traceable semantic observation",
             "fact_derived_metric": "one formula-backed derived metric for one issuer and period",
@@ -483,8 +479,8 @@ def write_star_sqlite(star: dict[str, Any]) -> None:
         raise AssertionError(f"SQLite integrity check failed after star projection: {integrity}")
 
 
-def publish_star(financial: dict[str, Any]) -> None:
-    star = build_star(financial)
+def publish_star() -> None:
+    star = build_star(JSON_PATH)
 
     counts = star["audit"]["counts"]
     parity = (
@@ -530,12 +526,10 @@ def main() -> None:
         return
     if args.input is not None or args.output is not None:
         parser.error("--input and --output require --annual-analysis")
-    if args.star_only:
-        publish_star(load(JSON_PATH))
-        return
-    payload = publish_database()
-    if args.with_star:
-        publish_star(payload)
+    if not args.star_only:
+        publish_database()
+    if args.star_only or args.with_star:
+        publish_star()
 
 
 if __name__ == "__main__":

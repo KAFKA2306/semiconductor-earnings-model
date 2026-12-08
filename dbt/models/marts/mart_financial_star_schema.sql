@@ -22,37 +22,49 @@ copy (
                 {{ name }} := coalesce(list(record order by row_key, ordinal)
                     filter (where relation = '{{ name }}'), []){{ ',' if not loop.last }}
             {% endfor %}
-            ) as {{ section }}{{ ',' if not loop.last }}
+            ) as {{ section }},
         {% endfor %}
+            any_value(record) filter (where relation = 'source') as source
         from {% raw %}{{ this }}{% endraw %}
-    ),
-    source as (
-        select content::json as doc from read_text('{{ input_path | replace("'", "''") }}')
     )
-    select published.*,
+    select dimensions, facts,
+        source->'schema_version' as source_schema_version,
+        source->'content_hash' as source_content_hash,
         struct_pack(
         {% for fact_name, source_name in fact_sources.items() %}
-            source_{{ source_name }} := case
-                when json_type(source.doc, '$.{{ source_name }}') <> 'ARRAY'
-                then error('expected array: {{ source_name }}')
-                else coalesce(json_array_length(source.doc, '$.{{ source_name }}'), 0)
-            end,
+            source_{{ source_name }} := (source->>'{{ source_name }}')::ubigint,
             fact_{{ source_name }} := array_length(published.facts.{{ fact_name }}),
         {% endfor %}
         {% for name in dimension_names %}
             {{ name }} := array_length(published.dimensions.{{ name }}){{ ',' if not loop.last }}
         {% endfor %}
         ) as counts
-    from published cross join source
+    from published
 ) to '{{ export_path | replace("'", "''") }}' (format json, array true)
 {% endset %}
 {{ config(post_hook=[export_query] if export_path else []) }}
 
 {% if input_path %}
 -- Keep the published 60-bit IDs: hash the name and pipe-delimited identity.
-with input as (
+with input as materialized (
     select content::json as doc
     from read_text('{{ input_path | replace("'", "''") }}')
+),
+source_metadata as (
+    select json_object(
+        'schema_version', case when (doc->>'schema_version') = 'financial-database.v3'
+            then doc->'schema_version'
+            else error('unsupported source schema: ' || coalesce(doc->>'schema_version', '(missing)')) end,
+        'content_hash', doc->'content_hash'
+        {% for source_name in fact_sources.values() %}
+        , '{{ source_name }}', case
+            when json_type(doc, '$.{{ source_name }}') <> 'ARRAY'
+            then error('expected array: {{ source_name }}')
+            else coalesce(json_array_length(doc, '$.{{ source_name }}'), 0)
+        end
+        {% endfor %}
+    ) as record
+    from input
 ),
 entities as (
     select e.key::bigint as ordinal, e.value as record from input, lateral json_each(doc, '$.entities') e
@@ -244,6 +256,8 @@ select relation, row_key, min(ordinal) as ordinal,
         else any_value(record) end as record
 from relations
 group by relation, row_key, case when relation like 'fact_%' then ordinal else 0 end
+union all
+select 'source', 0, 0, record from source_metadata
 {% else %}
 select null::varchar as relation, null::bigint as row_key, null::bigint as ordinal, null::json as record where false
 {% endif %}
