@@ -133,6 +133,13 @@
   };
 
   const cellValue = dataEngine.cellValue;
+  const financialAmount = new Intl.NumberFormat('ja-JP');
+  const financialDisplayCell = (row, key) => {
+    if (row.type !== 'financial' || row.display_value == null) return null;
+    if (key === 'value') return financialAmount.format(row.display_value);
+    if (key === 'unit') return row.display_unit;
+    return null;
+  };
 
   const cellHtml = (row, col) => {
     const key = col.key;
@@ -144,7 +151,7 @@
     if (key === 'capacity') return formatCapacity(row);
     if (key === 'quality') return '<span class="wb-quality ' + escapeHtml(row.quality || '') + '"><i class="wb-source-dot ' + escapeHtml(row.quality || '') + '"></i>' + escapeHtml(row.quality_label || row.quality || 'unknown') + '</span>';
     if (key === 'status') return row.status ? '<span class="wb-status" title="' + escapeHtml(row.status) + '">' + escapeHtml(row.status) + '</span>' : '<span class="wb-null">—</span>';
-    const value = row[key];
+    const value = financialDisplayCell(row,key) ?? row[key];
     return value == null || value === '' ? '<span class="wb-null">—</span>' : escapeHtml(value);
   };
 
@@ -508,7 +515,7 @@
       if (row.capacity_before == null && row.capacity_after == null) return '—';
       return String(row.capacity_before ?? '—') + ' → ' + String(row.capacity_after ?? '—');
     }
-    const v = cellValue(row,key);
+    const v = financialDisplayCell(row,key) ?? cellValue(row,key);
     return v == null || v === '' ? '—' : String(v);
   };
 
@@ -534,13 +541,10 @@
 
   const metric = (label,value) => '<div class="wb-metric"><span>' + escapeHtml(label) + '</span><strong>' + (value || '<span class="wb-null">—</span>') + '</strong></div>';
   const formatFinancialValue = row => {
+    if (row.display_value != null) return financialAmount.format(row.display_value) + ' ' + escapeHtml(row.display_unit);
     if (row.value == null) return '<span class="wb-null">—</span>';
     const n=Number(row.value);
     if(!Number.isFinite(n)) return escapeHtml(row.value);
-    if(row.unit==='USD' || row.unit==='JPY'){
-      if(Math.abs(n)>=1e9) return escapeHtml(row.unit) + ' ' + (n/1e9).toLocaleString(undefined,{maximumFractionDigits:2}) + 'B';
-      if(Math.abs(n)>=1e6) return escapeHtml(row.unit) + ' ' + (n/1e6).toLocaleString(undefined,{maximumFractionDigits:2}) + 'M';
-    }
     if(row.unit==='ratio') return (n*100).toFixed(1) + '%';
     return n.toLocaleString();
   };
@@ -566,7 +570,7 @@
       '<polyline points="' + points + '" vector-effect="non-scaling-stroke"></polyline>' +
       history.map((p,i)=>{
         const xy=points.split(' ')[i].split(',');
-        return '<circle cx="'+xy[0]+'" cy="'+xy[1]+'" r="2.5"><title>'+escapeHtml((p.period_end||'')+' '+String(p.value)+' '+(p.unit||''))+'</title></circle>';
+        return '<circle cx="'+xy[0]+'" cy="'+xy[1]+'" r="2.5"><title>'+escapeHtml(p.period_end || '') + ' ' + (p.display_value != null ? formatFinancialValue(p) : escapeHtml(String(p.value)+' '+(p.unit||'')))+'</title></circle>';
       }).join('') + '</svg>' +
       '<div class="wb-history-table-wrap"><table class="wb-history-table"><thead><tr><th>Period</th><th>Value</th><th>Source</th></tr></thead><tbody>' + rowsHtml + '</tbody></table></div></div>';
   };
@@ -644,7 +648,7 @@
     if (/build|construction|facility|plant/i.test((row.status || '') + ' ' + (row.project_name || ''))) active.add('Build');
     if (row.production_start || /operational|production|realized|ramping/i.test(row.status || '')) active.add('Prod');
     const metrics = row.type === 'financial'
-      ? metric('Value',formatFinancialValue(row)) + metric('Unit',escapeHtml(row.unit || '')) + metric('Value type',escapeHtml(row.value_type || '')) + metric('Period',escapeHtml(row.target_date || ''))
+      ? metric('Value',formatFinancialValue(row)) + metric('Unit',escapeHtml(row.display_unit || row.unit || '')) + metric('Value type',escapeHtml(row.value_type || '')) + metric('Period',escapeHtml(row.target_date || ''))
       : metric('CapEx',capex) + metric('Capacity',capacity) + metric('Status',row.status ? escapeHtml(row.status) : '') + metric('Target',escapeHtml(row.target_date || row.period_end || row.production_start || ''));
     const provenance =
       '<div class="wb-section"><h3>Provenance</h3>' + src +

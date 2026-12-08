@@ -4,6 +4,14 @@
     ~ (export_path | replace("'", "''")) ~ "' (format json, array true)"
 ] if export_path else []) }}
 
+{% set money_display -%}
+    case when u.scale is not null and try_cast(<amount> as decimal(38, 12)) is not null then
+        json_object(
+            'display_value', trunc(cast(<amount> as decimal(38, 12)))::hugeint // u.scale,
+            'display_unit', u.label)
+    else '{}'::json end
+{%- endset %}
+
 {% set canonical_dir = (var('repo_root') | replace("'", "''")) ~ '/data/canonical/' %}
 
 -- Use the canonical rows in their publication order, before any API is written.
@@ -75,9 +83,16 @@ with canonical_rows as (
     select e.value->>'id' as entity_id, e.value as issuer
     from financial_snapshot, lateral json_each(document, '$.entities') e
     qualify row_number() over (partition by entity_id order by e.key::bigint desc) = 1
+), money_units as (
+    select * from (values ('USD', 1000000, '百万米ドル'), ('JPY', 100000000, '億円')) u(unit, scale, label)
 ), financial_history as (
     select h.value->>'entity_id' as entity_id, h.value->>'concept_id' as concept_id,
-        h.value->'history' as history
+        coalesce((
+            select to_json(list(json_merge_patch(p.value,
+                {{ money_display | replace("<amount>", "p.value->>'value'") }}) order by p.key::bigint))
+            from json_each(h.value, '$.history') p
+            left join money_units u on u.unit = p.value->>'unit'
+        ), h.value->'history') as history
     from financial_snapshot, lateral json_each(document, '$.views.workbench_history') h
     qualify row_number() over (partition by entity_id, concept_id order by h.key::bigint desc) = 1
 ), identity_rows as (
@@ -102,25 +117,29 @@ with canonical_rows as (
     ) as record
     from issuer_references r left join issuers i using (entity_id)
     union all
-    select 'financial_identity' as kind, o.value->>'id' as id, json_object(
+    select 'financial_identity' as kind, o.value->>'id' as id, json_merge_patch(json_object(
         'company', coalesce(nullif(i.issuer->>'name', ''), nullif(i.issuer->>'company_name', ''), o.value->>'entity_id'),
         'ticker', coalesce(nullif(i.issuer->>'ticker', ''), nullif(i.issuer->>'stock_code', ''), o.value->>'entity_id'),
         'role', coalesce(i.issuer->>'role', ''),
         'country', coalesce(i.issuer->>'country', ''),
         'history', coalesce(nullif(h.history, 'null'::json), '[]'::json),
-        'value', coalesce(nullif(o.value->'value', 'null'::json),
-            nullif(o.value->'value_low', 'null'::json), nullif(o.value->'value_high', 'null'::json)),
+        'value', amounts.raw_value,
         'target_date', coalesce(nullif(o.value->>'period_end', ''), o.value->>'as_of'),
         'quality', case when o.value->>'source_tier' in ('primary_regulatory', 'primary_company')
             then 'primary_source_extracted' else o.value->>'source_tier' end,
         'quality_label', coalesce(nullif(o.value->>'source_tier', ''), 'Unknown')
-    )
+    ), {{ money_display | replace("<amount>", "amounts.raw_value") }})
     from (
         select o.value
         from financial_snapshot, lateral json_each(document, '$.views.latest_actuals') o
     ) o
     left join financial_issuers i on i.entity_id = o.value->>'entity_id'
     left join financial_history h on h.entity_id = o.value->>'entity_id' and h.concept_id = o.value->>'concept_id'
+    left join money_units u on u.unit = o.value->>'unit'
+    cross join lateral (
+        select coalesce(nullif(o.value->'value', 'null'::json),
+            nullif(o.value->'value_low', 'null'::json), nullif(o.value->'value_high', 'null'::json)) as raw_value
+    ) amounts
 ), financial_workbench as (
     select o.value->>'id' as id,
         json_object('order', o.key::bigint, 'row', fields.row) as record
@@ -150,7 +169,9 @@ with canonical_rows as (
             (19, 'source_doc_id', o.value->'id'),
             (20, 'quality', i.record->'quality'),
             (21, 'quality_label', i.record->'quality_label'),
-            (22, 'evidence', to_json(coalesce(o.value->>'reported_text', '')))
+            (22, 'evidence', to_json(coalesce(o.value->>'reported_text', ''))),
+            (23, 'display_value', i.record->'display_value'),
+            (24, 'display_unit', i.record->'display_unit')
         ) as values_(position, field_name, field_value)
         where field_value is not null
     ) fields
