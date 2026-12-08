@@ -54,7 +54,6 @@ def financial_models(company_sources: dict[str, Any]) -> tuple[list[dict[str, An
 def build_companies(
     entities: list[dict[str, Any]], user_agent: str,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    companies = {}
     source_info = {}
     with TemporaryDirectory(prefix="resilience-companyfacts-") as temp:
         for entity in entities:
@@ -62,18 +61,12 @@ def build_companies(
             cik = str(entity["cik"]).zfill(10)
             api_url = SEC_COMPANYFACTS.format(cik=cik)
             source, retrieved_at = companyfacts_file(cik, user_agent, Path(temp), timeout=45)
-            source_info[entity_id] = {"cik": cik, "url": api_url, "retrieved_at": retrieved_at,
-                                      "path": str(source), "revenue_tag": entity["revenue_tag"]}
-            companies[entity_id] = {
-                **entity, "availability": "sec_companyfacts", "quantitative_status": "insufficient_annual_resilience_facts",
-                "selected_tags": {}, "years": [], "scenarios": [],
+            source_info[entity_id] = {
+                "cik": cik, "url": api_url, "retrieved_at": retrieved_at, "path": str(source),
+                "revenue_tag": entity["revenue_tag"], "entity": entity,
+                "ordinal": source_info.get(entity_id, {}).get("ordinal", len(source_info)),
             }
-        rows, scenarios = financial_models(source_info)
-
-    for row in rows:
-        company = companies[row.pop("entity_id")]
-        company.update(row)
-    return list(companies.values()), scenarios
+        return financial_models(source_info)
 
 
 def content_hash(payload: dict[str, Any]) -> str:

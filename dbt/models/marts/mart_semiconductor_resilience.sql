@@ -4,6 +4,7 @@
 {% set export_query -%}
     with companies as (
     select entity_id,
+        'sec_companyfacts' as availability,
         to_json(map(
             list(record->>'metric' order by scenario_ordinal) filter (where kind = 'tag'),
             list(record->'tag' order by scenario_ordinal) filter (where kind = 'tag')
@@ -15,8 +16,21 @@
     from {{ '{{ this }}' }}
     where entity_id is not null
     group by entity_id
+    ), public_fields as (
+        select entity.entity_id, entity.year_ordinal, field.key, field.value
+        from {{ '{{ this }}' }} entity, lateral json_each(entity.record) field
+        where entity.kind = 'registry_entity'
+            and field.key not in ('availability', 'quantitative_status', 'selected_tags', 'years', 'scenarios')
+        union all
+        select entity.entity_id, entity.year_ordinal, field.key, field.value
+        from {{ '{{ this }}' }} entity join companies using (entity_id),
+             lateral json_each(to_json(companies)) field
+        where entity.kind = 'registry_entity' and field.key <> 'entity_id'
+    ), public_companies as (
+        select year_ordinal, json_group_object(key, value) as company
+        from public_fields group by entity_id, year_ordinal
     )
-    select coalesce((select list(to_json(companies) order by entity_id) from companies), []::json[]) as companies,
+    select coalesce((select list(company order by year_ordinal) from public_companies), []::json[]) as companies,
         (select list(record order by scenario_ordinal) from {{ '{{ this }}' }}
          where kind = 'scenario_definition') as scenarios
 {%- endset %}
@@ -171,6 +185,9 @@ select 'scenario_definition', null, null, scenario_ordinal, json_object(
     'id', scenario_id, 'name', name, 'operating_cash_flow_decline', ocf_decline,
     'capital_expenditure_reduction', capex_reduction, 'description', description)
 from scenarios
+union all
+select 'registry_entity', entity_id, (metadata->>'ordinal')::bigint, null, metadata->'entity'
+from source_metadata
 union all
 select 'tag', s.entity_id, null, p.ordinal, json_object('metric', p.metric, 'tag', w.tag)
 from source_metadata s cross join policy p left join winning_tags w

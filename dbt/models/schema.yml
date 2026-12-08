@@ -283,7 +283,7 @@ models:
     description: SECの通期開示を勘定科目と期間で揃え、手元資金・負債・純流動性・FCFと下振れ時の資金余力を求める。
     config:
       meta:
-        grain: 企業 × 通期、企業 × 最新通期 × シナリオ、またはシナリオ定義
+        grain: 企業、企業 × 通期、企業 × 最新通期 × シナリオ、またはシナリオ定義
 
   - name: mart_ai_infrastructure_observations
     description: 保存済みAIインフラ観測を企業・期間・勘定科目で揃え、実績・予想と観測分野ごとの収録範囲を集計する。
