@@ -72,6 +72,8 @@ with eligible as (
                  when b.is_balance_metric and b.unexplained_residual <> 0
                  then '残差の要因不明' end
         ) as movement_evidence,
+        b.metric = 'new_orders' and coalesce(movement_evidence, '') = ''
+            and b.comparison_status is distinct from 'comparable' as new_orders_insufficient_evidence,
         case when b.metric = 'capex_commitment' and b.qoq_pct < 0 and exists (
                  select 1 from comparisons paid
                  where paid.metric = 'capex_cash' and paid.qoq_pct > 0

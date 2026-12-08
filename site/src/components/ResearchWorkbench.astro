@@ -251,7 +251,7 @@ const hrefFor = (key) => base + key + '/';
                   <td>{row.is_balance_metric ? equipmentComponent(row.fx_scope_adjustment) : '対象外'}</td>
                   <td>{row.is_balance_metric ? equipmentComponent(row.unexplained_residual) : '対象外'}</td>
                   <td class="num">{equipmentPct(row.qoq_pct)}<br />{equipmentComparison[row.comparison_status]}</td><td class="num">{equipmentPct(row.yoy_pct)}</td>
-                  <td>{equipmentInterpretation[row.interpretation] ?? ''}{row.movement_evidence && <><br />{row.movement_evidence}</>}{!row.movement_evidence && row.metric === 'new_orders' && row.comparison_status !== 'comparable' && '判定材料不足'}</td>
+                  <td>{equipmentInterpretation[row.interpretation] ?? ''}{row.movement_evidence && <><br />{row.movement_evidence}</>}{row.new_orders_insufficient_evidence && '判定材料不足'}</td>
                   <td><a href={row.source_url}>{row.source_locator}</a>{row.previous_quarter_source_url && <><br /><a href={row.previous_quarter_source_url}>比較期 {row.previous_quarter_end}：{row.previous_quarter_source_locator}</a></>}</td>
                 </tr>
               ))}
