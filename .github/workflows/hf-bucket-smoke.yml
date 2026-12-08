@@ -196,9 +196,14 @@ jobs:
         tag = ref.removeprefix("refs/tags/") if ref.startswith("refs/tags/") else ""
         changes = changed(event, name)
         task = event.get("inputs", {}).get("task") or "hf-bucket-smoke"
+        routes = {
+            key: applies(rule, event, name, branch, tag, changes, task, key)
+            for key, rule in json.loads(os.environ["ROUTES"]).items()
+        }
+        if name != "pull_request" and ref == "refs/heads/main" and routes["market-positioning-update"]:
+            routes["pages"] = True
         with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
-            for key, rule in json.loads(os.environ["ROUTES"]).items():
-                enabled = applies(rule, event, name, branch, tag, changes, task, key)
+            for key, enabled in routes.items():
                 if enabled:
                     print(key)
                 print(f"{key}={str(enabled).lower()}", file=out)
@@ -1988,6 +1993,8 @@ jobs:
     - edinetdb-quota-owner-sync
     - factor-lab-update-refresh
     - investor2-kioxia-universe-snapshot
+    outputs:
+      publication_commit: ${{ steps.commit.outputs.publication_commit }}
     permissions:
       contents: write
     runs-on: ubuntu-latest
@@ -2012,6 +2019,7 @@ jobs:
         DATA_GO_KR_SERVICE_KEY: ${{ secrets.DATA_GO_KR_SERVICE_KEY }}
       run: uv run python src/update_market_positioning.py --strict
     - name: Commit ledger changes
+      id: commit
       if: github.event_name != 'pull_request'
       run: |
         set -euo pipefail
@@ -2023,11 +2031,12 @@ jobs:
           site/public/api/v1/market-positioning/index.json
         if git diff --cached --quiet; then
           echo "No market positioning changes"
-          exit 0
+        else
+          git commit -m "data: update market positioning series"
+          git pull --rebase origin main
+          git push origin HEAD:main
         fi
-        git commit -m "data: update market positioning series"
-        git pull --rebase origin main
-        git push origin HEAD:main
+        printf 'publication_commit=%s\n' "$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
     concurrency:
       group: ${{ github.ref == 'refs/heads/main' && 'earnings-ledger-main-writers' || format('semiconductor-market-positioning-update-{0}', github.ref) }}
       cancel-in-progress: false
@@ -2257,15 +2266,33 @@ jobs:
       run: uv run python -m pytest tests/test_ontology_actions.py -q
   pages-build:
     name: build
-    if: ${{ needs.route.outputs.pages == 'true' }}
+    if: ${{ always() && !cancelled() && needs.route.result == 'success' && needs.route.outputs.pages == 'true' }}
     needs:
     - route
+    - market-positioning-update
+    outputs:
+      market_positioning_sha256: ${{ steps.market.outputs.market_positioning_sha256 }}
     permissions:
       contents: read
       pages: read
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+    - name: Select and fingerprint the market API for Pages
+      id: market
+      env:
+        MARKET_RESULT: ${{ needs.market-positioning-update.result }}
+        MARKET_REVISION: ${{ needs.market-positioning-update.outputs.publication_commit }}
+      run: |
+        set -euo pipefail
+        api=site/public/api/v1/market-positioning/index.json
+        if [[ "$MARKET_RESULT" == success && "$GITHUB_REF" == refs/heads/main && "$GITHUB_EVENT_NAME" != pull_request ]]; then
+          [[ "$MARKET_REVISION" =~ ^[0-9a-f]{40}$ ]]
+          git fetch --no-tags --depth=1 origin "$MARKET_REVISION"
+          git show "$MARKET_REVISION:$api" > "$api"
+        fi
+        digest="$(sha256sum "$api")"
+        printf 'market_positioning_sha256=%s\n' "${digest%% *}" >> "$GITHUB_OUTPUT"
     - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d
     - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78
       with:
@@ -2348,6 +2375,7 @@ jobs:
       env:
         PAGE_URL: ${{ steps.deployment.outputs.page_url }}
         EXPECTED_BUILD_SHA: ${{ github.sha }}
+        EXPECTED_MARKET_SHA256: ${{ needs.pages-build.outputs.market_positioning_sha256 }}
       run: |
         set -euo pipefail
         test -n "$PAGE_URL"
@@ -2406,6 +2434,9 @@ jobs:
         grep -Fq "data-inspector" <<< "$projects_html"
         grep -Fq "data-compare-bar" <<< "$projects_html"
         grep -Fq "data-build-sha=\"$EXPECTED_BUILD_SHA\"" <<< "$root_html"
+        test "$(public_get "$public_response" --location "$base/api/v1/market-positioning/index.json?smoke=$EXPECTED_BUILD_SHA")" = 200
+        digest="$(sha256sum "$public_response")"
+        test "${digest%% *}" = "$EXPECTED_MARKET_SHA256"
         jq -e '.schema_version == "ai-infrastructure-view.v2"' <<< "$ai_json" >/dev/null
         jq -e '[.observations[] | select(.concept_id == "capital_expenditures" and .source_tier == "primary_regulatory")] | length == 0' <<< "$ai_json" >/dev/null
         jq -e 'all(.observations[] | select(.sec_concept == "PaymentsToAcquirePropertyPlantAndEquipment"); .concept_id == "cash_paid_for_property_plant_equipment")' <<< "$ai_json" >/dev/null
