@@ -548,7 +548,7 @@ def select_duration_fact(
 
 def select_fcf_inputs(
     event: dict[str, Any], payload: dict[str, Any],
-) -> tuple[tuple[dict[str, Any], str, str] | None, list[dict[str, Any]]]:
+) -> tuple[tuple[dict[str, Any], dict[str, str]] | None, list[dict[str, Any]]]:
     event_id = str(event.get("event_id") or "")
     accession = str(event.get("accession_number") or "")
     report_date = str(event.get("report_date") or "")
@@ -564,23 +564,6 @@ def select_fcf_inputs(
     if issues:
         return None, issues
     assert ocf is not None and capex is not None
-
-    if ocf["start"] != capex["start"] or ocf["end"] != capex["end"]:
-        return None, [{
-            "code": "FCF_INPUT_PERIOD_MISMATCH",
-            "event_id": event_id,
-            "accession_number": accession,
-            "operating_cash_flow_period": {"start": ocf["start"], "end": ocf["end"]},
-            "capex_period": {"start": capex["start"], "end": capex["end"]},
-        }]
-
-    try:
-        start = datetime.fromisoformat(ocf["start"]).date()
-        end = datetime.fromisoformat(ocf["end"]).date()
-    except ValueError:
-        return None, [{"code": "INVALID_FCF_PERIOD", "event_id": event_id, "accession_number": accession}]
-    if start > end:
-        return None, [{"code": "INVALID_FCF_PERIOD", "event_id": event_id, "accession_number": accession}]
 
     ocf_value = ocf["val"]
     capex_value = capex["val"]
@@ -615,10 +598,10 @@ def select_fcf_inputs(
         "source": "SEC Company Facts API",
         "source_url": SEC_COMPANYFACTS_URL.format(cik=cik),
         "verification": "derived only from two live <=24h SEC Company Facts USD inputs sharing exact accession, form, period start and period end; FCF is explicitly non-GAAP derived",
-    }, start.isoformat(), end.isoformat()), []
+    }, {"start": capex["start"], "end": capex["end"]}), []
 
 
-def derive_fcf(rows: list[tuple[dict[str, Any], str, str]]) -> list[dict[str, Any]]:
+def derive_fcf(rows: dict[int, tuple[dict[str, Any], dict[str, str]]]) -> list[dict[str, Any]]:
     if not rows:
         return []
     with TemporaryDirectory(prefix="verified-fcf-") as temp:
@@ -626,10 +609,18 @@ def derive_fcf(rows: list[tuple[dict[str, Any], str, str]]) -> list[dict[str, An
         source = root / "inputs.ndjson"
         output = root / "metrics.json"
         with source.open("w", encoding="utf-8") as port:
-            for ordinal, (row, start, end) in enumerate(rows):
+            for ordinal, (row, capex_period) in rows.items():
+                start, end = row["period_start"], row["period_end"]
+                try:
+                    start_date = datetime.fromisoformat(start).date().isoformat()
+                    end_date = datetime.fromisoformat(end).date().isoformat()
+                except ValueError:
+                    start_date = end_date = None
                 values = row["inputs"]
                 port.write(json.dumps({
-                    "ordinal": ordinal, "start_date": start, "end_date": end,
+                    "ordinal": ordinal, "start_date": start_date, "end_date": end_date,
+                    "operating_start": start, "operating_end": end,
+                    "capex_start": capex_period["start"], "capex_end": capex_period["end"],
                     "operating_cash_flow": str(values["operating_cash_flow"]["value"]),
                     "capital_expenditures": str(values["capital_expenditures"]["value"]),
                 }) + "\n")
@@ -642,23 +633,23 @@ def derive_fcf(rows: list[tuple[dict[str, Any], str, str]]) -> list[dict[str, An
             env={**os.environ, "SEMICON_DBT_DATABASE": str(root / "fcf.duckdb")},
         )
         derived = json.loads(output.read_text(encoding="utf-8"))
-    return [{**row, **values} for (row, _, _), values in zip(rows, derived, strict=True)]
+    return derived
 
 
 def audit_fcf(events: list[dict[str, Any]], payloads_by_cik: dict[int, dict[str, Any]], now: datetime) -> dict[str, Any]:
     now = now.astimezone(timezone.utc)
-    inputs: list[tuple[dict[str, Any], str, str]] = []
-    issues: list[dict[str, Any]] = []
+    inputs: dict[int, tuple[dict[str, Any], dict[str, str]]] = {}
+    issues_by_event: dict[int, list[dict[str, Any]]] = {}
     eligible = 0
     stale = 0
-    for event in events:
+    for ordinal, event in enumerate(events):
         if event.get("source_adapter") != "sec_edgar" or event.get("freshness") != "PASS":
             continue
         if event.get("document_type") not in ELIGIBLE_FORMS:
             continue
         live, freshness_issue = is_live_event(event, now)
         if freshness_issue is not None:
-            issues.append(freshness_issue)
+            issues_by_event[ordinal] = [freshness_issue]
             continue
         if not live:
             stale += 1
@@ -667,18 +658,34 @@ def audit_fcf(events: list[dict[str, Any]], payloads_by_cik: dict[int, dict[str,
         try:
             cik = int(event["cik"])
         except (KeyError, TypeError, ValueError):
-            issues.append({"code": "INVALID_SEC_CIK", "event_id": event.get("event_id")})
+            issues_by_event[ordinal] = [{"code": "INVALID_SEC_CIK", "event_id": event.get("event_id")}]
             continue
         payload = payloads_by_cik.get(cik)
         if payload is None:
-            issues.append({"code": "MISSING_COMPANYFACTS_PAYLOAD", "event_id": event.get("event_id"), "cik": cik})
+            issues_by_event[ordinal] = [{"code": "MISSING_COMPANYFACTS_PAYLOAD", "event_id": event.get("event_id"), "cik": cik}]
             continue
         inputs_for_event, event_issues = select_fcf_inputs(event, payload)
         if inputs_for_event is not None:
-            inputs.append(inputs_for_event)
-        issues.extend(event_issues)
+            inputs[ordinal] = inputs_for_event
+        if event_issues:
+            issues_by_event[ordinal] = event_issues
 
-    metrics = derive_fcf(inputs)
+    metrics = []
+    derived = derive_fcf(inputs)
+    if [result["ordinal"] for result in derived] != list(inputs):
+        raise ValueError("dbt FCF output ordinal does not match the supplied events")
+    for result in derived:
+        ordinal = result["ordinal"]
+        row, capex_period = inputs[ordinal]
+        if code := result["issue_code"]:
+            issue = {"code": code, "event_id": row["event_id"], "accession_number": row["accession_number"]}
+            if code == "FCF_INPUT_PERIOD_MISMATCH":
+                issue["operating_cash_flow_period"] = {"start": row["period_start"], "end": row["period_end"]}
+                issue["capex_period"] = capex_period
+            issues_by_event[ordinal] = [issue]
+        else:
+            metrics.append({**row, "duration_days": result["duration_days"], "value": result["value"]})
+    issues = [issue for ordinal in sorted(issues_by_event) for issue in issues_by_event[ordinal]]
     return {
         "schema_version": "verified-sec-fcf.v1",
         "run_at": iso(now),
