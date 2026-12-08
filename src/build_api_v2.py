@@ -9,34 +9,26 @@ from datetime import datetime, timezone
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from src.infrastructure_ledger import load_json, load_jsonl, write_json
+from src.infrastructure_ledger import load_jsonl, write_json
 
 ROOT = Path(__file__).resolve().parents[1]
 
 def build(root: Path = ROOT, *, orders_only: bool = False, site: bool = False) -> dict[str, int]:
     output = root / "site/public/api/v2"
     canonical = root / "data/canonical"
-    inputs = {
-        "entity_registry": load_json(root / "data/registry/entities.json", {"entities": []}),
-        "datasets": {
-            name: load_jsonl(canonical / f"{filename}.jsonl")
-            for name, filename in (
-                ("facts", "facts"), ("events", "events"), ("projects", "capex_projects"),
-                ("facilities", "facilities"), ("commitments", "customer_commitments"),
-                ("backlog", "orders_backlog"),
-            )
-        },
-    }
+    source_files = {path.stem: str(path.resolve()) for path in canonical.glob("*.jsonl")}
+    entity_registry = root / "data/registry/entities.json"
     with TemporaryDirectory(prefix="canonical-api-") as temp:
         work = Path(temp)
-        source, export = work / "input.json", work / "datasets.json"
-        source.write_text(json.dumps(inputs), encoding="utf-8")
+        export = work / "datasets.json"
         subprocess.run(
             ["uv", "run", "--no-project", "--with", "dbt-duckdb==1.11.0", "dbt", "run",
              "--profiles-dir", ".", "--target-path", str(work), "--log-path", str(work),
              "--select", "+mart_canonical_api_publication", "--vars", json.dumps({
-                 "canonical_quality_input": str(source), "canonical_verified_export": str(export),
-                 "canonical_site_export": site, "repo_root": str(root.resolve()),
+                 "canonical_source_files": source_files,
+                 "canonical_entity_registry": str(entity_registry.resolve()) if entity_registry.exists() else "",
+                 "canonical_verified_export": str(export), "canonical_site_export": site,
+                 "canonical_orders_only": orders_only, "repo_root": str(root.resolve()),
              })],
             cwd=ROOT / "dbt", check=True,
             env={**os.environ, "SEMICON_DBT_DATABASE": str(work / "verified.duckdb")},
@@ -45,8 +37,6 @@ def build(root: Path = ROOT, *, orders_only: bool = False, site: bool = False) -
 
     counts: dict[str, int] = {}
     for row in publications:
-        if orders_only and row["path"] not in {"orders-backlog/index.json", "gold/orders-backlog/index.json"}:
-            continue
         write_json(output / row["path"], row["payload"])
         counts[row["path"]] = row["record_count"]
     return counts
