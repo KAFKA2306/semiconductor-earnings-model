@@ -1,4 +1,6 @@
-{% set input_path = var('ai_infrastructure_sec_input', '') %}
+{% set context = var('ai_infrastructure_sec_context', '') %}
+{% set sources = var('ai_infrastructure_sec_companyfacts', []) %}
+{% set concept = var('ai_infrastructure_sec_concept', '') | replace("'", "''") %}
 {% set export_path = var('ai_infrastructure_sec_export', '') %}
 {{ config(post_hook=[
     "copy (select company_ordinal, list(record order by period_end, annual_order, quarter) as records from {{ this }} group by company_ordinal order by company_ordinal) to '"
@@ -6,10 +8,14 @@
 ] if export_path else []) }}
 
 with input as (
-    {% if input_path %}
-    select * from read_ndjson('{{ input_path | replace("'", "''") }}',
+    {% if context %}
+    select c.*, json_extract(s.content::json, '/facts/us-gaap/{{ concept }}/units/USD') as facts
+    from read_ndjson('{{ context | replace("'", "''") }}',
         columns = {company_ordinal: 'INTEGER', ticker: 'VARCHAR', entity: 'VARCHAR', cik: 'VARCHAR',
-            source_url: 'VARCHAR', source_sha256: 'VARCHAR', facts: 'JSON'})
+            source_url: 'VARCHAR', source_sha256: 'VARCHAR', path: 'VARCHAR'}) c
+    left join read_text([
+        {% for path in sources %}'{{ path | replace("'", "''") }}'{{ ',' if not loop.last }}{% endfor %}
+    ]) s on s.filename = c.path
     {% else %}
     select null::integer as company_ordinal, null::varchar as ticker, null::varchar as entity,
         null::varchar as cik, null::varchar as source_url, null::varchar as source_sha256,
@@ -23,7 +29,8 @@ with input as (
         json_object('start', f.value->'start', 'end', f.value->'end', 'val', f.value->'val',
             'accn', f.value->'accn', 'filed', f.value->'filed', 'form', f.value->'form',
             'fy', f.value->'fy', 'fp', f.value->'fp') as source_fact
-    from input, lateral json_each(facts) f
+    from input, lateral json_each(case when facts is null then error('{{ concept }} not found')
+        else facts end) f
 ), reported as (
     select *, date_diff('day', start_date::date, end_date::date) as days,
         min(ordinal) over (partition by company_ordinal, start_date, end_date, form) as fact_order
@@ -72,7 +79,7 @@ select e.company_ordinal, period_end, annual_order, quarter, json_object(
     'id', lower(i.ticker) || ':' || period_end || ':cash-paid-for-property-plant-equipment:actual',
     'entity', i.entity, 'ticker', i.ticker, 'cik', i.cik,
     'concept_id', '{{ var("ai_infrastructure_sec_concept_id", "") | replace("'", "''") }}',
-    'sec_concept', '{{ var("ai_infrastructure_sec_concept", "") | replace("'", "''") }}',
+    'sec_concept', '{{ concept }}',
     'definition', 'Cash paid to acquire property, plant and equipment as reported under the SEC XBRL cash-flow concept; not total company CapEx when leases or other non-cash additions are included.',
     'value_type', 'actual', 'value', value, 'unit', 'USD', 'period_end', period_end, 'period_type', 'quarter',
     'fiscal_year', fiscal_year, 'fiscal_period', 'Q' || quarter, 'as_of', as_of,

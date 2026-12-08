@@ -36,33 +36,11 @@ def source_url(cik: int) -> str:
     return API_URLS["companyfacts"].format(cik=cik)
 
 
-def fetch(cik: int) -> bytes:
-    user_agent = os.environ.get("SEC_USER_AGENT", "").strip()
-    if not user_agent:
-        raise RuntimeError("SEC_USER_AGENT is required for SEC automated access")
-    with TemporaryDirectory(prefix="sec-cash-ppe-") as temp:
-        path, _ = companyfacts_file(str(cik), user_agent, Path(temp), timeout=60)
-        return path.read_bytes()
-
-
-def _concept_facts(payload: dict) -> list[dict]:
-    try:
-        return payload["facts"]["us-gaap"][CONCEPT]["units"]["USD"]
-    except KeyError as exc:
-        raise ValueError(f"{CONCEPT} not found") from exc
-
-
-def dbt_rows(model: str, variables: dict, export_key: str, facts: list[dict] | None = None) -> list[dict]:
+def dbt_rows(model: str, variables: dict, export_key: str) -> list[dict]:
     with TemporaryDirectory(prefix="ai-infrastructure-") as temp:
         work = Path(temp)
         output = work / "result.json"
         variables = {**variables, export_key: str(output)}
-        if facts is not None:
-            source = work / "facts.ndjson"
-            with source.open("w", encoding="utf-8") as port:
-                for row in facts:
-                    port.write(json.dumps(row, ensure_ascii=False) + "\n")
-            variables["ai_infrastructure_sec_input"] = str(source)
         subprocess.run(
             ["uv", "run", "--no-project", "--with", "dbt-duckdb==1.11.0", "dbt", "run",
              "--profiles-dir", ".", "--target-path", str(work), "--log-path", str(work),
@@ -74,37 +52,37 @@ def dbt_rows(model: str, variables: dict, export_key: str, facts: list[dict] | N
         return json.loads(output.read_text(encoding="utf-8"))
 
 
-def _quarterly_rows(companies: list[tuple[str, str, int, str, list[dict]]]) -> list[list[dict]]:
-    if not companies:
-        return []
-    groups: list[list[dict]] = [[] for _ in companies]
-    result = dbt_rows("mart_ai_infrastructure_sec_cash_ppe", {
-        "ai_infrastructure_sec_concept": CONCEPT, "ai_infrastructure_sec_concept_id": CONCEPT_ID,
-    }, "ai_infrastructure_sec_export", [
-        {"company_ordinal": i, "ticker": ticker, "entity": entity, "cik": f"{cik:010d}",
-         "source_url": source_url(cik), "source_sha256": raw_sha256, "facts": facts}
-        for i, (ticker, entity, cik, raw_sha256, facts) in enumerate(companies)
-    ])
-    for row in result:
-        groups[row["company_ordinal"]] = row["records"]
-    return groups
-
-
-def quarterly_capex(payload: dict, ticker: str, entity: str, cik: int, raw_sha256: str) -> list[dict]:
-    rows, = _quarterly_rows([(ticker, entity, cik, raw_sha256, _concept_facts(payload))])
-    return rows
-
-
 def collect() -> dict:
-    inputs = []
-    source_hashes = {}
-    for ticker, (cik, entity) in COMPANIES.items():
-        raw = fetch(cik)
-        digest = hashlib.sha256(raw).hexdigest()
-        source_hashes[ticker] = digest
-        inputs.append((ticker, entity, cik, digest, _concept_facts(json.loads(raw))))
+    user_agent = os.environ.get("SEC_USER_AGENT", "").strip()
+    if not user_agent:
+        raise RuntimeError("SEC_USER_AGENT is required for SEC automated access")
+    with TemporaryDirectory(prefix="sec-cash-ppe-") as temp:
+        work = Path(temp)
+        context = work / "companies.ndjson"
+        source_hashes = {}
+        paths = []
+        with context.open("w", encoding="utf-8") as port:
+            for ordinal, (ticker, (cik, entity)) in enumerate(COMPANIES.items()):
+                path, _ = companyfacts_file(str(cik), user_agent, work, timeout=60)
+                path = path.resolve()
+                paths.append(str(path))
+                with path.open("rb") as source:
+                    source_hashes[ticker] = hashlib.file_digest(source, "sha256").hexdigest()
+                port.write(json.dumps({
+                    "company_ordinal": ordinal, "ticker": ticker, "entity": entity,
+                    "cik": f"{cik:010d}", "source_url": source_url(cik),
+                    "source_sha256": source_hashes[ticker], "path": str(path),
+                }, ensure_ascii=False) + "\n")
+        result = dbt_rows("mart_ai_infrastructure_sec_cash_ppe", {
+            "ai_infrastructure_sec_context": str(context),
+            "ai_infrastructure_sec_companyfacts": paths,
+            "ai_infrastructure_sec_concept": CONCEPT,
+            "ai_infrastructure_sec_concept_id": CONCEPT_ID,
+        }, "ai_infrastructure_sec_export")
+    groups = {row["company_ordinal"]: row["records"] for row in result}
     observations = []
-    for (ticker, *_), rows in zip(inputs, _quarterly_rows(inputs), strict=True):
+    for ordinal, ticker in enumerate(COMPANIES):
+        rows = groups.get(ordinal, [])
         if len(rows) < 4:
             raise ValueError(
                 f"{ticker}: only {len(rows)} complete quarterly cash-PP&E observations"
