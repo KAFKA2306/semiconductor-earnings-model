@@ -1,8 +1,8 @@
 {
   "schema_version": "earnings-ledger-audit.v1",
-  "run_at": "2026-12-08T05:06:25.895859Z",
+  "run_at": "2026-12-08T16:27:32.006501Z",
   "accepted_events_total": 35,
-  "rejected_events_total": 772,
+  "rejected_events_total": 773,
   "source_status": [
     {
       "source_id": "nvidia",
@@ -128,7 +128,7 @@
       "source_id": "tdnet-japan-priority",
       "status": "success",
       "accepted": 0,
-      "rejected": 0
+      "rejected": 1
     },
     {
       "source_id": "sk-hynix",
