@@ -833,10 +833,10 @@ jobs:
           echo "primary evidence verification failed after 3 attempts"
           exit 1
         fi
+    - name: Stage public earnings API from audited events
+      run: uv run --no-project python src/build_earnings_ledger_publication.py
     - name: Audit actual versus consensus separation
-      run: python src/audit_earnings_contract.py consensus-separation
-    - name: Build audited public earnings API
-      run: python src/build_earnings_ledger_publication.py
+      run: uv run --no-project python src/audit_earnings_contract.py consensus-separation
     - name: Commit validated ledger changes
       if: github.event_name != 'pull_request'
       shell: bash
