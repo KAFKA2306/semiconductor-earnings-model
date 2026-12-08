@@ -1,3 +1,4 @@
+{% set company_input = var('investor2_kioxia_quarters_input', '') %}
 {% set output = var('investor2_kioxia_annual_export', '') %}
 {% set flow = ['revenue', 'operating_income', 'ordinary_income', 'net_income', 'profit_ifrs',
     'cf_operating', 'cf_investing', 'cf_financing', 'gross_profit', 'sga', 'capex'] %}
@@ -5,8 +6,42 @@
     'shareholders_equity', 'cash', 'bps'] %}
 {% set export_query %}
 copy (
-    select company_ordinal, list(record order by fiscal_year) as annual
-    from {% raw %}{{ this }}{% endraw %} group by company_ordinal order by company_ordinal
+    with companies as (
+        select company_ordinal, company
+        from read_ndjson('{{ company_input | replace("'", "''") }}',
+            columns = {company_ordinal: 'INTEGER', company: 'JSON'})
+    ), quarters as (
+        select company_ordinal, list((
+            select json_group_object(key, value) from (
+                select key,
+                    case key
+                        when 'canonical_eligible' then to_json(q.canonical_eligible)
+                        when 'quarantine_reason' then to_json(q.quarantine_reason)
+                        else value
+                    end as value, 0 as field_group, id as position
+                from json_each(case when json_type(q.record) = 'OBJECT' then q.record
+                    else error('EDINET quarterly record must be an object') end)
+                union all
+                select 'canonical_eligible', to_json(q.canonical_eligible), 1, 0
+                where not json_exists(q.record, '$.canonical_eligible')
+                union all
+                select 'quarantine_reason', to_json(q.quarantine_reason), 2, 0
+                where not json_exists(q.record, '$.quarantine_reason')
+                order by field_group, position
+            )
+        ) order by ordinal) as quarterly
+        from {% raw %}{{ ref('stg_edinetdb__investor2_kioxia_quarters') }}{% endraw %} q group by company_ordinal
+    ), annual_records as (
+        select company_ordinal, list(record order by fiscal_year) as annual
+        from {% raw %}{{ this }}{% endraw %} group by company_ordinal
+    )
+    select coalesce(list(json_merge_patch(company, json_object(
+            'quarterly', coalesce(q.quarterly, []),
+            'annual_derived_from_quarters', coalesce(a.annual, [])
+        )) order by c.company_ordinal), []) as companies,
+        max(nullif(company->>'$.projection.fetched_at', '')) as retrieved_at_max
+    from companies c left join quarters q using (company_ordinal)
+    left join annual_records a using (company_ordinal)
 ) to '{{ output | replace("'", "''") }}' (format json, array true)
 {% endset %}
 {{ config(post_hook=[export_query] if output else []) }}

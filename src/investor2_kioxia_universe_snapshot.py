@@ -122,14 +122,14 @@ def build_plan() -> dict[str, Any]:
     }
 
 
-def populate_financial_tables(companies: list[dict[str, Any]]) -> dict[str, Any]:
+def build_financial_tables(companies: list[dict[str, Any]]) -> dict[str, Any]:
     with TemporaryDirectory(prefix="kioxia-universe-") as temp:
         work = Path(temp)
         source, export = work / "quarters.ndjson", work / "annual.json"
         quarterly_export = work / "quarterly.json"
         with source.open("w", encoding="utf-8") as stream:
             for ordinal, company in enumerate(companies):
-                stream.write(json.dumps({"company_ordinal": ordinal, "quarterly": company["quarterly"]},
+                stream.write(json.dumps({"company_ordinal": ordinal, "company": company},
                                         ensure_ascii=False) + "\n")
         subprocess.run(
             ["uv", "run", "--no-project", "--with", "dbt-duckdb==1.11.0", "dbt", "run",
@@ -142,18 +142,9 @@ def populate_financial_tables(companies: list[dict[str, Any]]) -> dict[str, Any]
             env={**os.environ, "SEMICON_DBT_DATABASE": str(work / "annual.duckdb"),
                  "DBT_SEND_ANONYMOUS_USAGE_STATS": "false"},
         )
-        for row in json.loads(export.read_text(encoding="utf-8")):
-            companies[row["company_ordinal"]]["annual_derived_from_quarters"] = row["annual"]
+        publication, = json.loads(export.read_text(encoding="utf-8"))
         result, = json.loads(quarterly_export.read_text(encoding="utf-8"))
-        report = result["record"]
-        for company in companies:
-            company["quarterly"] = []
-        for row in report["rows"]:
-            companies[row["company_ordinal"]]["quarterly"].append({
-                **row["record"], "canonical_eligible": row["canonical_eligible"],
-                "quarantine_reason": row["quarantine_reason"],
-            })
-        return report
+        return {**result["record"], **publication}
 
 
 def aggregate() -> dict[str, Any]:
@@ -186,19 +177,14 @@ def aggregate() -> dict[str, Any]:
 
     if missing:
         raise RuntimeError(f"missing company projections: {', '.join(missing)}")
-    report = populate_financial_tables(companies_out)
+    report = build_financial_tables(companies_out)
 
-    fetched_times = [
-        row["projection"]["fetched_at"]
-        for row in companies_out
-        if row.get("projection", {}).get("fetched_at")
-    ]
     payload = {
         "schema_version": "investor2.kioxia-semiconductor-universe-financials.v1",
         "consumer": "KAFKA2306/investor2",
         "dataset_id": "kioxia-semiconductor-universe-50-5y-quarterly",
         "as_of": universe["as_of"],
-        "retrieved_at_max": max(fetched_times) if fetched_times else None,
+        "retrieved_at_max": report["retrieved_at_max"],
         "company_count": len(companies_out),
         "requested_years": 5,
         "period": "quarterly_standalone",
@@ -211,7 +197,7 @@ def aggregate() -> dict[str, Any]:
         },
         "counts": report["counts"],
         "universe": universe,
-        "companies": companies_out,
+        "companies": report["companies"],
         "provider": "EDINET DB",
         "attribution": "Powered by EDINET DB",
         "provider_terms": "https://edinetdb.jp/legal/terms",

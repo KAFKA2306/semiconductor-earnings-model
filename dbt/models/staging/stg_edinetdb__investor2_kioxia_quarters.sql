@@ -7,10 +7,7 @@ copy (
         'allowlisted_source_types', [{% for source in canonical_sources %}'{{ source }}'{{ ',' if not loop.last }}{% endfor %}]::varchar[],
         'counts', json_object('fetched_quarter_rows', count(*),
             'canonical_eligible_quarter_rows', count(*) filter (where canonical_eligible),
-            'quarantined_quarter_rows', count(*) filter (where not canonical_eligible)),
-        'rows', coalesce(list(json_object('company_ordinal', company_ordinal,
-            'record', record, 'canonical_eligible', canonical_eligible,
-            'quarantine_reason', quarantine_reason) order by company_ordinal, ordinal), [])
+            'quarantined_quarter_rows', count(*) filter (where not canonical_eligible))
     ) as record from {% raw %}{{ this }}{% endraw %}
 ) to '{{ output | replace("'", "''") }}' (format json, array true)
 {% endset %}
@@ -20,8 +17,8 @@ with input as (
     {% if input %}
     select company_ordinal, q.key::integer as ordinal, q.value as record
     from read_ndjson('{{ input | replace("'", "''") }}',
-        columns = {company_ordinal: 'INTEGER', quarterly: 'JSON'}),
-        lateral json_each(quarterly) q
+        columns = {company_ordinal: 'INTEGER', company: 'JSON'}),
+        lateral json_each(company->'quarterly') q
     {% else %}
     select null::integer as company_ordinal, null::integer as ordinal, null::json as record where false
     {% endif %}
