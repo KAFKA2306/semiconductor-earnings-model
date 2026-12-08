@@ -4,11 +4,19 @@
     ~ (export_path | replace("'", "''")) ~ "' (format json, array true)"
 ] if export_path else []) }}
 
--- Use the same Silver snapshots as the workbench, not the Gold-only coverage.
-with projects as (
-    select p.value as record, p.key::bigint as source_order
-    from read_text('{{ var("repo_root") | replace("'", "''") }}/site/public/api/v2/projects/index.json'),
-        lateral json_each(content::json, '$.projects') p
+{% set canonical_dir = (var('repo_root') | replace("'", "''")) ~ '/data/canonical/' %}
+
+-- Use the canonical rows in their publication order, before any API is written.
+with canonical_rows as (
+    select parse_filename(filename, true) as dataset, line::json as record,
+        row_number() over (partition by filename order by line_number) - 1 as source_order
+    from read_text([
+        '{{ canonical_dir }}capex_projects.jsonl', '{{ canonical_dir }}events.jsonl',
+        '{{ canonical_dir }}facilities.jsonl', '{{ canonical_dir }}customer_commitments.jsonl'
+    ]), lateral unnest(string_split(content, chr(10))) with ordinality as raw(line, line_number)
+    where trim(line) <> ''
+), projects as (
+    select record, source_order from canonical_rows where dataset = 'capex_projects'
 ), coverage as (
     select record->>'entity_id' as id,
         count(*) as project_count,
@@ -17,9 +25,9 @@ with projects as (
         count(*) filter (where record->>'quality_flag' = 'primary_source_extracted') as primary_evidence
     from projects group by id
 ), events as (
-    select e.value as record, e.key::bigint as source_order
-    from read_text('{{ var("repo_root") | replace("'", "''") }}/site/public/api/v2/events/index.json'),
-        lateral json_each(content::json, '$.events') e
+    select record, source_order from canonical_rows where dataset = 'events'
+), facilities as (
+    select record, source_order from canonical_rows where dataset = 'facilities'
 ), event_text as (
     select record->>'event_id' as id, source_order,
         row_number() over (order by
@@ -56,9 +64,8 @@ with projects as (
     union all
     select 'evidence_identity', record->>'event_id', record->>'entity_id', null::varchar, record from events
     union all
-    select 'facility_identity', f.value->>'facility_id', f.value->>'entity_id', nullif(f.value->>'country', ''), f.value
-    from read_text('{{ var("repo_root") | replace("'", "''") }}/site/public/api/v2/facilities/index.json'),
-        lateral json_each(content::json, '$.facilities') f
+    select 'facility_identity', record->>'facility_id', record->>'entity_id', nullif(record->>'country', ''), record
+    from facilities
 ), financial_snapshot as (
     -- Include v2 inputs in the glob so a site build without the optional v3 export still runs.
     select content::json as document
@@ -153,16 +160,14 @@ with projects as (
     union all
     select 'evidence', record->>'entity_id', record->>'event_id', source_order, record, 'evidence_identity' from events
     union all
-    select 'facilities', f.value->>'entity_id', f.value->>'facility_id', f.key::bigint, f.value, 'facility_identity'
-    from read_text('{{ var("repo_root") | replace("'", "''") }}/site/public/api/v2/facilities/index.json'),
-        lateral json_each(content::json, '$.facilities') f
+    select 'facilities', record->>'entity_id', record->>'facility_id', source_order, record, 'facility_identity'
+    from facilities
     union all
     select 'financials', o.value->>'entity_id', o.value->>'id', o.key::bigint, o.value, 'financial_identity'
     from financial_snapshot, lateral json_each(document, '$.views.latest_actuals') o
     union all
-    select 'commitments', c.value->>'entity_id', c.value->>'commitment_id', c.key::bigint, c.value, null
-    from read_text('{{ var("repo_root") | replace("'", "''") }}/site/public/api/v2/customer-commitments/index.json'),
-        lateral json_each(content::json, '$.commitments') c
+    select 'commitments', record->>'entity_id', record->>'commitment_id', source_order, record, null
+    from canonical_rows where dataset = 'customer_commitments'
 
 ), disclosure_workbench as (
     select kind.row_type || '_row' as kind, l.id,
