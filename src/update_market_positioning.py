@@ -30,7 +30,6 @@ ROOT = Path(__file__).resolve().parents[1]
 DATA_DIR = ROOT / "data" / "market_positioning"
 OBSERVATIONS_PATH = DATA_DIR / "observations.json"
 STATE_PATH = DATA_DIR / "collection_state.json"
-PUBLIC_API_PATH = ROOT / "site" / "public" / "api" / "v1" / "market-positioning" / "index.json"
 REGISTRY_PATH = DATA_DIR / "source_registry.json"
 
 JQUANTS_BASE = "https://api.jquants.com/v2"
@@ -327,10 +326,10 @@ def build_derived_observations(observations: Sequence[Mapping[str, Any]], *, fet
     return calculate_market_positioning(observations, fetched_at=fetched_at, merge_source=False)[1]
 
 
-def build_public_api(observations: Sequence[Mapping[str, Any]], generated_at: str) -> dict[str, Any]:
+def merge_public_observations(observations: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
     if any(str(item["source_id"]).startswith("jquants_v2_") for item in observations):
         raise DataContractError("J-Quants source rows cannot enter market positioning publication")
-    projection: dict[str, Any] = {"observations": [], "latest": {}, "observation_count": 0}
+    projection: dict[str, Any] = {"observations": []}
     if observations:
         with TemporaryDirectory(prefix="market-publication-") as temp:
             work = Path(temp)
@@ -348,12 +347,7 @@ def build_public_api(observations: Sequence[Mapping[str, Any]], generated_at: st
             if result.returncode:
                 raise RuntimeError(f"Market positioning publication failed:\n{result.stdout}{result.stderr}")
             projection, = json.loads(output.read_text(encoding="utf-8"))
-    return {
-        "schema_version": SCHEMA_VERSION,
-        "generated_at": generated_at,
-        **projection,
-        "methodology_url": "https://github.com/KAFKA2306/semiconductor-earnings-model/blob/main/docs/market-positioning-pipeline.md",
-    }
+    return projection["observations"]
 
 
 def load_json(path: Path, default: Any) -> Any:
@@ -562,7 +556,7 @@ def main() -> int:
 
     fetched_at = utc_now_iso()
     existing_payload = load_json(
-        OBSERVATIONS_PATH, {"schema_version": "1.0.0", "observations": []}
+        OBSERVATIONS_PATH, {"schema_version": SCHEMA_VERSION, "observations": []}
     )
     existing = existing_payload.get("observations", [])
     if not isinstance(existing, list):
@@ -608,17 +602,16 @@ def main() -> int:
         for item in source_for_calculation
         if not str(item.get("source_id", "")).startswith("jquants_v2_")
     ]
-    public_api = build_public_api([*persistable_source, *existing_derived, *new_derived], fetched_at)
-    merged = public_api["observations"]
+    merged = merge_public_observations([*persistable_source, *existing_derived, *new_derived])
 
     payload = {
-        "schema_version": "1.0.0",
+        "schema_version": SCHEMA_VERSION,
         "generated_at": fetched_at,
         "source_registry_sha256": canonical_json_hash(load_json(REGISTRY_PATH, {})),
         "observations": merged,
     }
     state_payload = {
-        "schema_version": "1.0.0",
+        "schema_version": SCHEMA_VERSION,
         "generated_at": fetched_at,
         "sources": states,
         "new_observations": new_count,
@@ -626,7 +619,6 @@ def main() -> int:
     }
     write_json(OBSERVATIONS_PATH, payload)
     write_json(STATE_PATH, state_payload)
-    write_json(PUBLIC_API_PATH, public_api)
 
     errors = [state for state in states if state.get("status") == "error"]
     configured_source_errors = [

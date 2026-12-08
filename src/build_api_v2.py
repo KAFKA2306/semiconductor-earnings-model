@@ -21,19 +21,39 @@ def build(root: Path = ROOT, *, orders_only: bool = False, site: bool = False) -
     with TemporaryDirectory(prefix="canonical-api-") as temp:
         work = Path(temp)
         export = work / "datasets.json"
+        market_input = root / "data/market_positioning/observations.json"
+        market_output = work / "market-positioning.json"
+        selectors = ["+mart_canonical_api_publication"]
+        market_vars = {}
+        if site:
+            selectors.append("int_market_positioning_publication")
+            market_vars = {
+                "market_publication_snapshot": True,
+                "market_publication_input": str(market_input.resolve(strict=True)),
+                "market_publication_export": str(market_output),
+            }
         subprocess.run(
             ["uv", "run", "--no-project", "--with", "dbt-duckdb==1.11.0", "dbt", "run",
              "--profiles-dir", ".", "--target-path", str(work), "--log-path", str(work),
-             "--select", "+mart_canonical_api_publication", "--vars", json.dumps({
+             "--select", *selectors, "--vars", json.dumps({
                  "canonical_source_files": source_files,
                  "canonical_entity_registry": str(entity_registry.resolve()) if entity_registry.exists() else "",
                  "canonical_verified_export": str(export), "canonical_site_export": site,
-                 "canonical_orders_only": orders_only, "repo_root": str(root.resolve()),
+                 "canonical_orders_only": orders_only, "repo_root": str(root.resolve()), **market_vars,
              })],
             cwd=ROOT / "dbt", check=True,
             env={**os.environ, "SEMICON_DBT_DATABASE": str(work / "verified.duckdb")},
         )
         publications = json.loads(export.read_text(encoding="utf-8"))
+        if site:
+            market, = json.loads(market_output.read_text(encoding="utf-8"))
+            snapshot = json.loads(market_input.read_text(encoding="utf-8"))
+            write_json(root / "site/public/api/v1/market-positioning/index.json", {
+                "schema_version": snapshot["schema_version"],
+                "generated_at": snapshot["generated_at"],
+                **market,
+                "methodology_url": "https://github.com/KAFKA2306/semiconductor-earnings-model/blob/main/docs/market-positioning-pipeline.md",
+            })
 
     counts: dict[str, int] = {}
     for row in publications:

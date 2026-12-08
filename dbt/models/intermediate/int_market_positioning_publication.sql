@@ -22,8 +22,18 @@ with incoming as (
     select ordinal::bigint as ordinal, record->>'entity' as entity, record->>'metric' as metric,
         record->>'observed_date' as observed_date, record->>'source_id' as source_id, record
     from read_text('{{ path | replace("'", "''") }}'),
-        lateral json_each(content::json) as j(ordinal, record)
-    where case when json_exists(record, '$.entity') and json_exists(record, '$.metric')
+        lateral json_each(
+            {% if var('market_publication_snapshot', false) %}
+            case when json_type(content::json, '$.observations') = 'ARRAY'
+                then json_extract(content::json, '$.observations')
+                else error('market positioning snapshot is missing its observations array') end
+            {% else %}
+            content::json
+            {% endif %}
+        ) as j(ordinal, record)
+    where case when starts_with(record->>'source_id', 'jquants_v2_')
+      then error('J-Quants source rows cannot enter market positioning publication')
+      when json_exists(record, '$.entity') and json_exists(record, '$.metric')
         and json_exists(record, '$.observed_date') and json_exists(record, '$.source_id')
       then true else error('market positioning observation is missing a publication key') end
 {% else %}

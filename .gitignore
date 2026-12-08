@@ -24,6 +24,7 @@ site/public/api/v1/demand/companies/
 site/public/api/v1/facts.json
 site/public/api/v1/semiconductor-profit/facts.json
 site/public/api/v1/earnings-ledger/index.json
+site/public/api/v1/market-positioning/index.json
 site/public/api/v1/ai-infrastructure/index.json
 site/public/api/v1/ai-infrastructure/coverage.json
 site/public/api/v2/facts/index.json

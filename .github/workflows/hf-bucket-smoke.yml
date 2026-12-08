@@ -2027,8 +2027,7 @@ jobs:
         git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
         git add \
           data/market_positioning/observations.json \
-          data/market_positioning/collection_state.json \
-          site/public/api/v1/market-positioning/index.json
+          data/market_positioning/collection_state.json
         if git diff --cached --quiet; then
           echo "No market positioning changes"
         else
@@ -2271,28 +2270,25 @@ jobs:
     - route
     - market-positioning-update
     outputs:
-      market_positioning_sha256: ${{ steps.market.outputs.market_positioning_sha256 }}
+      market_positioning_sha256: ${{ steps.market_digest.outputs.market_positioning_sha256 }}
     permissions:
       contents: read
       pages: read
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-    - name: Select and fingerprint the market API for Pages
-      id: market
+    - name: Select the market snapshot for Pages
       env:
         MARKET_RESULT: ${{ needs.market-positioning-update.result }}
         MARKET_REVISION: ${{ needs.market-positioning-update.outputs.publication_commit }}
       run: |
         set -euo pipefail
-        api=site/public/api/v1/market-positioning/index.json
+        snapshot=data/market_positioning/observations.json
         if [[ "$MARKET_RESULT" == success && "$GITHUB_REF" == refs/heads/main && "$GITHUB_EVENT_NAME" != pull_request ]]; then
           [[ "$MARKET_REVISION" =~ ^[0-9a-f]{40}$ ]]
           git fetch --no-tags --depth=1 origin "$MARKET_REVISION"
-          git show "$MARKET_REVISION:$api" > "$api"
+          git show "$MARKET_REVISION:$snapshot" > "$snapshot"
         fi
-        digest="$(sha256sum "$api")"
-        printf 'market_positioning_sha256=%s\n' "${digest%% *}" >> "$GITHUB_OUTPUT"
     - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d
     - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78
       with:
@@ -2351,6 +2347,12 @@ jobs:
       if: github.event_name != 'pull_request'
       with:
         path: site/dist
+    - name: Fingerprint the market API included in Pages
+      id: market_digest
+      run: |
+        set -euo pipefail
+        digest="$(sha256sum site/dist/api/v1/market-positioning/index.json)"
+        printf 'market_positioning_sha256=%s\n' "${digest%% *}" >> "$GITHUB_OUTPUT"
     concurrency:
       group: pages-${{ github.ref }}-build
       cancel-in-progress: true
