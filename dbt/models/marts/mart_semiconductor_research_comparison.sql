@@ -1,10 +1,12 @@
-{% set input_path = var('semiconductor_research_input', '') %}
+{% set resilience_path = var('semiconductor_research_resilience', '') %}
+{% set profit_path = var('semiconductor_research_profit', '') %}
+{% set benchmark_path = var('semiconductor_research_benchmark', '') %}
 {% set export_path = var('semiconductor_research_export', '') %}
 {% set export_query %}
 copy (
     with rows as (select * from {% raw %}{{ this }}{% endraw %}),
     benchmark as (
-        select content::json->'benchmark' as data from read_text('{{ input_path | replace("'", "''") }}')
+        select content::json as data from read_text('{{ benchmark_path | replace("'", "''") }}')
     ), benchmark_counts as (
         select
             case when json_type(data->'platforms') = 'ARRAY' then json_array_length(data->'platforms')
@@ -57,14 +59,20 @@ copy (
 {{ config(post_hook=[export_query] if export_path else []) }}
 
 with source as (
-    {% if input_path %}
-    select content::json as data from read_text('{{ input_path | replace("'", "''") }}')
+    {% if resilience_path and profit_path %}
+    select
+        case when json_type(r.content::json->'companies') = 'ARRAY'
+             then r.content::json->'companies' else error('resilience companies must be an array') end as annual,
+        case when json_type(p.content::json->'companies') = 'ARRAY'
+             then p.content::json->'companies' else error('profit companies must be an array') end as quarterly
+    from read_text('{{ resilience_path | replace("'", "''") }}') r
+    cross join read_text('{{ profit_path | replace("'", "''") }}') p
     {% else %}
-    select null::json as data where false
+    select null::json as annual, null::json as quarterly where false
     {% endif %}
 ), profit as (
     select p.value->>'id' as id, p.value->'quarters' as quarters
-    from source, lateral json_each(data->'profit') p
+    from source, lateral json_each(quarterly) p
     qualify row_number() over (partition by id order by p.key::integer desc) = 1
 ), input as (
     select r.key::integer as ordinal,
@@ -75,7 +83,7 @@ with source as (
             'quality', json_object('selected_tags', r.value->'selected_tags'),
             'annual_history', r.value->'years', 'quarterly_history', coalesce(p.quarters, '[]'::json),
             'scenarios', r.value->'scenarios', 'evaluations', '[]'::json, 'peer_context', '{}'::json) as company
-    from source cross join lateral json_each(data->'resilience') r
+    from source cross join lateral json_each(annual) r
     left join profit p on p.id = r.value->>'id'
     where json_array_length(r.value->'years') > 0
 ), history as (

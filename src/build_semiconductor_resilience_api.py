@@ -21,7 +21,6 @@ except ModuleNotFoundError as exc:
     from sec_bulk import companyfacts_file
 
 ROOT = Path(__file__).parents[1]
-RESILIENCE_PATH = ROOT / "site/public/api/v1/semiconductor-resilience/index.json"
 PROFIT_PATH = ROOT / "site/public/api/v1/semiconductor-profit/index.json"
 ONTOLOGY_PATH = ROOT / "data/ontology/financial_research_ontology.json"
 BENCHMARK_PATH = ROOT / "data/benchmark/earnings_review_sites.json"
@@ -83,19 +82,19 @@ def load(path: Path) -> dict[str, Any]:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def build_comparison(resilience: list[dict[str, Any]], profit: list[dict[str, Any]], benchmark: dict[str, Any]) -> tuple[
+def build_comparison(resilience: Path, profit: Path, benchmark: Path) -> tuple[
     list[dict[str, Any]], list[dict[str, Any]], dict[str, Any], dict[str, list[dict[str, Any]]]
 ]:
     with TemporaryDirectory(prefix="semiconductor-research-") as temp:
         work = Path(temp)
-        source, output = work / "input.json", work / "comparison.json"
-        source.write_text(json.dumps({"resilience": resilience, "profit": profit, "benchmark": benchmark}, ensure_ascii=False),
-                          encoding="utf-8")
+        output = work / "comparison.json"
         subprocess.run(
             ["uv", "run", "--no-project", "--with", "dbt-duckdb==1.11.0", "dbt", "run",
              "--profiles-dir", ".", "--target-path", str(work), "--log-path", str(work),
              "--select", "mart_semiconductor_research_comparison",
-             "--vars", json.dumps({"semiconductor_research_input": str(source),
+             "--vars", json.dumps({"semiconductor_research_resilience": str(resilience.resolve()),
+                                   "semiconductor_research_profit": str(profit.resolve()),
+                                   "semiconductor_research_benchmark": str(benchmark.resolve()),
                                    "semiconductor_research_export": str(output)})],
             cwd=ROOT.resolve() / "dbt",
             env={**os.environ, "SEMICON_DBT_DATABASE": str(work / "comparison.duckdb")}, check=True,
@@ -104,10 +103,10 @@ def build_comparison(resilience: list[dict[str, Any]], profit: list[dict[str, An
     return result["companies"], result["peer_groups"], result["summary"], result["database"]
 
 
-def publish_research(resilience: dict[str, Any]) -> None:
-    profit, ontology, benchmark = load(PROFIT_PATH), load(ONTOLOGY_PATH), load(BENCHMARK_PATH)
-    companies, peer_groups, summary, database = build_comparison(
-        resilience["companies"], profit["companies"], benchmark)
+def publish_research(resilience_path: Path) -> None:
+    resilience, profit = load(resilience_path), load(PROFIT_PATH)
+    ontology, benchmark = load(ONTOLOGY_PATH), load(BENCHMARK_PATH)
+    companies, peer_groups, summary, database = build_comparison(resilience_path, PROFIT_PATH, BENCHMARK_PATH)
     reported_facts, derived_metrics, evaluations, evidence_edges = (
         database[key] for key in ("reported_facts", "derived_metrics", "evaluations", "evidence_edges")
     )
@@ -134,7 +133,7 @@ def main() -> None:
     mode.add_argument("--research-only", action="store_true")
     args = parser.parse_args()
     if args.research_only:
-        publish_research(load(args.output / "index.json"))
+        publish_research(args.output / "index.json")
         return
     if not args.user_agent:
         raise SystemExit("SEC_USER_AGENT is required; do not use an unidentified or browser-shaped identity")
@@ -161,7 +160,7 @@ def main() -> None:
     for company in companies:
         write_json(args.output / "companies" / f"{company['id']}.json", company)
     if args.with_research:
-        publish_research(payload)
+        publish_research(args.output / "index.json")
     print(f"semiconductor_resilience_companies={len(companies)} complete={sum(bool(company['years']) for company in companies)}")
 
 
