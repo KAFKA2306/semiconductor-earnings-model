@@ -10,6 +10,6 @@ from read_ndjson(
         source_doc_id: 'VARCHAR', quality_flag: 'VARCHAR',
         new_orders_gross: 'DECIMAL(24, 6)', backlog_consumed: 'DECIMAL(24, 6)',
         cancellations: 'DECIMAL(24, 6)', fx_scope_adjustment: 'DECIMAL(24, 6)',
-        delivery_postponements: 'DECIMAL(24, 6)'
+        delivery_postponements: 'DECIMAL(24, 6)', null_reason: 'VARCHAR'
     }
 )

@@ -38,7 +38,7 @@ const equipmentFrequency = { quarter: '四半期', half_year: '半期', annual: 
 const equipmentSides = { supplier: '装置メーカー', buyer: '半導体メーカー', industry: '業界統計' };
 const equipmentMarket = { compound_semiconductors: '化合物半導体', assembly: '後工程', nand: 'NAND', unknown: '用途内訳なし' };
 const equipmentInterpretation = {
-  balance_down_cash_up: '残高減・支出増。減少要因は未開示',
+  balance_down_cash_up: '残高減・支出増。内訳未収録・減少要因不明',
   backlog_movement_unreconciled: '要因内訳なし',
   components_disclosed: '増減内訳あり',
 };
@@ -47,7 +47,7 @@ const equipmentRaw = new Intl.NumberFormat('ja-JP', { maximumFractionDigits: 6 }
 const equipmentComponent = (value) => value == null ? '未収録' : equipmentRaw.format(value);
 const equipmentComparison = {
   not_quarterly: '四半期比較対象外', not_comparable: '比較不能（定義・範囲等）',
-  not_collected: '比較期未収録', zero_base: '比較期ゼロ（増減率算出不可）', comparable: '比較可能',
+  not_collected: '比較期未収録', not_disclosed: '当期未開示', previous_not_disclosed: '比較期未開示', zero_base: '比較期ゼロ（増減率算出不可）', comparable: '比較可能',
 };
 const equipmentBasis = { reported: '開示値', calculated: '算定値', guidance: '会社予想' };
 const isBalance = (row) => ['equipment_backlog', 'capex_commitment'].includes(row.metric);
@@ -249,9 +249,9 @@ const hrefFor = (key) => base + key + '/';
                   <td>{equipmentMetrics[row.metric]}（{equipmentFrequency[row.frequency]}・{equipmentBasis[row.basis] ?? row.basis}）<br />{row.segment}<br />{row.definition}</td>
                   <td>{equipmentMarket[row.end_market] ?? row.end_market}</td><td>{row.period_start && <>{row.period_start}〜<br /></>}{row.period_end}</td>
                   <td>{row.published_at}</td><td>{row.currency} / {row.unit}</td>
-                  <td class="num">{equipmentComponent(row.value)}</td>
-                  <td>{isBalance(row) ? equipmentComponent(row.opening_balance) : '対象外'}</td>
-                  <td>{isBalance(row) ? equipmentComponent(row.closing_balance) : '対象外'}</td>
+                  <td class="num">{row.previous_plan != null && <>{equipmentComponent(row.previous_plan)} → </>}{row.value == null && row.null_reason === 'not_disclosed' ? '未開示' : equipmentComponent(row.value)}</td>
+                  <td>{isBalance(row) && row.frequency === 'quarter' ? row.comparison_status === 'previous_not_disclosed' ? '未開示' : equipmentComponent(row.opening_balance) : '対象外'}</td>
+                  <td>{isBalance(row) ? row.value == null && row.null_reason === 'not_disclosed' ? '未開示' : equipmentComponent(row.closing_balance) : '対象外'}</td>
                   <td>{isBalance(row) || row.metric === 'new_orders' ? equipmentComponent(row.disclosed_orders) : '対象外'}</td>
                   <td>{isBalance(row) ? equipmentComponent(row.backlog_consumed) : '対象外'}</td>
                   <td>{isBalance(row) ? equipmentComponent(row.cancellations) : '対象外'}</td>

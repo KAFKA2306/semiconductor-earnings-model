@@ -14,7 +14,7 @@ with eligible as (
             end_market := end_market, frequency := frequency, currency := currency, unit := unit) as reporting_scope
     from {{ ref('stg_infrastructure_ledger__orders_backlog') }}
     where quality_flag = 'primary_source_extracted'
-        and metric is not null and value is not null and source_url is not null and published_at is not null
+        and metric is not null and (value is not null or null_reason = 'not_disclosed') and source_url is not null and published_at is not null
         and period_end is not null and definition is not null and source_locator is not null
 ), usable as (
     select *, case when metric = 'capex_plan' then lag(value) over edition end as previous_plan
@@ -29,6 +29,8 @@ with eligible as (
         previous.source_locator as previous_quarter_source_locator,
         previous.new_orders_gross as previous_new_orders_gross,
         case when o.frequency <> 'quarter' then 'not_quarterly'
+             when o.value is null then 'not_disclosed'
+             when previous.null_reason = 'not_disclosed' and previous.value is null then 'previous_not_disclosed'
              when previous.value is not null and previous.value = 0 then 'zero_base'
              when previous.value is not null then 'comparable'
              when exists (select 1 from usable p where p.entity_id = o.entity_id and p.metric = o.metric
@@ -53,9 +55,12 @@ with eligible as (
         case when b.metric in ('equipment_backlog', 'capex_commitment') then b.value end as closing_balance,
         case when b.metric = 'new_orders' then b.value else b.new_orders_gross end as disclosed_orders,
         concat_ws('、',
-            case when (b.metric = 'new_orders' and b.value < b.previous_quarter)
-                or (b.metric in ('equipment_backlog', 'capex_commitment') and b.new_orders_gross < b.previous_new_orders_gross)
-                then '新規発注減（開示受注額の比較）' end,
+            case when b.metric in ('equipment_backlog', 'capex_commitment') and b.new_orders_gross < b.previous_new_orders_gross
+                then '新規発注減（総額の開示値）'
+                when b.metric = 'new_orders' and b.value < b.previous_quarter
+                then case when contains(lower(b.definition), 'net bookings')
+                    then '純受注減（新規発注総額は不明）'
+                    else '新規受注減（開示値。総発注額とは限らない）' end end,
             case when b.backlog_consumed > 0 then '納入消化あり（単独要因とは限らない）' end,
             case when b.cancellations > 0 then '取消あり' end,
             case when b.delivery_postponements > 0 then '納期延期あり（取消とは別）' end,
@@ -80,10 +85,10 @@ with eligible as (
     select max(quarter) as quarter from comparisons where frequency = 'quarter' and value is not null
 ), coverage as (
     select e.entity_id, e.company, e.side, l.quarter,
-        count(*) filter (where c.metric in ('equipment_backlog', 'capex_commitment')) > 0 as observed_balance,
-        count(*) filter (where c.metric in ('equipment_backlog', 'capex_commitment') and c.end_market = 'nand') > 0 as observed_nand,
+        count(*) filter (where c.value is not null and c.metric in ('equipment_backlog', 'capex_commitment')) > 0 as observed_balance,
+        count(*) filter (where c.value is not null and c.metric in ('equipment_backlog', 'capex_commitment') and c.end_market = 'nand') > 0 as observed_nand,
         count(*) filter (where c.metric in ('equipment_backlog', 'capex_commitment', 'new_orders')
-            and c.end_market = 'nand' and c.previous_quarter is not null) > 0 as comparable_nand
+            and c.end_market = 'nand' and c.value is not null and c.previous_quarter is not null) > 0 as comparable_nand
     from eligible e cross join latest_quarter l
     left join comparisons c on c.entity_id = e.entity_id and c.quarter = l.quarter
         and c.frequency = 'quarter'
@@ -98,8 +103,8 @@ with eligible as (
     from coverage group by all
 ), breadth as (
     select quarter, side, metric, end_market,
-        count(distinct entity_id) as observed,
-        count(distinct case when previous_quarter is not null then entity_id end) as comparable,
+        count(distinct case when value is not null then entity_id end) as observed,
+        count(distinct case when value is not null and previous_quarter is not null then entity_id end) as comparable,
         count(distinct case when value > previous_quarter then entity_id end) as up,
         count(distinct case when value < previous_quarter then entity_id end) as down
     from comparisons c join latest_quarter l using (quarter)
