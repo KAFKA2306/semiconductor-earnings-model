@@ -1,9 +1,16 @@
 {% set path = var('market_publication_input', '') %}
 {% set output = var('market_publication_export', '') %}
-{{ config(post_hook=[
-    "copy (select ordinal, series, is_latest from {{ this }} order by entity, metric, observed_date, source_id) to '"
-      ~ (output | replace("'", "''")) ~ "' (format json, array true)"
-] if output else []) }}
+{% set publication %}
+copy (
+    select count(*) as observation_count,
+        coalesce(list(record order by entity, metric, observed_date, source_id), []) as observations,
+        coalesce(to_json(map_from_entries(
+            list(struct_pack(key := series, value := record)) filter (where is_latest)
+        )), '{}'::json) as latest
+    from {% raw %}{{ this }}{% endraw %}
+) to '{{ output | replace("'", "''") }}' (format json, array true)
+{% endset %}
+{{ config(post_hook=[publication] if output else []) }}
 
 with incoming as (
 {% if var('market_merge_source', false) %}
@@ -12,12 +19,16 @@ with incoming as (
         j.value->>'source_id' as source_id
     from market_positioning_input, lateral json_each(doc) as j
 {% elif path %}
-    select * from read_ndjson('{{ path | replace("'", "''") }}',
-        columns = {ordinal: 'BIGINT', entity: 'VARCHAR', metric: 'VARCHAR',
-            observed_date: 'VARCHAR', source_id: 'VARCHAR'})
+    select ordinal::bigint as ordinal, record->>'entity' as entity, record->>'metric' as metric,
+        record->>'observed_date' as observed_date, record->>'source_id' as source_id, record
+    from read_text('{{ path | replace("'", "''") }}'),
+        lateral json_each(content::json) as j(ordinal, record)
+    where case when json_exists(record, '$.entity') and json_exists(record, '$.metric')
+        and json_exists(record, '$.observed_date') and json_exists(record, '$.source_id')
+      then true else error('market positioning observation is missing a publication key') end
 {% else %}
     select null::bigint as ordinal, null::varchar as entity, null::varchar as metric,
-        null::varchar as observed_date, null::varchar as source_id where false
+        null::varchar as observed_date, null::varchar as source_id, null::json as record where false
 {% endif %}
 ), merged as (
     select *, entity || '::' || metric as series

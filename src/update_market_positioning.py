@@ -330,17 +330,12 @@ def build_derived_observations(observations: Sequence[Mapping[str, Any]], *, fet
 def build_public_api(observations: Sequence[Mapping[str, Any]], generated_at: str) -> dict[str, Any]:
     if any(str(item["source_id"]).startswith("jquants_v2_") for item in observations):
         raise DataContractError("J-Quants source rows cannot enter market positioning publication")
-    retained: list[Mapping[str, Any]] = []
-    latest: dict[str, Mapping[str, Any]] = {}
+    projection: dict[str, Any] = {"observations": [], "latest": {}, "observation_count": 0}
     if observations:
         with TemporaryDirectory(prefix="market-publication-") as temp:
             work = Path(temp)
-            source, output = work / "keys.ndjson", work / "selection.json"
-            with source.open("w", encoding="utf-8") as port:
-                for ordinal, item in enumerate(observations):
-                    port.write(json.dumps({"ordinal": ordinal, **{
-                        key: item[key] for key in ("entity", "metric", "observed_date", "source_id")
-                    }}, ensure_ascii=False) + "\n")
+            source, output = work / "observations.json", work / "publication.json"
+            source.write_text(json.dumps(list(observations), ensure_ascii=False), encoding="utf-8")
             result = subprocess.run(
                 ["uv", "run", "--no-project", "--with", "dbt-duckdb==1.11.0", "dbt", "run",
                  "--profiles-dir", ".", "--target-path", str(work), "--log-path", str(work),
@@ -352,17 +347,11 @@ def build_public_api(observations: Sequence[Mapping[str, Any]], generated_at: st
             )
             if result.returncode:
                 raise RuntimeError(f"Market positioning publication failed:\n{result.stdout}{result.stderr}")
-            for row in json.loads(output.read_text(encoding="utf-8")):
-                item = observations[row["ordinal"]]
-                retained.append(item)
-                if row["is_latest"]:
-                    latest[row["series"]] = item
+            projection, = json.loads(output.read_text(encoding="utf-8"))
     return {
         "schema_version": SCHEMA_VERSION,
         "generated_at": generated_at,
-        "observation_count": len(retained),
-        "latest": dict(sorted(latest.items())),
-        "observations": retained,
+        **projection,
         "methodology_url": "https://github.com/KAFKA2306/semiconductor-earnings-model/blob/main/docs/market-positioning-pipeline.md",
     }
 
