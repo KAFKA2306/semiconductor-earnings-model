@@ -1,6 +1,6 @@
 {
   "schema_version": "earnings-ledger-audit.v1",
-  "run_at": "2026-12-08T18:38:02.832770Z",
+  "run_at": "2026-12-08T19:21:02.106475Z",
   "accepted_events_total": 35,
   "rejected_events_total": 773,
   "source_status": [
