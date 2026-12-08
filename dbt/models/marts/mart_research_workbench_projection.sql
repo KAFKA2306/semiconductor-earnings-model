@@ -410,7 +410,8 @@ select 'quality_row', id, record from quality_workbench
 union all
 select 'financial_row', id, record from financial_workbench
 union all
-select 'linked_entities', entity_id, record from linked_companies
+select 'linked_entities', 'all', coalesce(json_group_object(coalesce(entity_id, 'null'), record), '{}'::json)
+from (select entity_id, record from linked_companies order by entity_id nulls last)
 union all
 select kind, id, record from {{ ref('mart_equipment_orders') }}
 union all

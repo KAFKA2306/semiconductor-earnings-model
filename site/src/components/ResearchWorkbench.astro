@@ -157,9 +157,7 @@ const apiPaths = {
 };
 const defaultSortByView = {activity:'target_date',quality:'quality'};
 const defaultDirByView = {activity:'desc',quality:'asc'};
-const linkedByEntity = Object.fromEntries(
-  projection.filter(row => row.kind === 'linked_entities').map(row => [row.id, row.record]),
-);
+const linkedByEntity = projection.find(row => row.kind === 'linked_entities')?.record ?? {};
 const payload = {
   view:normalizedView, rows, columns:activeColumns,
   defaultSort:defaultSortByView[normalizedView] || 'company',
