@@ -255,8 +255,8 @@ models:
       meta:
         grain: 入力種別 × 原本の行番号
 
-  - name: mart_verified_sec_cash_flows
-    description: SEC開示の設備投資と営業CFを期間で照合し、設備投資または同期間のFCFと対象日数を返す。採用できない項目には理由を付ける。
+  - name: mart_verified_sec_facts
+    description: SECの提出番号・書類種別・期間で売上、在庫、設備投資と営業CFを照合する。FCFには期間が同じ入力を使い、採用できない項目には理由を付ける。
     config:
       meta:
         grain: 評価対象の指標 × SEC開示1件

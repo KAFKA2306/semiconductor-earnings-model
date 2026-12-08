@@ -136,10 +136,10 @@ jobs:
           1 * * *"],"workflow_dispatch":true},"metric-accounting-basis-audit":{"workflow_dispatch":true,"push":{"branches":["main"],"paths":[".github/workflows/hf-bucket-smoke.yml","src/audit_earnings_contract.py","dbt/models/marts/mart_verified_metric_accounting_basis.sql","tests/test_earnings_contract.py","data/earnings_ledger/verified_revenue_latest.json","data/earnings_ledger/verified_capex_latest.json","data/earnings_ledger/verified_inventory_latest.json","data/earnings_ledger/verified_fcf_latest.json","src/push_earnings_commit_with_retry.sh"]},"pull_request":{"paths":[".github/workflows/hf-bucket-smoke.yml","src/audit_earnings_contract.py","dbt/models/marts/mart_verified_metric_accounting_basis.sql","tests/test_earnings_contract.py","data/earnings_ledger/verified_revenue_latest.json","data/earnings_ledger/verified_capex_latest.json","data/earnings_ledger/verified_inventory_latest.json","data/earnings_ledger/verified_fcf_latest.json"]}},"nand-kpi-update":{"schedule":["0
           22 * * 0-4","0 7 * * 1-5"],"workflow_dispatch":true},"ontology-runtime":{"pull_request":{"paths":["config/*.ontology.json","data/ontology/ontology-definition.schema.json","data/financial_db/micron_business_unit_operating_margin_fy2026.json","data/financial_db/micron_business_unit_revenue_fy2026.json","data/financial_db/ai_infrastructure_observations.json","data/financial_db/nand_kpi_observations.json","data/financial_db/manual_observations.json","data/financial_db/metric_catalog.json","data/earnings_ledger/source_registry.json","data/financial_db/industry_entities.json","data/primary/semiconductor_entities.json","data/primary/entities.json","src/ontology_runtime.py","src/ontology_projection.py","docs/ontology-runtime.md",".github/workflows/hf-bucket-smoke.yml"]},"workflow_dispatch":true},"pages":{"pull_request":{"paths":["data/financial_db/ai_infrastructure_observations.json","src/collect_ai_infrastructure_sec.py","dbt/models/marts/mart_ai_infrastructure_observations.sql","site/**","README.md",".github/workflows/hf-bucket-smoke.yml","src/sec_bulk.py"]},"push":{"branches":["main"],"paths":["data/**","src/**","site/**","dbt/**","tests/**","docs/**","README.md","pyproject.toml",".github/workflows/hf-bucket-smoke.yml",".github/workflows/nand-kpi-update.yml"]},"schedule":["15
           1 * * 1-5"],"workflow_dispatch":true},"repository-ratchet":{"pull_request":{},"push":{"branches":["main"]},"workflow_dispatch":true},"sec-bulk-acceptance":{"pull_request":{"paths":["src/sec_bulk.py","src/extract_verified_sec.py","data/earnings_ledger/source_registry.json",".github/workflows/hf-bucket-smoke.yml"]},"push":{"branches":["main"],"paths":["src/sec_bulk.py","src/extract_verified_sec.py","data/earnings_ledger/source_registry.json",".github/workflows/hf-bucket-smoke.yml"]},"workflow_dispatch":true},"secret-guard":{"pull_request":{},"push":{"branches":["main","master"]},"workflow_dispatch":true},"secret-scan-gitleaks":{"push":{},"pull_request":{},"workflow_dispatch":true},"unit-audit":{"pull_request":{"paths":["src/build_sec_quarterly_apis.py","site/src/lib/unit-audit.js","site/scripts/audit-units.ts","site/scripts/test-unit-audit.ts","site/package.json",".github/workflows/hf-bucket-smoke.yml","src/sec_bulk.py"]},"push":{"branches":["main"],"paths":["src/build_sec_quarterly_apis.py","site/src/lib/unit-audit.js","site/scripts/audit-units.ts","site/scripts/test-unit-audit.ts","site/package.json",".github/workflows/hf-bucket-smoke.yml","src/sec_bulk.py"]}},"verified-revenue-growth":{"workflow_dispatch":true,"push":{"branches":["main"],"paths":[".github/workflows/hf-bucket-smoke.yml","src/derive_revenue_growth.py","src/extract_verified_sec.py","src/sec_bulk.py","dbt/models/intermediate/int_sec_verified_revenue_durations.sql","dbt/models/intermediate/int_persisted_revenue_growth.sql","dbt/models/marts/mart_verified_revenue_yoy_duration_audit.sql","tests/test_verified_revenue_growth.py","data/earnings_ledger/verified_revenue_latest.json","data/earnings_ledger/verified_revenue_lineage_audit_latest.json"]},"pull_request":{"paths":[".github/workflows/hf-bucket-smoke.yml","src/derive_revenue_growth.py","src/extract_verified_sec.py","src/sec_bulk.py","dbt/models/intermediate/int_sec_verified_revenue_durations.sql","dbt/models/intermediate/int_persisted_revenue_growth.sql","dbt/models/marts/mart_verified_revenue_yoy_duration_audit.sql","tests/test_verified_revenue_growth.py","data/earnings_ledger/verified_revenue_latest.json","data/earnings_ledger/verified_revenue_lineage_audit_latest.json"]}},"verified-revenue-lineage":{"pull_request":{"paths":["src/audit_earnings_evidence.py","src/audit_earnings_contract.py","data/earnings_ledger/**",".github/workflows/hf-bucket-smoke.yml"]},"push":{"branches":["main"],"paths":["src/audit_earnings_evidence.py","src/audit_earnings_contract.py","data/earnings_ledger/**",".github/workflows/hf-bucket-smoke.yml"]},"workflow_dispatch":true},"verified-sec-capex":{"workflow_dispatch":true,"schedule":["47
-          */2 * * *"],"push":{"branches":["main"],"paths":[".github/workflows/hf-bucket-smoke.yml","src/extract_verified_sec.py","src/sec_bulk.py","dbt/models/marts/mart_verified_sec_cash_flows.sql","tests/test_verified_sec_facts.py","data/earnings_ledger/events.ndjson"]},"pull_request":{"paths":[".github/workflows/hf-bucket-smoke.yml","src/extract_verified_sec.py","src/sec_bulk.py","dbt/models/marts/mart_verified_sec_cash_flows.sql","tests/test_verified_sec_facts.py","data/earnings_ledger/events.ndjson"]}},"verified-sec-fcf":{"workflow_dispatch":true,"schedule":["57
-          */2 * * *"],"push":{"branches":["main"],"paths":[".github/workflows/hf-bucket-smoke.yml","src/extract_verified_sec.py","src/sec_bulk.py","dbt/models/marts/mart_verified_sec_cash_flows.sql","tests/test_verified_sec_facts.py","src/push_earnings_commit_with_retry.sh","data/earnings_ledger/events.ndjson"]},"pull_request":{"paths":[".github/workflows/hf-bucket-smoke.yml","src/extract_verified_sec.py","src/sec_bulk.py","dbt/models/marts/mart_verified_sec_cash_flows.sql","tests/test_verified_sec_facts.py","src/push_earnings_commit_with_retry.sh","data/earnings_ledger/events.ndjson"]}},"verified-sec-inventory":{"workflow_dispatch":true,"schedule":["41
-          */2 * * *"],"push":{"branches":["main"],"paths":[".github/workflows/hf-bucket-smoke.yml","src/extract_verified_sec.py","src/sec_bulk.py","src/push_earnings_commit_with_retry.sh","tests/test_verified_sec_facts.py","data/earnings_ledger/events.ndjson"]},"pull_request":{"paths":[".github/workflows/hf-bucket-smoke.yml","src/extract_verified_sec.py","src/sec_bulk.py","src/push_earnings_commit_with_retry.sh","tests/test_verified_sec_facts.py","data/earnings_ledger/events.ndjson"]}},"verified-sec-revenue":{"workflow_dispatch":true,"schedule":["23
-          */2 * * *"],"push":{"branches":["main"],"paths":[".github/workflows/hf-bucket-smoke.yml","src/extract_verified_sec.py","src/sec_bulk.py","tests/test_verified_sec_facts.py"]},"pull_request":{"paths":[".github/workflows/hf-bucket-smoke.yml","src/extract_verified_sec.py","src/sec_bulk.py","tests/test_verified_sec_facts.py"]}},"yahoo-market-cache-stats":{"workflow_dispatch":true,"push":{"branches":["main","research/yahoo-market-cache-stats"],"paths":["config/project.json","src/audit_investor2_yahoo_market_cache.py",".github/workflows/hf-bucket-smoke.yml"]}}}'
+          */2 * * *"],"push":{"branches":["main"],"paths":[".github/workflows/hf-bucket-smoke.yml","src/extract_verified_sec.py","src/sec_bulk.py","dbt/models/marts/mart_verified_sec_facts.sql","tests/test_verified_sec_facts.py","data/earnings_ledger/events.ndjson"]},"pull_request":{"paths":[".github/workflows/hf-bucket-smoke.yml","src/extract_verified_sec.py","src/sec_bulk.py","dbt/models/marts/mart_verified_sec_facts.sql","tests/test_verified_sec_facts.py","data/earnings_ledger/events.ndjson"]}},"verified-sec-fcf":{"workflow_dispatch":true,"schedule":["57
+          */2 * * *"],"push":{"branches":["main"],"paths":[".github/workflows/hf-bucket-smoke.yml","src/extract_verified_sec.py","src/sec_bulk.py","dbt/models/marts/mart_verified_sec_facts.sql","tests/test_verified_sec_facts.py","src/push_earnings_commit_with_retry.sh","data/earnings_ledger/events.ndjson"]},"pull_request":{"paths":[".github/workflows/hf-bucket-smoke.yml","src/extract_verified_sec.py","src/sec_bulk.py","dbt/models/marts/mart_verified_sec_facts.sql","tests/test_verified_sec_facts.py","src/push_earnings_commit_with_retry.sh","data/earnings_ledger/events.ndjson"]}},"verified-sec-inventory":{"workflow_dispatch":true,"schedule":["41
+          */2 * * *"],"push":{"branches":["main"],"paths":[".github/workflows/hf-bucket-smoke.yml","src/extract_verified_sec.py","src/sec_bulk.py","dbt/models/marts/mart_verified_sec_facts.sql","src/push_earnings_commit_with_retry.sh","tests/test_verified_sec_facts.py","data/earnings_ledger/events.ndjson"]},"pull_request":{"paths":[".github/workflows/hf-bucket-smoke.yml","src/extract_verified_sec.py","src/sec_bulk.py","dbt/models/marts/mart_verified_sec_facts.sql","src/push_earnings_commit_with_retry.sh","tests/test_verified_sec_facts.py","data/earnings_ledger/events.ndjson"]}},"verified-sec-revenue":{"workflow_dispatch":true,"schedule":["23
+          */2 * * *"],"push":{"branches":["main"],"paths":[".github/workflows/hf-bucket-smoke.yml","src/extract_verified_sec.py","src/sec_bulk.py","dbt/models/marts/mart_verified_sec_facts.sql","tests/test_verified_sec_facts.py"]},"pull_request":{"paths":[".github/workflows/hf-bucket-smoke.yml","src/extract_verified_sec.py","src/sec_bulk.py","dbt/models/marts/mart_verified_sec_facts.sql","tests/test_verified_sec_facts.py"]}},"yahoo-market-cache-stats":{"workflow_dispatch":true,"push":{"branches":["main","research/yahoo-market-cache-stats"],"paths":["config/project.json","src/audit_investor2_yahoo_market_cache.py",".github/workflows/hf-bucket-smoke.yml"]}}}'
       run: |
         python3 - <<'PY'
         import json
@@ -2551,6 +2551,9 @@ jobs:
     - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
       with:
         python-version: '3.12'
+    - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78
+      with:
+        version: 0.8.22
     - name: Materialize bulk-first SEC source
       run: python src/sec_bulk.py ${{ matrix.archive }} --api-fallback --output-dir data/sec_bulk --user-agent "$SEC_USER_AGENT"
     - name: Verify live manifest
@@ -2593,7 +2596,7 @@ jobs:
     - name: Regenerate existing verified revenue JSON from materialized Company Facts
       if: matrix.archive == 'companyfacts'
       run: |
-        python src/extract_verified_sec.py revenue
+        uv run --no-project python src/extract_verified_sec.py revenue
         python - <<'PY'
         import json
         from pathlib import Path
@@ -2944,7 +2947,7 @@ jobs:
         git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
         git add data/earnings_ledger/verified_capex_latest.json
         git commit -m "data: update verified SEC CapEx"
-        PUSH_GUARD_PATHS="data/earnings_ledger/events.ndjson src/extract_verified_sec.py" bash src/push_earnings_commit_with_retry.sh
+        PUSH_GUARD_PATHS="data/earnings_ledger/events.ndjson src/extract_verified_sec.py dbt/models/marts/mart_verified_sec_facts.sql" bash src/push_earnings_commit_with_retry.sh
     concurrency:
       group: ${{ github.ref == 'refs/heads/main' && 'earnings-ledger-main-writers' || format('semiconductor-verified-sec-capex-{0}', github.ref) }}
       cancel-in-progress: false
@@ -3015,10 +3018,11 @@ jobs:
     - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
       with:
         python-version: '3.12'
-    - name: Install test dependency
-      run: python -m pip install --disable-pip-version-check pytest
+    - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78
+      with:
+        version: 0.8.22
     - name: Run regression tests
-      run: python -m pytest -q tests/test_verified_sec_facts.py::TestInventory
+      run: uv run --no-project --with pytest==8.4.2 python -m pytest -q tests/test_verified_sec_facts.py::TestInventory
     - name: Extract verified SEC XBRL inventory with retry
       env:
         SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}
@@ -3032,7 +3036,7 @@ jobs:
         ok=0
         for attempt in 1 2 3; do
           echo "Company Facts inventory extraction attempt ${attempt}/3"
-          if python src/extract_verified_sec.py inventory; then
+          if uv run --no-project python src/extract_verified_sec.py inventory; then
             ok=1
             break
           fi
@@ -3056,7 +3060,7 @@ jobs:
         git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
         git add data/earnings_ledger/verified_inventory_latest.json
         git commit -m "data: update verified SEC inventory"
-        PUSH_GUARD_PATHS="data/earnings_ledger/events.ndjson src/extract_verified_sec.py" bash src/push_earnings_commit_with_retry.sh
+        PUSH_GUARD_PATHS="data/earnings_ledger/events.ndjson src/extract_verified_sec.py dbt/models/marts/mart_verified_sec_facts.sql" bash src/push_earnings_commit_with_retry.sh
     concurrency:
       group: ${{ github.ref == 'refs/heads/main' && 'earnings-ledger-main-writers' || format('semiconductor-verified-sec-inventory-{0}', github.ref) }}
       cancel-in-progress: false
@@ -3079,10 +3083,11 @@ jobs:
     - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
       with:
         python-version: '3.12'
-    - name: Install test dependency
-      run: python -m pip install --disable-pip-version-check pytest
+    - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78
+      with:
+        version: 0.8.22
     - name: Run regression tests
-      run: python -m pytest -q tests/test_verified_sec_facts.py::TestRevenue
+      run: uv run --no-project --with pytest==8.4.2 python -m pytest -q tests/test_verified_sec_facts.py::TestRevenue
     - name: Extract verified SEC XBRL revenue with retry
       env:
         SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}
@@ -3096,7 +3101,7 @@ jobs:
         ok=0
         for attempt in 1 2 3; do
           echo "Company Facts extraction attempt ${attempt}/3"
-          if python src/extract_verified_sec.py revenue; then
+          if uv run --no-project python src/extract_verified_sec.py revenue; then
             ok=1
             break
           fi
@@ -3134,7 +3139,7 @@ jobs:
         git add -- "${paths[@]}"
         git commit -m "data: update verified SEC revenue and lineage together"
         # If another writer changes any ledger input, refuse to publish a stale audit.
-        export PUSH_GUARD_PATHS="data/earnings_ledger src/extract_verified_sec.py src/audit_earnings_evidence.py src/audit_earnings_contract.py"
+        export PUSH_GUARD_PATHS="data/earnings_ledger src/extract_verified_sec.py dbt/models/marts/mart_verified_sec_facts.sql src/audit_earnings_evidence.py src/audit_earnings_contract.py"
         bash src/push_earnings_commit_with_retry.sh
         echo "pushed=true" >> "$GITHUB_OUTPUT"
     - name: Rebuild Pages after verified revenue changes
