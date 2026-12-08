@@ -24,3 +24,11 @@ site/public/api/v1/demand/companies/
 site/public/api/v1/facts.json
 site/public/api/v1/semiconductor-profit/facts.json
 site/public/api/v1/earnings-ledger/index.json
+site/public/api/v2/facts/index.json
+site/public/api/v2/events/index.json
+site/public/api/v2/capex/index.json
+site/public/api/v2/facilities/index.json
+site/public/api/v2/customer-commitments/index.json
+site/public/api/v2/orders-backlog/index.json
+site/public/api/v2/projects/index.json
+site/public/api/v2/gold/orders-backlog/index.json

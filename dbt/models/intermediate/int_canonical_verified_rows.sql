@@ -54,7 +54,19 @@ copy (
             0
         from raw
     )
+    {% if var('canonical_site_export', false) %}
+    select path,
+        case when path in ('orders-backlog/index.json', 'gold/orders-backlog/index.json') then payload
+             else json_merge_patch(payload, '{"publication_tier":null}'::json) end as payload,
+        record_count
+    from export_rows
+    where path in ('facts/index.json', 'events/index.json', 'capex/index.json', 'facilities/index.json',
+                   'customer-commitments/index.json', 'orders-backlog/index.json', 'projects/index.json',
+                   'gold/orders-backlog/index.json')
+    order by export_order
+    {% else %}
     select path, payload, record_count from export_rows order by export_order
+    {% endif %}
 ) to '{{ export_path | replace("'", "''") }}' (format json, array true)
 {% endset %}
 {{ config(post_hook=[export_query] if export_path else []) }}

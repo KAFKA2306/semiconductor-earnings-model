@@ -13,7 +13,7 @@ from src.infrastructure_ledger import load_json, load_jsonl, write_json
 
 ROOT = Path(__file__).resolve().parents[1]
 
-def build(root: Path = ROOT, *, orders_only: bool = False) -> dict[str, int]:
+def build(root: Path = ROOT, *, orders_only: bool = False, site: bool = False) -> dict[str, int]:
     output = root / "site/public/api/v2"
     canonical = root / "data/canonical"
     derived = root / "data/derived"
@@ -39,6 +39,7 @@ def build(root: Path = ROOT, *, orders_only: bool = False) -> dict[str, int]:
              "--profiles-dir", ".", "--target-path", str(work), "--log-path", str(work),
              "--select", "int_canonical_verified_rows", "--vars", json.dumps({
                  "canonical_quality_input": str(source), "canonical_verified_export": str(export),
+                 "canonical_site_export": site,
              })],
             cwd=ROOT / "dbt", check=True,
             env={**os.environ, "SEMICON_DBT_DATABASE": str(work / "verified.duckdb")},
@@ -203,6 +204,7 @@ def main() -> int:
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument("--analysis-only", action="store_true")
     modes.add_argument("--orders-only", action="store_true")
+    modes.add_argument("--site", action="store_true")
     modes.add_argument("--with-metadata", action="store_true")
     modes.add_argument("--metadata-only", action="store_true")
     args = parser.parse_args()
@@ -210,7 +212,7 @@ def main() -> int:
         print(build_project_analysis(args.root))
         return 0
     if not args.metadata_only:
-        print(build(args.root, orders_only=args.orders_only))
+        print(build(args.root, orders_only=args.orders_only, site=args.site))
     if args.with_metadata or args.metadata_only:
         write_publication_metadata(args.root)
     return 0
