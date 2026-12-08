@@ -30,8 +30,6 @@ def build_projection(root: Path = ROOT) -> dict[str, list[list[Any]]]:
             "facts", "capex_projects", "facilities", "orders_backlog",
             "customer_commitments", "events",
         )},
-        "economics": (load_json(root / "data/derived/project_economics.json", {}) or {}).get("projects", []),
-        "decision": (load_json(root / "data/derived/decision_evidence.json", {}) or {}).get("rows", []),
     }
     with TemporaryDirectory(prefix="google-sheets-") as temp:
         work = Path(temp)
@@ -40,8 +38,8 @@ def build_projection(root: Path = ROOT) -> dict[str, list[list[Any]]]:
         subprocess.run(
             ["uv", "run", "--no-project", "--with", "dbt-duckdb==1.11.0", "dbt", "run",
              "--profiles-dir", ".", "--target-path", str(work), "--log-path", str(work),
-             "--select", "mart_google_sheets_projection",
-             "--vars", json.dumps({"google_sheets_input": str(source), "google_sheets_export": str(output)})],
+             "--select", "+mart_google_sheets_projection",
+             "--vars", json.dumps({"google_sheets_input": str(source), "google_sheets_export": str(output), "repo_root": str(root.resolve())})],
             cwd=ROOT / "dbt", check=True, stdout=sys.stderr,
             env={**os.environ, "SEMICON_DBT_DATABASE": str(work / "sheets.duckdb"),
                  "DBT_SEND_ANONYMOUS_USAGE_STATS": "false"},

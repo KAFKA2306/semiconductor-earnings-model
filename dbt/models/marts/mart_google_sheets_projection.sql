@@ -31,6 +31,12 @@ with input as (
     {% else %}
     select null::varchar as dataset, null::bigint as ordinal, null::json as record where false
     {% endif %}
+    union all
+    select 'economics', row_number() over (order by project_id) - 1, to_json(project_economics)
+    from {{ ref('mart_capex_project_analysis') }}
+    union all
+    select 'decision', row_number() over (order by project_id) - 1, to_json(decision_evidence)
+    from {{ ref('mart_capex_project_analysis') }}
 ), index_sources as (
     select 0 as priority, i.ordinal, membership.key::bigint as member_order,
         'index:' || concat_ws('|',

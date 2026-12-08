@@ -10,7 +10,17 @@
 {% set export_query %}
 copy (
     with raw as ({{ read_input }}),
-    verified as (
+    project_payloads as (
+        select case when count(*) > 0 then json_object(
+                'schema_version', 'project-economics.v1',
+                'projects', to_json(list(project_economics order by project_id)),
+                'assumptions', first(project_economics.assumptions order by project_id))
+            else json_object('schema_version', 'project-economics.v1', 'projects', '[]'::json)
+            end as economics,
+            json_object('schema_version', 'earnings-inputs.v1', 'inputs',
+                coalesce(to_json(list(earnings_inputs order by project_id)), '[]'::json)) as earnings
+        from {% raw %}{{ ref('mart_capex_project_analysis') }}{% endraw %}
+    ), verified as (
         select dataset, to_json(list(record order by ordinal)) as records
         from {% raw %}{{ this }}{% endraw %} group by dataset
     ), routes as (
@@ -27,7 +37,7 @@ copy (
         select (case when tier = 'gold' then 'gold/' else '' end) || route || '/index.json' as path,
             case when route = 'projects' then schema_name || '.v1'
                 else 'canonical-' || schema_name || '.v1' end as schema_version,
-            r.ordinal, tier, route, r.dataset, raw.payload as input,
+            r.ordinal, tier, route, r.dataset,
             case when tier = 'gold' then coalesce(v.records, '[]'::json)
                 else raw.payload->'datasets'->r.dataset end as records
         from routes r cross join raw cross join (values ('silver'), ('gold')) tiers(tier)
@@ -36,13 +46,13 @@ copy (
         select path,
             case when tier = 'silver' and route = 'projects' then json_object(
                 'schema_version', schema_version, 'publication_tier', tier, dataset, records,
-                'economics', input->'economics', 'earnings_inputs', input->'earnings_inputs'
+                'economics', economics, 'earnings_inputs', earnings
             ) else json_object('schema_version', schema_version, 'publication_tier', tier, dataset, records) end as payload,
             json_array_length(records) as record_count,
             case when tier = 'silver' then ordinal
                 else 7 + list_position(['facts', 'facilities', 'customer-commitments', 'orders-backlog',
                     'events', 'capex', 'projects'], route) end as export_order
-        from publications
+        from publications cross join project_payloads
         union all
         select 'entities/index.json', payload->'entity_registry',
             case
@@ -71,6 +81,7 @@ copy (
 {% endset %}
 {{ config(post_hook=[export_query] if export_path else []) }}
 
+-- depends_on: {{ ref('mart_capex_project_analysis') }}
 with raw as ({{ read_input }})
 select datasets.key as dataset, records.key::bigint as ordinal, records.value as record
 from raw, lateral json_each(payload->'datasets') datasets, lateral json_each(datasets.value) records

@@ -32,3 +32,9 @@ site/public/api/v2/customer-commitments/index.json
 site/public/api/v2/orders-backlog/index.json
 site/public/api/v2/projects/index.json
 site/public/api/v2/gold/orders-backlog/index.json
+
+# On-demand project analysis exports; site and Sheets read dbt directly.
+/data/derived/decision_evidence.json
+/data/derived/earnings_inputs.json
+/data/derived/plan_vs_actual.json
+/data/derived/project_economics.json
