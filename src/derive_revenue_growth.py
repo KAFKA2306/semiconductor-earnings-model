@@ -143,7 +143,7 @@ def select_sec_periods(metrics: list[dict[str, Any]], payloads: dict[str, dict[s
     available = []
     facts = []
     results = {}
-    groups: dict[tuple[Any, Any, Any], str] = {}
+    seen: set[tuple[str, Any, Any]] = set()
     for index, metric in enumerate(metrics):
         source_url = metric.get("source_url")
         if not sec_metric_is_eligible(metric, growth_type):
@@ -158,18 +158,18 @@ def select_sec_periods(metrics: list[dict[str, Any]], payloads: dict[str, dict[s
         payload = payloads[source_url]
         company, concept = metric.get("company_id"), metric.get("concept")
         key = (source_url, company, concept)
-        if key not in groups:
-            group = groups[key] = str(len(groups))
+        if key not in seen:
+            seen.add(key)
             units = payload.get("facts", {}).get("us-gaap", {}).get(concept, {}).get("units", {}).get("USD", [])
             for row in units if isinstance(units, list) else ():
                 start, end = sec_fact_date(row.get("start")), sec_fact_date(row.get("end"))
                 if start is None or end is None:
                     continue
                 facts.append({
-                    "company_id": company, "concept": concept, "unit": "USD", "source_group": group,
+                    "company_id": company, "concept": concept, "unit": "USD", "source_url": source_url,
                     "period_start": start.isoformat(), "period_end": end.isoformat(), "raw": row,
                 })
-        available.append({**metric, "source_group": groups[key], "requested_growth_type": growth_type, "input_index": index})
+        available.append({**metric, "requested_growth_type": growth_type, "input_index": index})
     if available:
         for row in select_periods(available, facts, live_sec=True):
             results[row["input_index"]] = row
