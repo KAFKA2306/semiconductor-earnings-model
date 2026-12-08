@@ -73,7 +73,7 @@ copy (
     {% if orders_only %}
     where path in ('orders-backlog/index.json', 'gold/orders-backlog/index.json')
     {% elif var('canonical_site_export', false) %}
-    where path in ('facts/index.json', 'events/index.json', 'capex/index.json', 'facilities/index.json',
+    where path in ('entities/index.json', 'facts/index.json', 'events/index.json', 'capex/index.json', 'facilities/index.json',
                    'customer-commitments/index.json', 'orders-backlog/index.json', 'projects/index.json',
                    'gold/orders-backlog/index.json')
     {% endif %}

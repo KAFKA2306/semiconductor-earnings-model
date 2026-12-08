@@ -60,7 +60,7 @@ with canonical_rows as (
 ), issuer_source as (
     select coalesce(nullif(e.value->>'entity_id', ''), e.value->>'id') as entity_id,
         e.value as issuer, e.key::bigint as source_order
-    from read_text('{{ var("repo_root") | replace("'", "''") }}/site/public/api/v2/entities/index.json'),
+    from read_text('{{ var("repo_root") | replace("'", "''") }}/data/registry/entities.json'),
         lateral json_each(content::json, '$.entities') e
 ), issuers as (
     select entity_id, issuer from issuer_source
@@ -75,9 +75,12 @@ with canonical_rows as (
     select 'facility_identity', record->>'facility_id', record->>'entity_id', nullif(record->>'country', ''), record
     from facilities
 ), financial_snapshot as (
-    -- Include v2 inputs in the glob so a site build without the optional v3 export still runs.
+    -- The registry keeps the file list nonempty when the optional v3 export is absent.
     select content::json as document
-    from read_text('{{ var("repo_root") | replace("'", "''") }}/site/public/api/v[23]/[ef]*/index.json')
+    from read_text([
+        '{{ var("repo_root") | replace("'", "''") }}/data/registry/entities.json',
+        '{{ var("repo_root") | replace("'", "''") }}/site/public/api/v3/financial-database/index.json'
+    ])
     where ends_with(filename, '/v3/financial-database/index.json')
 ), financial_issuers as (
     select e.value->>'id' as entity_id, e.value as issuer
@@ -464,13 +467,16 @@ union all
 select 'workbench_summary', 'all',
     json_group_object(dataset, coalesce(json_array_length(document, '$.' || dataset), 0))
 from (
-    select case parse_path(filename, 'both_slash')[-2]
+    select case
+        when parse_filename(filename) = 'entities.json' then 'entities'
+        else case parse_path(filename, 'both_slash')[-2]
             when 'customer-commitments' then 'commitments'
             when 'orders-backlog' then 'backlog'
             else parse_path(filename, 'both_slash')[-2]
-        end as dataset, content::json as document
+        end end as dataset, content::json as document
     from read_text([
-        {% for dataset in ['entities', 'projects', 'facilities', 'customer-commitments', 'orders-backlog', 'facts'] %}
+        '{{ var("repo_root") | replace("'", "''") }}/data/registry/entities.json',
+        {% for dataset in ['projects', 'facilities', 'customer-commitments', 'orders-backlog', 'facts'] %}
         '{{ var("repo_root") | replace("'", "''") }}/site/public/api/v2/{{ dataset }}/index.json'{% if not loop.last %},{% endif %}
         {% endfor %}
     ])
