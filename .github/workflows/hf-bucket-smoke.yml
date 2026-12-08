@@ -2356,7 +2356,7 @@ jobs:
       cancel-in-progress: true
   pages-deploy:
     name: deploy
-    if: ${{ github.ref == 'refs/heads/main' && (needs.route.outputs.pages == 'true' && (github.event_name != 'pull_request')) }}
+    if: ${{ always() && !cancelled() && needs.route.result == 'success' && needs.pages-build.result == 'success' && github.ref == 'refs/heads/main' && needs.route.outputs.pages == 'true' && github.event_name != 'pull_request' }}
     needs:
     - route
     - pages-build
