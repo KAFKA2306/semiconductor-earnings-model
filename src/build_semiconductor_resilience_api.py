@@ -30,38 +30,11 @@ RESEARCH_PATH = ROOT / "site/public/api/v2/semiconductor-research/index.json"
 
 SEC_COMPANYFACTS = "https://data.sec.gov/api/xbrl/companyfacts/CIK{cik}.json"
 
-SCENARIOS = (
-    {
-        "id": "cycle",
-        "name": "景気後退",
-        "operating_cash_flow_decline": 0.30,
-        "capital_expenditure_reduction": 0.15,
-        "description": "営業CFを30%減、CapExを15%削減。通常の半導体循環を想定した機械的感応度。",
-    },
-    {
-        "id": "severe",
-        "name": "深い下振れ",
-        "operating_cash_flow_decline": 0.60,
-        "capital_expenditure_reduction": 0.35,
-        "description": "営業CFを60%減、CapExを35%削減。需要急減と投資抑制が同時進行するケース。",
-    },
-    {
-        "id": "crisis",
-        "name": "危機",
-        "operating_cash_flow_decline": 0.90,
-        "capital_expenditure_reduction": 0.50,
-        "description": "営業CFを90%減、CapExを50%削減。資金創出がほぼ停止する極端な感応度。",
-    },
-)
-
-
-def financial_models(company_sources: dict[str, Any]) -> list[dict[str, Any]]:
-    if not company_sources:
-        return []
+def financial_models(company_sources: dict[str, Any]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     with TemporaryDirectory(prefix="semiconductor-resilience-") as temp:
         work = Path(temp)
         source, output = work / "input.json", work / "results.json"
-        source.write_text(json.dumps({"scenarios": SCENARIOS, "company_sources": company_sources}),
+        source.write_text(json.dumps({"company_sources": company_sources}),
                           encoding="utf-8")
         subprocess.run(
             ["uv", "run", "--no-project", "--with", "dbt-duckdb==1.11.0", "dbt", "run",
@@ -74,12 +47,13 @@ def financial_models(company_sources: dict[str, Any]) -> list[dict[str, Any]]:
             cwd=Path(__file__).resolve().parents[1] / "dbt",
             env={**os.environ, "SEMICON_DBT_DATABASE": str(work / "resilience.duckdb")}, check=True,
         )
-        return json.loads(output.read_text(encoding="utf-8"))
+        result, = json.loads(output.read_text(encoding="utf-8"))
+        return result["companies"], result["scenarios"]
 
 
 def build_companies(
     entities: list[dict[str, Any]], user_agent: str,
-) -> list[dict[str, Any]]:
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     companies = {}
     source_info = {}
     with TemporaryDirectory(prefix="resilience-companyfacts-") as temp:
@@ -94,12 +68,12 @@ def build_companies(
                 **entity, "availability": "sec_companyfacts", "quantitative_status": "insufficient_annual_resilience_facts",
                 "selected_tags": {}, "years": [], "scenarios": [],
             }
-        rows = financial_models(source_info)
+        rows, scenarios = financial_models(source_info)
 
     for row in rows:
         company = companies[row.pop("entity_id")]
         company.update(row)
-    return list(companies.values())
+    return list(companies.values()), scenarios
 
 
 def content_hash(payload: dict[str, Any]) -> str:
@@ -173,7 +147,7 @@ def main() -> None:
         raise SystemExit("SEC_USER_AGENT is required; do not use an unidentified or browser-shaped identity")
 
     registry = json.loads(args.registry.read_text(encoding="utf-8"))
-    companies = build_companies(registry["entities"], args.user_agent)
+    companies, scenarios = build_companies(registry["entities"], args.user_agent)
     generated_at = datetime.now(timezone.utc).isoformat()
     payload_core = {
         "schema_version": "semiconductor-resilience-api.v1",
@@ -186,7 +160,7 @@ def main() -> None:
             "runway": "liquid reserve / annual cash burn when stressed free cash flow is negative; otherwise self-funding",
             "warning": "Scenario outputs are deterministic sensitivities, not management guidance, forecasts, credit ratings, or bankruptcy probabilities.",
         },
-        "scenarios": list(SCENARIOS),
+        "scenarios": scenarios,
         "companies": companies,
     }
     payload = {**payload_core, "content_hash": content_hash(payload_core)}

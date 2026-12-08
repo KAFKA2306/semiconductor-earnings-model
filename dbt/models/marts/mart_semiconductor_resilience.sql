@@ -2,6 +2,7 @@
 {% set sec_paths = var('semiconductor_resilience_companyfacts', []) %}
 {% set export_path = var('semiconductor_resilience_export', '') %}
 {% set export_query -%}
+    with companies as (
     select entity_id,
         to_json(map(
             list(record->>'metric' order by scenario_ordinal) filter (where kind = 'tag'),
@@ -12,7 +13,12 @@
         case when count(*) filter (where kind = 'public_year') > 0 then 'reported_annual_resilience_facts'
             else 'insufficient_annual_resilience_facts' end as quantitative_status
     from {{ '{{ this }}' }}
-    group by entity_id order by entity_id
+    where entity_id is not null
+    group by entity_id
+    )
+    select coalesce((select list(to_json(companies) order by entity_id) from companies), []::json[]) as companies,
+        (select list(record order by scenario_ordinal) from {{ '{{ this }}' }}
+         where kind = 'scenario_definition') as scenarios
 {%- endset %}
 {{ config(post_hook=[
     "copy (" ~ export_query ~ ") to '" ~ (export_path | replace("'", "''")) ~ "' (format json, array true)"
@@ -134,11 +140,11 @@ with input as (
             when debt_total_reported is not null then 'single_reported_total' end as debt_method,
         operating_cash_flow - abs(capital_expenditures) as free_cash_flow
     from periods
-), scenarios as (
-    select e.key::integer as scenario_ordinal, e.value->>'id' as scenario_id,
-        (e.value->>'operating_cash_flow_decline')::double as ocf_decline,
-        (e.value->>'capital_expenditure_reduction')::double as capex_reduction
-    from input, lateral json_each(doc, '$.scenarios') e
+), scenarios(scenario_ordinal, scenario_id, name, ocf_decline, capex_reduction, description) as (
+    values
+        (0, 'cycle', '景気後退', 0.3::double, 0.15::double, '営業CFを30%減、CapExを15%削減。通常の半導体循環を想定した機械的感応度。'),
+        (1, 'severe', '深い下振れ', 0.6::double, 0.35::double, '営業CFを60%減、CapExを35%削減。需要急減と投資抑制が同時進行するケース。'),
+        (2, 'crisis', '危機', 0.9::double, 0.5::double, '営業CFを90%減、CapExを50%削減。資金創出がほぼ停止する極端な感応度。')
 ), stress as (
     select entity_id, year_ordinal, scenario_ordinal, scenario_id, liquid_reserve,
         round_even(operating_cash_flow::double * (1 - ocf_decline), 0)::hugeint as stressed_operating_cash_flow_usd,
@@ -160,6 +166,11 @@ select 'scenario' as kind, entity_id, year_ordinal, scenario_ordinal,
             else 'under_two_years' end) as record
 from stress
 
+union all
+select 'scenario_definition', null, null, scenario_ordinal, json_object(
+    'id', scenario_id, 'name', name, 'operating_cash_flow_decline', ocf_decline,
+    'capital_expenditure_reduction', capex_reduction, 'description', description)
+from scenarios
 union all
 select 'tag', s.entity_id, null, p.ordinal, json_object('metric', p.metric, 'tag', w.tag)
 from source_metadata s cross join policy p left join winning_tags w
