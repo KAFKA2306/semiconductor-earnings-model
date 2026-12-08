@@ -271,16 +271,16 @@ jobs:
     - name: Commit changed evidence
       if: github.event_name != 'pull_request'
       run: |
-        if test -z "$(git status --porcelain -- data/financial_db/ai_infrastructure_sec_cash_ppe.json site/public/api/v1/ai-infrastructure)"; then
+        if test -z "$(git status --porcelain -- data/financial_db/ai_infrastructure_sec_cash_ppe.json)"; then
           echo 'No AI infrastructure evidence changes.'
           exit 0
         fi
         git config user.name 'github-actions[bot]'
         git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-        git add data/financial_db/ai_infrastructure_sec_cash_ppe.json site/public/api/v1/ai-infrastructure
+        git add data/financial_db/ai_infrastructure_sec_cash_ppe.json
         git commit -m 'data: update AI infrastructure evidence'
         # Retry unrelated concurrent main pushes; fail closed if source or output changed.
-        PUSH_GUARD_PATHS='src/collect_ai_infrastructure_sec.py dbt/models/marts/mart_ai_infrastructure_observations.sql data/financial_db/ai_infrastructure_observations.json data/financial_db/ai_infrastructure_sec_cash_ppe.json site/public/api/v1/ai-infrastructure' \
+        PUSH_GUARD_PATHS='src/collect_ai_infrastructure_sec.py src/sec_bulk.py dbt/models/marts/mart_ai_infrastructure_sec_cash_ppe.sql dbt/models/marts/mart_ai_infrastructure_observations.sql data/financial_db/ai_infrastructure_observations.json data/financial_db/ai_infrastructure_sec_cash_ppe.json' \
           bash src/push_earnings_commit_with_retry.sh
     concurrency:
       group: ${{ github.ref == 'refs/heads/main' && 'earnings-ledger-main-writers' || format('semiconductor-ai-infrastructure-{0}', github.ref) }}
@@ -526,21 +526,10 @@ jobs:
         uv run python src/build_semiconductor_resilience_api.py --with-research
     - name: Build Financial Database v3 with NAND operating KPIs
       run: uv run python src/build_financial_database_with_nand.py --with-star
-    - name: Build canonical AI infrastructure projection
+    - name: Collect primary AI infrastructure evidence
       env:
         SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}
-      run: |
-        test -n "${SEC_USER_AGENT:-}"
-        uv run --no-project python src/collect_ai_infrastructure_sec.py
-        uv run --no-project python src/collect_ai_infrastructure_sec.py --publish
-        uv run python - <<'PY'
-        import json
-        from pathlib import Path
-        view=json.loads(Path('site/public/api/v1/ai-infrastructure/index.json').read_text())
-        assert view['schema_version'] == 'ai-infrastructure-view.v2'
-        assert not [r for r in view['observations'] if r.get('concept_id') == 'capital_expenditures' and r.get('source_tier') == 'primary_regulatory']
-        assert all(r['concept_id'] == 'cash_paid_for_property_plant_equipment' for r in view['observations'] if r.get('sec_concept') == 'PaymentsToAcquirePropertyPlantAndEquipment')
-        PY
+      run: uv run --no-project python src/collect_ai_infrastructure_sec.py
     - name: Run data contract suite once
       run: uv run python -m pytest -q
     - name: Verify research, NAND, and financial database counts
@@ -597,6 +586,7 @@ jobs:
         test -s site/dist/assets/bi-workbench.css
         test -s site/dist/assets/bi-workbench.js
         test -s site/dist/api/v1/ai-infrastructure/index.json
+        test -s site/dist/api/v1/ai-infrastructure/coverage.json
         test -s site/dist/api/v3/financial-database/index.json
         test -s site/dist/api/v3/financial-database/star-schema.json
         test -s site/dist/api/v3/financial-database/financial.db
@@ -2305,27 +2295,10 @@ jobs:
       run: uv run python src/build_financial_database_with_nand.py --with-star
     - name: Build and audit same-period model snapshot
       run: uv run python src/build_model_snapshot.py --audit-output site/public/data/quant-audit.json
-    - name: Build live AI infrastructure canonical view
+    - name: Collect primary AI infrastructure evidence
       env:
         SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}
-      run: |
-        test -n "${SEC_USER_AGENT:-}"
-        uv run --no-project python src/collect_ai_infrastructure_sec.py
-        uv run --no-project python src/collect_ai_infrastructure_sec.py --publish
-        uv run python - <<'PY'
-        import json
-        from pathlib import Path
-        view=json.loads(Path('site/public/api/v1/ai-infrastructure/index.json').read_text())
-        assert view['schema_version'] == 'ai-infrastructure-view.v2'
-        rows=view['observations']
-        assert not [r for r in rows if r.get('concept_id') == 'capital_expenditures' and r.get('source_tier') == 'primary_regulatory']
-        cash=[r for r in rows if r.get('sec_concept') == 'PaymentsToAcquirePropertyPlantAndEquipment']
-        assert cash and all(r['concept_id'] == 'cash_paid_for_property_plant_equipment' for r in cash)
-        q4=next(r for r in rows if r['id'] == 'microsoft:2026-06-30:capital-expenditures:actual')
-        q1=next(r for r in rows if r['id'] == 'microsoft:2026-09-30:capital-expenditures:guidance')
-        assert q4['value'] == 41_000_000_000 and q4['value_type'] == 'actual'
-        assert q1['value'] == 50_000_000_000 and q1['qualifier'] == 'greater_than' and q1['value_type'] == 'company_guidance'
-        PY
+      run: uv run --no-project python src/collect_ai_infrastructure_sec.py
     - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
       with:
         node-version: 22.23.4
@@ -2401,6 +2374,7 @@ jobs:
           /resilience/ \
           /api/v1/index.json \
           /api/v1/ai-infrastructure/index.json \
+          /api/v1/ai-infrastructure/coverage.json \
           /api/v1/semiconductor-profit/index.json \
           /api/v1/semiconductor-resilience/index.json \
           /api/v1/demand/index.json \

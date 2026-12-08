@@ -16,8 +16,9 @@ const dataEnginePath = path.join(dist, 'assets/workbench-data-engine.js');
 const auxCssPath = path.join(dist, 'assets/aux-workbench.css');
 const financialPath = path.join(dist, 'api/v3/financial-database/index.json');
 const infrastructurePath = path.join(dist, 'api/v1/ai-infrastructure/index.json');
+const infrastructureCoveragePath = path.join(dist, 'api/v1/ai-infrastructure/coverage.json');
 
-for (const file of [indexPath, projectsPath, earningsPath, earningsApiPath, componentPath, cssPath, jsPath, statePath, chartEnginePath, dataEnginePath, auxCssPath, financialPath, infrastructurePath]) {
+for (const file of [indexPath, projectsPath, earningsPath, earningsApiPath, componentPath, cssPath, jsPath, statePath, chartEnginePath, dataEnginePath, auxCssPath, financialPath, infrastructurePath, infrastructureCoveragePath]) {
   if (!fs.existsSync(file)) throw new Error('Required Pages artifact is missing: ' + path.relative(root, file));
 }
 
@@ -33,6 +34,7 @@ const dataEngine = fs.readFileSync(dataEnginePath, 'utf8');
 const auxCss = fs.readFileSync(auxCssPath, 'utf8');
 const financial = JSON.parse(fs.readFileSync(financialPath, 'utf8'));
 const infrastructure = JSON.parse(fs.readFileSync(infrastructurePath, 'utf8'));
+const infrastructureCoverage = JSON.parse(fs.readFileSync(infrastructureCoveragePath, 'utf8'));
 const expectedSha = process.env.PUBLIC_BUILD_SHA;
 
 if (!html.includes('<title>Projects | Semiconductor Research Workbench</title>')) {
@@ -283,6 +285,23 @@ if (infrastructure.schema_version !== 'ai-infrastructure-view.v2') {
 }
 if (infrastructure.observations.some((row) => row.concept_id === 'capital_expenditures' && row.source_tier === 'primary_regulatory')) {
   throw new Error('SEC cash PP&E leaked into the company total-CapEx concept');
+}
+const cashPpe = infrastructure.observations.filter(
+  (row) => row.sec_concept === 'PaymentsToAcquirePropertyPlantAndEquipment',
+);
+if (!cashPpe.length || cashPpe.some((row) => row.concept_id !== 'cash_paid_for_property_plant_equipment')) {
+  throw new Error('SEC cash PP&E is missing or mislabeled');
+}
+const q4 = infrastructure.observations.find((row) => row.id === 'microsoft:2026-06-30:capital-expenditures:actual');
+const q1 = infrastructure.observations.find((row) => row.id === 'microsoft:2026-09-30:capital-expenditures:guidance');
+if (q4?.value !== 41_000_000_000 || q4.value_type !== 'actual'
+    || q1?.value !== 50_000_000_000 || q1.qualifier !== 'greater_than' || q1.value_type !== 'company_guidance') {
+  throw new Error('Microsoft CapEx actual or guidance changed');
+}
+if (infrastructureCoverage.observation_count !== infrastructure.observations.length
+    || infrastructureCoverage.company_count < 10
+    || !['compute', 'memory', 'network', 'power'].every((domain) => infrastructureCoverage.domains.includes(domain))) {
+  throw new Error('AI infrastructure coverage does not match the published observations');
 }
 if (!financial.extensions?.includes('nand-operating-kpis.v1')) {
   throw new Error('NAND operating KPI extension is missing');
