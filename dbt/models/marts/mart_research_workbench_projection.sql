@@ -402,8 +402,6 @@ where d.kind = 'project_row'
         or coalesce(p.record->>'capacity_metric', '') <> '')
   )
 union all
-select kind, id, record from identity_rows where kind in ('project_identity', 'evidence_identity')
-union all
 select kind, id, record from disclosure_workbench
 union all
 select 'facility_row', id, record from facility_workbench
