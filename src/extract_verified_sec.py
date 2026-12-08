@@ -378,62 +378,17 @@ def audit_inventory(events: list[dict[str, Any]], payloads_by_cik: dict[int, dic
     }
 
 
-def extract_event_capex(event: dict[str, Any], payload: dict[str, Any]) -> tuple[dict[str, Any] | None, list[dict[str, Any]]]:
-    event_id = str(event.get("event_id") or "")
-    accession = str(event.get("accession_number") or "")
-    report_date = str(event.get("report_date") or "")
-    form = str(event.get("document_type") or "")
-    if not event_id or not accession or not report_date:
-        return None, [{"code": "MISSING_EVENT_XBRL_KEY", "event_id": event_id or None}]
-    if form not in ELIGIBLE_FORMS:
-        return None, []
-
-    concept = payload.get("facts", {}).get("us-gaap", {}).get(CAPEX_CONCEPT)
-    if not isinstance(concept, dict):
-        return None, [{"code": "NO_STANDARD_CAPEX_CONCEPT", "event_id": event_id, "accession_number": accession}]
-
-    candidates = [
-        fact
-        for fact in concept.get("units", {}).get("USD", [])
-        if fact.get("accn") == accession
-        and fact.get("form") == form
-        and fact.get("end") == report_date
-        and isinstance(fact.get("val"), (int, float))
-        and isinstance(fact.get("start"), str)
-    ]
-    if not candidates:
-        return None, [{"code": "NO_VERIFIED_STANDARD_CAPEX_FACT", "event_id": event_id, "accession_number": accession}]
-
-    signatures = {(fact["start"], fact["end"], fact["val"]) for fact in candidates}
-    if len(signatures) != 1:
-        return None, [{
-            "code": "AMBIGUOUS_STANDARD_CAPEX_FACT",
-            "event_id": event_id,
-            "accession_number": accession,
-            "facts": [
-                {"start": start, "end": end, "value": value}
-                for start, end, value in sorted(signatures)
-            ],
-        }]
-
-    chosen = candidates[0]
-    try:
-        start = datetime.fromisoformat(chosen["start"]).date()
-        end = datetime.fromisoformat(chosen["end"]).date()
-    except ValueError:
-        return None, [{"code": "INVALID_CAPEX_PERIOD", "event_id": event_id, "accession_number": accession}]
-    if start > end:
-        return None, [{"code": "INVALID_CAPEX_PERIOD", "event_id": event_id, "accession_number": accession}]
-
+def format_capex(event: dict[str, Any], result: dict[str, Any]) -> dict[str, Any]:
+    chosen = result["fact"]
     return {
-        "event_id": event_id,
+        "event_id": str(event["event_id"]),
         "company_id": event.get("company_id"),
         "ticker": event.get("ticker"),
-        "accession_number": accession,
+        "accession_number": str(event["accession_number"]),
         "period_start": chosen["start"],
         "period_end": chosen["end"],
-        "duration_days": (end - start).days + 1,
-        "document_type": form,
+        "duration_days": result["duration_days"],
+        "document_type": str(event["document_type"]),
         "metric": "capital_expenditures",
         "value": chosen["val"],
         "unit": "USD",
@@ -446,42 +401,27 @@ def extract_event_capex(event: dict[str, Any], payload: dict[str, Any]) -> tuple
         "source": "SEC Company Facts API",
         "source_url": SEC_COMPANYFACTS_URL.format(cik=int(event["cik"])),
         "verification": "live <=24h event + exact accession + exact form + exact period end + one unambiguous duration + USD + us-gaap PaymentsToAcquirePropertyPlantAndEquipment",
-    }, []
+    }
 
 
 def audit_capex(events: list[dict[str, Any]], payloads_by_cik: dict[int, dict[str, Any]], now: datetime) -> dict[str, Any]:
     now = now.astimezone(timezone.utc)
-    metrics: list[dict[str, Any]] = []
-    issues: list[dict[str, Any]] = []
-    eligible = 0
-    stale = 0
-    for event in events:
-        if event.get("source_adapter") != "sec_edgar" or event.get("freshness") != "PASS":
-            continue
-        if event.get("document_type") not in ELIGIBLE_FORMS:
-            continue
-        live, freshness_issue = is_live_event(event, now)
-        if freshness_issue is not None:
-            issues.append(freshness_issue)
-            continue
-        if not live:
-            stale += 1
-            continue
-        eligible += 1
-        try:
-            cik = int(event["cik"])
-        except (KeyError, TypeError, ValueError):
-            issues.append({"code": "INVALID_SEC_CIK", "event_id": event.get("event_id")})
-            continue
-        payload = payloads_by_cik.get(cik)
-        if payload is None:
-            issues.append({"code": "MISSING_COMPANYFACTS_PAYLOAD", "event_id": event.get("event_id"), "cik": cik})
-            continue
-        metric, event_issues = extract_event_capex(event, payload)
-        if metric is not None:
-            metrics.append(metric)
-        issues.extend(event_issues)
-
+    inputs, issues_by_event, eligible, stale = live_sec_inputs(events, payloads_by_cik, now, metric="capex")
+    metrics = []
+    for result in derive_sec_cash_flows(inputs, metric="capex"):
+        ordinal = result["ordinal"]
+        event = events[ordinal]
+        if code := result["issue_code"]:
+            issue = {
+                "code": code, "event_id": str(event["event_id"]),
+                "accession_number": str(event["accession_number"]),
+            }
+            if code == "AMBIGUOUS_STANDARD_CAPEX_FACT":
+                issue["facts"] = ordered_signatures(result["signatures"])
+            issues_by_event[ordinal] = [issue]
+        else:
+            metrics.append(format_capex(event, result))
+    issues = [issue for ordinal in sorted(issues_by_event) for issue in issues_by_event[ordinal]]
     return {
         "schema_version": "verified-sec-capex.v1",
         "run_at": iso(now),
@@ -496,7 +436,9 @@ def audit_capex(events: list[dict[str, Any]], payloads_by_cik: dict[int, dict[st
     }
 
 
-def fcf_input_facts(payload: dict[str, Any], concept_name: str) -> list[dict[str, Any]] | None:
+def cash_flow_facts(
+    payload: dict[str, Any], concept_name: str, *, allow_bool: bool = False,
+) -> list[dict[str, Any]] | None:
     concept = payload.get("facts", {}).get("us-gaap", {}).get(concept_name)
     if not isinstance(concept, dict):
         return None
@@ -504,7 +446,9 @@ def fcf_input_facts(payload: dict[str, Any], concept_name: str) -> list[dict[str
     for fact in concept.get("units", {}).get("USD", []):
         value = fact.get("val")
         start, end = fact.get("start"), fact.get("end")
-        if type(value) not in (int, float) or not isinstance(start, str) or not isinstance(end, str):
+        if not isinstance(value, (int, float)) or (isinstance(value, bool) and not allow_bool):
+            continue
+        if not isinstance(start, str) or not isinstance(end, str):
             continue
         try:
             start_date = datetime.fromisoformat(start).date().isoformat()
@@ -512,9 +456,10 @@ def fcf_input_facts(payload: dict[str, Any], concept_name: str) -> list[dict[str
         except ValueError:
             start_date = end_date = None
         # Keep exact Python numeric equality without rounding large integers to doubles.
-        value_key = str(int(value)) if isinstance(value, float) and value.is_integer() else str(value)
+        value_key = str(int(value)) if isinstance(value, bool) or (isinstance(value, float) and value.is_integer()) else str(value)
         rows.append({
             "accn": fact.get("accn"), "form": fact.get("form"), "start": start, "end": end,
+            "frame": fact.get("frame"), "fy": fact.get("fy"), "fp": fact.get("fp"),
             "start_date": start_date, "end_date": end_date, "val": value,
             "value_text": str(value), "value_key": value_key, "filed": fact.get("filed"),
         })
@@ -560,10 +505,14 @@ def format_fcf(event: dict[str, Any], result: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def derive_fcf(rows: dict[int, dict[str, Any]]) -> list[dict[str, Any]]:
+def ordered_signatures(facts: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return sorted(facts, key=lambda fact: (fact["start"], fact["end"], fact["value"]))
+
+
+def derive_sec_cash_flows(rows: dict[int, dict[str, Any]], *, metric: str) -> list[dict[str, Any]]:
     if not rows:
         return []
-    with TemporaryDirectory(prefix="verified-fcf-") as temp:
+    with TemporaryDirectory(prefix="verified-sec-cash-flow-") as temp:
         root = Path(temp)
         source = root / "inputs.ndjson"
         output = root / "metrics.json"
@@ -573,17 +522,20 @@ def derive_fcf(rows: dict[int, dict[str, Any]]) -> list[dict[str, Any]]:
         subprocess.run(
             ["uv", "run", "--no-project", "--with", "dbt-duckdb==1.11.0", "dbt", "run",
              "--profiles-dir", ".", "--target-path", str(root), "--log-path", str(root),
-             "--select", "mart_verified_sec_fcf",
-             "--vars", json.dumps({"verified_fcf_input": str(source), "verified_fcf_export": str(output)})],
+             "--select", "mart_verified_sec_cash_flows",
+             "--vars", json.dumps({"verified_sec_cash_flow_input": str(source), "verified_sec_cash_flow_export": str(output), "verified_sec_cash_flow_metric": metric})],
             cwd=ROOT / "dbt", check=True, stdout=sys.stderr,
-            env={**os.environ, "SEMICON_DBT_DATABASE": str(root / "fcf.duckdb")},
+            env={**os.environ, "SEMICON_DBT_DATABASE": str(root / "cash_flow.duckdb")},
         )
         derived = json.loads(output.read_text(encoding="utf-8"))
+    if [result["ordinal"] for result in derived] != list(rows):
+        raise ValueError("dbt SEC cash flow output ordinal does not match the supplied events")
     return derived
 
 
-def audit_fcf(events: list[dict[str, Any]], payloads_by_cik: dict[int, dict[str, Any]], now: datetime) -> dict[str, Any]:
-    now = now.astimezone(timezone.utc)
+def live_sec_inputs(
+    events: list[dict[str, Any]], payloads_by_cik: dict[int, dict[str, Any]], now: datetime, *, metric: str,
+) -> tuple[dict[int, dict[str, Any]], dict[int, list[dict[str, Any]]], int, int]:
     inputs: dict[int, dict[str, Any]] = {}
     issues_by_event: dict[int, list[dict[str, Any]]] = {}
     eligible = 0
@@ -618,15 +570,18 @@ def audit_fcf(events: list[dict[str, Any]], payloads_by_cik: dict[int, dict[str,
             continue
         inputs[ordinal] = {
             "accession": accession, "report_date": period_end, "form": str(event["document_type"]),
-            "ocf_facts": fcf_input_facts(payload, OCF_CONCEPT),
-            "capex_facts": fcf_input_facts(payload, CAPEX_CONCEPT),
+            "capex_facts": cash_flow_facts(payload, CAPEX_CONCEPT, allow_bool=metric == "capex"),
         }
+        if metric == "fcf":
+            inputs[ordinal]["ocf_facts"] = cash_flow_facts(payload, OCF_CONCEPT)
+    return inputs, issues_by_event, eligible, stale
 
+
+def audit_fcf(events: list[dict[str, Any]], payloads_by_cik: dict[int, dict[str, Any]], now: datetime) -> dict[str, Any]:
+    now = now.astimezone(timezone.utc)
+    inputs, issues_by_event, eligible, stale = live_sec_inputs(events, payloads_by_cik, now, metric="fcf")
     metrics = []
-    derived = derive_fcf(inputs)
-    if [result["ordinal"] for result in derived] != list(inputs):
-        raise ValueError("dbt FCF output ordinal does not match the supplied events")
-    for result in derived:
+    for result in derive_sec_cash_flows(inputs, metric="fcf"):
         ordinal = result["ordinal"]
         event = events[ordinal]
         context = {"event_id": str(event["event_id"]), "accession_number": str(event["accession_number"])}
@@ -635,7 +590,7 @@ def audit_fcf(events: list[dict[str, Any]], payloads_by_cik: dict[int, dict[str,
             if code := result[f"{leg}_issue"]:
                 issue = {"code": code, **context, "concept": concept}
                 if code == "AMBIGUOUS_FCF_INPUT_FACT":
-                    issue["facts"] = sorted(result[f"{leg}_signatures"], key=lambda f: (f["start"], f["end"], f["value"]))
+                    issue["facts"] = ordered_signatures(result[f"{leg}_signatures"])
                 failures.append(issue)
         if code := result["period_issue"]:
             issue = {"code": code, **context}

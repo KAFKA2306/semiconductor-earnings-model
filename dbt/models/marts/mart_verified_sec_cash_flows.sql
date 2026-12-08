@@ -1,5 +1,6 @@
-{% set input_path = var('verified_fcf_input', '') %}
-{% set export_path = var('verified_fcf_export', '') %}
+{% set capex_only = var('verified_sec_cash_flow_metric', 'fcf') == 'capex' %}
+{% set input_path = var('verified_sec_cash_flow_input', '') %}
+{% set export_path = var('verified_sec_cash_flow_export', '') %}
 {{ config(post_hook=[
     "copy (select * from {{ this }} order by ordinal) to '" ~
       (export_path | replace("'", "''")) ~ "' (format json, array true)"
@@ -18,13 +19,17 @@ with inputs as (
 ), legs as (
     select i.ordinal, i.accession, i.form, i.report_date, l.leg, l.facts
     from inputs i
-    cross join lateral (values ('ocf', i.ocf_facts), ('capex', i.capex_facts)) as l(leg, facts)
+    cross join lateral (values
+        {% if not capex_only %}('ocf', i.ocf_facts),{% endif %}
+        ('capex', i.capex_facts)
+    ) as l(leg, facts)
 ), matching_facts as (
     select l.ordinal, l.leg, f.value as fact, cast(f.key as bigint) as fact_order,
         f.value ->> 'start' as start_day, f.value ->> 'end' as end_day,
         f.value ->> 'value_key' as value_key
     from legs l, lateral json_each(l.facts) f
     where (f.value ->> 'accn') = l.accession
+        and json_type(f.value, 'accn') = 'VARCHAR'
         and (f.value ->> 'form') = l.form
         and (f.value ->> 'end') = l.report_date
 ), signatures as (
@@ -35,9 +40,9 @@ with inputs as (
 ), classified as (
     select l.ordinal, l.leg,
         case
-            when l.facts is null then 'NO_STANDARD_FCF_INPUT_CONCEPT'
-            when count(s.fact) = 0 then 'NO_VERIFIED_FCF_INPUT_FACT'
-            when count(s.fact) > 1 then 'AMBIGUOUS_FCF_INPUT_FACT'
+            when l.facts is null then '{{ "NO_STANDARD_CAPEX_CONCEPT" if capex_only else "NO_STANDARD_FCF_INPUT_CONCEPT" }}'
+            when count(s.fact) = 0 then '{{ "NO_VERIFIED_STANDARD_CAPEX_FACT" if capex_only else "NO_VERIFIED_FCF_INPUT_FACT" }}'
+            when count(s.fact) > 1 then '{{ "AMBIGUOUS_STANDARD_CAPEX_FACT" if capex_only else "AMBIGUOUS_FCF_INPUT_FACT" }}'
         end as issue_code,
         first(s.fact order by s.fact_order) as fact,
         list(struct_pack(start := s.start_day, "end" := s.end_day, value := s.fact -> 'val'))
@@ -45,7 +50,21 @@ with inputs as (
     from legs l
     left join signatures s using (ordinal, leg)
     group by l.ordinal, l.leg, l.facts is null
-), paired as (
+)
+{% if capex_only %}
+select ordinal, fact, signatures,
+    case
+        when issue_code is not null then issue_code
+        when start_date is null or end_date is null or start_date > end_date then 'INVALID_CAPEX_PERIOD'
+    end as issue_code,
+    date_diff('day', start_date, end_date) + 1 as duration_days
+from (
+    select *, cast(fact ->> 'start_date' as date) as start_date,
+        cast(fact ->> 'end_date' as date) as end_date
+    from classified
+)
+{% else %}
+, paired as (
     select a.ordinal, a.fact as ocf, b.fact as capex,
         a.issue_code as ocf_issue, b.issue_code as capex_issue,
         a.signatures as ocf_signatures, b.signatures as capex_signatures,
@@ -76,3 +95,4 @@ select ordinal, ocf, capex, ocf_issue, capex_issue, ocf_signatures, capex_signat
         else to_json(cast(operating_cash_flow as double) - cast(capital_expenditures as double))
     end as value
 from matched
+{% endif %}

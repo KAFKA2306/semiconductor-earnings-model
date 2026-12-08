@@ -255,11 +255,11 @@ models:
       meta:
         grain: 入力種別 × 原本の行番号
 
-  - name: mart_verified_sec_fcf
-    description: SEC開示に一致する営業CFと設備投資を一意に選び、同じ期間のFCFと対象日数、または採用できない理由を返す。
+  - name: mart_verified_sec_cash_flows
+    description: SEC開示の設備投資と営業CFを期間で照合し、設備投資または同期間のFCFと対象日数を返す。採用できない項目には理由を付ける。
     config:
       meta:
-        grain: FCF計算対象のSEC開示1件
+        grain: 評価対象の指標 × SEC開示1件
 
   - name: mart_earnings_ledger_publication
     description: 監査と鮮度条件を通過した決算開示を、公開APIの項目に絞る。
