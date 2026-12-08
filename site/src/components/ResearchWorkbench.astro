@@ -37,15 +37,20 @@ const equipmentMetrics = {
 const equipmentFrequency = { quarter: '四半期', half_year: '半期', annual: '通期' };
 const equipmentSides = { supplier: '装置メーカー', buyer: '半導体メーカー', industry: '業界統計' };
 const equipmentMarket = { compound_semiconductors: '化合物半導体', assembly: '後工程', nand: 'NAND', unknown: '用途内訳なし' };
-const equipmentNumber = new Intl.NumberFormat('ja-JP', {maximumFractionDigits: 1, roundingMode: 'trunc'});
-const equipmentAmount = (value) => value == null ? '—' : equipmentNumber.format(value);
-const equipmentUnits = { USD: '百万ドル', EUR: '百万ユーロ', JPY: '億円', KRW: '億ウォン' };
 const equipmentInterpretation = {
   balance_down_cash_up: '残高減・支出増。減少要因は未開示',
   backlog_movement_unreconciled: '要因内訳なし',
   components_disclosed: '増減内訳あり',
 };
 const equipmentPct = (value) => value == null ? '—' : (value > 0 ? '+' : '') + value.toFixed(1) + '%';
+const equipmentRaw = new Intl.NumberFormat('ja-JP', { maximumFractionDigits: 6 });
+const equipmentComponent = (value) => value == null ? '未収録' : equipmentRaw.format(value);
+const equipmentComparison = {
+  not_quarterly: '四半期比較対象外', not_comparable: '比較不能（定義・範囲等）',
+  not_collected: '比較期未収録', zero_base: '比較期ゼロ（増減率算出不可）', comparable: '比較可能',
+};
+const equipmentBasis = { reported: '開示値', calculated: '算定値', guidance: '会社予想' };
+const isBalance = (row) => ['equipment_backlog', 'capex_commitment'].includes(row.metric);
 const activityProjection = projection.filter(row => row.kind === 'activity');
 
 const entities = entitiesDoc.entities || [];
@@ -214,37 +219,48 @@ const hrefFor = (key) => base + key + '/';
     {view === 'capacity' && (
       <section class="wb-grid-panel" id="equipment-orders" aria-labelledby="equipment-orders-heading">
         <h2 id="equipment-orders-heading">製造装置の受注残と設備投資</h2>
-        <p>期末残高・新規受注・支出は別系列。受注資料で増減の内訳がそろうときだけ残高変動を照合する。</p>
+        <p>期末残高・新規受注・支出は別系列。RPOは商業上の受注残ではない。設備支出・装置売上を納入消化とみなさない。開示された内訳がそろう場合だけ残高変動を照合する。</p>
+        <p><a href={base + 'api/v2/orders-backlog/index.json'}>受注・契約残の既存API（原データ）</a>：{backlog.length}件。件数は残高ではない。</p>
         {equipmentScopes.map((scope) => (
           <p>{equipmentSides[scope.side]}：四半期末残高 {scope.observed}／{scope.targets}社
-            （NAND内訳 {scope.observed_nand}社）{scope.nand_status === 'insufficient_nand_data' && '。NANDの増減判定には開示不足。'}</p>
+            （{scope.quarter}期、NAND残高収録 {scope.observed_nand}社、NAND比較可能 {scope.comparable_nand}／{scope.targets}社）{scope.nand_status === 'insufficient_nand_data' ? '。NANDは判定材料不足。' : '。一部の開示のみ。'}</p>
         ))}
         {equipmentBreadth.map((row) => (
           <p>{equipmentMetrics[row.metric]}・{equipmentMarket[row.end_market] ?? row.end_market}：
-            前四半期比 {row.up}社増、{row.down}社減、比較可能 {row.comparable}／観測 {row.observed}社</p>
+            {equipmentSides[row.side]}、前四半期比 {row.up}社増、{row.down}社減、比較可能 {row.comparable}／観測 {row.observed}社</p>
         ))}
         <details>
           <summary>対象企業と四半期末残高の収録状況</summary>
-          <ul>{equipmentCoverage.map((row) => <li>{row.company}：{row.observed_balance ? '収録あり' : '未収録'}</li>)}</ul>
+          <ul>{equipmentCoverage.map((row) => <li>{row.company}：{row.observed_balance ? '残高収録あり' : '残高未収録（開示有無未確認）'}／NAND {row.comparable_nand ? '比較可能' : row.observed_nand ? '比較期不足' : '比較材料未収録'}</li>)}</ul>
         </details>
         <div class="wb-table-wrap">
           <table class="wb-table">
-            <caption>開示時点を残した原通貨比較。— は比較・算定不可。</caption>
+            <caption>原通貨・原単位での比較。未収録は開示有無未確認、未開示とは区別する。0は明示されたゼロ。納入・取消・延期・調整の未収録値をゼロ補完しない。算定残差は不明。</caption>
             <thead><tr>
-              <th scope="col">企業</th><th scope="col">指標</th><th scope="col">用途</th><th scope="col">対象期末</th>
-              <th scope="col">公開日</th><th scope="col">単位</th><th class="num" scope="col">金額</th>
+              <th scope="col">企業・立場</th><th scope="col">指標・開示範囲</th><th scope="col">用途</th><th scope="col">対象期末</th>
+              <th scope="col">公開日</th><th scope="col">原通貨・単位</th><th class="num" scope="col">金額（原単位）</th>
+              <th scope="col">期首残（前四半期末）</th><th scope="col">期末残</th><th scope="col">新規受注・発注</th><th scope="col">納入消化</th><th scope="col">取消</th><th scope="col">延期</th><th scope="col">為替・範囲調整</th><th scope="col">不明残差</th>
               <th class="num" scope="col">前四半期比</th><th class="num" scope="col">前年比</th><th scope="col">増減の根拠</th><th scope="col">一次資料</th>
             </tr></thead>
             <tbody>
               {equipmentRows.map((row) => (
                 <tr>
-                  <td>{row.company}</td>
-                  <td title={row.definition}>{equipmentMetrics[row.metric]}（{equipmentFrequency[row.frequency]}{row.basis === 'calculated' ? '・算定' : ''}）</td>
-                  <td>{equipmentMarket[row.end_market] ?? row.end_market}</td><td>{row.period_end}</td>
-                  <td>{row.published_at}</td><td>{equipmentUnits[row.currency]}</td>
-                  <td class="num">{row.display_previous_plan != null && <>{equipmentAmount(row.display_previous_plan)} → </>}{equipmentAmount(row.display_value)}</td>
-                  <td class="num">{equipmentPct(row.qoq_pct)}</td><td class="num">{equipmentPct(row.yoy_pct)}</td>
-                  <td>{equipmentInterpretation[row.interpretation] ?? '—'}</td><td><a href={row.source_url}>{row.source_locator}</a></td>
+                  <td>{row.company}<br />{equipmentSides[row.side]}</td>
+                  <td>{equipmentMetrics[row.metric]}（{equipmentFrequency[row.frequency]}・{equipmentBasis[row.basis] ?? row.basis}）<br />{row.segment}<br />{row.definition}</td>
+                  <td>{equipmentMarket[row.end_market] ?? row.end_market}</td><td>{row.period_start && <>{row.period_start}〜<br /></>}{row.period_end}</td>
+                  <td>{row.published_at}</td><td>{row.currency} / {row.unit}</td>
+                  <td class="num">{equipmentComponent(row.value)}</td>
+                  <td>{isBalance(row) ? equipmentComponent(row.opening_balance) : '対象外'}</td>
+                  <td>{isBalance(row) ? equipmentComponent(row.closing_balance) : '対象外'}</td>
+                  <td>{isBalance(row) || row.metric === 'new_orders' ? equipmentComponent(row.disclosed_orders) : '対象外'}</td>
+                  <td>{isBalance(row) ? equipmentComponent(row.backlog_consumed) : '対象外'}</td>
+                  <td>{isBalance(row) ? equipmentComponent(row.cancellations) : '対象外'}</td>
+                  <td>{isBalance(row) ? equipmentComponent(row.delivery_postponements) : '対象外'}</td>
+                  <td>{isBalance(row) ? equipmentComponent(row.fx_scope_adjustment) : '対象外'}</td>
+                  <td>{isBalance(row) ? equipmentComponent(row.unexplained_residual) : '対象外'}</td>
+                  <td class="num">{equipmentPct(row.qoq_pct)}<br />{equipmentComparison[row.comparison_status]}</td><td class="num">{equipmentPct(row.yoy_pct)}</td>
+                  <td>{equipmentInterpretation[row.interpretation] ?? ''}{row.movement_evidence && <><br />{row.movement_evidence}</>}{!row.movement_evidence && row.metric === 'new_orders' && row.comparison_status !== 'comparable' && '判定材料不足'}</td>
+                  <td><a href={row.source_url}>{row.source_locator}</a>{row.previous_quarter_source_url && <><br /><a href={row.previous_quarter_source_url}>比較期 {row.previous_quarter_end}：{row.previous_quarter_source_locator}</a></>}</td>
                 </tr>
               ))}
             </tbody>

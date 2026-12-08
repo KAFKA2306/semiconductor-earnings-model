@@ -15,37 +15,62 @@ with eligible as (
     from {{ ref('stg_infrastructure_ledger__orders_backlog') }}
     where quality_flag = 'primary_source_extracted'
         and metric is not null and value is not null and source_url is not null and published_at is not null
-        and period_end is not null
+        and period_end is not null and definition is not null and source_locator is not null
 ), usable as (
     select *, case when metric = 'capex_plan' then lag(value) over edition end as previous_plan
     from editions
-    window edition as (partition by reporting_scope, metric, period_end order by published_at, source_doc_id, record_id)
-    qualify row_number() over (partition by reporting_scope, metric, quarter order by period_end desc, published_at desc, source_doc_id desc, record_id desc) = 1
+    window edition as (partition by reporting_scope, metric, definition, period_end order by published_at, source_doc_id, record_id)
+    qualify row_number() over (partition by reporting_scope, metric, definition, quarter order by period_end desc, published_at desc, source_doc_id desc, record_id desc) = 1
 ), comparisons as (
     select o.*,
         previous.value as previous_quarter,
+        previous.period_end as previous_quarter_end,
+        previous.source_url as previous_quarter_source_url,
+        previous.source_locator as previous_quarter_source_locator,
+        previous.new_orders_gross as previous_new_orders_gross,
+        case when o.frequency <> 'quarter' then 'not_quarterly'
+             when previous.value is not null and previous.value = 0 then 'zero_base'
+             when previous.value is not null then 'comparable'
+             when exists (select 1 from usable p where p.entity_id = o.entity_id and p.metric = o.metric
+                 and p.quarter + interval '3 months' = o.quarter) then 'not_comparable'
+             else 'not_collected' end as comparison_status,
         annual.value as previous_year,
         round((o.value / nullif(previous.value, 0) - 1) * 100, 2) as qoq_pct,
         round((o.value / nullif(annual.value, 0) - 1) * 100, 2) as yoy_pct,
-        case when o.metric = 'equipment_backlog' then o.value - (previous.value + o.new_orders_gross
+        case when o.metric in ('equipment_backlog', 'capex_commitment') then o.value - (previous.value + o.new_orders_gross
             - o.backlog_consumed - o.cancellations + o.fx_scope_adjustment) end as unexplained_residual
     from usable o
     left join usable previous on o.reporting_scope = previous.reporting_scope
-        and o.metric = previous.metric and o.frequency = 'quarter'
+        and o.metric = previous.metric and o.definition = previous.definition and o.frequency = 'quarter'
         and o.quarter = previous.quarter + interval '3 months'
     left join usable annual on o.reporting_scope = annual.reporting_scope
-        and o.metric = annual.metric and o.quarter = annual.quarter + interval '1 year'
+        and o.metric = annual.metric and o.definition = annual.definition and o.quarter = annual.quarter + interval '1 year'
 ), interpreted as (
     select b.* exclude (reporting_scope),
         b.value::double / display_divisor as display_value,
         b.previous_plan::double / display_divisor as display_previous_plan,
+        case when b.metric in ('equipment_backlog', 'capex_commitment') then b.previous_quarter end as opening_balance,
+        case when b.metric in ('equipment_backlog', 'capex_commitment') then b.value end as closing_balance,
+        case when b.metric = 'new_orders' then b.value else b.new_orders_gross end as disclosed_orders,
+        concat_ws('、',
+            case when (b.metric = 'new_orders' and b.value < b.previous_quarter)
+                or (b.metric in ('equipment_backlog', 'capex_commitment') and b.new_orders_gross < b.previous_new_orders_gross)
+                then '新規発注減（開示受注額の比較）' end,
+            case when b.backlog_consumed > 0 then '納入消化あり（単独要因とは限らない）' end,
+            case when b.cancellations > 0 then '取消あり' end,
+            case when b.delivery_postponements > 0 then '納期延期あり（取消とは別）' end,
+            case when b.metric in ('equipment_backlog', 'capex_commitment') and b.unexplained_residual is null
+                 then '残高増減の判定材料不足'
+                 when b.metric in ('equipment_backlog', 'capex_commitment') and b.unexplained_residual <> 0
+                 then '残差の要因不明' end
+        ) as movement_evidence,
         case when b.metric = 'capex_commitment' and b.qoq_pct < 0 and exists (
                  select 1 from comparisons paid
                  where paid.metric = 'capex_cash' and paid.qoq_pct > 0
                      and paid.reporting_scope = b.reporting_scope and paid.period_end = b.period_end
              ) then 'balance_down_cash_up'
-             when b.metric = 'equipment_backlog' and b.unexplained_residual is null then 'backlog_movement_unreconciled'
-             when b.metric = 'equipment_backlog' then 'components_disclosed' end as interpretation,
+             when b.metric in ('equipment_backlog', 'capex_commitment') and b.unexplained_residual is null then 'backlog_movement_unreconciled'
+             when b.metric in ('equipment_backlog', 'capex_commitment') then 'components_disclosed' end as interpretation,
         row_number() over (order by b.period_end desc, b.side, b.company, b.metric, b.record_id) as "order"
     from comparisons b
     cross join lateral (
@@ -56,7 +81,9 @@ with eligible as (
 ), coverage as (
     select e.entity_id, e.company, e.side, l.quarter,
         count(*) filter (where c.metric in ('equipment_backlog', 'capex_commitment')) > 0 as observed_balance,
-        count(*) filter (where c.metric in ('equipment_backlog', 'capex_commitment') and c.end_market = 'nand') > 0 as observed_nand
+        count(*) filter (where c.metric in ('equipment_backlog', 'capex_commitment') and c.end_market = 'nand') > 0 as observed_nand,
+        count(*) filter (where c.metric in ('equipment_backlog', 'capex_commitment', 'new_orders')
+            and c.end_market = 'nand' and c.previous_quarter is not null) > 0 as comparable_nand
     from eligible e cross join latest_quarter l
     left join comparisons c on c.entity_id = e.entity_id and c.quarter = l.quarter
         and c.frequency = 'quarter'
@@ -65,15 +92,16 @@ with eligible as (
     select side, quarter, count(*) as targets,
         count(*) filter (where observed_balance) as observed,
         count(*) filter (where observed_nand) as observed_nand,
-        case when count(*) filter (where observed_nand) = 0 then 'insufficient_nand_data'
+        count(*) filter (where comparable_nand) as comparable_nand,
+        case when count(*) filter (where comparable_nand) = 0 then 'insufficient_nand_data'
             else 'partial_nand_data' end as nand_status
     from coverage group by all
 ), breadth as (
     select quarter, side, metric, end_market,
         count(distinct entity_id) as observed,
-        count(distinct case when qoq_pct is not null then entity_id end) as comparable,
-        count(distinct case when qoq_pct > 0 then entity_id end) as up,
-        count(distinct case when qoq_pct < 0 then entity_id end) as down
+        count(distinct case when previous_quarter is not null then entity_id end) as comparable,
+        count(distinct case when value > previous_quarter then entity_id end) as up,
+        count(distinct case when value < previous_quarter then entity_id end) as down
     from comparisons c join latest_quarter l using (quarter)
     where frequency = 'quarter' and metric in ('equipment_backlog', 'capex_commitment', 'new_orders')
     group by all

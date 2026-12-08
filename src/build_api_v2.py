@@ -13,7 +13,7 @@ from src.infrastructure_ledger import load_json, load_jsonl, write_json
 
 ROOT = Path(__file__).resolve().parents[1]
 
-def build(root: Path = ROOT) -> dict[str, int]:
+def build(root: Path = ROOT, *, orders_only: bool = False) -> dict[str, int]:
     output = root / "site/public/api/v2"
     canonical = root / "data/canonical"
     derived = root / "data/derived"
@@ -47,6 +47,8 @@ def build(root: Path = ROOT) -> dict[str, int]:
 
     counts: dict[str, int] = {}
     for row in publications:
+        if orders_only and row["path"] not in {"orders-backlog/index.json", "gold/orders-backlog/index.json"}:
+            continue
         write_json(output / row["path"], row["payload"])
         counts[row["path"]] = row["record_count"]
     return counts
@@ -200,6 +202,7 @@ def main() -> int:
     parser.add_argument("--root", type=Path, default=ROOT)
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument("--analysis-only", action="store_true")
+    modes.add_argument("--orders-only", action="store_true")
     modes.add_argument("--with-metadata", action="store_true")
     modes.add_argument("--metadata-only", action="store_true")
     args = parser.parse_args()
@@ -207,7 +210,7 @@ def main() -> int:
         print(build_project_analysis(args.root))
         return 0
     if not args.metadata_only:
-        print(build(args.root))
+        print(build(args.root, orders_only=args.orders_only))
     if args.with_metadata or args.metadata_only:
         write_publication_metadata(args.root)
     return 0
