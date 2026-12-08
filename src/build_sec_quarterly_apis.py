@@ -145,43 +145,33 @@ def build_profit_companies(
 
 
 def build_demand_companies(entities: list[dict[str, Any]], user_agent: str) -> list[dict[str, Any]]:
-    companies: list[dict[str, Any]] = []
-    companies_by_id = {}
+    if not entities:
+        return []
     with TemporaryDirectory(prefix="demand-cash-flow-") as temp:
         work = Path(temp)
         origin, export = work / "companies.ndjson", work / "quarters.json"
         sources = set()
         with origin.open("w", encoding="utf-8") as port:
-            for entity in entities:
-                company = {**entity, "quarters": []}
-                companies.append(company)
-                if entity["class"] != "public" or not entity.get("cik"):
-                    company.update(availability="no_public_sec_10q_10k", quantitative_status="excluded_without_estimate")
-                    continue
-                cik = str(entity["cik"]).zfill(10)
-                api_url = SEC_COMPANYFACTS.format(cik=int(cik))
-                path, retrieved_at = companyfacts_file(cik, user_agent, work)
-                companies_by_id[entity["id"]] = company
-                sources.add(str(path))
-                port.write(json.dumps({"entity_id": entity["id"], "cik": int(cik),
-                    "source_api_url": api_url, "retrieved_at": retrieved_at, "path": str(path),
-                    "fact_tags": entity.get("fact_tags", {})}, ensure_ascii=False) + "\n")
-        if origin.stat().st_size:
-            subprocess.run(
-                ["uv", "run", "--no-project", "--with", "dbt-duckdb==1.11.0", "dbt", "run",
-                 "--profiles-dir", ".", "--target-path", str(work), "--log-path", str(work),
-                 "--select", "mart_demand_cash_flow_quarters",
-                 "--vars", json.dumps({"demand_cash_flow_input": str(origin),
-                    "demand_cash_flow_companyfacts": sorted(sources), "demand_cash_flow_export": str(export)})],
-                cwd=Path(__file__).resolve().parents[1] / "dbt",
-                env={**os.environ, "SEMICON_DBT_DATABASE": str(work / "demand.duckdb")}, check=True,
-            )
-            for row in json.loads(export.read_text(encoding="utf-8")):
-                company = companies_by_id[row.pop("entity_id")]
-                if row["normalization"] is None:
-                    del row["normalization"]
-                company.update(row)
-    return companies
+            for ordinal, entity in enumerate(entities):
+                row = {"company_ordinal": ordinal, "entity_id": entity["id"],
+                       "registry_entity": entity, "fact_tags": entity.get("fact_tags", {})}
+                if entity["class"] == "public" and entity.get("cik"):
+                    cik = str(entity["cik"]).zfill(10)
+                    path, retrieved_at = companyfacts_file(cik, user_agent, work)
+                    sources.add(str(path))
+                    row.update(cik=int(cik), source_api_url=SEC_COMPANYFACTS.format(cik=int(cik)),
+                               retrieved_at=retrieved_at, path=str(path))
+                port.write(json.dumps(row, ensure_ascii=False) + "\n")
+        subprocess.run(
+            ["uv", "run", "--no-project", "--with", "dbt-duckdb==1.11.0", "dbt", "run",
+             "--profiles-dir", ".", "--target-path", str(work), "--log-path", str(work),
+             "--select", "mart_demand_cash_flow_quarters",
+             "--vars", json.dumps({"demand_cash_flow_input": str(origin),
+                "demand_cash_flow_companyfacts": sorted(sources), "demand_cash_flow_export": str(export)})],
+            cwd=ROOT / "dbt",
+            env={**os.environ, "SEMICON_DBT_DATABASE": str(work / "demand.duckdb")}, check=True,
+        )
+        return [row["record"] for row in json.loads(export.read_text(encoding="utf-8"))]
 
 
 def publish_primary(args: argparse.Namespace) -> None:

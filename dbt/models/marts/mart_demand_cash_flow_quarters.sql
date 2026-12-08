@@ -4,11 +4,12 @@
 {% set context_sql %}
     {% if input_path %}
     select * from read_ndjson('{{ input_path | replace("'", "''") }}',
-        columns = {entity_id: 'VARCHAR', cik: 'BIGINT', source_api_url: 'VARCHAR',
-            retrieved_at: 'VARCHAR', path: 'VARCHAR', fact_tags: 'JSON'})
+        columns = {company_ordinal: 'BIGINT', entity_id: 'VARCHAR', cik: 'BIGINT', source_api_url: 'VARCHAR',
+            retrieved_at: 'VARCHAR', path: 'VARCHAR', fact_tags: 'JSON', registry_entity: 'JSON'})
     {% else %}
-    select null::varchar as entity_id, null::bigint as cik, null::varchar as source_api_url,
-        null::varchar as retrieved_at, null::varchar as path, null::json as fact_tags where false
+    select null::bigint as company_ordinal, null::varchar as entity_id, null::bigint as cik,
+        null::varchar as source_api_url, null::varchar as retrieved_at, null::varchar as path,
+        null::json as fact_tags, null::json as registry_entity where false
     {% endif %}
 {% endset %}
 {% set gaap_sql %}{{ sec_companyfacts_us_gaap(sec_paths, allow_missing=true) }}{% endset %}
@@ -21,19 +22,24 @@
             from {{ '{{ this }}' }}
             group by entity_id
         )
-        select c.entity_id,
-            case when has_us_gaap then 'sec_companyfacts'
-                else 'sec_companyfacts_without_us_gaap' end as availability,
-            case when q.entity_id is not null then 'reported_or_derived_quarterly_facts'
-                else 'public_no_quarterly_demand_facts' end as quantitative_status,
-            case when has_us_gaap then json_object('method', 'within_company_shared_absolute_max',
-                'scale_usd', coalesce(q.scale_usd, '0'::json), 'display_range', '-100 to +100')
-            end as normalization,
-            coalesce(q.records, []) as quarters
-        from ({{ context_sql }}) c join ({{ gaap_sql }}) g using (path)
+        select json_merge_patch(c.registry_entity, case
+            when c.path is null then json_object('availability', 'no_public_sec_10q_10k',
+                'quantitative_status', 'excluded_without_estimate', 'quarters', '[]'::json)
+            else json_merge_patch(json_object(
+                'availability', case when has_us_gaap then 'sec_companyfacts'
+                    else 'sec_companyfacts_without_us_gaap' end,
+                'quantitative_status', case when q.entity_id is not null then 'reported_or_derived_quarterly_facts'
+                    else 'public_no_quarterly_demand_facts' end,
+                'quarters', coalesce(q.records, [])),
+                case when has_us_gaap then json_object('normalization', json_object(
+                    'method', 'within_company_shared_absolute_max',
+                    'scale_usd', coalesce(q.scale_usd, '0'::json), 'display_range', '-100 to +100'))
+                else '{}'::json end)
+            end) as record
+        from ({{ context_sql }}) c left join ({{ gaap_sql }}) g using (path)
         left join quarters q on q.entity_id = c.entity_id,
         lateral (select coalesce(len(json_keys(g.facts)) > 0, false) as has_us_gaap)
-        order by c.entity_id
+        order by c.company_ordinal
     ) to '{{ export_path | replace("'", "''") }}' (format json, array true)
     {% endset %}
     {{ config(post_hook=[export_sql]) }}
@@ -43,13 +49,15 @@ with source_context as (
     {{ context_sql }}
 ), source_facts as (
     {{ gaap_sql }}
+), tagged as materialized (
+    select entity_id, metric, tag, json_extract(facts, tag) as metric_facts
+    from source_context join source_facts using (path),
+        lateral (values ('ocf', fact_tags->>'operating_cash_flow'),
+            ('capex', fact_tags->>'capital_expenditures')) m(metric, tag)
 ), input as (
     select entity_id, metric, f.key::bigint as ordinal,
         json_merge_patch(f.value, json_object('tag', tag, 'unit', 'USD')) as record
-    from source_context join source_facts using (path),
-        lateral (values ('ocf', fact_tags->>'operating_cash_flow'),
-            ('capex', fact_tags->>'capital_expenditures')) m(metric, tag),
-        lateral json_each(json_extract(facts, tag), '$.units.USD') f
+    from tagged, lateral json_each(metric_facts, '$.units.USD') f
 ), raw as (
     select *, (record->>'start')::date as period_start,
         (record->>'end')::date as period_end, (record->>'fy')::integer as fiscal_year,
