@@ -31,5 +31,14 @@ select cash.total as operating_cash_flow_total_usd,
     capex.amounts as capital_expenditures_by_fact_tag_usd,
     capex.tag_count as capital_expenditures_fact_tag_count,
     capex.comparable_total as capital_expenditures_total_usd,
-    cash.total - capex.comparable_total as residual_cash_flow_usd
+    cash.total - capex.comparable_total as residual_cash_flow_usd,
+    case when capex.tag_count > 1 then json_object(
+        'verdict', 'observed_with_limits',
+        'findings', json_array(json_object(
+            'id', 'capital_expenditure_concepts_not_comparable',
+            'severity', 'major',
+            'status', 'open',
+            'detail', 'capital expenditures use multiple reported XBRL concepts; no combined capex or residual is published'
+        ))
+    ) else json_object('verdict', 'observed', 'findings', json_array()) end as cash_audit
 from cash cross join capex

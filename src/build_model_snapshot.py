@@ -90,7 +90,7 @@ def validate_snapshot(state: AuditState) -> AuditState:
     }
 
 
-def aggregate_cash(sources: list[dict[str, Any]]) -> dict[str, Any]:
+def aggregate_cash(sources: list[dict[str, Any]]) -> tuple[dict[str, Any], dict[str, Any]]:
     with TemporaryDirectory(prefix="quarterly-cash-audit-") as temp:
         work = Path(temp)
         source = work / "cash.ndjson"
@@ -113,38 +113,27 @@ def aggregate_cash(sources: list[dict[str, Any]]) -> dict[str, Any]:
         )
         result, = json.loads(output.read_text(encoding="utf-8"))
     result = result["record"]
+    audit = result.pop("cash_audit")
     if "capital_expenditures_total_usd" in result:
         result["capital_expenditures_to_operating_cash_flow"] = str(
             Decimal(result["capital_expenditures_total_usd"])
             / Decimal(result["operating_cash_flow_total_usd"])
         )
-    return result
+    return result, audit
 
 
-def normalize_metrics(state: AuditState) -> AuditState:
-    normalized = aggregate_cash(state["snapshot"]["sources"])
-    return {
+def audit_cash_snapshot(state: AuditState) -> AuditState:
+    normalized, audit = aggregate_cash(state["snapshot"]["sources"])
+    state = {
         **state,
         "normalized": normalized,
         "events": _event(state, "normalize_metrics", "success", metric_count=len(normalized)),
     }
-
-def audit_facts(state: AuditState) -> AuditState:
-    normalized = state["normalized"]
-    findings: list[dict[str, Any]] = []
-    if normalized["capital_expenditures_fact_tag_count"] > 1:
-        findings.append({
-            "id": "capital_expenditure_concepts_not_comparable",
-            "severity": "major",
-            "status": "open",
-            "detail": "capital expenditures use multiple reported XBRL concepts; no combined capex or residual is published",
-        })
-    verdict = "observed" if not findings else "observed_with_limits"
     return {
         **state,
-        "audit": {**state["audit"], "verdict": verdict, "findings": findings},
+        "audit": {**state["audit"], **audit},
         "status": "audited",
-        "events": _event(state, "audit_facts", "success", finding_count=len(findings)),
+        "events": _event(state, "audit_facts", "success", finding_count=len(audit["findings"])),
     }
 
 
@@ -159,7 +148,7 @@ def finish(state: AuditState) -> AuditState:
 def run_audit(snapshot: dict[str, Any]) -> AuditState:
     state = validate_snapshot({"snapshot": snapshot, "events": []})
     if state["audit"]["valid_input"]:
-        state = audit_facts(normalize_metrics(state))
+        state = audit_cash_snapshot(state)
     return finish(state)
 
 
