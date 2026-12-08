@@ -25,7 +25,18 @@ SEC_SUBMISSIONS = API_URLS["submissions"]
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def build_primary_companies(entities: list[dict[str, Any]], user_agent: str, work: Path) -> list[dict[str, Any]]:
+def run_dbt(work: Path, *command: str) -> None:
+    subprocess.run(
+        ["uv", "run", "--no-project", "--with", "dbt-duckdb==1.11.0", "dbt", *command,
+         "--profiles-dir", ".", "--target-path", str(work), "--log-path", str(work)],
+        cwd=ROOT / "dbt", check=True,
+        env={**os.environ, "SEMICON_DBT_DATABASE": str(work / "quarters.duckdb")},
+    )
+
+
+def build_primary_companies(
+    entities: list[dict[str, Any]], user_agent: str, work: Path
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     result = work / "quarters.json"
     context = work / "companies.json"
     sources = set()
@@ -42,17 +53,13 @@ def build_primary_companies(entities: list[dict[str, Any]], user_agent: str, wor
                        submissions=sec_submissions(cik, user_agent), fact_tags=entity["fact_tags"])
         companies.append(row)
     context.write_text(json.dumps(companies, ensure_ascii=False), encoding="utf-8")
-    subprocess.run(
-        ["uv", "run", "--no-project", "--with", "dbt-duckdb==1.11.0", "dbt", "run",
-         "--profiles-dir", ".", "--target-path", str(work), "--log-path", str(work),
-         "--select", "int_primary_sec_quarterly_facts", "--vars", json.dumps({
-             "primary_sec_quarter_context": str(context),
-             "primary_sec_quarter_companyfacts": sorted(sources),
-             "primary_sec_quarter_export": str(result),
-         })], cwd=ROOT / "dbt", check=True,
-        env={**os.environ, "SEMICON_DBT_DATABASE": str(work / "quarters.duckdb")},
-    )
-    return [row["record"] for row in json.loads(result.read_text(encoding="utf-8"))]
+    run_dbt(work, "run", "--select", "int_primary_sec_quarterly_facts", "--vars", json.dumps({
+        "primary_sec_quarter_context": str(context),
+        "primary_sec_quarter_companyfacts": sorted(sources),
+        "primary_sec_quarter_export": str(result),
+    }))
+    publication, = json.loads(result.read_text(encoding="utf-8"))
+    return publication["companies"], publication["facts"]
 
 
 def sec_submissions(cik: str, user_agent: str) -> dict[str, list[str]]:
@@ -73,23 +80,29 @@ def write_company_files(output: Path, companies: list[dict[str, Any]]) -> None:
         write_json(output / "companies" / f"{identifier}.json", company)
 
 
-def write_flat_facts(output: Path, payload: dict[str, Any]) -> int:
-    facts = [fact for company in payload["companies"] for fact in company["facts"]]
+def write_flat_facts(output: Path, payload: dict[str, Any], facts: list[dict[str, Any]]) -> None:
     write_json(output / "facts.json", {
         "schema_version": payload["schema_version"],
         "generated_at": payload["generated_at"],
         "facts": facts,
     })
-    return len(facts)
-
 
 def publish_company_files(args: argparse.Namespace) -> None:
-    for relative in ("", "semiconductor-profit", "demand"):
-        directory = args.output / relative
-        payload = json.loads((directory / "index.json").read_text(encoding="utf-8"))
+    directories = [args.output / relative for relative in ("", "semiconductor-profit", "demand")]
+    indexes = [directory / "index.json" for directory in directories]
+    payloads = [json.loads(path.read_text(encoding="utf-8")) for path in indexes]
+    with TemporaryDirectory(prefix="sec-flat-facts-") as temp:
+        work = Path(temp)
+        exports = [work / name for name in ("primary.json", "profit.json")]
+        run_dbt(work, "run-operation", "export_sec_flat_facts", "--args", json.dumps({
+            "index_paths": [str(path.resolve()) for path in indexes[:2]],
+            "export_paths": [str(path) for path in exports],
+        }))
+        for directory, payload, export in zip(directories[:2], payloads[:2], exports, strict=True):
+            flat, = json.loads(export.read_text(encoding="utf-8"))
+            write_flat_facts(directory, payload, flat["facts"])
+    for directory, payload in zip(directories, payloads, strict=True):
         write_company_files(directory, payload["companies"])
-        if relative != "demand":
-            write_flat_facts(directory, payload)
 
 
 def content_hash(payload: dict[str, Any]) -> str:
@@ -99,7 +112,7 @@ def content_hash(payload: dict[str, Any]) -> str:
 
 def build_profit_companies(
     entities: list[dict[str, Any]], user_agent: str
-) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+) -> tuple[list[dict[str, Any]], dict[str, Any], list[dict[str, Any]]]:
     with TemporaryDirectory(prefix="semiconductor-profit-") as temp:
         work = Path(temp)
         origin, export = work / "companies.ndjson", work / "quarters.json"
@@ -118,21 +131,15 @@ def build_profit_companies(
                     "operating_income_tag": entity["operating_income_tag"],
                     "forms": sec_submissions(cik, user_agent)["form"],
                 }, ensure_ascii=False) + "\n")
-        subprocess.run(
-            ["uv", "run", "--no-project", "--with", "dbt-duckdb==1.11.0", "dbt", "run",
-             "--profiles-dir", ".", "--target-path", str(work), "--log-path", str(work),
-             "--select", "mart_semiconductor_profit_quarters",
-             "--vars", json.dumps({"semiconductor_profit_input": str(origin) if origin.stat().st_size else "",
-                                   "semiconductor_profit_export": str(export),
-                                   "semiconductor_profit_companyfacts": sorted(sources)})],
-            cwd=Path(__file__).resolve().parents[1] / "dbt",
-            env={**os.environ, "SEMICON_DBT_DATABASE": str(work / "profit.duckdb")},
-            check=True,
-        )
-        rows = json.loads(export.read_text(encoding="utf-8"))
-        if not rows or rows[0]["kind"] != "cohort":
+        run_dbt(work, "run", "--select", "mart_semiconductor_profit_quarters", "--vars", json.dumps({
+            "semiconductor_profit_input": str(origin) if origin.stat().st_size else "",
+            "semiconductor_profit_export": str(export),
+            "semiconductor_profit_companyfacts": sorted(sources),
+        }))
+        publication, = json.loads(export.read_text(encoding="utf-8"))
+        if publication["cohort"] is None:
             raise ValueError("dbt export is missing the profit cohort")
-        return [row["record"] for row in rows[1:]], rows[0]["record"]
+        return publication["companies"], publication["cohort"], publication["facts"]
 
 
 def build_demand_companies(entities: list[dict[str, Any]], user_agent: str) -> list[dict[str, Any]]:
@@ -153,15 +160,11 @@ def build_demand_companies(entities: list[dict[str, Any]], user_agent: str) -> l
                     row.update(cik=int(cik), source_api_url=SEC_COMPANYFACTS.format(cik=int(cik)),
                                retrieved_at=retrieved_at, path=str(path))
                 port.write(json.dumps(row, ensure_ascii=False) + "\n")
-        subprocess.run(
-            ["uv", "run", "--no-project", "--with", "dbt-duckdb==1.11.0", "dbt", "run",
-             "--profiles-dir", ".", "--target-path", str(work), "--log-path", str(work),
-             "--select", "mart_demand_cash_flow_quarters",
-             "--vars", json.dumps({"demand_cash_flow_input": str(origin),
-                "demand_cash_flow_companyfacts": sorted(sources), "demand_cash_flow_export": str(export)})],
-            cwd=ROOT / "dbt",
-            env={**os.environ, "SEMICON_DBT_DATABASE": str(work / "demand.duckdb")}, check=True,
-        )
+        run_dbt(work, "run", "--select", "mart_demand_cash_flow_quarters", "--vars", json.dumps({
+            "demand_cash_flow_input": str(origin),
+            "demand_cash_flow_companyfacts": sorted(sources),
+            "demand_cash_flow_export": str(export),
+        }))
         return [row["record"] for row in json.loads(export.read_text(encoding="utf-8"))]
 
 
@@ -169,7 +172,7 @@ def publish_primary(args: argparse.Namespace) -> None:
     registry = json.loads(args.registry.read_text(encoding="utf-8"))
     with TemporaryDirectory(prefix="primary-sec-") as temp:
         work = Path(temp)
-        companies = build_primary_companies(registry["entities"], args.user_agent, work)
+        companies, facts = build_primary_companies(registry["entities"], args.user_agent, work)
     generated_at = datetime.now(timezone.utc).isoformat()
     payload_core = {
         "schema_version": "primary-finance-api.v1",
@@ -179,14 +182,14 @@ def publish_primary(args: argparse.Namespace) -> None:
     }
     payload = {**payload_core, "content_hash": content_hash(payload_core)}
     write_json(args.output / "index.json", payload)
-    fact_count = write_flat_facts(args.output, payload)
+    write_flat_facts(args.output, payload, facts)
     write_company_files(args.output, companies)
-    print(f"primary_api_companies={len(companies)} primary_facts={fact_count} output={args.output}")
+    print(f"primary_api_companies={len(companies)} primary_facts={len(facts)} output={args.output}")
 
 
 def publish_profit(args: argparse.Namespace) -> None:
     registry = json.loads(args.registry.read_text(encoding="utf-8"))
-    companies, cohort = build_profit_companies(registry["entities"], args.user_agent)
+    companies, cohort, facts = build_profit_companies(registry["entities"], args.user_agent)
     generated_at = datetime.now(timezone.utc).isoformat()
     payload_core = {
         "schema_version": "semiconductor-profit-api.v1",
@@ -199,7 +202,7 @@ def publish_profit(args: argparse.Namespace) -> None:
     }
     payload = {**payload_core, "content_hash": content_hash(payload_core)}
     write_json(args.output / "index.json", payload)
-    write_flat_facts(args.output, payload)
+    write_flat_facts(args.output, payload, facts)
     write_company_files(args.output, companies)
     print(f"semiconductor_profit_companies={len(companies)} cohort={len(cohort['company_ids'])} cohort_status={cohort['status']}")
 

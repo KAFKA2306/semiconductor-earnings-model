@@ -2,8 +2,11 @@
 {% set context_path = var('primary_sec_quarter_context', '') %}
 {% set export_path = var('primary_sec_quarter_export', '') %}
 {% set export_query %}
-    copy (select record from {% raw %}{{ this }}{% endraw %} order by company_ordinal)
-    to '{{ export_path | replace("'", "''") }}' (format json, array true)
+    copy (
+        select coalesce(list(record order by company_ordinal), []) as companies,
+            ({{ flat_sec_facts('select company_ordinal, record from {{ this }}') }}) as facts
+        from {% raw %}{{ this }}{% endraw %}
+    ) to '{{ export_path | replace("'", "''") }}' (format json, array true)
 {% endset %}
 {{ config(post_hook=[export_query] if export_path else []) }}
 

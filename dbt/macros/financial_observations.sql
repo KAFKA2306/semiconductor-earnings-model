@@ -89,3 +89,28 @@ json_object(
             then try_strptime(({{ fact }})->>'{{ field }}', '%Y-%m-%d')::date
     end
 {%- endmacro %}
+
+{% macro flat_sec_facts(companies) %}
+select coalesce(list(fact.value order by company.company_ordinal, fact.key::bigint), [])
+from ({{ companies }}) company, lateral json_each(
+    case when json_type(company.record, '$.facts') = 'ARRAY' then company.record->'facts'
+         else error('Missing SEC company facts array') end
+) fact
+{% endmacro %}
+
+{% macro export_sec_flat_facts(index_paths, export_paths) %}
+    {% for index_path, export_path in zip(index_paths, export_paths) %}
+        {% set query %}
+            copy (
+                with companies as (
+                    select company.key::bigint as company_ordinal, company.value as record
+                    from read_text('{{ index_path | replace("'", "''") }}') source,
+                    lateral json_each(case when json_type(content::json, '$.companies') = 'ARRAY'
+                        then content::json->'companies' else error('Missing SEC companies array') end) company
+                )
+                select ({{ flat_sec_facts('select company_ordinal, record from companies') }}) as facts
+            ) to '{{ export_path | replace("'", "''") }}' (format json, array true)
+        {% endset %}
+        {% do run_query(query) %}
+    {% endfor %}
+{% endmacro %}

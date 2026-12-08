@@ -1,10 +1,15 @@
 {% set input_path = var('semiconductor_profit_input', '') %}
 {% set sec_paths = var('semiconductor_profit_companyfacts', []) %}
 {% set export_path = var('semiconductor_profit_export', '') %}
-{{ config(post_hook=[
-    "copy (select kind, record from {{ this }} order by kind, company_ordinal) to '"
-    ~ (export_path | replace("'", "''")) ~ "' (format json, array true)"
-] if export_path else []) }}
+{% set export_query %}
+    copy (
+        select coalesce(list(record order by company_ordinal) filter (where kind = 'company'), []) as companies,
+            first(record) filter (where kind = 'cohort') as cohort,
+            ({{ flat_sec_facts("select company_ordinal, record from {{ this }} where kind = 'company'") }}) as facts
+        from {% raw %}{{ this }}{% endraw %}
+    ) to '{{ export_path | replace("'", "''") }}' (format json, array true)
+{% endset %}
+{{ config(post_hook=[export_query] if export_path else []) }}
 
 with source_context as (
     {% if input_path %}
