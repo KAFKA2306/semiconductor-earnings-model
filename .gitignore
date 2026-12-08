@@ -38,3 +38,8 @@ site/public/api/v2/gold/orders-backlog/index.json
 /data/derived/earnings_inputs.json
 /data/derived/plan_vs_actual.json
 /data/derived/project_economics.json
+
+# Reproducible import and Google Sheets outputs (kept as run artifacts).
+/data/derived/google_sheets_projection.json
+/data/derived/imported_sheet_derived_rows.json
+/data/raw/company_ir/capex_project_seed_v1_report.json
