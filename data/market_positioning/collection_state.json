@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-09T06:57:18+00:00",
-  "new_observations": 11,
+  "generated_at": "2026-12-09T23:29:00+00:00",
+  "new_observations": 234,
   "schema_version": "1.0.0",
   "sources": [
     {
@@ -20,7 +20,13 @@
       "release_links": 11,
       "source": "sia_wsts",
       "status": "ok"
+    },
+    {
+      "canonical_source_url": "https://github.com/KAFKA2306/investor2/blob/49edba4eb1fe6b889554e40cf1b0431a7df62464/data/snapshots/us_treasury/us_treasury_yield_curves_2026-12-08_26ffc123d935.json",
+      "observations": 234,
+      "source": "investor2_us_treasury_10y",
+      "status": "ok"
     }
   ],
-  "total_observations": 31
+  "total_observations": 265
 }

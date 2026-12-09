@@ -535,6 +535,42 @@ def collect_sia(*, fetched_at: str, max_releases: int = 24) -> tuple[list[dict[s
     }
 
 
+def collect_treasury(*, fetched_at: str) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    canonical_url = "https://raw.githubusercontent.com/KAFKA2306/investor2/main/data/treasury_rates/latest.json"
+    raw, final_url = request_bytes(canonical_url)
+    payload = json.loads(raw.decode("utf-8"))
+    if payload.get("schema_version") != "investor2.us-treasury-yield-curves.v1":
+        raise DataContractError("unexpected investor2 Treasury schema")
+    official_url = payload["source_urls"]["nominal"]
+    if not official_url.startswith("https://home.treasury.gov/"):
+        raise DataContractError("Treasury source URL is not official")
+    observations = []
+    seen = set()
+    for record in payload["records"]:
+        if record["curve"] != "nominal" or record["10_yr"] is None:
+            continue
+        day = normalize_date(record["date"])
+        value = as_number(record["10_yr"])
+        if value is None or day in seen:
+            raise DataContractError(f"invalid or duplicate Treasury 10-year yield: {day}")
+        seen.add(day)
+        row = _obs(
+            "investor2_us_treasury_10y", "US:treasury", "treasury_10y_nominal_yield_pct", day,
+            value, "percent", official_url, fetched_at,
+            {"date": day, "ten_year_percent": f"{value:.2f}"}, "daily",
+        )
+        row.update(
+            reference_time="15:30", reference_timezone="America/New_York",
+            reference_time_precision="approximate", canonical_source_url=final_url,
+            canonical_snapshot_sha256=hashlib.sha256(raw).hexdigest(),
+        )
+        observations.append(row)
+    if not seen or max(seen) != payload["latest_nominal_date"]:
+        raise DataContractError("Treasury snapshot lacks its latest nominal observation")
+    return observations, {"status": "ok", "observations": len(observations),
+                          "canonical_source_url": final_url}
+
+
 def source_run(name: str, callback: Any) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     try:
         observations, state = callback()
@@ -576,6 +612,7 @@ def main() -> int:
             lambda: collect_kofia(fetched_at=fetched_at, rows=args.kofia_rows),
         ),
         ("sia_wsts", lambda: collect_sia(fetched_at=fetched_at)),
+        ("investor2_us_treasury_10y", lambda: collect_treasury(fetched_at=fetched_at)),
     )
     for name, callback in collectors:
         observations, state = source_run(name, callback)
@@ -624,7 +661,7 @@ def main() -> int:
     configured_source_errors = [
         state
         for state in errors
-        if state.get("source") == "sia_wsts"
+        if state.get("source") in {"sia_wsts", "investor2_us_treasury_10y"}
         or (
             state.get("source") == "jquants_v2"
             and os.environ.get("JQUANTS_API_KEY", "").strip()
