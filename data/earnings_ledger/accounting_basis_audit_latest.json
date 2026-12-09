@@ -1,9 +1,19 @@
 {
   "schema_version": "earnings-accounting-basis-audit.v1",
-  "run_at": "2026-12-08T19:21:09.447052Z",
-  "events_total": 35,
-  "classified_events_total": 35,
+  "run_at": "2026-12-09T04:51:19.840128Z",
+  "events_total": 36,
+  "classified_events_total": 36,
   "items": [
+    {
+      "event_id": "065789d0dc10dfd8b5fdf231",
+      "company_id": "synopsys",
+      "document_type": "8-K",
+      "source_adapter": "sec_edgar",
+      "metric_level_basis_required": true,
+      "event_accounting_context": "MIXED_OR_UNVERIFIED_EARNINGS_MATERIAL",
+      "automatic_gaap_metric_use": false,
+      "reason": "Earnings materials may contain both GAAP and non-GAAP measures; classify each metric only from explicit primary-source labeling or reconciliation."
+    },
     {
       "event_id": "101314394f03530073e2a1a5",
       "company_id": "socionext",
