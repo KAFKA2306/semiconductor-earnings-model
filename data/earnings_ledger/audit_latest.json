@@ -1,8 +1,8 @@
 {
   "schema_version": "earnings-ledger-audit.v1",
-  "run_at": "2026-12-09T04:51:12.341691Z",
+  "run_at": "2026-12-09T21:11:54.049076Z",
   "accepted_events_total": 36,
-  "rejected_events_total": 789,
+  "rejected_events_total": 819,
   "source_status": [
     {
       "source_id": "nvidia",
@@ -14,7 +14,7 @@
       "source_id": "amd",
       "status": "success",
       "accepted": 0,
-      "rejected": 1
+      "rejected": 0
     },
     {
       "source_id": "broadcom",
@@ -26,7 +26,7 @@
       "source_id": "tsmc",
       "status": "success",
       "accepted": 0,
-      "rejected": 0
+      "rejected": 30
     },
     {
       "source_id": "asml",
@@ -128,7 +128,7 @@
       "source_id": "tdnet-japan-priority",
       "status": "success",
       "accepted": 0,
-      "rejected": 1
+      "rejected": 0
     },
     {
       "source_id": "sk-hynix",
