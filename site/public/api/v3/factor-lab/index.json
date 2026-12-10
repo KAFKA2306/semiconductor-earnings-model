@@ -6283,7 +6283,7 @@
   },
   "market_data": {
     "raw_persisted": false,
-    "raw_sha256": "b34665594416ce92a0be0c9a49851b1ab4d6de2ee77426101ba1c0285f0cb8d0",
+    "raw_sha256": "93d62c328a3b17f4a890945ae9fafc329321fde587392f38097545a0804fd519",
     "source": "Yahoo Finance via yfinance",
     "symbols": {
       "alphabet": "GOOGL",
