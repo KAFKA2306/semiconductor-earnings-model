@@ -1,8 +1,8 @@
 {
   "schema_version": "verified-metric-accounting-basis-audit.v1",
-  "run_at": "2026-12-08T19:28:19.665014Z",
+  "run_at": "2026-12-10T03:05:25.481622Z",
   "artifacts_expected_total": 4,
-  "metrics_audited_total": 28,
+  "metrics_audited_total": 30,
   "items": [
     {
       "artifact": "verified_inventory_latest.json",
@@ -87,6 +87,14 @@
     {
       "artifact": "verified_inventory_latest.json",
       "event_id": "9c69ab8ed31ee15fe168b045",
+      "metric": "inventory_net",
+      "accounting_basis": "us-gaap-xbrl-fact",
+      "taxonomy": "us-gaap",
+      "concept": "InventoryNet"
+    },
+    {
+      "artifact": "verified_inventory_latest.json",
+      "event_id": "a7e2fabf1ce4bd988cbef9ec",
       "metric": "inventory_net",
       "accounting_basis": "us-gaap-xbrl-fact",
       "taxonomy": "us-gaap",
@@ -203,6 +211,14 @@
       "accounting_basis": "us-gaap-xbrl-fact",
       "taxonomy": "us-gaap",
       "concept": "RevenueFromContractWithCustomerExcludingAssessedTax"
+    },
+    {
+      "artifact": "verified_revenue_latest.json",
+      "event_id": "a7e2fabf1ce4bd988cbef9ec",
+      "metric": "revenue",
+      "accounting_basis": "us-gaap-xbrl-fact",
+      "taxonomy": "us-gaap",
+      "concept": "Revenues"
     },
     {
       "artifact": "verified_revenue_latest.json",
