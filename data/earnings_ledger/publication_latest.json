@@ -1,25 +1,16 @@
 {
   "schema_version": "earnings-ledger-publication.v1",
-  "generated_from_run_at": "2026-12-10T20:55:03.781913Z",
+  "generated_from_run_at": "2026-12-10T21:25:53.057632Z",
   "audit_status": "PASS",
-  "accepted_events_total": 2,
+  "accepted_events_total": 1,
   "ledger_accepted_events_total": 38,
-  "expired_events_total": 36,
-  "rejected_events_total": 828,
+  "expired_events_total": 37,
+  "rejected_events_total": 829,
   "unsupported_or_disabled_sources": [
     "sk-hynix",
     "samsung-electronics"
   ],
   "events": [
-    {
-      "event_id": "0f8e5a1edb19546dd85c9df9",
-      "company_id": "broadcom",
-      "company_name": "Broadcom",
-      "document_type": "8-K",
-      "published_at": "2026-12-09T21:17:56Z",
-      "source_url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000089/0001730168-26-000089-index.html",
-      "freshness": "PASS"
-    },
     {
       "event_id": "a7e2fabf1ce4bd988cbef9ec",
       "company_id": "nvidia",

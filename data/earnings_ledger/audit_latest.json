@@ -1,8 +1,8 @@
 {
   "schema_version": "earnings-ledger-audit.v1",
-  "run_at": "2026-12-10T20:55:03.781913Z",
+  "run_at": "2026-12-10T21:25:53.057632Z",
   "accepted_events_total": 38,
-  "rejected_events_total": 828,
+  "rejected_events_total": 829,
   "source_status": [
     {
       "source_id": "nvidia",
@@ -19,7 +19,7 @@
     {
       "source_id": "broadcom",
       "status": "success",
-      "accepted": 1,
+      "accepted": 0,
       "rejected": 0
     },
     {
@@ -80,7 +80,7 @@
       "source_id": "synopsys",
       "status": "success",
       "accepted": 0,
-      "rejected": 4
+      "rejected": 5
     },
     {
       "source_id": "cadence",
@@ -92,7 +92,7 @@
       "source_id": "microsoft",
       "status": "success",
       "accepted": 0,
-      "rejected": 1
+      "rejected": 0
     },
     {
       "source_id": "alphabet",
