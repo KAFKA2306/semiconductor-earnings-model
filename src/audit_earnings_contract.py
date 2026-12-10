@@ -296,32 +296,6 @@ def _artifact_issue(path: str, code: str, detail: str | None = None, event_id: A
     return issue
 
 
-def _metric_basis_item(artifact: str, event_id: str, metric: dict[str, Any]) -> tuple[dict | None, dict | None]:
-    def reject(code: str, detail: str | None = None) -> tuple[None, dict]:
-        return None, _artifact_issue(artifact, code, detail=detail, event_id=event_id)
-
-    item = {"artifact": artifact, "event_id": event_id, "metric": metric["metric"]}
-    if artifact in RAW_METRIC_ARTIFACTS:
-        taxonomy, concept = metric.get("taxonomy"), metric.get("concept")
-        if taxonomy != "us-gaap" or not isinstance(concept, str) or not concept.strip():
-            return reject("RAW_METRIC_NOT_BOUND_TO_US_GAAP_XBRL")
-        declared = metric.get("accounting_basis")
-        if declared not in (None, "us-gaap-xbrl-fact"):
-            return reject("RAW_METRIC_ACCOUNTING_BASIS_CONFLICT", f"unexpected accounting_basis={declared!r}")
-        return {**item, "accounting_basis": "us-gaap-xbrl-fact", "taxonomy": taxonomy, "concept": concept}, None
-
-    if metric.get("accounting_basis") != "derived-non-gaap":
-        return reject("DERIVED_METRIC_MISSING_NON_GAAP_LABEL")
-    inputs = metric.get("inputs")
-    if (not isinstance(inputs, dict) or set(inputs) != {"operating_cash_flow", "capital_expenditures"}
-        or any(not isinstance(source, dict) or source.get("taxonomy") != "us-gaap"
-               or not str(source.get("concept") or "").strip() for source in inputs.values())):
-        return reject("DERIVED_METRIC_INPUT_PROVENANCE_INCOMPLETE")
-    if not str(metric.get("derivation") or "").strip():
-        return reject("DERIVED_METRIC_DERIVATION_MISSING")
-    return {**item, "accounting_basis": "derived-non-gaap", "inputs": sorted(inputs)}, None
-
-
 def audit_metric_basis(payloads: dict[str, dict[str, Any]]) -> dict[str, Any]:
     rows: list[dict[str, Any]] = []
     expected = {**RAW_METRIC_ARTIFACTS, **DERIVED_METRIC_ARTIFACTS}
@@ -349,8 +323,19 @@ def audit_metric_basis(payloads: dict[str, dict[str, Any]]) -> dict[str, Any]:
                 rows.append({"issue": _artifact_issue(artifact, "INVALID_METRIC_IDENTITY",
                     detail=f"expected metric={expected_metric!r}, got {metric_name!r}", event_id=event_id or None)})
                 continue
-            item, issue = _metric_basis_item(artifact, event_id, metric)
-            rows.append({"artifact": artifact, "event_id": event_id, "metric": metric_name, "item": item, "issue": issue})
+            concept = metric.get("concept")
+            inputs = metric.get("inputs")
+            rows.append({
+                "artifact": artifact, "event_id": event_id, "metric": metric_name,
+                "is_raw": artifact in RAW_METRIC_ARTIFACTS, "source": metric,
+                "raw_concept": concept.strip() if isinstance(concept, str) else "",
+                # Preserve the existing text and error formatting at the JSON boundary.
+                "input_concepts": {key: str(value.get("concept") or "").strip()
+                                   for key, value in inputs.items() if isinstance(value, dict)}
+                                   if isinstance(inputs, dict) else {},
+                "derivation": str(metric.get("derivation") or "").strip(),
+                "basis_repr": repr(metric.get("accounting_basis")),
+            })
 
     report: dict[str, Any] = {"metrics_audited_total": 0, "items": [], "issues": []}
     if rows:
