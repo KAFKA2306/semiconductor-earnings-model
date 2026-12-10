@@ -174,23 +174,26 @@ def extract_selected(zip_path: Path, output_dir: Path, wanted: dict[str, str]) -
     return extracted
 
 
-def normalize_selected(archive: str, selected_dir: Path, wanted: dict[str, str]) -> list[dict[str, Any]]:
-    if not wanted:
-        return []
-    if archive not in ARCHIVES:
-        raise ValueError(f"unsupported SEC archive: {archive}")
+def normalized_snapshot(
+    archive: str, selected_dir: Path, wanted: dict[str, str], destination: Path, *, refresh: bool,
+) -> tuple[int, int, str]:
     with TemporaryDirectory(prefix="sec-bulk-") as temp:
         work = Path(temp)
         context, output = work / "sources.ndjson", work / "records.ndjson"
-        files = []
-        with context.open("wb") as handle:
-            for source_order, (filename, source_id) in enumerate(sorted(wanted.items())):
-                path = str((selected_dir / filename).absolute())
-                files.append(path)
-                handle.write(canonical_json({"path": path, "source_id": source_id,
-                                             "source_order": source_order}) + b"\n")
-        variables = {"sec_bulk_archive": archive, "sec_bulk_context": str(context),
-                     "sec_bulk_files": files, "sec_bulk_export": str(output)}
+        counts = work / "counts.json"
+        variables: dict[str, Any] = {"sec_bulk_counts": str(counts)}
+        if refresh:
+            files = []
+            with context.open("wb") as handle:
+                for source_order, (filename, source_id) in enumerate(sorted(wanted.items())):
+                    path = str((selected_dir / filename).absolute())
+                    files.append(path)
+                    handle.write(canonical_json({"path": path, "source_id": source_id,
+                                                 "source_order": source_order}) + b"\n")
+            variables.update(sec_bulk_archive=archive, sec_bulk_context=str(context),
+                             sec_bulk_files=files, sec_bulk_export=str(output))
+        else:
+            variables["sec_bulk_cached"] = str(destination.absolute())
         subprocess.run(
             ["uv", "run", "--no-project", "--with", "dbt-duckdb==1.11.0", "dbt", "run",
              "--profiles-dir", ".", "--target-path", str(work), "--log-path", str(work),
@@ -198,49 +201,21 @@ def normalize_selected(archive: str, selected_dir: Path, wanted: dict[str, str])
             cwd=Path(__file__).resolve().parents[1] / "dbt", stdout=sys.stderr,
             env={**os.environ, "SEMICON_DBT_DATABASE": str(work / "bulk.duckdb")}, check=True,
         )
-        with output.open(encoding="utf-8") as handle:
-            return [json.loads(line)["record"] for line in handle]
-
-def merge_records(base: list[dict[str, Any]], delta: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], dict[str, Any]]:
-    merged = {row["record_id"]: row for row in base}
-    duplicate_count = 0
-    conflicts: list[dict[str, Any]] = []
-    added_count = 0
-    for row in delta:
-        rid = row["record_id"]
-        existing = merged.get(rid)
-        if existing is None:
-            merged[rid] = row
-            added_count += 1
-            continue
-        if canonical_json(existing) == canonical_json(row):
-            duplicate_count += 1
-            continue
-        conflicts.append(
-            {
-                "record_id": rid,
-                "base_sha256": sha256_bytes(canonical_json(existing)),
-                "delta_sha256": sha256_bytes(canonical_json(row)),
-            }
-        )
-    output = [merged[key] for key in sorted(merged)]
-    return output, {
-        "schema_version": "sec-bulk-delta-audit.v1",
-        "base_record_count": len(base),
-        "delta_record_count": len(delta),
-        "added_record_count": added_count,
-        "duplicate_record_count": duplicate_count,
-        "conflict_count": len(conflicts),
-        "conflicts": conflicts,
-        "status": "PASS" if not conflicts else "CONFLICT",
-    }
-
-
-def write_ndjson(path: Path, rows: list[dict[str, Any]]) -> str:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    data = b"".join(canonical_json(row) + b"\n" for row in rows)
-    path.write_bytes(data)
-    return sha256_bytes(data)
+        summary, = json.loads(counts.read_text(encoding="utf-8"))
+        if not refresh:
+            return summary["issuer_count"], summary["record_count"], sha256_path(destination)
+        digest = hashlib.sha256()
+        temporary = destination.with_suffix(".ndjson.part")
+        try:
+            with output.open(encoding="utf-8") as records, temporary.open("wb") as published:
+                for line in records:
+                    data = canonical_json(json.loads(line)["record"]) + b"\n"
+                    published.write(data)
+                    digest.update(data)
+            temporary.replace(destination)
+        finally:
+            temporary.unlink(missing_ok=True)
+        return summary["issuer_count"], summary["record_count"], digest.hexdigest()
 
 
 def materialize_archive(
@@ -257,16 +232,11 @@ def materialize_archive(
     selected_dir = archive_dir / "selected"
     normalized_path = archive_dir / "normalized.ndjson"
 
-    if source["changed"] or not normalized_path.exists():
-        selected = extract_selected(zip_path, selected_dir, wanted)
-        normalized = normalize_selected(archive, selected_dir, wanted)
-        normalized_sha = write_ndjson(normalized_path, normalized)
-    else:
-        selected = []
-        normalized_sha = sha256_path(normalized_path)
-        normalized = [json.loads(line) for line in normalized_path.read_text(encoding="utf-8").splitlines() if line]
-
-    issuer_count = len({row["cik"] for row in normalized})
+    refresh = source["changed"] or not normalized_path.exists()
+    selected = extract_selected(zip_path, selected_dir, wanted) if refresh else []
+    issuer_count, record_count, normalized_sha = normalized_snapshot(
+        archive, selected_dir, wanted, normalized_path, refresh=refresh,
+    )
     if issuer_count < min(10, len(wanted)):
         raise ValueError(f"normalized SEC bulk output covers only {issuer_count} configured issuers")
 
@@ -277,7 +247,7 @@ def materialize_archive(
         "configured_sec_issuer_count": len(wanted),
         "normalized_issuer_count": issuer_count,
         "selected_record_count": len(selected) if selected else len(wanted),
-        "normalized_record_count": len(normalized),
+        "normalized_record_count": record_count,
         "normalized_path": normalized_path.as_posix(),
         "normalized_sha256": normalized_sha,
         "normalization_schema": "sec-normalized-record.v1",
@@ -385,9 +355,9 @@ def materialize_api_subset(
         metadata.update({"source_id": source_id, "cik": cik})
         sources.append(metadata)
 
-    normalized = normalize_selected(archive, selected_dir, wanted)
-    normalized_sha = write_ndjson(normalized_path, normalized)
-    issuer_count = len({row["cik"] for row in normalized})
+    issuer_count, record_count, normalized_sha = normalized_snapshot(
+        archive, selected_dir, wanted, normalized_path, refresh=True,
+    )
     if issuer_count < min(10, len(wanted)):
         raise ValueError(f"normalized SEC API subset covers only {issuer_count} configured issuers")
 
@@ -409,7 +379,7 @@ def materialize_api_subset(
         "configured_sec_issuer_count": len(wanted),
         "normalized_issuer_count": issuer_count,
         "selected_record_count": len(sources),
-        "normalized_record_count": len(normalized),
+        "normalized_record_count": record_count,
         "normalized_path": normalized_path.as_posix(),
         "normalized_sha256": normalized_sha,
         "normalization_schema": "sec-normalized-record.v1",

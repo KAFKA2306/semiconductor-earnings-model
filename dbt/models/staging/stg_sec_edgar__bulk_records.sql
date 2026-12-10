@@ -2,13 +2,25 @@
 {% set context = var('sec_bulk_context', '') %}
 {% set sources = var('sec_bulk_files', []) %}
 {% set export_path = var('sec_bulk_export', '') %}
-{{ config(post_hook=[
-    "copy (select record from {{ this }} order by record_id, source_order, taxonomy, concept, unit, position) to '"
-        ~ (export_path | replace("'", "''")) ~ "' (format json, array false)"
-] if export_path else []) }}
+{% set cached_path = var('sec_bulk_cached', '') %}
+{% set counts_path = var('sec_bulk_counts', '') %}
+{% set hooks = [] %}
+{% if export_path %}
+{% do hooks.append("copy (select record from {{ this }} order by record_id, source_order, taxonomy, concept, unit, position) to '"
+        ~ (export_path | replace("'", "''")) ~ "' (format json, array false)") %}
+{% endif %}
+{% if counts_path %}
+{% do hooks.append("copy (select count(*) as record_count, count(distinct cik) as issuer_count from {{ this }}) to '"
+        ~ (counts_path | replace("'", "''")) ~ "' (format json, array true)") %}
+{% endif %}
+{{ config(materialized="table" if export_path else "view", post_hook=hooks) }}
 
-{% if not context %}
-select null::varchar as record_id, null::bigint as source_order, null::varchar as taxonomy,
+{% if cached_path %}
+select case when json_type(json, 'cik') in ('UBIGINT', 'BIGINT')
+            then (json ->> 'cik')::bigint else error('cached SEC record has no valid CIK') end as cik
+from read_json_objects('{{ cached_path | replace("'", "''") }}', format='newline_delimited')
+{% elif not context %}
+select null::bigint as cik, null::varchar as record_id, null::bigint as source_order, null::varchar as taxonomy,
     null::varchar as concept, null::varchar as unit, null::bigint as position,
     null::json as record
 where false
@@ -50,7 +62,7 @@ with sources as (
         coalesce(fact ->> 'filed', ''), coalesce(fact ->> 'frame', ''))) as record_id
     from observations where json_type(fact) = 'OBJECT'
 )
-select record_id, source_order, taxonomy, concept, unit, position, json_object(
+select cik, record_id, source_order, taxonomy, concept, unit, position, json_object(
     'schema_version', 'sec-normalized-record.v1', 'record_type', 'company_fact',
     'record_id', record_id, 'source_id', source_id, 'cik', cik, 'entity_name', entity_name,
     'taxonomy', taxonomy, 'concept', concept, 'label', label,
@@ -88,7 +100,7 @@ from records
     from columns, lateral range(1, len(accessions) + 1) a(position)
     where json_type(accessions[position]) != 'NULL' and (accessions[position] ->> '$') != ''
 )
-select record_id, source_order, null::varchar as taxonomy, null::varchar as concept,
+select cik, record_id, source_order, null::varchar as taxonomy, null::varchar as concept,
     null::varchar as unit, position, json_object(
     'schema_version', 'sec-normalized-record.v1', 'record_type', 'filing',
     'record_id', record_id, 'source_id', source_id, 'cik', cik, 'entity_name', entity_name,
