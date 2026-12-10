@@ -30,7 +30,7 @@ const equipmentScopes = projection.filter(row => row.kind === 'equipment_order_s
 const equipmentBreadth = projection.filter(row => row.kind === 'equipment_order_breadth').map(row => row.record);
 const equipmentMetrics = {
   equipment_backlog: '装置受注残', reported_backlog: '会社公表の受注残（製品・サービス）', new_orders: '新規受注', equipment_revenue: '装置売上', rpo: '残存履行義務（RPO）',
-  capex_commitment: '設備投資契約残', capex_cash: '設備投資支出',
+  capex_commitment: '設備投資契約残', capital_asset_commitment: '有形・無形資産の取得契約残', capex_cash: '設備投資支出',
   capex_plan: '設備投資計画', billings: '装置販売額',
 };
 const equipmentFrequency = { quarter: '四半期', half_year: '半期', annual: '通期' };
@@ -211,7 +211,7 @@ const hrefFor = (key) => base + key + '/';
     {view === 'capacity' && (
       <section class="wb-grid-panel" id="equipment-orders" aria-labelledby="equipment-orders-heading">
         <h2 id="equipment-orders-heading">製造装置の受注残と設備投資</h2>
-        <p>期末残高・新規受注・支出は別系列。RPOは商業上の受注残ではない。設備支出・装置売上を納入消化とみなさない。開示された内訳がそろう場合だけ残高変動を照合する。</p>
+        <p>期末残高・新規受注・支出は別系列。RPOは商業上の受注残ではない。設備支出・装置売上を納入消化とみなさない。有形・無形資産の合算は設備投資契約残の社数に含めない。開示された内訳がそろう場合だけ残高変動を照合する。</p>
         <p><a href={base + 'api/v2/orders-backlog/index.json'}>受注・契約残の既存API（原データ）</a>：{summary.backlog}件。件数は残高ではない。</p>
         {equipmentScopes.map((scope) => (
           <p>{equipmentSides[scope.side]}：四半期末残高 {scope.observed}／{scope.targets}社
