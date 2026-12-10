@@ -1825,7 +1825,7 @@ jobs:
         git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
         git commit -m "data: refresh investor2 Kioxia universe snapshot"
         # Retry only unrelated main advances; reject concurrent source/ledger edits.
-        PUSH_GUARD_PATHS='data/registry/investor2_kioxia_semiconductor_universe_50_2026-08-12.json src/investor2_kioxia_universe_snapshot.py dbt/models/staging/stg_edinetdb__investor2_kioxia_quarters.sql dbt/models/marts/mart_investor2_kioxia_universe_annual.sql data/edinetdb_quota/usage.json data/edinetdb_quota/investor2_kioxia_universe_ledger.json data/edinetdb_projections/KAFKA2306__investor2 data/financial_analysis/investor2/investor2-kioxia-semiconductor-universe-50-5y-quarterly.json' \
+        PUSH_GUARD_PATHS='data/registry/investor2_kioxia_semiconductor_universe_50_2026-08-12.json src/investor2_kioxia_universe_snapshot.py dbt/models/staging/stg_edinetdb__investor2_kioxia_quarters.sql dbt/models/marts/mart_investor2_kioxia_universe_annual.sql dbt/macros/financial_observations.sql data/edinetdb_quota/usage.json data/edinetdb_quota/investor2_kioxia_universe_ledger.json data/edinetdb_projections/KAFKA2306__investor2 data/financial_analysis/investor2/investor2-kioxia-semiconductor-universe-50-5y-quarterly.json' \
           bash src/push_earnings_commit_with_retry.sh
   live-pages-audit:
     name: live-audit

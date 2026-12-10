@@ -200,3 +200,7 @@ from ({{ companies }}) company, lateral json_each(
     {% endset %}
     {% do run_query(query) %}
 {% endmacro %}
+
+{% macro edinetdb_canonical_quarter_sources() %}
+    {{ return(['edinet_annual', 'edinet_quarterly', 'quarterly_disclosure']) }}
+{% endmacro %}

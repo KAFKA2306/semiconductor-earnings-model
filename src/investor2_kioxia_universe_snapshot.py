@@ -126,7 +126,6 @@ def build_financial_tables(companies: list[dict[str, Any]]) -> dict[str, Any]:
     with TemporaryDirectory(prefix="kioxia-universe-") as temp:
         work = Path(temp)
         source, export = work / "quarters.ndjson", work / "annual.json"
-        quarterly_export = work / "quarterly.json"
         with source.open("w", encoding="utf-8") as stream:
             for ordinal, company in enumerate(companies):
                 stream.write(json.dumps({"company_ordinal": ordinal, "company": company},
@@ -136,15 +135,13 @@ def build_financial_tables(companies: list[dict[str, Any]]) -> dict[str, Any]:
              "--profiles-dir", ".", "--target-path", str(work), "--log-path", str(work),
              "--select", "+mart_investor2_kioxia_universe_annual",
              "--vars", json.dumps({"investor2_kioxia_quarters_input": str(source),
-                                   "investor2_kioxia_annual_export": str(export),
-                                   "investor2_kioxia_quarterly_export": str(quarterly_export)})],
+                                   "investor2_kioxia_annual_export": str(export)})],
             cwd=ROOT / "dbt", check=True,
             env={**os.environ, "SEMICON_DBT_DATABASE": str(work / "annual.duckdb"),
                  "DBT_SEND_ANONYMOUS_USAGE_STATS": "false"},
         )
         publication, = json.loads(export.read_text(encoding="utf-8"))
-        result, = json.loads(quarterly_export.read_text(encoding="utf-8"))
-        return {**result["record"], **publication}
+        return publication
 
 
 def aggregate() -> dict[str, Any]:
