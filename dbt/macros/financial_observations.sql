@@ -114,3 +114,27 @@ from ({{ companies }}) company, lateral json_each(
         {% do run_query(query) %}
     {% endfor %}
 {% endmacro %}
+
+{% macro export_google_sheets_memberships(source, output) %}
+    {% set query %}
+        copy (
+            select (item.value->>'sheet')::bigint as sheet, (item.value->>'source_row')::bigint as source_row,
+                coalesce(nullif(row->'company_name', 'null'::json), nullif(row->'security_name', 'null'::json),
+                    row->'name') as company_name,
+                json_object(
+                    'index_name', coalesce(nullif(row->'index_name', 'null'::json), row->'index'),
+                    'as_of_date', item.value->'as_of_date',
+                    'security_ticker_or_code', coalesce(nullif(row->'security_ticker_or_code', 'null'::json),
+                        nullif(row->'ticker', 'null'::json), row->'security_code'),
+                    'security_name', row->'security_name',
+                    'source_url', coalesce(nullif(row->'source_url', 'null'::json), nullif(row->'url', 'null'::json),
+                        nullif(row->'original_source_url', 'null'::json), row->'source'),
+                    'verification_status', row->'verification_status'
+                ) as membership
+            from read_text('{{ source | replace("'", "''") }}'), lateral json_each(content::json) item,
+                lateral (select item.value->'row' as row)
+            order by sheet, source_row
+        ) to '{{ output | replace("'", "''") }}' (format json, array true)
+    {% endset %}
+    {% do run_query(query) %}
+{% endmacro %}

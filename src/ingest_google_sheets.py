@@ -13,6 +13,7 @@ import zipfile
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Any
 from xml.etree import ElementTree as ET
 
@@ -37,6 +38,8 @@ from src.infrastructure_ledger import (
     write_json,
     write_jsonl,
 )
+
+from src.io.api import run_dbt
 
 DEFAULT_SPREADSHEET_ID = "1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ"
 ROOT = Path(__file__).resolve().parents[1]
@@ -770,6 +773,27 @@ def _backlog_records(sheet: dict[str, Any], snapshot: dict[str, Any], invalid: l
     return out
 
 
+def _index_memberships(sheets: list[dict[str, Any]]) -> dict[tuple[int, int], dict[str, Any]]:
+    rows = [
+        {"sheet": sheet_index, "source_row": source_row, "row": row,
+         "as_of_date": normalize_date(_get(row, "as_of_date"))}
+        for sheet_index, sheet in enumerate(sheets)
+        if normalize_header(sheet.get("name", "")) in {"index_membership", "us_index_master"}
+        for source_row, row in _rows_as_dicts(sheet) if _entity_id(row)
+    ]
+    if not rows:
+        return {}
+    with TemporaryDirectory(prefix="sheets-index-memberships-") as temp:
+        work = Path(temp)
+        source, output = work / "source.json", work / "memberships.json"
+        source.write_text(json.dumps(rows, ensure_ascii=False), encoding="utf-8")
+        run_dbt(work, "run-operation", "export_google_sheets_memberships", "--args", json.dumps({
+            "source": str(source), "output": str(output),
+        }), stdout=sys.stderr, env={"DBT_SEND_ANONYMOUS_USAGE_STATS": "false"})
+        items = json.loads(output.read_text(encoding="utf-8"))
+    return {(item["sheet"], item["source_row"]): item for item in items}
+
+
 def build_import(snapshot: dict[str, Any], *, root: Path = ROOT) -> tuple[dict[str, Any], dict[str, Any]]:
     invalid: list[dict[str, Any]] = []
     conflicts: list[dict[str, Any]] = []
@@ -812,7 +836,8 @@ def build_import(snapshot: dict[str, Any], *, root: Path = ROOT) -> tuple[dict[s
     backlog: list[dict[str, Any]] = []
     derived_source_rows: dict[str, list[dict[str, Any]]] = defaultdict(list)
 
-    for sheet in sheets:
+    membership_rows = _index_memberships(sheets)
+    for sheet_index, sheet in enumerate(sheets):
         name = sheet.get("name", "")
         normalized = normalize_header(name)
         rows = _rows_as_dicts(sheet)
@@ -829,23 +854,16 @@ def build_import(snapshot: dict[str, Any], *, root: Path = ROOT) -> tuple[dict[s
                 entity_id = _entity_id(row)
                 if not entity_id:
                     continue
-                p = _provenance(snapshot, name, source_row, row)
+                membership = membership_rows[sheet_index, source_row]
                 current = entities_by_id.get(entity_id, {
                     "entity_id": entity_id, "id": entity_id,
-                    "company_name": _get(row, "company_name", "security_name", "name"),
-                    "name": _get(row, "company_name", "security_name", "name"),
+                    "company_name": membership["company_name"], "name": membership["company_name"],
                     "index_membership": [], "provenance": [],
                 })
                 shell = {
                     "entity_id": entity_id, "id": entity_id,
-                    "index_membership": [{
-                        "index_name": _get(row, "index_name", "index"),
-                        "as_of_date": normalize_date(_get(row, "as_of_date")),
-                        "security_ticker_or_code": _get(row, "security_ticker_or_code", "ticker", "security_code"),
-                        "security_name": _get(row, "security_name"), "source_url": _source_url(row),
-                        "verification_status": _get(row, "verification_status"),
-                    }],
-                    "provenance": [p],
+                    "index_membership": [membership["membership"]],
+                    "provenance": [_provenance(snapshot, name, source_row, row)],
                 }
                 entities_by_id[entity_id] = _merge_entities(current, shell, conflicts)
         elif normalized in {"financials", "annual_financials", "latest_capex"}:
