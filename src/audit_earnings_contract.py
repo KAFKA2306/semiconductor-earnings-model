@@ -47,94 +47,27 @@ CONSENSUS_OUTPUT = LEDGER_DIR / "consensus_separation_audit_latest.json"
 PUBLIC = ROOT / "site" / "public" / "api" / "v1" / "earnings-ledger" / "index.json"
 
 
-def classify_event(row: dict[str, Any]) -> dict[str, Any]:
-    """Classify only what the primary filing type can support without inference.
-
-    This is deliberately an event-level gate, not a metric classifier. Form 10-K and
-    10-Q contain primary US-GAAP financial statements, but other sections can discuss
-    non-GAAP measures. Item 2.02 earnings materials can contain both GAAP and non-GAAP
-    measures under Regulation G. Form 20-F filers may use IFRS as issued by the IASB or
-    US GAAP, so the form alone cannot determine the accounting basis.
-    """
-
-    event_id = str(row.get("event_id") or "")
-    if not event_id:
-        raise ValueError("missing event_id")
-
-    adapter = row.get("source_adapter")
-    document_type = str(row.get("document_type") or "")
-
-    base = {
-        "event_id": event_id,
-        "company_id": row.get("company_id"),
-        "document_type": document_type,
-        "source_adapter": adapter,
-        "metric_level_basis_required": True,
-    }
-
-    if adapter != "sec_edgar":
-        return {
-            **base,
-            "event_accounting_context": "UNVERIFIED_PRIMARY_SOURCE_BASIS",
-            "automatic_gaap_metric_use": False,
-            "reason": "No deterministic accounting-basis rule is implemented for this source adapter.",
-        }
-
-    if document_type in {"10-K", "10-Q"}:
-        return {
-            **base,
-            "event_accounting_context": "US_GAAP_PRIMARY_FINANCIAL_STATEMENTS_PRESENT",
-            "automatic_gaap_metric_use": False,
-            "reason": "The filing contains primary US-GAAP financial statements, but individual extracted metrics still require statement/XBRL provenance before being labeled GAAP.",
-        }
-
-    if document_type in {"8-K", "6-K"}:
-        return {
-            **base,
-            "event_accounting_context": "MIXED_OR_UNVERIFIED_EARNINGS_MATERIAL",
-            "automatic_gaap_metric_use": False,
-            "reason": "Earnings materials may contain both GAAP and non-GAAP measures; classify each metric only from explicit primary-source labeling or reconciliation.",
-        }
-
-    if document_type == "20-F":
-        return {
-            **base,
-            "event_accounting_context": "ACCOUNTING_BASIS_UNVERIFIED_FROM_FORM",
-            "automatic_gaap_metric_use": False,
-            "reason": "Form 20-F alone does not establish whether the financial statements use IFRS as issued by the IASB or US GAAP.",
-        }
-
-    raise ValueError(f"unsupported SEC earnings document_type: {document_type!r}")
-
-
 def audit_accounting_basis(events: list[dict[str, Any]]) -> dict[str, Any]:
-    items: list[dict[str, Any]] = []
-    issues: list[dict[str, Any]] = []
-    seen: set[str] = set()
-
-    for row in events:
-        try:
-            item = classify_event(row)
-        except ValueError as exc:
-            issues.append({"code": "UNCLASSIFIED_ACCOUNTING_BASIS", "event_id": row.get("event_id"), "detail": str(exc)})
-            continue
-
-        event_id = item["event_id"]
-        if event_id in seen:
-            issues.append({"code": "DUPLICATE_ACCOUNTING_BASIS_EVENT", "event_id": event_id})
-            continue
-        seen.add(event_id)
-        items.append(item)
-
-    items.sort(key=lambda item: item["event_id"])
+    """Audit filing-level context separately from metric-level evidence."""
+    with TemporaryDirectory(prefix="earnings-event-basis-") as directory:
+        work = Path(directory)
+        source, output = work / "events.ndjson", work / "report.json"
+        with source.open("w", encoding="utf-8") as stream:
+            for ordinal, event in enumerate(events):
+                document_type = str(event.get("document_type") or "")
+                stream.write(json.dumps({
+                    "ordinal": ordinal, "event_id": str(event.get("event_id") or ""),
+                    "document_type": document_type, "document_repr": repr(document_type), "record": event,
+                }, ensure_ascii=False) + "\n")
+        _export_ledger_model("mart_verified_metric_accounting_basis", work,
+                             event_basis_input=str(source), event_basis_export=str(output))
+        report, = json.loads(output.read_text(encoding="utf-8"))
     return {
         "schema_version": "earnings-accounting-basis-audit.v1",
         "run_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
         "events_total": len(events),
-        "classified_events_total": len(items),
-        "items": items,
-        "issues": issues,
-        "status": "PASS" if not issues else "FAIL",
+        **report,
+        "status": "PASS" if not report["issues"] else "FAIL",
         "contract": "Never infer GAAP/non-GAAP at metric level from filing type alone; explicit primary-source metric provenance is required.",
         "primary_rules": [
             "SEC Regulation G / non-GAAP financial measures",
