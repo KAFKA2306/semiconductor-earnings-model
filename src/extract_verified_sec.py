@@ -155,7 +155,7 @@ STANDARD_CONTRACTS = {
 
 
 def standard_result(
-    event: dict[str, Any], payload: dict[str, Any], result: dict[str, Any], metric: str,
+    event: dict[str, Any], result: dict[str, Any],
 ) -> tuple[dict[str, Any] | None, list[dict[str, Any]]]:
     event_id = str(event["event_id"])
     accession = str(event["accession_number"])
@@ -167,36 +167,14 @@ def standard_result(
         if code == "NO_MATCHING_REVENUE_DURATION":
             issue["document_type"] = form
         return None, [issue]
-    source_url = SEC_COMPANYFACTS_URL.format(cik=int(event["cik"]))
-    source = payload.get("_canonical_source") if metric == "revenue" else None
-    if not isinstance(source, dict):
-        source = {"kind": "api", "source": "SEC Company Facts API", "source_url": source_url}
-    details = {
-        "event_id": event_id,
-        "company_id": event.get("company_id"),
-        "ticker": event.get("ticker"),
-    }
-    if metric == "revenue":
-        details["cik"] = int(event["cik"])
-    details.update({
-        "accession_number": accession,
-        **result["observation"],
-        "source": source["source"],
-        "source_url": source["source_url"],
-    })
-    if metric == "revenue":
-        details["source_kind"] = source["kind"]
-    details["verification"] = "exact accession + exact form + exact period end + USD + " + (
-        "standard us-gaap taxonomy" if metric == "revenue" else "us-gaap InventoryNet"
-    )
-    return details, []
+    return result["record"], []
 
 
 def extract_single_standard(event: dict[str, Any], payload: dict[str, Any], metric: str):
     row, issues = sec_event_input(event, payload, metric)
     if row is None:
         return None, issues
-    return standard_result(event, payload, derive_sec_facts({0: row}, metric=metric)[0], metric)
+    return standard_result(event, derive_sec_facts({0: row}, metric=metric)[0])
 
 
 def extract_event_revenue(event: dict[str, Any], payload: dict[str, Any]):
@@ -213,7 +191,7 @@ def audit_standard(events: list[dict[str, Any]], payloads_by_cik: dict[int, dict
     for result in derive_sec_facts(inputs, metric=metric):
         ordinal = result["ordinal"]
         event = events[ordinal]
-        fact, issues = standard_result(event, payloads_by_cik[int(event["cik"])], result, metric)
+        fact, issues = standard_result(event, result)
         if issues:
             issues_by_event[ordinal] = issues
         else:
@@ -348,11 +326,14 @@ def sec_event_input(event: dict[str, Any], payload: dict[str, Any], metric: str)
     tags = tag_sets.get(metric, (CAPEX_CONCEPT,))
     row = {"accession": accession, "report_date": period_end, "form": form,
            "facts": sec_facts(payload, tags, metric)}
-    if metric in {"capex", "fcf"}:
-        row["evidence"] = {
-            "event_id": event_id, "company_id": event.get("company_id"), "ticker": event.get("ticker"),
-            "source_url": SEC_COMPANYFACTS_URL.format(cik=int(event["cik"])),
-        }
+    cik = int(event["cik"])
+    source = payload.get("_canonical_source") if metric == "revenue" else None
+    if not isinstance(source, dict):
+        source = {"kind": "api", "source": "SEC Company Facts API", "source_url": SEC_COMPANYFACTS_URL.format(cik=cik)}
+    row["evidence"] = {
+        "event_id": event_id, "company_id": event.get("company_id"), "ticker": event.get("ticker"),
+        "cik": cik, "source": source,
+    }
     if metric == "fcf":
         row["ocf_facts"] = sec_facts(payload, (OCF_CONCEPT,), metric)
     return row, []

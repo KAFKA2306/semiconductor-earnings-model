@@ -69,12 +69,21 @@ with inputs as (
 {% if metric in ('revenue', 'inventory') %}
 select c.ordinal, c.fact, c.signatures, c.issue_code,
     case when c.issue_code is null then json_object(
+        'event_id', i.evidence->'event_id',
+        'company_id', i.evidence->'company_id',
+        'ticker', i.evidence->'ticker',
+        {% if metric == 'revenue' %}'cik', i.evidence->'cik',{% endif %}
+        'accession_number', i.accession,
         'period_end', i.report_date, 'document_type', i.form,
         'metric', '{{ "inventory_net" if metric == "inventory" else "revenue" }}',
         'value', c.fact->'val', 'unit', 'USD', 'taxonomy', 'us-gaap',
         'concept', c.fact->'tag', 'frame', c.fact->'frame',
-        'fiscal_year', c.fact->'fy', 'fiscal_period', c.fact->'fp', 'filed', c.fact->'filed'
-    ) end as observation
+        'fiscal_year', c.fact->'fy', 'fiscal_period', c.fact->'fp', 'filed', c.fact->'filed',
+        'source', i.evidence->'source'->'source',
+        'source_url', i.evidence->'source'->'source_url',
+        {% if metric == 'revenue' %}'source_kind', i.evidence->'source'->'kind',{% endif %}
+        'verification', 'exact accession + exact form + exact period end + USD + {{ "standard us-gaap taxonomy" if metric == "revenue" else "us-gaap InventoryNet" }}'
+    ) end as record
 from classified c join inputs i using (ordinal)
 {% elif metric == 'capex' %}
 , finished as (
@@ -169,7 +178,7 @@ select f.*, case
         'filed', f.ocf->'filed',
         {% endif %}
         'source', 'SEC Company Facts API',
-        'source_url', i.evidence->'source_url',
+        'source_url', i.evidence->'source'->'source_url',
         {% if metric == 'capex' %}
         'verification', 'live <=24h event + exact accession + exact form + exact period end + one unambiguous duration + USD + us-gaap PaymentsToAcquirePropertyPlantAndEquipment'
         {% else %}
