@@ -258,3 +258,17 @@ class TestSourceState:
             assert "cover registry sources exactly" in str(exc)
         else:
             raise AssertionError("partial source status coverage must fail closed")
+
+    def test_cursor_time_window_is_inclusive_and_uses_utc(self):
+        boundary = source_event("boundary", "amd", "sec_edgar", "2026-08-09T16:05:00+09:00")
+        result = publication.build_source_state(source_registry(), source_audit(), state(), [boundary], [])
+        amd = next(row for row in result["sources"] if row["source_id"] == "amd")
+        assert amd["last_seen_published_at"] == "2026-08-09T07:05:00Z"
+
+        future = {**boundary, "event_id": "future", "published_at": "2026-08-09T07:05:00.000001Z"}
+        try:
+            publication.build_source_state(source_registry(), source_audit(), state(), [boundary], [future])
+        except RuntimeError as exc:
+            assert "future published_at in ledger row: future" in str(exc)
+        else:
+            raise AssertionError("a future rejected row must not overwrite any source cursor")

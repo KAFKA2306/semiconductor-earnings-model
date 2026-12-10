@@ -7,7 +7,7 @@ import os
 import re
 import subprocess
 import sys
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Any
@@ -184,29 +184,6 @@ def iso(dt: datetime) -> str:
     return dt.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
 
 
-def require_source_coverage(registry: dict[str, Any], audit: dict[str, Any]) -> None:
-    sources = registry.get("sources")
-    if not isinstance(sources, list) or not sources:
-        raise RuntimeError("source registry must contain sources")
-    source_ids = [source.get("id") for source in sources]
-    if any(not isinstance(source_id, str) or not source_id for source_id in source_ids) or len(source_ids) != len(set(source_ids)):
-        raise RuntimeError("source registry ids must be unique and non-empty")
-
-    statuses = audit.get("source_status")
-    if not isinstance(statuses, list):
-        raise RuntimeError("audit source_status must be a list")
-    by_source: dict[str, dict[str, Any]] = {}
-    for item in statuses:
-        source_id = item.get("source_id")
-        if source_id in by_source:
-            raise RuntimeError(f"duplicate audit source status: {source_id}")
-        by_source[source_id] = item
-    if set(by_source) != set(source_ids):
-        raise RuntimeError("audit source_status must cover registry sources exactly")
-    if any(item.get("status") == "error" for item in by_source.values()):
-        raise RuntimeError("cannot persist source cursor from failed source collection")
-
-
 def build_source_state(
     registry: dict[str, Any],
     audit: dict[str, Any],
@@ -222,7 +199,6 @@ def build_source_state(
     if not run_at_raw or state.get("last_run_at") != run_at_raw:
         raise RuntimeError("ledger audit/state run binding mismatch")
     run_at = parse_dt(str(run_at_raw))
-    require_source_coverage(registry, audit)
 
     buckets: dict[str, list[dict[str, Any]]] = {}
     for disposition, rows in (("accepted", accepted), ("rejected", rejected)):
@@ -233,8 +209,6 @@ def build_source_state(
             if not event_id or not published_at:
                 raise RuntimeError("ledger row missing event_id/published_at")
             published = parse_dt(str(published_at))
-            if published > run_at + timedelta(minutes=5):
-                raise RuntimeError(f"future published_at in ledger row: {event_id}")
             adapter, company_id = row.get("source_adapter"), row.get("company_id")
             if not adapter or not company_id:
                 raise RuntimeError("ledger row missing source_adapter/company_id")
@@ -249,12 +223,15 @@ def build_source_state(
         work = Path(temp)
         source, output = work / "sources.json", work / "result.json"
         source.write_text(json.dumps({
-            "sources": registry["sources"], "source_status": audit["source_status"], "ledgers": buckets,
+            "sources": registry.get("sources"), "source_status": audit.get("source_status"),
+            "ledgers": buckets, "run_at": iso(run_at),
         }), encoding="utf-8")
         _dbt_export("mart_earnings_source_state", work,
                     earnings_source_state_input=str(source), earnings_source_state_export=str(output))
         for item in load_json(output):
             record = item["record"]
+            if item["kind"] == "invalid":
+                raise RuntimeError(record["reason"])
             if item["kind"] == "unmapped":
                 raise RuntimeError(
                     "ledger row cannot be mapped to exactly one source: "
