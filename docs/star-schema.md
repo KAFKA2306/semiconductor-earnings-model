@@ -82,7 +82,7 @@ The Star Schema does not replace those concepts. It provides a stable analytical
 
 ## Fail-closed validation
 
-`uv run python src/build_financial_database_with_nand.py --star-only` fails when:
+`uv run python -m src.io.api financial-database --star-only` fails when:
 
 - the source financial schema version is unexpected
 - an observation references an unresolved company, metric, source, or value type

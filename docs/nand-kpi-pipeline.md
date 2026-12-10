@@ -17,7 +17,7 @@ The pipeline does not treat an undisclosed company assumption as zero and does n
 4. Candidate limits remain resource guards, not silent data loss. Every URL outside the page or document limit is written to `nand_kpi_collection_state.json` with `candidate_limit`, candidate date, and prior-processing status.
 5. Every fetched document stores `first_discovered_at`, `last_checked_at`, content SHA256, parse status, observation count, and retry count. Unchanged content is not reparsed.
 6. Every qualitative disclosure keeps `reported_text`. A versioned normalization policy converts phrases such as “mid-single-digit” into an explicit interval and adds `normalized_qualitative_band`.
-7. `src/build_financial_database_with_nand.py` merges the ledger into the existing `observations` schema, derives YoY by compounding four consecutive QoQ intervals, and compares actuals with same-period company guidance only when such guidance exists.
+7. `src/io/api.py` merges the ledger into the existing `observations` schema, derives YoY by compounding four consecutive QoQ intervals, and compares actuals with same-period company guidance only when such guidance exists.
 8. JSON and SQLite expose the same rows. `views.nand_kpi_comparisons` gives one comparison record per issuer and quarter.
 9. Tests and the live deployment audit reject missing sources, missing original wording, unknown concepts, duplicate IDs, invalid SQLite output, absent public artifacts, stale required observations, or failure to inspect a newly discovered document.
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Publish quarterly, annual, and research datasets from SEC Companyfacts."""
+"""Publish dbt-backed financial datasets and their downloadable files."""
 
 from __future__ import annotations
 
@@ -7,6 +7,7 @@ import argparse
 import hashlib
 import json
 import os
+import sqlite3
 import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
@@ -23,6 +24,30 @@ ONTOLOGY_PATH = ROOT / "data/ontology/financial_research_ontology.json"
 BENCHMARK_PATH = ROOT / "data/benchmark/earnings_review_sites.json"
 RESEARCH_PATH = ROOT / "site/public/api/v2/semiconductor-research/index.json"
 
+PRIMARY_PATH = ROOT / "site/public/api/v1/index.json"
+CATALOG_PATH = ROOT / "data/financial_db/metric_catalog.json"
+MANUAL_PATH = ROOT / "data/financial_db/manual_observations.json"
+OUTPUT_DIR = ROOT / "site/public/api/v3/financial-database"
+JSON_PATH = OUTPUT_DIR / "index.json"
+SQLITE_PATH = OUTPUT_DIR / "financial.db"
+STAR_PATH = OUTPUT_DIR / "star-schema.json"
+SCHEMA_VERSION = "financial-star-schema.v1"
+INDUSTRY=ROOT/"data/financial_db/industry_entities.json"
+NAND=ROOT/"data/financial_db/nand_kpi_observations.json"
+STATE=ROOT/"data/financial_db/nand_kpi_collection_state.json"
+MICRON_BU=ROOT/"data/financial_db/micron_business_unit_revenue_fy2026.json"
+MICRON_BU_MARGIN=ROOT/"data/financial_db/micron_business_unit_operating_margin_fy2026.json"
+
+
+ANNUAL_INPUT = ROOT / "data" / "edinetdb_projections" / "KAFKA2306__semiconductor-earnings-model" / "semiconductor-kioxia-financials.json"
+ANNUAL_OUTPUT = ROOT / "data" / "financial_analysis" / "kioxia-annual-analysis.json"
+
+ANNUAL_METRICS = {
+    "revenue_yoy": "(revenue_t / revenue_t-1) - 1; only when adjacent records share accounting_standard and basis",
+    "operating_margin": "operating_income / revenue",
+    "net_margin": "net_income / revenue",
+    "free_cash_flow": "cf_operating + cf_investing",
+}
 
 def run_dbt(work: Path, *command: str) -> None:
     subprocess.run(
@@ -309,8 +334,422 @@ def publish_resilience(args: argparse.Namespace) -> None:
     print(f"semiconductor_resilience_companies={len(companies)} complete={sum(bool(company['years']) for company in companies)}")
 
 
+
+def build_annual_analysis(source: dict[str, Any], source_path: str) -> dict[str, Any]:
+    with TemporaryDirectory(prefix="annual-financial-analysis-") as temp:
+        work = Path(temp)
+        origin, output = work / "input.json", work / "records.json"
+        origin.write_text(json.dumps(source, ensure_ascii=False), encoding="utf-8")
+        run_dbt(work, "run", "--select", "mart_kioxia_annual_financial_analysis", "--vars", json.dumps({"annual_financial_analysis_input": str(origin), "annual_financial_analysis_export": str(output)}))
+        out = json.loads(output.read_text(encoding="utf-8"))
+    return {
+        "schema_version": "financial-analysis.v1", "entity": "Kioxia Holdings Corporation", "frequency": "annual", "currency": "JPY", "ratio_unit": "decimal",
+        "source": {"projection_path": source_path, "provider": source.get("provider"), "source_endpoint": source.get("source_endpoint"), "request_fingerprint": source.get("request_fingerprint"), "response_sha256": source.get("response_sha256"), "fetched_at": source.get("fetched_at")},
+        "metric_definitions": ANNUAL_METRICS, "records": out,
+    }
+
+
+
+def load(path: Path) -> dict[str, Any]:
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def run_financial_models(
+    inputs: dict[str, list[dict[str, Any]]],
+) -> dict[str, Any]:
+    with TemporaryDirectory(prefix="financial-views-") as temp:
+        root = Path(temp)
+        source = root / "input.ndjson"
+        output = root / "views.json"
+        with source.open("w", encoding="utf-8") as port:
+            for kind, records in inputs.items():
+                for ordinal, record in enumerate(records):
+                    port.write(json.dumps({"kind": kind, "ordinal": ordinal, "record": record}, ensure_ascii=False) + "\n")
+        run_dbt(root, "run", "--select", "+mart_financial_database_latest", "--vars", json.dumps({
+            "financial_views_input": str(source), "financial_views_export": str(output),
+        }))
+        projection, = json.loads(output.read_text(encoding="utf-8"))
+        return projection
+
+
+def write_sqlite(payload: dict[str, Any]) -> None:
+    if SQLITE_PATH.exists():
+        SQLITE_PATH.unlink()
+    connection = sqlite3.connect(SQLITE_PATH)
+    connection.execute("PRAGMA foreign_keys = ON")
+    connection.executescript(
+        """
+        CREATE TABLE entities (
+          id TEXT PRIMARY KEY, name TEXT, ticker TEXT, cik TEXT, class TEXT,
+          role TEXT, peer_group_id TEXT, availability TEXT, raw_json TEXT NOT NULL
+        );
+        CREATE TABLE concepts (
+          id TEXT PRIMARY KEY, statement TEXT, default_unit TEXT, aggregation TEXT,
+          status TEXT, formula TEXT, raw_json TEXT NOT NULL
+        );
+        CREATE TABLE sources (
+          id TEXT PRIMARY KEY, name TEXT, tier TEXT, url TEXT NOT NULL, api_url TEXT,
+          document_form TEXT, accession TEXT, raw_json TEXT NOT NULL
+        );
+        CREATE TABLE observations (
+          id TEXT PRIMARY KEY, entity_id TEXT NOT NULL, concept_id TEXT NOT NULL,
+          value_type TEXT NOT NULL, value REAL, value_low REAL, value_high REAL,
+          unit TEXT, currency TEXT, period_start TEXT, period_end TEXT, period_type TEXT,
+          fiscal_year INTEGER, fiscal_period TEXT, scope TEXT, segment TEXT, geography TEXT,
+          as_of TEXT, observed_at TEXT, filed_at TEXT, revision INTEGER NOT NULL,
+          source_id TEXT, source_url TEXT NOT NULL, raw_json TEXT NOT NULL,
+          FOREIGN KEY(entity_id) REFERENCES entities(id),
+          FOREIGN KEY(source_id) REFERENCES sources(id)
+        );
+        CREATE TABLE metrics (
+          id TEXT PRIMARY KEY, entity_id TEXT, metric_id TEXT, value REAL, unit TEXT,
+          period_end TEXT, formula TEXT, raw_json TEXT NOT NULL
+        );
+        CREATE TABLE evaluations (
+          id TEXT PRIMARY KEY, entity_id TEXT, rule_id TEXT, value REAL, result TEXT,
+          raw_json TEXT NOT NULL
+        );
+        CREATE TABLE evidence_edges (
+          from_id TEXT NOT NULL, relationship TEXT NOT NULL, to_id TEXT NOT NULL,
+          raw_json TEXT NOT NULL
+        );
+        CREATE TABLE audit_issues (
+          sequence INTEGER PRIMARY KEY, severity TEXT, code TEXT, entity_id TEXT,
+          record_id TEXT, raw_json TEXT NOT NULL
+        );
+        CREATE INDEX observations_entity_concept_period
+          ON observations(entity_id, concept_id, period_end);
+        CREATE INDEX observations_value_type ON observations(value_type);
+        CREATE INDEX metrics_entity_metric ON metrics(entity_id, metric_id);
+        CREATE INDEX evaluations_entity_rule ON evaluations(entity_id, rule_id);
+        """
+    )
+    for row in payload["entities"]:
+        connection.execute(
+            "INSERT INTO entities VALUES (?,?,?,?,?,?,?,?,?)",
+            (
+                row["id"], row.get("name"), row.get("ticker"), row.get("cik"),
+                row.get("class"), row.get("role"), row.get("peer_group_id"),
+                row.get("availability"), json.dumps(row, ensure_ascii=False, sort_keys=True),
+            ),
+        )
+    for row in payload["catalog"]["concepts"]:
+        connection.execute(
+            "INSERT INTO concepts VALUES (?,?,?,?,?,?,?)",
+            (
+                row["id"], row.get("statement"), row.get("default_unit"),
+                row.get("aggregation"), row.get("status"), row.get("formula"),
+                json.dumps(row, ensure_ascii=False, sort_keys=True),
+            ),
+        )
+    for row in payload["sources"]:
+        connection.execute(
+            "INSERT INTO sources VALUES (?,?,?,?,?,?,?,?)",
+            (
+                row["id"], row.get("name"), row.get("tier"), row["url"],
+                row.get("api_url"), row.get("document_form"), row.get("accession"),
+                json.dumps(row, ensure_ascii=False, sort_keys=True),
+            ),
+        )
+    for row in payload["observations"]:
+        connection.execute(
+            "INSERT INTO observations VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            (
+                row["id"], row["entity_id"], row["concept_id"], row["value_type"],
+                row.get("value"), row.get("value_low"), row.get("value_high"),
+                row.get("unit"), row.get("currency"), row.get("period_start"),
+                row.get("period_end"), row.get("period_type"), row.get("fiscal_year"),
+                row.get("fiscal_period"), row.get("scope"), row.get("segment"),
+                row.get("geography"), row.get("as_of"), row.get("observed_at"),
+                row.get("filed_at"), row.get("revision", 0), row.get("source_id"),
+                row.get("source_url"), json.dumps(row, ensure_ascii=False, sort_keys=True),
+            ),
+        )
+    for row in payload["derived_metrics"]:
+        connection.execute(
+            "INSERT INTO metrics VALUES (?,?,?,?,?,?,?,?)",
+            (
+                row["id"], row.get("issuer_id"), row.get("metric_id"), row.get("value"),
+                row.get("unit"), row.get("period_end"), row.get("formula"),
+                json.dumps(row, ensure_ascii=False, sort_keys=True),
+            ),
+        )
+    for row in payload["evaluations"]:
+        connection.execute(
+            "INSERT INTO evaluations VALUES (?,?,?,?,?,?)",
+            (
+                row["id"], row.get("issuer_id"), row.get("rule_id"), row.get("value"),
+                row.get("result"), json.dumps(row, ensure_ascii=False, sort_keys=True),
+            ),
+        )
+    for row in payload["evidence_edges"]:
+        connection.execute(
+            "INSERT INTO evidence_edges VALUES (?,?,?,?)",
+            (
+                row.get("from_id"), row.get("relationship"), row.get("to_id"),
+                json.dumps(row, ensure_ascii=False, sort_keys=True),
+            ),
+        )
+    for sequence, row in enumerate(payload["audit"]["issues"], start=1):
+        connection.execute(
+            "INSERT INTO audit_issues VALUES (?,?,?,?,?,?)",
+            (
+                sequence, row.get("severity"), row.get("code"), row.get("entity_id"),
+                row.get("record_id"), json.dumps(row, ensure_ascii=False, sort_keys=True),
+            ),
+        )
+    connection.commit()
+    integrity = connection.execute("PRAGMA integrity_check").fetchone()[0]
+    connection.close()
+    if integrity != "ok":
+        raise AssertionError(f"SQLite integrity check failed: {integrity}")
+
+
+def publish_database() -> dict[str, Any]:
+    primary=load(PRIMARY_PATH); research=load(RESEARCH_PATH); catalog=load(CATALOG_PATH); manual=load(MANUAL_PATH); micron_bu=load(MICRON_BU); micron_bu_margin=load(MICRON_BU_MARGIN); industry=load(INDUSTRY); ledger=load(NAND); state=load(STATE) if STATE.exists() else {"schema_version":"nand-kpi-collection-state.v1","generated_at":None,"issues":[]}
+    entity_inputs = {
+        "primary_entity": primary.get("companies", []),
+        "research_entity": research.get("database", {}).get("entities", []),
+        "industry_entity": industry.get("entities", []),
+    }
+    research_db = research.get("database", {})
+    metrics = research_db.get("derived_metrics", [])
+    evaluations = research_db.get("evaluations", [])
+    projection = run_financial_models({
+        **entity_inputs,
+        "research_fact": research_db.get("reported_facts", []),
+        "research_evidence_edge": research_db.get("evidence_edges", []),
+        "manual_ledger": [manual, micron_bu, micron_bu_margin, ledger],
+        "manual_catalog": [{"value_types": catalog["value_types"], "source_tiers": catalog["source_tiers"]}],
+        "metric": metrics,
+        "audit_concept": catalog["concepts"],
+        "audit_context": [{"generated_date": datetime.now(timezone.utc).date().isoformat()}],
+    })
+    audit = projection["audit"]
+    core={"schema_version":"financial-database.v3","extensions":["nand-operating-kpis.v1"],"source_api_hashes":{"primary":primary.get("snapshot_hash") or primary.get("content_hash"),"semiconductor_research":research.get("content_hash"),"metric_catalog":content_hash(catalog),"manual_observations":content_hash(manual),"micron_business_unit_revenue_fy2026":content_hash(micron_bu),"micron_business_unit_operating_margin_fy2026":content_hash(micron_bu_margin),"industry_entities":content_hash(industry),"nand_kpi_observations":content_hash(ledger),"nand_kpi_collection_state":content_hash(state)},"catalog":catalog,**projection,"derived_metrics":metrics,"evaluations":evaluations,"collection_state":{"nand_kpi":state}}
+    payload={**core,"generated_at":datetime.now(timezone.utc).isoformat(),"content_hash":content_hash(core),"sqlite_path":"financial.db"}
+    if audit["status"]!="PASS": raise AssertionError(f"Financial database NAND audit failed: {audit['issues']}")
+    write_json(JSON_PATH, payload)
+    write_sqlite(payload)
+    print(f"financial_database_v3_nand=entities={len(projection['entities'])} observations={len(projection['observations'])} nand_actuals={audit['counts']['nand_actual_observations']} nand_derived={audit['counts']['nand_derived_observations']} periods={len(projection['views']['nand_kpi_comparisons'])} hash={payload['content_hash']}")
+    return payload
+
+
+def build_star(financial_path: Path) -> dict[str, Any]:
+    with TemporaryDirectory(prefix="financial-star-") as temp:
+        work = Path(temp)
+        export = work / "relations.json"
+        run_dbt(work, "run", "--select", "mart_financial_star_schema", "--vars", json.dumps({
+            "financial_star_input": str(financial_path.resolve()), "financial_star_export": str(export),
+        }))
+        result, = json.loads(export.read_text(encoding="utf-8"))
+    dimensions, facts = result["dimensions"], result["facts"]
+
+    core = {
+        "schema_version": SCHEMA_VERSION,
+        "source_schema_version": result["source_schema_version"],
+        "source_content_hash": result["source_content_hash"],
+        "grain": {
+            "fact_observation": "one source-traceable semantic observation",
+            "fact_derived_metric": "one formula-backed derived metric for one issuer and period",
+            "fact_evaluation": "one explicit rule evaluation for one issuer",
+            "fact_evidence_edge": "one lineage relationship between two natural record identifiers",
+        },
+        "dimensions": dimensions,
+        "facts": facts,
+        "audit": {
+            "status": "PASS",
+            "counts": result["counts"],
+        },
+    }
+    return {**core, "content_hash": content_hash(core)}
+
+
+def write_star_sqlite(star: dict[str, Any]) -> None:
+    connection = sqlite3.connect(SQLITE_PATH)
+    connection.execute("PRAGMA foreign_keys = ON")
+    connection.executescript(
+        """
+        DROP TABLE IF EXISTS fact_evidence_edge;
+        DROP TABLE IF EXISTS fact_evaluation;
+        DROP TABLE IF EXISTS fact_derived_metric;
+        DROP TABLE IF EXISTS fact_observation;
+        DROP TABLE IF EXISTS dim_rule;
+        DROP TABLE IF EXISTS dim_scope;
+        DROP TABLE IF EXISTS dim_value_type;
+        DROP TABLE IF EXISTS dim_source;
+        DROP TABLE IF EXISTS dim_period;
+        DROP TABLE IF EXISTS dim_metric;
+        DROP TABLE IF EXISTS dim_company;
+
+        CREATE TABLE dim_company (
+          company_key INTEGER PRIMARY KEY,
+          company_id TEXT NOT NULL UNIQUE,
+          name TEXT, ticker TEXT, cik TEXT, class TEXT, role TEXT,
+          peer_group_id TEXT, availability TEXT
+        );
+        CREATE TABLE dim_metric (
+          metric_key INTEGER PRIMARY KEY,
+          metric_id TEXT NOT NULL UNIQUE,
+          statement TEXT, default_unit TEXT, aggregation TEXT, status TEXT, formula TEXT
+        );
+        CREATE TABLE dim_period (
+          period_key INTEGER PRIMARY KEY,
+          period_start TEXT, period_end TEXT, period_type TEXT NOT NULL,
+          fiscal_year INTEGER, fiscal_period TEXT,
+          UNIQUE(period_start, period_end, period_type, fiscal_year, fiscal_period)
+        );
+        CREATE TABLE dim_source (
+          source_key INTEGER PRIMARY KEY,
+          source_id TEXT NOT NULL UNIQUE,
+          name TEXT, tier TEXT, url TEXT, api_url TEXT, document_form TEXT, accession TEXT
+        );
+        CREATE TABLE dim_value_type (
+          value_type_key INTEGER PRIMARY KEY,
+          value_type TEXT NOT NULL UNIQUE,
+          is_reported INTEGER NOT NULL,
+          is_forward_looking INTEGER NOT NULL
+        );
+        CREATE TABLE dim_scope (
+          scope_key INTEGER PRIMARY KEY,
+          scope TEXT NOT NULL, segment TEXT, geography TEXT,
+          UNIQUE(scope, segment, geography)
+        );
+        CREATE TABLE dim_rule (
+          rule_key INTEGER PRIMARY KEY,
+          rule_id TEXT NOT NULL UNIQUE
+        );
+
+        CREATE TABLE fact_observation (
+          observation_key INTEGER PRIMARY KEY,
+          observation_id TEXT NOT NULL UNIQUE,
+          company_key INTEGER NOT NULL,
+          metric_key INTEGER NOT NULL,
+          period_key INTEGER NOT NULL,
+          source_key INTEGER NOT NULL,
+          value_type_key INTEGER NOT NULL,
+          scope_key INTEGER NOT NULL,
+          value REAL, value_low REAL, value_high REAL,
+          unit TEXT, currency TEXT, as_of TEXT, observed_at TEXT, filed_at TEXT,
+          revision INTEGER NOT NULL,
+          FOREIGN KEY(company_key) REFERENCES dim_company(company_key),
+          FOREIGN KEY(metric_key) REFERENCES dim_metric(metric_key),
+          FOREIGN KEY(period_key) REFERENCES dim_period(period_key),
+          FOREIGN KEY(source_key) REFERENCES dim_source(source_key),
+          FOREIGN KEY(value_type_key) REFERENCES dim_value_type(value_type_key),
+          FOREIGN KEY(scope_key) REFERENCES dim_scope(scope_key)
+        );
+        CREATE TABLE fact_derived_metric (
+          derived_metric_key INTEGER PRIMARY KEY,
+          derived_metric_id TEXT NOT NULL UNIQUE,
+          company_key INTEGER NOT NULL,
+          metric_key INTEGER NOT NULL,
+          period_key INTEGER NOT NULL,
+          value REAL, unit TEXT, formula TEXT,
+          FOREIGN KEY(company_key) REFERENCES dim_company(company_key),
+          FOREIGN KEY(metric_key) REFERENCES dim_metric(metric_key),
+          FOREIGN KEY(period_key) REFERENCES dim_period(period_key)
+        );
+        CREATE TABLE fact_evaluation (
+          evaluation_key INTEGER PRIMARY KEY,
+          evaluation_id TEXT NOT NULL UNIQUE,
+          company_key INTEGER NOT NULL,
+          rule_key INTEGER NOT NULL,
+          period_key INTEGER NOT NULL,
+          value REAL, result TEXT,
+          FOREIGN KEY(company_key) REFERENCES dim_company(company_key),
+          FOREIGN KEY(rule_key) REFERENCES dim_rule(rule_key),
+          FOREIGN KEY(period_key) REFERENCES dim_period(period_key)
+        );
+        CREATE TABLE fact_evidence_edge (
+          evidence_edge_key INTEGER PRIMARY KEY,
+          from_id TEXT NOT NULL,
+          relationship TEXT NOT NULL,
+          to_id TEXT NOT NULL,
+          UNIQUE(from_id, relationship, to_id)
+        );
+
+        CREATE INDEX fact_observation_company_metric_period
+          ON fact_observation(company_key, metric_key, period_key);
+        CREATE INDEX fact_observation_source
+          ON fact_observation(source_key);
+        CREATE INDEX fact_observation_value_type
+          ON fact_observation(value_type_key);
+        CREATE INDEX fact_derived_metric_company_metric_period
+          ON fact_derived_metric(company_key, metric_key, period_key);
+        CREATE INDEX fact_evaluation_company_rule
+          ON fact_evaluation(company_key, rule_key);
+        """
+    )
+
+    for table_name, rows in star["dimensions"].items():
+        if not rows:
+            continue
+        columns = list(rows[0])
+        placeholders = ",".join("?" for _ in columns)
+        sql = f"INSERT INTO {table_name} ({','.join(columns)}) VALUES ({placeholders})"
+        connection.executemany(sql, [[row.get(column) for column in columns] for row in rows])
+
+    for table_name, rows in star["facts"].items():
+        if not rows:
+            continue
+        columns = list(rows[0])
+        placeholders = ",".join("?" for _ in columns)
+        sql = f"INSERT INTO {table_name} ({','.join(columns)}) VALUES ({placeholders})"
+        connection.executemany(sql, [[row.get(column) for column in columns] for row in rows])
+
+    violations = connection.execute("PRAGMA foreign_key_check").fetchall()
+    integrity = connection.execute("PRAGMA integrity_check").fetchone()[0]
+    connection.commit()
+    connection.close()
+    if violations:
+        raise AssertionError(f"star schema foreign key violations: {violations[:5]}")
+    if integrity != "ok":
+        raise AssertionError(f"SQLite integrity check failed after star projection: {integrity}")
+
+
+def publish_star() -> None:
+    star = build_star(JSON_PATH)
+
+    counts = star["audit"]["counts"]
+    parity = (
+        counts["source_observations"] == counts["fact_observations"]
+        and counts["source_derived_metrics"] == counts["fact_derived_metrics"]
+        and counts["source_evaluations"] == counts["fact_evaluations"]
+        and counts["source_evidence_edges"] == counts["fact_evidence_edges"]
+    )
+    if not parity:
+        raise AssertionError(f"star schema source/fact parity failed: {counts}")
+
+    write_json(STAR_PATH, star)
+    write_star_sqlite(star)
+    print(
+        "financial_star_schema="
+        f"observations={counts['fact_observations']} "
+        f"derived_metrics={counts['fact_derived_metrics']} "
+        f"evaluations={counts['fact_evaluations']} "
+        f"hash={star['content_hash']}"
+    )
+
+
+def publish_financial_database(args: argparse.Namespace) -> None:
+    if args.annual_analysis:
+        input_path, output_path = args.input or ANNUAL_INPUT, args.output or ANNUAL_OUTPUT
+        source_path = str(input_path.relative_to(ROOT)) if input_path.is_relative_to(ROOT) else str(input_path)
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        output_path.write_text(
+            json.dumps(build_annual_analysis(load(input_path), source_path), ensure_ascii=False, indent=2) + "\n",
+            encoding="utf-8",
+        )
+        return
+    if not args.star_only:
+        publish_database()
+    if args.star_only or args.with_star:
+        publish_star()
+
+
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Publish sourced SEC financial datasets.")
+    parser = argparse.ArgumentParser(description=__doc__)
     modes = parser.add_subparsers(dest="dataset", required=True)
     for name, registry, output, handler in (
         ("primary", "data/primary/entities.json", "site/public/api/v1", publish_primary),
@@ -330,8 +769,18 @@ def main() -> None:
     company_files = modes.add_parser("company-files", help="Materialize company files and flat facts from the published indexes.")
     company_files.add_argument("--output", type=Path, default=ROOT / "site/public/api/v1")
     company_files.set_defaults(handler=publish_company_files, user_agent=None)
+    database = modes.add_parser("financial-database", help="Publish JSON, SQLite, and the Kioxia annual analysis.")
+    mode = database.add_mutually_exclusive_group()
+    mode.add_argument("--with-star", action="store_true", help="Publish the database and its analysis tables")
+    mode.add_argument("--star-only", action="store_true", help="Rebuild analysis tables from a saved financial database")
+    mode.add_argument("--annual-analysis", action="store_true", help="Publish the Kioxia annual EDINET DB analysis")
+    database.add_argument("--input", type=Path)
+    database.add_argument("--output", type=Path)
+    database.set_defaults(handler=publish_financial_database, user_agent=None)
     args = parser.parse_args()
-    if args.dataset != "company-files" and not getattr(args, "research_only", False) and not args.user_agent:
+    if args.dataset == "financial-database" and not args.annual_analysis and (args.input is not None or args.output is not None):
+        database.error("--input and --output require --annual-analysis")
+    if args.dataset in {"primary", "profit", "demand", "resilience"} and not getattr(args, "research_only", False) and not args.user_agent:
         raise SystemExit("SEC_USER_AGENT is required; do not use an unidentified or browser-shaped identity")
     args.handler(args)
 
