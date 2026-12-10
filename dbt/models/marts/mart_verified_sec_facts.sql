@@ -67,7 +67,15 @@ with inputs as (
     group by l.ordinal, l.leg, l.facts is null
 )
 {% if metric in ('revenue', 'inventory') %}
-select ordinal, fact, signatures, issue_code from classified
+select c.ordinal, c.fact, c.signatures, c.issue_code,
+    case when c.issue_code is null then json_object(
+        'period_end', i.report_date, 'document_type', i.form,
+        'metric', '{{ "inventory_net" if metric == "inventory" else "revenue" }}',
+        'value', c.fact->'val', 'unit', 'USD', 'taxonomy', 'us-gaap',
+        'concept', c.fact->'tag', 'frame', c.fact->'frame',
+        'fiscal_year', c.fact->'fy', 'fiscal_period', c.fact->'fp', 'filed', c.fact->'filed'
+    ) end as observation
+from classified c join inputs i using (ordinal)
 {% elif metric == 'capex' %}
 , finished as (
 select ordinal, fact, signatures,

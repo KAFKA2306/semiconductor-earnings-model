@@ -167,7 +167,6 @@ def standard_result(
         if code == "NO_MATCHING_REVENUE_DURATION":
             issue["document_type"] = form
         return None, [issue]
-    chosen = result["fact"]
     source_url = SEC_COMPANYFACTS_URL.format(cik=int(event["cik"]))
     source = payload.get("_canonical_source") if metric == "revenue" else None
     if not isinstance(source, dict):
@@ -181,17 +180,7 @@ def standard_result(
         details["cik"] = int(event["cik"])
     details.update({
         "accession_number": accession,
-        "period_end": str(event["report_date"]),
-        "document_type": form,
-        "metric": "inventory_net" if metric == "inventory" else metric,
-        "value": chosen["val"],
-        "unit": "USD",
-        "taxonomy": "us-gaap",
-        "concept": chosen["tag"],
-        "frame": chosen.get("frame"),
-        "fiscal_year": chosen.get("fy"),
-        "fiscal_period": chosen.get("fp"),
-        "filed": chosen.get("filed"),
+        **result["observation"],
         "source": source["source"],
         "source_url": source["source_url"],
     })
