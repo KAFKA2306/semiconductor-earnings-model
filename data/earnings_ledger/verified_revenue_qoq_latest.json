@@ -1,8 +1,8 @@
 {
   "schema_version": "verified-revenue-qoq.v1",
-  "run_at": "2026-12-08T19:27:35.610814Z",
-  "eligible_metrics_total": 14,
-  "calculated_qoq_total": 8,
+  "run_at": "2026-12-10T03:04:42.355455Z",
+  "eligible_metrics_total": 15,
+  "calculated_qoq_total": 9,
   "growth": [
     {
       "event_id": "1e2136ff5e98d56c9b84ed7c",
@@ -170,6 +170,27 @@
       "taxonomy": "us-gaap",
       "concept": "RevenueFromContractWithCustomerExcludingAssessedTax",
       "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000002488.json",
+      "verification": "current and prior revenue are standalone quarter-duration facts from SEC Company Facts using the same us-gaap concept and USD unit; period ends are 70-110 days apart and durations differ by at most 7 days"
+    },
+    {
+      "event_id": "a7e2fabf1ce4bd988cbef9ec",
+      "company_id": "nvidia",
+      "ticker": "NVDA",
+      "metric": "revenue",
+      "growth_type": "QoQ",
+      "current_value": 115844000000,
+      "prior_value": 96221000000,
+      "unit": "USD",
+      "current_period_start": "2026-07-27",
+      "current_period_end": "2026-10-25",
+      "prior_period_start": "2026-04-27",
+      "prior_period_end": "2026-07-26",
+      "qoq_percent": 20.3937,
+      "accession_number": "0001045810-26-000101",
+      "document_type": "10-Q",
+      "taxonomy": "us-gaap",
+      "concept": "Revenues",
+      "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001045810.json",
       "verification": "current and prior revenue are standalone quarter-duration facts from SEC Company Facts using the same us-gaap concept and USD unit; period ends are 70-110 days apart and durations differ by at most 7 days"
     }
   ],
