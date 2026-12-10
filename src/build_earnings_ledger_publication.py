@@ -351,10 +351,6 @@ def parse_coherence_timestamp(value: object, *, field: str) -> datetime:
     return parsed.astimezone(timezone.utc)
 
 
-def coherence_count(value: object) -> dict[str, int | str] | None:
-    return {"value": int(value), "label": str(value)} if isinstance(value, int) else None
-
-
 def audit_run_coherence(ledger: Path = LEDGER) -> dict:
     issues: list[str] = []
     artifacts: list[dict] = []
@@ -417,13 +413,11 @@ def audit_run_coherence(ledger: Path = LEDGER) -> dict:
         if publication is not None:
             source_run_at = publication.get("generated_from_run_at")
             state["publication"] = {
-                "accepted": coherence_count(ledger_audit.get("accepted_events_total")),
-                "source_total": coherence_count(publication.get(
-                    "ledger_accepted_events_total",
-                    publication.get("events_total", publication.get("accepted_events_total")),
-                )),
-                "published": coherence_count(publication.get("accepted_events_total")),
-                "expired": coherence_count(publication.get("expired_events_total", 0)),
+                "accepted": ledger_audit.get("accepted_events_total"),
+                "reported": {key: publication[key] for key in (
+                    "ledger_accepted_events_total", "events_total",
+                    "accepted_events_total", "expired_events_total",
+                ) if key in publication},
                 "ledger_run_at": ledger_run_at_raw if isinstance(ledger_run_at_raw, str) and ledger_run_at_raw else None,
                 "source_run_at": source_run_at if isinstance(source_run_at, str) and source_run_at else None,
             }
