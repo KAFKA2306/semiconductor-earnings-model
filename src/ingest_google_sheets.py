@@ -402,7 +402,10 @@ def _merge_entities(existing: dict[str, Any], incoming: dict[str, Any], conflict
     return out
 
 
-def _fact_records(name: str, rows: list[tuple[int, dict[str, Any]]], snapshot: dict[str, Any], invalid: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def _fact_records(
+    name: str, rows: list[tuple[int, dict[str, Any]]], wide_facts: dict[int, list[dict[str, Any]]],
+    snapshot: dict[str, Any], invalid: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
     out: list[dict[str, Any]] = []
     for source_row, row in rows:
         entity_id = _entity_id(row)
@@ -429,12 +432,8 @@ def _fact_records(name: str, rows: list[tuple[int, dict[str, Any]]], snapshot: d
                 out.append(rec)
             continue
 
-        for header, raw in row.items():
-            metric = FINANCIAL_METRIC_ALIASES.get(header)
-            if not metric or metric in DERIVED_METRICS:
-                continue
-            if raw is None:
-                continue
+        for item in wide_facts.get(source_row, []):
+            header, metric, raw = item["header"], item["metric"], item["raw"]
             value = coerce_number(raw)
             if value is None:
                 invalid.append({"sheet": name, "row": source_row, "errors": [f"non_numeric:{header}"], "value": raw})
@@ -763,6 +762,7 @@ def _backlog_records(name: str, rows: list[tuple[int, dict[str, Any]]], snapshot
 
 def _workbook_tables(sheets: list[dict[str, Any]]) -> tuple[
     dict[int, list[tuple[int, dict[str, Any]]]], dict[tuple[int, int], dict[str, Any]],
+    dict[int, dict[int, list[dict[str, Any]]]],
 ]:
     tables = []
     for sheet in sheets:
@@ -773,34 +773,39 @@ def _workbook_tables(sheets: list[dict[str, Any]]) -> tuple[
             "cells": [[blank_to_none(value) for value in row] for row in raw[1:]],
         })
     if not any(table["cells"] for table in tables):
-        return {}, {}
+        return {}, {}, {}
     with TemporaryDirectory(prefix="sheets-tables-") as temp:
         work = Path(temp)
         source, output = work / "workbook.json", work / "tables.json"
         source.write_text(json.dumps(tables, ensure_ascii=False), encoding="utf-8")
         run_dbt(work, "run-operation", "export_google_sheets_tables", "--args",
-                json.dumps({"source": str(source), "output": str(output)}), stdout=sys.stderr,
+                json.dumps({"source": str(source), "output": str(output),
+                            "aliases": FINANCIAL_METRIC_ALIASES, "derived_metrics": sorted(DERIVED_METRICS)}),
+                stdout=sys.stderr,
                 env={"DBT_SEND_ANONYMOUS_USAGE_STATS": "false"})
         items = json.loads(output.read_text(encoding="utf-8"))
     rows: dict[int, list[tuple[int, dict[str, Any]]]] = defaultdict(list)
     memberships: dict[tuple[int, int], dict[str, Any]] = {}
+    wide_facts: dict[int, dict[int, list[dict[str, Any]]]] = defaultdict(dict)
     for item in items:
         sheet, source_row, row = item["sheet"], item["source_row"], item["row"]
         rows[sheet].append((source_row, row))
+        if facts := item["facts"]:
+            wide_facts[sheet][source_row] = facts
         if membership := item["membership"]:
             membership["as_of_date"] = normalize_date(_get(row, "as_of_date"))
             memberships[sheet, source_row] = {
                 "company_name": item["company_name"],
                 "membership": membership,
             }
-    return rows, memberships
+    return rows, memberships, wide_facts
 
 
 def build_import(snapshot: dict[str, Any], *, root: Path = ROOT) -> tuple[dict[str, Any], dict[str, Any]]:
     invalid: list[dict[str, Any]] = []
     conflicts: list[dict[str, Any]] = []
     sheets = snapshot.get("sheets") or []
-    table_rows, membership_rows = _workbook_tables(sheets)
+    table_rows, membership_rows, financial_rows = _workbook_tables(sheets)
     has_project_lifecycle = any(
         normalize_header(sheet.get("name", "")) == "project_lifecycle"
         for sheet in sheets
@@ -875,7 +880,7 @@ def build_import(snapshot: dict[str, Any], *, root: Path = ROOT) -> tuple[dict[s
                 }
                 entities_by_id[entity_id] = _merge_entities(current, shell, conflicts)
         elif normalized in {"financials", "annual_financials", "latest_capex"}:
-            facts.extend(_fact_records(name, rows, snapshot, invalid))
+            facts.extend(_fact_records(name, rows, financial_rows.get(sheet_index, {}), snapshot, invalid))
         elif normalized in {"capex_events", "capex_plans", "project_capex"}:
             e, p = _event_and_project_records(name, rows, snapshot, invalid)
             events.extend(e)

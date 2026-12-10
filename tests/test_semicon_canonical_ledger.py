@@ -62,6 +62,20 @@ def test_null_is_not_zero_and_derived_does_not_enter_canonical(tmp_path: Path):
     assert not any(f["metric"] in DERIVED_METRICS for f in facts)
 
 
+def test_explicit_financial_metric_does_not_read_wide_columns(tmp_path: Path):
+    source = snapshot()
+    source["sheets"] = [{"name": "Financials", "rows": [
+        ["entity_id", "metric", "value", "capex_mm", "currency", "period_start", "period_end",
+         "fiscal_year", "source_url", "source_doc_id", "native_concept"],
+        ["US:AAA", "Net Sales", 12, 45, "USD", "2025-01-01", "2025-12-31",
+         2025, "https://example.com/ir", "ir-1", "Revenue"],
+    ]}]
+    report, payload = build_import(source, root=empty_root(tmp_path))
+    fact, = payload["facts"]
+    assert report["invalid_rows"] == 0
+    assert (fact["metric"], fact["value"], fact["unit"]) == ("revenue", 12, "USD")
+
+
 def test_duplicate_adds_provenance_but_conflict_stops():
     base = {
         "fact_id": "f1", "entity_id": "US:AAA", "metric": "revenue", "value": 100, "unit": "USD_million",

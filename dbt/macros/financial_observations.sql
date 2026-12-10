@@ -115,7 +115,7 @@ from ({{ companies }}) company, lateral json_each(
     {% endfor %}
 {% endmacro %}
 
-{% macro export_google_sheets_tables(source, output) %}
+{% macro export_google_sheets_tables(source, output, aliases, derived_metrics) %}
     {% set query %}
         copy (
             with fields as (
@@ -139,8 +139,20 @@ from ({{ companies }}) company, lateral json_each(
                 from unique_fields
                 group by sheet, sheet_name, source_row
                 having count(*) filter (where cell is not null and cell <> 'null'::json) > 0
+            ), wide_financials as (
+                select f.sheet, f.source_row,
+                    list(struct_pack(header := f.column_name, metric := a.value->>'$', raw := f.cell)
+                        order by f.first_column) as facts
+                from unique_fields f
+                join rows r using (sheet, source_row)
+                join json_each('{{ aliases | tojson | replace("'", "''") }}'::json) a on a.key = f.column_name
+                where f.sheet_name in ('financials', 'annual_financials', 'latest_capex')
+                    and r.row->>'metric' is null and f.cell is not null and f.cell <> 'null'::json
+                    and not list_contains(from_json('{{ derived_metrics | tojson | replace("'", "''") }}', '["VARCHAR"]'),
+                        a.value->>'$')
+                group by f.sheet, f.source_row
             )
-            select sheet, source_row, row,
+            select sheet, source_row, row, facts,
                 coalesce(nullif(row->'company_name', 'null'::json), nullif(row->'security_name', 'null'::json),
                     row->'name') as company_name,
                 case when sheet_name in ('index_membership', 'us_index_master') then json_object(
@@ -152,7 +164,7 @@ from ({{ companies }}) company, lateral json_each(
                         nullif(row->'original_source_url', 'null'::json), row->'source'),
                     'verification_status', row->'verification_status'
                 ) end as membership
-            from rows
+            from rows left join wide_financials using (sheet, source_row)
             order by sheet, source_row
         ) to '{{ output | replace("'", "''") }}' (format json, array true)
     {% endset %}
