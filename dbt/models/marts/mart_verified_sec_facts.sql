@@ -134,7 +134,29 @@ from matched
 )
 {% endif %}
 {% if has_duration %}
-select f.*, case
+select f.ordinal, list_filter([
+    {% if metric == 'capex' %}
+    case when f.issue_code is not null then json_merge_patch(
+        json_object('code', f.issue_code, 'event_id', i.evidence->'event_id', 'accession_number', i.accession),
+        case when f.issue_code = 'AMBIGUOUS_STANDARD_CAPEX_FACT' then json_object('facts', f.signatures) else '{}'::json end
+    ) end
+    {% else %}
+    {% for leg, concept in (('ocf', 'NetCashProvidedByUsedInOperatingActivities'), ('capex', 'PaymentsToAcquirePropertyPlantAndEquipment')) %}
+    case when f.{{ leg }}_issue is not null then json_merge_patch(
+        json_object('code', f.{{ leg }}_issue, 'event_id', i.evidence->'event_id',
+            'accession_number', i.accession, 'concept', '{{ concept }}'),
+        case when f.{{ leg }}_issue = 'AMBIGUOUS_FCF_INPUT_FACT' then json_object('facts', f.{{ leg }}_signatures) else '{}'::json end
+    ) end,
+    {% endfor %}
+    case when f.period_issue is not null then json_merge_patch(
+        json_object('code', f.period_issue, 'event_id', i.evidence->'event_id', 'accession_number', i.accession),
+        case when f.period_issue = 'FCF_INPUT_PERIOD_MISMATCH' then json_object(
+            'operating_cash_flow_period', json_object('start', f.ocf->'start', 'end', f.ocf->'end'),
+            'capex_period', json_object('start', f.capex->'start', 'end', f.capex->'end')
+        ) else '{}'::json end
+    ) end
+    {% endif %}
+    ], lambda issue: issue is not null) as issues, case
     {% if metric == 'capex' %}
     when f.issue_code is null then json_object(
     {% else %}
