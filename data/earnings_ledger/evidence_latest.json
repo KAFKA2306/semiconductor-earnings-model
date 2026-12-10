@@ -1,8 +1,8 @@
 {
   "schema_version": "earnings-evidence-audit.v1",
-  "verified_at": "2026-12-10T05:24:51.473470Z",
-  "window_start": "2026-12-09T05:24:41.898948Z",
-  "window_end": "2026-12-10T05:24:41.898948Z",
+  "verified_at": "2026-12-10T06:21:05.087535Z",
+  "window_start": "2026-12-09T06:20:55.379936Z",
+  "window_end": "2026-12-10T06:20:55.379936Z",
   "verified_events": 16,
   "required_metric_events": 15,
   "reused_evidence_events": 14,
@@ -211,10 +211,10 @@
       "source_url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000089/0001730168-26-000089-index.html",
       "evidence_url": "https://data.sec.gov/submissions/CIK0001730168.json",
       "evidence_scope": "SEC_SUBMISSIONS_JSON",
-      "source_content_sha256": "5f90244772c9ea6442dd34491474605890703c64803038f4d84d62cad984e902",
-      "source_content_bytes": 160268,
+      "source_content_sha256": "d5524aea93d0cfb2691ee8453eabcfeaba8f72cee4f0ef9628a9822b69d93ef5",
+      "source_content_bytes": 160409,
       "content_type": "application/json",
-      "verified_at": "2026-12-10T05:24:51.473470Z",
+      "verified_at": "2026-12-10T06:21:05.087535Z",
       "status": "PASS"
     },
     {
@@ -225,10 +225,10 @@
       "source_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000101/0001045810-26-000101-index.html",
       "evidence_url": "https://data.sec.gov/submissions/CIK0001045810.json",
       "evidence_scope": "SEC_SUBMISSIONS_JSON",
-      "source_content_sha256": "074c384b3fb25a7cf93f11a3c20dc05c278bcf5239fc9605c99d85e761a1a365",
-      "source_content_bytes": 160265,
+      "source_content_sha256": "468857a5d1c723ac3f7df86348105a870c6183e6547234c5a255e97ab6c925ae",
+      "source_content_bytes": 159793,
       "content_type": "application/json",
-      "verified_at": "2026-12-10T05:24:51.473470Z",
+      "verified_at": "2026-12-10T06:21:05.087535Z",
       "status": "PASS"
     }
   ],
