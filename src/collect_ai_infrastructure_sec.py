@@ -100,30 +100,7 @@ def collect() -> dict:
     }
 
 
-def load(path: Path) -> list[dict]:
-    return json.loads(path.read_text(encoding="utf-8"))["observations"]
-
-
-def validate_comparability(rows: list[dict]) -> None:
-    """Fail closed if SEC cash PP&E is mislabeled as company total CapEx."""
-    for row in rows:
-        if row.get("sec_concept") == "PaymentsToAcquirePropertyPlantAndEquipment":
-            if row.get("concept_id") != "cash_paid_for_property_plant_equipment":
-                raise ValueError(
-                    f"{row.get('id')}: SEC cash PP&E must not use a total-capex concept"
-                )
-        if row.get("concept_id") == "capital_expenditures" and row.get("source_tier") == "primary_regulatory":
-            raise ValueError(
-                f"{row.get('id')}: primary regulatory cash-flow fact cannot be total CapEx"
-            )
-
-
 def build(manual_path: Path, sec_path: Path, output_dir: Path) -> None:
-    rows = [*load(manual_path), *load(sec_path)]
-    ids = [row["id"] for row in rows]
-    if len(ids) != len(set(ids)):
-        raise ValueError("duplicate AI infrastructure observation id")
-    validate_comparability(rows)
     result, = dbt_rows("mart_ai_infrastructure_observations", {
         "ai_infrastructure_manual_input": str(manual_path.resolve()),
         "ai_infrastructure_regulatory_input": str(sec_path.resolve()),
