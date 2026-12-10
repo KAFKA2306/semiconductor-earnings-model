@@ -77,13 +77,16 @@ def audit_accounting_basis(events: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
-def _export_ledger_model(model: str, work: Path, **variables: str) -> None:
-    if __package__:
-        from .build_earnings_ledger_publication import _dbt_export
-    else:
-        from build_earnings_ledger_publication import _dbt_export
+def _run_dbt_audit(work: Path, *command: str) -> None:
+    if not __package__ and str(ROOT) not in sys.path:
+        sys.path.insert(0, str(ROOT))
+    from src.io.api import run_dbt
 
-    _dbt_export(model, work, **variables)
+    run_dbt(work, *command, stdout=sys.stderr, env={"DBT_SEND_ANONYMOUS_USAGE_STATS": "false"})
+
+
+def _export_ledger_model(model: str, work: Path, **variables: str) -> None:
+    _run_dbt_audit(work, "run", "--select", model, "--vars", json.dumps(variables))
 
 
 def audit_semantic_duplicates(events: list[dict[str, Any]]) -> dict[str, Any]:
@@ -1011,10 +1014,6 @@ def run_event_audit(audit: Callable, output: Path) -> int:
 
 
 def audit_verified_revenue_lineage(events_path: Path, metrics_path: Path, evidence_path: Path) -> dict:
-    if not __package__:
-        sys.path.insert(0, str(ROOT))
-    from src.io.api import run_dbt
-
     events = load_ndjson(events_path)
     metrics_doc = json.loads(metrics_path.read_text(encoding="utf-8"))
     evidence_doc = json.loads(evidence_path.read_text(encoding="utf-8"))
@@ -1032,9 +1031,9 @@ def audit_verified_revenue_lineage(events_path: Path, metrics_path: Path, eviden
             "metrics": [{"key": row.get("event_id") or None, "label": str(row.get("event_id")), "record": row}
                         for row in metrics],
         }), encoding="utf-8")
-        run_dbt(work, "run-operation", "export_revenue_lineage", "--args", json.dumps({
+        _run_dbt_audit(work, "run-operation", "export_revenue_lineage", "--args", json.dumps({
             "source": str(source), "output": str(output),
-        }), stdout=sys.stderr, env={"DBT_SEND_ANONYMOUS_USAGE_STATS": "false"})
+        }))
         report, = json.loads(output.read_text(encoding="utf-8"))
     issues.update(report["issues"])
     for index in report["source_url_indices"]:
