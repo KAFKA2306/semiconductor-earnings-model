@@ -1,9 +1,9 @@
 {
   "schema_version": "earnings-evidence-audit.v1",
-  "verified_at": "2026-12-09T21:28:21.796048Z",
-  "window_start": "2026-12-08T21:11:54.049076Z",
-  "window_end": "2026-12-09T21:11:54.049076Z",
-  "verified_events": 15,
+  "verified_at": "2026-12-10T02:24:31.122100Z",
+  "window_start": "2026-12-09T02:24:21.170195Z",
+  "window_end": "2026-12-10T02:24:21.170195Z",
+  "verified_events": 16,
   "required_metric_events": 14,
   "reused_evidence_events": 14,
   "evidence": [
@@ -204,17 +204,31 @@
       "status": "PASS"
     },
     {
-      "event_id": "065789d0dc10dfd8b5fdf231",
-      "company_id": "synopsys",
+      "event_id": "0f8e5a1edb19546dd85c9df9",
+      "company_id": "broadcom",
       "document_type": "8-K",
-      "published_at": "2026-12-08T21:19:16Z",
-      "source_url": "https://www.sec.gov/Archives/edgar/data/883241/000119312526491035/0001193125-26-491035-index.html",
-      "evidence_url": "https://data.sec.gov/submissions/CIK0000883241.json",
+      "published_at": "2026-12-09T21:17:56Z",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000089/0001730168-26-000089-index.html",
+      "evidence_url": "https://data.sec.gov/submissions/CIK0001730168.json",
       "evidence_scope": "SEC_SUBMISSIONS_JSON",
-      "source_content_sha256": "c4dea26d3bd225b587a597c11faf8709c2256139e9a99c184793a2dcd044f00f",
-      "source_content_bytes": 159410,
+      "source_content_sha256": "5f90244772c9ea6442dd34491474605890703c64803038f4d84d62cad984e902",
+      "source_content_bytes": 160268,
       "content_type": "application/json",
-      "verified_at": "2026-12-09T21:28:21.796048Z",
+      "verified_at": "2026-12-10T02:24:31.122100Z",
+      "status": "PASS"
+    },
+    {
+      "event_id": "a7e2fabf1ce4bd988cbef9ec",
+      "company_id": "nvidia",
+      "document_type": "10-Q",
+      "published_at": "2026-12-09T21:41:29Z",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000101/0001045810-26-000101-index.html",
+      "evidence_url": "https://data.sec.gov/submissions/CIK0001045810.json",
+      "evidence_scope": "SEC_SUBMISSIONS_JSON",
+      "source_content_sha256": "074c384b3fb25a7cf93f11a3c20dc05c278bcf5239fc9605c99d85e761a1a365",
+      "source_content_bytes": 160265,
+      "content_type": "application/json",
+      "verified_at": "2026-12-10T02:24:31.122100Z",
       "status": "PASS"
     }
   ],

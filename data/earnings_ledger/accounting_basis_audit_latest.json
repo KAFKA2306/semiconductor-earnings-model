@@ -1,12 +1,22 @@
 {
   "schema_version": "earnings-accounting-basis-audit.v1",
-  "run_at": "2026-12-09T21:12:05.771457Z",
-  "events_total": 36,
-  "classified_events_total": 36,
+  "run_at": "2026-12-10T02:24:28.740307Z",
+  "events_total": 38,
+  "classified_events_total": 38,
   "items": [
     {
       "event_id": "065789d0dc10dfd8b5fdf231",
       "company_id": "synopsys",
+      "document_type": "8-K",
+      "source_adapter": "sec_edgar",
+      "metric_level_basis_required": true,
+      "event_accounting_context": "MIXED_OR_UNVERIFIED_EARNINGS_MATERIAL",
+      "automatic_gaap_metric_use": false,
+      "reason": "Earnings materials may contain both GAAP and non-GAAP measures; classify each metric only from explicit primary-source labeling or reconciliation."
+    },
+    {
+      "event_id": "0f8e5a1edb19546dd85c9df9",
+      "company_id": "broadcom",
       "document_type": "8-K",
       "source_adapter": "sec_edgar",
       "metric_level_basis_required": true,
@@ -273,6 +283,16 @@
       "event_accounting_context": "MIXED_OR_UNVERIFIED_EARNINGS_MATERIAL",
       "automatic_gaap_metric_use": false,
       "reason": "Earnings materials may contain both GAAP and non-GAAP measures; classify each metric only from explicit primary-source labeling or reconciliation."
+    },
+    {
+      "event_id": "a7e2fabf1ce4bd988cbef9ec",
+      "company_id": "nvidia",
+      "document_type": "10-Q",
+      "source_adapter": "sec_edgar",
+      "metric_level_basis_required": true,
+      "event_accounting_context": "US_GAAP_PRIMARY_FINANCIAL_STATEMENTS_PRESENT",
+      "automatic_gaap_metric_use": false,
+      "reason": "The filing contains primary US-GAAP financial statements, but individual extracted metrics still require statement/XBRL provenance before being labeled GAAP."
     },
     {
       "event_id": "a9a06d96aa77b2985b3a39ff",

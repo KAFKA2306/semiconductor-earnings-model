@@ -1,14 +1,14 @@
 {
   "schema_version": "earnings-ledger-audit.v1",
-  "run_at": "2026-12-09T21:11:54.049076Z",
-  "accepted_events_total": 36,
-  "rejected_events_total": 819,
+  "run_at": "2026-12-10T02:24:21.170195Z",
+  "accepted_events_total": 38,
+  "rejected_events_total": 827,
   "source_status": [
     {
       "source_id": "nvidia",
       "status": "success",
-      "accepted": 0,
-      "rejected": 0
+      "accepted": 1,
+      "rejected": 2
     },
     {
       "source_id": "amd",
@@ -19,7 +19,7 @@
     {
       "source_id": "broadcom",
       "status": "success",
-      "accepted": 0,
+      "accepted": 1,
       "rejected": 0
     },
     {
@@ -38,7 +38,7 @@
       "source_id": "applied-materials",
       "status": "success",
       "accepted": 0,
-      "rejected": 1
+      "rejected": 0
     },
     {
       "source_id": "lam-research",
@@ -79,8 +79,8 @@
     {
       "source_id": "synopsys",
       "status": "success",
-      "accepted": 1,
-      "rejected": 0
+      "accepted": 0,
+      "rejected": 4
     },
     {
       "source_id": "cadence",
@@ -92,7 +92,7 @@
       "source_id": "microsoft",
       "status": "success",
       "accepted": 0,
-      "rejected": 12
+      "rejected": 1
     },
     {
       "source_id": "alphabet",
@@ -122,7 +122,7 @@
       "source_id": "oracle",
       "status": "success",
       "accepted": 0,
-      "rejected": 1
+      "rejected": 0
     },
     {
       "source_id": "tdnet-japan-priority",

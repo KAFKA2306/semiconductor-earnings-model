@@ -1,8 +1,8 @@
 {
   "schema_version": "earnings-period-normalization.v2",
-  "run_at": "2026-12-09T21:12:05.664136Z",
-  "events_total": 36,
-  "normalized_events_total": 14,
+  "run_at": "2026-12-10T02:24:28.660298Z",
+  "events_total": 38,
+  "normalized_events_total": 15,
   "items": [
     {
       "event_id": "eaf7cce59f6f7acaabe282cc",
@@ -179,6 +179,19 @@
       "document_type": "10-Q",
       "accession_number": "0001137789-26-000309",
       "period_end": "2026-10-02",
+      "period_source": "SEC submissions reportDate",
+      "period_kind": "INTERIM_REPORT_PERIOD_END",
+      "period_kind_source": "SEC form type",
+      "fiscal_year": null,
+      "fiscal_quarter": null,
+      "normalization_status": "PRIMARY_PERIOD_END_AND_REPORT_KIND_ONLY"
+    },
+    {
+      "event_id": "a7e2fabf1ce4bd988cbef9ec",
+      "company_id": "nvidia",
+      "document_type": "10-Q",
+      "accession_number": "0001045810-26-000101",
+      "period_end": "2026-10-25",
       "period_source": "SEC submissions reportDate",
       "period_kind": "INTERIM_REPORT_PERIOD_END",
       "period_kind_source": "SEC form type",
