@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 
 const root = process.cwd();
 const dist = path.join(root, 'dist');
@@ -224,10 +225,7 @@ for (const marker of [
 for (const marker of [
   "NULL ≠ 0",
   "Actual ≠ Guidance",
-  "site/public/api/v2/projects/index.json",
-  "site/public/api/v2/entities/index.json",
-  "site/public/api/v2/events/index.json",
-  "site/public/api/v3/financial-database/index.json",
+  "site/public/data/workbench-projection.json",
   "linkedByEntity",
   "change_type",
   "activityProjection",
@@ -236,6 +234,19 @@ for (const marker of [
   "set:html={icon}",
 ]) {
   if (!component.includes(marker)) throw new Error('Canonical workbench contract is missing: ' + marker);
+}
+for (const [route, apiRoute, key] of [
+  ['projects', 'projects', 'projects'], ['companies', 'entities', 'entities'],
+  ['evidence', 'events', 'events'], ['facilities', 'facilities', 'facilities'],
+  ['financials', null, null],
+]) {
+  const page = fs.readFileSync(path.join(dist, route, 'index.html'), 'utf8');
+  const embedded = page.match(/<script[^>]*id="workbench-data"[^>]*>([\s\S]*?)<\/script>/)?.[1];
+  const expected = apiRoute == null ? financial.views.latest_actuals :
+    JSON.parse(fs.readFileSync(path.join(dist, 'api/v2', apiRoute, 'index.json'), 'utf8'))[key];
+  if (!embedded || !isDeepStrictEqual(JSON.parse(embedded).rows.map(row => row.raw), expected)) {
+    throw new Error('Workbench raw export does not match its canonical API: ' + route);
+  }
 }
 const earningsData = JSON.parse(fs.readFileSync(earningsApiPath, 'utf8'));
 const base = '/' + process.env.GITHUB_REPOSITORY.split('/')[1] + '/';
