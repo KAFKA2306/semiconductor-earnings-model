@@ -1,6 +1,6 @@
 {
   "schema_version": "earnings-ledger-publication.v1",
-  "generated_from_run_at": "2026-12-10T07:58:06.946762Z",
+  "generated_from_run_at": "2026-12-10T08:54:30.358909Z",
   "audit_status": "PASS",
   "accepted_events_total": 2,
   "ledger_accepted_events_total": 38,
