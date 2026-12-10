@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build a static, primary-source financial facts API from SEC Companyfacts."""
+"""Publish quarterly, annual, and research datasets from SEC Companyfacts."""
 
 from __future__ import annotations
 
@@ -13,16 +13,15 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Any
 
-try:
-    from src.sec_bulk import API_URLS, companyfacts_file, request_json
-except ModuleNotFoundError as exc:
-    if exc.name != "src":
-        raise
-    from sec_bulk import API_URLS, companyfacts_file, request_json
+from src.sec_bulk import API_URLS, companyfacts_file, request_json
 
 SEC_COMPANYFACTS = API_URLS["companyfacts"]
 SEC_SUBMISSIONS = API_URLS["submissions"]
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
+PROFIT_PATH = ROOT / "site/public/api/v1/semiconductor-profit/index.json"
+ONTOLOGY_PATH = ROOT / "data/ontology/financial_research_ontology.json"
+BENCHMARK_PATH = ROOT / "data/benchmark/earnings_review_sites.json"
+RESEARCH_PATH = ROOT / "site/public/api/v2/semiconductor-research/index.json"
 
 
 def run_dbt(work: Path, *command: str) -> None:
@@ -223,24 +222,116 @@ def publish_demand(args: argparse.Namespace) -> None:
     print(f"demand_api_companies={len(companies)} histories={sum(bool(company['quarters']) for company in companies)}")
 
 
+def build_annual_companies(
+    entities: list[dict[str, Any]], user_agent: str,
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    with TemporaryDirectory(prefix="sec-annual-") as temp:
+        work = Path(temp)
+        source, output = work / "input.json", work / "results.json"
+        companies = []
+        paths = set()
+        for entity in entities:
+            cik = int(entity["cik"])
+            path, retrieved_at = companyfacts_file(str(cik).zfill(10), user_agent, work, timeout=45)
+            paths.add(str(path))
+            companies.append({
+                "entity": entity, "path": str(path), "retrieved_at": retrieved_at,
+                "url": SEC_COMPANYFACTS.format(cik=cik),
+            })
+        source.write_text(json.dumps(companies, ensure_ascii=False), encoding="utf-8")
+        run_dbt(work, "run", "--select", "mart_semiconductor_resilience", "--vars", json.dumps({
+            "semiconductor_resilience_input": str(source),
+            "semiconductor_resilience_export": str(output),
+            "semiconductor_resilience_companyfacts": sorted(paths),
+        }))
+        result, = json.loads(output.read_text(encoding="utf-8"))
+    return result["companies"], result["scenarios"]
+
+
+def build_comparison(resilience: Path, profit: Path, benchmark: Path) -> dict[str, Any]:
+    with TemporaryDirectory(prefix="semiconductor-research-") as temp:
+        work = Path(temp)
+        output = work / "comparison.json"
+        run_dbt(work, "run", "--select", "mart_semiconductor_research_comparison", "--vars", json.dumps({
+            "semiconductor_research_resilience": str(resilience.resolve()),
+            "semiconductor_research_profit": str(profit.resolve()),
+            "semiconductor_research_benchmark": str(benchmark.resolve()),
+            "semiconductor_research_export": str(output),
+        }))
+        result, = json.loads(output.read_text(encoding="utf-8"))
+    return result
+
+
+def publish_research(resilience_path: Path) -> None:
+    comparison = build_comparison(resilience_path, PROFIT_PATH, BENCHMARK_PATH)
+    payload_core = {
+        "schema_version": "semiconductor-research-workbench.v2",
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "ontology": json.loads(ONTOLOGY_PATH.read_text(encoding="utf-8")),
+        **comparison,
+    }
+    payload = {**payload_core, "content_hash": content_hash(payload_core)}
+    write_json(RESEARCH_PATH, payload)
+    summary = comparison["summary"]
+    print(
+        f"semiconductor_research_workbench={summary['company_count']} "
+        f"facts={summary['reported_fact_count']} metrics={summary['derived_metric_count']} "
+        f"evaluations={summary['evaluation_count']} edges={summary['evidence_edge_count']}"
+    )
+
+
+def publish_resilience(args: argparse.Namespace) -> None:
+    if args.research_only:
+        publish_research(args.output / "index.json")
+        return
+    registry = json.loads(args.registry.read_text(encoding="utf-8"))
+    companies, scenarios = build_annual_companies(registry["entities"], args.user_agent)
+    generated_at = datetime.now(timezone.utc).isoformat()
+    payload_core = {
+        "schema_version": "semiconductor-resilience-api.v1",
+        "generated_at": generated_at,
+        "target": registry["target"],
+        "source_policy": "Only annual SEC 10-K Companyfacts are used. Liquid reserve is cash plus separately reported current investments. Retained earnings is displayed but never treated as spendable cash.",
+        "calculation_policy": {
+            "free_cash_flow": "operating cash flow - absolute capital expenditures",
+            "liquid_reserve": "cash and cash equivalents + short-term investments when separately reported",
+            "runway": "liquid reserve / annual cash burn when stressed free cash flow is negative; otherwise self-funding",
+            "warning": "Scenario outputs are deterministic sensitivities, not management guidance, forecasts, credit ratings, or bankruptcy probabilities.",
+        },
+        "scenarios": scenarios,
+        "companies": companies,
+    }
+    payload = {**payload_core, "content_hash": content_hash(payload_core)}
+    write_json(args.output / "index.json", payload)
+    write_company_files(args.output, companies)
+    if args.with_research:
+        publish_research(args.output / "index.json")
+    print(f"semiconductor_resilience_companies={len(companies)} complete={sum(bool(company['years']) for company in companies)}")
+
+
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Publish sourced SEC quarterly datasets.")
+    parser = argparse.ArgumentParser(description="Publish sourced SEC financial datasets.")
     modes = parser.add_subparsers(dest="dataset", required=True)
     for name, registry, output, handler in (
         ("primary", "data/primary/entities.json", "site/public/api/v1", publish_primary),
         ("profit", "data/primary/semiconductor_entities.json", "site/public/api/v1/semiconductor-profit", publish_profit),
         ("demand", "data/primary/entities.json", "site/public/api/v1/demand", publish_demand),
+        ("resilience", "data/primary/semiconductor_entities.json", "site/public/api/v1/semiconductor-resilience", publish_resilience),
     ):
         command = modes.add_parser(name)
         command.add_argument("--registry", type=Path, default=Path(registry))
         command.add_argument("--output", type=Path, default=Path(output))
         command.add_argument("--user-agent", default=os.getenv("SEC_USER_AGENT"))
         command.set_defaults(handler=handler)
+        if name == "resilience":
+            mode = command.add_mutually_exclusive_group()
+            mode.add_argument("--with-research", action="store_true")
+            mode.add_argument("--research-only", action="store_true")
     company_files = modes.add_parser("company-files", help="Materialize company files and flat facts from the published indexes.")
     company_files.add_argument("--output", type=Path, default=ROOT / "site/public/api/v1")
     company_files.set_defaults(handler=publish_company_files, user_agent=None)
     args = parser.parse_args()
-    if args.dataset != "company-files" and not args.user_agent:
+    if args.dataset != "company-files" and not getattr(args, "research_only", False) and not args.user_agent:
         raise SystemExit("SEC_USER_AGENT is required; do not use an unidentified or browser-shaped identity")
     args.handler(args)
 
