@@ -2321,7 +2321,7 @@ jobs:
     - name: Build Financial Database v3 with NAND operating KPIs
       run: uv run python -m src.io.api financial-database --with-star
     - name: Build and audit same-period model snapshot
-      run: uv run python src/build_model_snapshot.py --audit-output site/public/data/quant-audit.json
+      run: uv run python -m src.io.api quant-audit --audit-output site/public/data/quant-audit.json
     - name: Collect primary AI infrastructure evidence
       env:
         SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}

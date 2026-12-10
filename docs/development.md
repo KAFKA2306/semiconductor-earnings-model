@@ -108,7 +108,7 @@ uv run python -m src.io.api resilience --with-research
 uv run python -m src.io.api demand
 uv run python src/update_nand_kpis.py --offline
 uv run python -m src.io.api financial-database --with-star
-uv run python src/build_model_snapshot.py --audit-output site/public/data/quant-audit.json
+uv run python -m src.io.api quant-audit --audit-output site/public/data/quant-audit.json
 uv run python src/check_data_platform_standard.py
 uv run --with "mcp>=2,<3" python src/check_mcp_contract.py
 uv run python -m pytest -q

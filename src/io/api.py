@@ -6,13 +6,15 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import logging
 import os
 import sqlite3
 import subprocess
 from datetime import datetime, timezone
+from decimal import Decimal
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from typing import Any
+from typing import Any, TypedDict
 
 from src.sec_bulk import API_URLS, companyfacts_file, request_json
 
@@ -748,6 +750,186 @@ def publish_financial_database(args: argparse.Namespace) -> None:
         publish_star()
 
 
+logger = logging.getLogger("primary_facts_graph")
+GRAPH_VERSION = "primary-facts-graph.v1"
+
+
+class AuditState(TypedDict, total=False):
+    snapshot: dict[str, Any]
+    snapshot_hash: str
+    normalized: dict[str, Any]
+    audit: dict[str, Any]
+    events: list[dict[str, Any]]
+    status: str
+
+
+def _event(state: AuditState, node: str, status: str, **fields: Any) -> list[dict[str, Any]]:
+    event = {"node": node, "status": status, "event_index": len(state.get("events", [])), **fields}
+    logger.info("graph_node_%s", status, extra={"node": node, **fields})
+    return [*state.get("events", []), event]
+
+
+def validate_snapshot(state: AuditState) -> AuditState:
+    snapshot = state["snapshot"]
+    required = {"schema_version", "as_of", "primary_api_generated_at", "primary_api_content_hash", "primary_period", "sources", "selection_rule"}
+    errors = sorted(required - snapshot.keys())
+    sources = snapshot.get("sources", [])
+    if not sources:
+        errors.append("sources must not be empty")
+    source_required = {
+        "id",
+        "period_start",
+        "period_end",
+        "operating_cash_flow_usd",
+        "capital_expenditures_usd",
+        "operating_cash_flow_fact_tag",
+        "capital_expenditures_fact_tag",
+        "operating_cash_flow_accession",
+        "capital_expenditures_accession",
+        "operating_cash_flow_source_url",
+        "capital_expenditures_source_url",
+        "source_api_url",
+        "source_kind",
+    }
+    ids: set[str] = set()
+    periods: set[tuple[str, str]] = set()
+    for index, source in enumerate(sources):
+        missing = sorted(source_required - source.keys())
+        if missing:
+            errors.append(f"source[{index}] missing primary fields: {','.join(missing)}")
+            continue
+        if source["id"] in ids:
+            errors.append(f"duplicate source id: {source['id']}")
+        ids.add(source["id"])
+        periods.add((source["period_start"], source["period_end"]))
+        for key in ("operating_cash_flow_usd", "capital_expenditures_usd"):
+            if isinstance(source[key], bool) or not isinstance(source[key], int):
+                errors.append(f"source[{index}] {key} must be an integer USD fact")
+    if len(periods) > 1:
+        errors.append("sources must cover one common reported period")
+    if any(source.get("operating_cash_flow_usd", 0) == 0 for source in sources):
+        errors.append("operating cash flow must not be zero")
+    valid = not errors
+    return {
+        **state,
+        "snapshot_hash": content_hash(snapshot),
+        "audit": {"valid_input": valid, "errors": errors, "graph_version": GRAPH_VERSION},
+        "status": "validated" if valid else "blocked",
+        "events": _event(state, "validate_snapshot", "success" if valid else "blocked", errors=errors),
+    }
+
+
+def aggregate_cash(sources: list[dict[str, Any]]) -> tuple[dict[str, Any], dict[str, Any]]:
+    with TemporaryDirectory(prefix="quarterly-cash-audit-") as temp:
+        work = Path(temp)
+        source = work / "cash.ndjson"
+        output = work / "summary.json"
+        with source.open("w", encoding="utf-8") as port:
+            for row in sources:
+                port.write(json.dumps({
+                    key: row[key] for key in (
+                        "operating_cash_flow_usd", "capital_expenditures_usd",
+                        "capital_expenditures_fact_tag",
+                    )
+                }) + "\n")
+        run_dbt(work, "run", "--select", "mart_quarterly_cash_audit", "--vars", json.dumps({
+            "quarterly_cash_input": str(source), "quarterly_cash_export": str(output),
+        }))
+        result, = json.loads(output.read_text(encoding="utf-8"))
+    result = result["record"]
+    audit = result.pop("cash_audit")
+    if "capital_expenditures_total_usd" in result:
+        result["capital_expenditures_to_operating_cash_flow"] = str(
+            Decimal(result["capital_expenditures_total_usd"])
+            / Decimal(result["operating_cash_flow_total_usd"])
+        )
+    return result, audit
+
+
+def audit_cash_snapshot(state: AuditState) -> AuditState:
+    normalized, audit = aggregate_cash(state["snapshot"]["sources"])
+    state = {
+        **state,
+        "normalized": normalized,
+        "events": _event(state, "normalize_metrics", "success", metric_count=len(normalized)),
+    }
+    return {
+        **state,
+        "audit": {**state["audit"], **audit},
+        "status": "audited",
+        "events": _event(state, "audit_facts", "success", finding_count=len(audit["findings"])),
+    }
+
+
+def finish(state: AuditState) -> AuditState:
+    return {
+        **state,
+        "status": state.get("status", "blocked"),
+        "events": _event(state, "finish", "success", final_status=state.get("status", "blocked")),
+    }
+
+
+def run_audit(snapshot: dict[str, Any]) -> AuditState:
+    state = validate_snapshot({"snapshot": snapshot, "events": []})
+    if state["audit"]["valid_input"]:
+        state = audit_cash_snapshot(state)
+    return finish(state)
+
+
+def select_facts(api_path: Path) -> tuple[dict[str, Any], dict[str, str], list[dict[str, Any]]]:
+    with TemporaryDirectory(prefix="primary-facts-snapshot-") as temp:
+        work = Path(temp)
+        output = work / "selection.json"
+        run_dbt(work, "run", "--select", "mart_primary_facts_snapshot", "--vars", json.dumps({
+            "primary_snapshot_input": str(api_path.resolve()), "primary_snapshot_export": str(output),
+        }))
+        selection, = json.loads(output.read_text(encoding="utf-8"))
+    periods = selection["periods"]
+    if not periods:
+        raise SystemExit("no common reported quarter")
+    if len(periods) != 1:
+        raise SystemExit(f"ambiguous common quarters: {[(r['start'], r['end']) for r in periods]}")
+    sources = selection["sources"]
+    if not sources:
+        raise SystemExit("no primary facts selected")
+    return selection["header"], periods[0], sources
+
+
+def write_audit(snapshot: dict[str, Any], destination: Path) -> None:
+    result = run_audit(snapshot)
+    if result["status"] == "blocked" or not result["audit"].get("valid_input"):
+        raise SystemExit("quant audit blocked: " + "; ".join(result["audit"].get("errors", [])))
+    write_json(destination, result)
+
+
+def publish_quant_audit(args: argparse.Namespace) -> None:
+    if args.audit_output:
+        logging.basicConfig(level=logging.INFO, format="%(message)s")
+    if args.snapshot:
+        saved = load(args.snapshot)
+        snapshot = saved.get("snapshot", saved)
+        if snapshot is not saved and saved.get("snapshot_hash") != content_hash(snapshot):
+            raise SystemExit("quant audit blocked: saved snapshot hash mismatch")
+        write_audit(snapshot, args.audit_output)
+        return
+
+    api, period, sources = select_facts(args.api)
+
+    snapshot = {
+        "schema_version": "primary-facts-snapshot.v1",
+        "as_of": datetime.now(timezone.utc).isoformat(),
+        "primary_api_generated_at": api["generated_at"],
+        "primary_api_content_hash": api["content_hash"],
+        "primary_period": period,
+        "sources": sources,
+        "selection_rule": "one unique largest cohort of public companies with exact quarterly primary facts; ambiguous cohorts stop the build",
+    }
+    write_json(args.output, snapshot)
+    if args.audit_output:
+        write_audit(snapshot, args.audit_output)
+    print(f"facts_snapshot_sources={len(sources)} period={period['start']}..{period['end']}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     modes = parser.add_subparsers(dest="dataset", required=True)
@@ -777,7 +959,15 @@ def main() -> None:
     database.add_argument("--input", type=Path)
     database.add_argument("--output", type=Path)
     database.set_defaults(handler=publish_financial_database, user_agent=None)
+    quant = modes.add_parser("quant-audit", help="Publish and audit a snapshot of same-quarter primary facts.")
+    quant.add_argument("--api", type=Path, default=Path("site/public/api/v1/index.json"))
+    quant.add_argument("--output", type=Path, default=Path("data/quant_audit/semiconductor_latest.json"))
+    quant.add_argument("--snapshot", type=Path, help="Audit a saved snapshot or published audit without rebuilding it")
+    quant.add_argument("--audit-output", type=Path)
+    quant.set_defaults(handler=publish_quant_audit)
     args = parser.parse_args()
+    if args.dataset == "quant-audit" and args.snapshot is not None and args.audit_output is None:
+        quant.error("--snapshot requires --audit-output")
     if args.dataset == "financial-database" and not args.annual_analysis and (args.input is not None or args.output is not None):
         database.error("--input and --output require --annual-analysis")
     if args.dataset in {"primary", "profit", "demand", "resilience"} and not getattr(args, "research_only", False) and not args.user_agent:
