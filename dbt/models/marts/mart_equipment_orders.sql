@@ -8,12 +8,28 @@ with eligible as (
         ('sk-hynix','SK hynix','buyer'), ('JP:285A','キオクシア','buyer'),
         ('samsung-electronics','Samsung Electronics','buyer'), ('US:MU','Micron','buyer')
     ) t(entity_id, company, side)
+), source_observations as (
+    select * from {{ ref('stg_infrastructure_ledger__orders_backlog') }}
+), observations as (
+    select * exclude (nand_new_equipment_sales_share_pct)
+    from source_observations
+    union all
+    select * exclude (nand_new_equipment_sales_share_pct) replace (
+        record_id || ':nand_calculated' as record_id,
+        'nand' as end_market,
+        (value * nand_new_equipment_sales_share_pct / 100)::decimal(24, 6) as value,
+        'calculated' as basis,
+        'SPE新規装置売上の概算。開示合計×丸め表示のNAND構成比（受注・受注残ではない）' as definition
+    )
+    from source_observations
+    where metric = 'equipment_revenue' and basis = 'reported'
+        and nand_new_equipment_sales_share_pct between 0 and 100
 ), editions as (
     select *, date_trunc('quarter', period_end)::date as quarter,
         metric in ('equipment_backlog', 'capex_commitment') as is_balance_metric,
         struct_pack(entity := entity_id, side := side, segment := segment,
             end_market := end_market, frequency := frequency, currency := currency, unit := unit) as reporting_scope
-    from {{ ref('stg_infrastructure_ledger__orders_backlog') }}
+    from observations
     where quality_flag = 'primary_source_extracted'
         and metric is not null and (value is not null or null_reason = 'not_disclosed') and source_url is not null and published_at is not null
         and period_end is not null and definition is not null and source_locator is not null
