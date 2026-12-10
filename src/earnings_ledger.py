@@ -15,6 +15,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from html.parser import HTMLParser
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -99,6 +100,26 @@ def write_ndjson(path: Path, rows: list[dict[str, Any]]) -> None:
     rows = sorted(rows, key=lambda r: (r.get("published_at", ""), r.get("event_id", "")))
     text = "".join(json.dumps(r, ensure_ascii=False, sort_keys=True) + "\n" for r in rows)
     path.write_text(text, encoding="utf-8")
+
+
+def merge_ledger(
+    events: list[dict[str, Any]], new_events: list[dict[str, Any]],
+    rejected: list[dict[str, Any]], new_rejected: list[dict[str, Any]],
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    if not __package__:
+        sys.path.insert(0, str(ROOT))
+    from src.io.api import run_dbt
+
+    with TemporaryDirectory(prefix="earnings-merge-") as temp:
+        work = Path(temp)
+        source, output = work / "ledger.json", work / "merged.json"
+        source.write_text(json.dumps([events, new_events, rejected, new_rejected],
+                                     ensure_ascii=False), encoding="utf-8")
+        run_dbt(work, "run-operation", "export_merged_earnings_ledger", "--args", json.dumps({
+            "source": str(source), "output": str(output),
+        }), stdout=sys.stderr, env={"DBT_SEND_ANONYMOUS_USAGE_STATS": "false"})
+        merged, = json.loads(output.read_text(encoding="utf-8"))
+    return merged["accepted"], merged["rejected"]
 
 
 def request_bytes(url: str, user_agent: str, retries: int = 3, timeout: int = 30) -> bytes:
@@ -486,15 +507,7 @@ def run(now: datetime | None = None, audit_only: bool = False) -> int:
                         "error": f"{type(exc).__name__}: {exc}",
                     }
                 )
-        event_map = {e["event_id"]: e for e in events}
-        for e in new_events:
-            event_map[e["event_id"]] = e
-        rejected_map = {e["event_id"]: e for e in rejected}
-        for e in new_rejected:
-            if e["event_id"] not in event_map:
-                rejected_map[e["event_id"]] = e
-        events = list(event_map.values())
-        rejected = list(rejected_map.values())
+        events, rejected = merge_ledger(events, new_events, rejected, new_rejected)
         write_ndjson(EVENTS_PATH, events)
         write_ndjson(REJECTED_PATH, rejected)
     else:

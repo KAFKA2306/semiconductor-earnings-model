@@ -138,3 +138,33 @@ from ({{ companies }}) company, lateral json_each(
     {% endset %}
     {% do run_query(query) %}
 {% endmacro %}
+
+{% macro export_merged_earnings_ledger(source, output) %}
+    {% set query %}
+        copy (
+            with batches as (
+                select batch.key::integer as batch, item.key::bigint as ordinal, item.value as record,
+                    case when json_type(item.value, '$.event_id') = 'VARCHAR' then item.value->>'event_id'
+                         else error('Missing or invalid earnings event_id') end as event_id
+                from read_text('{{ source | replace("'", "''") }}') source,
+                    lateral json_each(content::json) batch, lateral json_each(batch.value) item
+            ), eligible as (
+                select *, batch < 2 as accepted
+                from batches
+                where batch < 3 or not exists (
+                    select 1 from batches prior where prior.batch < 2 and prior.event_id = batches.event_id
+                )
+            ), merged as (
+                select accepted, event_id,
+                    first(record order by batch desc, ordinal desc) as record,
+                    min(row(batch, ordinal)) as first_position
+                from eligible
+                group by accepted, event_id
+            )
+            select coalesce(list(record order by first_position) filter (where accepted), []) as accepted,
+                coalesce(list(record order by first_position) filter (where not accepted), []) as rejected
+            from merged
+        ) to '{{ output | replace("'", "''") }}' (format json, array true)
+    {% endset %}
+    {% do run_query(query) %}
+{% endmacro %}
