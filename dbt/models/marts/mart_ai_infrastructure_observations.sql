@@ -3,12 +3,22 @@
 {% set export_path = var('ai_infrastructure_view_export', '') %}
 {% set export_query %}
 copy (
-    select json_object(
-        'schema_version', 'ai-infrastructure-view.v2',
-        'comparison_rule', 'Only observations with the same concept_id, unit and compatible period definition may be compared. SEC PaymentsToAcquirePropertyPlantAndEquipment is cash PP&E and is not interchangeable with company-reported total CapEx.',
-        'observations', coalesce(list(record order by ordinal) filter (where kind = 'observation'), [])
-    ) as publication, first(record) filter (where kind = 'coverage') as coverage
-    from {% raw %}{{ this }}{% endraw %}
+    with outputs as (
+        select json_object(
+            'schema_version', 'ai-infrastructure-view.v2',
+            'comparison_rule', 'Only observations with the same concept_id, unit and compatible period definition may be compared. SEC PaymentsToAcquirePropertyPlantAndEquipment is cash PP&E and is not interchangeable with company-reported total CapEx.',
+            'observations', coalesce(list(record order by ordinal) filter (where kind = 'observation'), [])
+        ) as publication, first(record) filter (where kind = 'coverage') as coverage
+        from {% raw %}{{ this }}{% endraw %}
+    )
+    select publication, case
+        when (coverage->>'company_count')::integer < 10
+            or not list_has_all((coverage->'domains')::varchar[], ['compute', 'memory', 'network', 'power'])
+        then error(format('coverage incomplete: companies={}, domains=[{}]',
+            coverage->>'company_count',
+            coalesce(array_to_string(list_transform((coverage->'domains')::varchar[], lambda d: '''' || d || ''''), ', '), '')))
+        else coverage end as coverage
+    from outputs
 ) to '{{ export_path | replace("'", "''") }}' (format json, array true)
 {% endset %}
 {{ config(post_hook=[

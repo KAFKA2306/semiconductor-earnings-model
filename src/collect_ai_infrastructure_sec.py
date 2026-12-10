@@ -59,7 +59,6 @@ def collect() -> dict:
     with TemporaryDirectory(prefix="sec-cash-ppe-") as temp:
         work = Path(temp)
         context = work / "companies.ndjson"
-        source_hashes = {}
         paths = []
         with context.open("w", encoding="utf-8") as port:
             for ordinal, (ticker, (cik, entity)) in enumerate(COMPANIES.items()):
@@ -67,37 +66,19 @@ def collect() -> dict:
                 path = path.resolve()
                 paths.append(str(path))
                 with path.open("rb") as source:
-                    source_hashes[ticker] = hashlib.file_digest(source, "sha256").hexdigest()
+                    sha256 = hashlib.file_digest(source, "sha256").hexdigest()
                 port.write(json.dumps({
                     "company_ordinal": ordinal, "ticker": ticker, "entity": entity,
                     "cik": f"{cik:010d}", "source_url": source_url(cik),
-                    "source_sha256": source_hashes[ticker], "path": str(path),
+                    "source_sha256": sha256, "path": str(path),
                 }, ensure_ascii=False) + "\n")
-        result = dbt_rows("mart_ai_infrastructure_sec_cash_ppe", {
+        result, = dbt_rows("mart_ai_infrastructure_sec_cash_ppe", {
             "ai_infrastructure_sec_context": str(context),
             "ai_infrastructure_sec_companyfacts": paths,
             "ai_infrastructure_sec_concept": CONCEPT,
             "ai_infrastructure_sec_concept_id": CONCEPT_ID,
         }, "ai_infrastructure_sec_export")
-    groups = {row["company_ordinal"]: row["records"] for row in result}
-    observations = []
-    for ordinal, ticker in enumerate(COMPANIES):
-        rows = groups.get(ordinal, [])
-        if len(rows) < 4:
-            raise ValueError(
-                f"{ticker}: only {len(rows)} complete quarterly cash-PP&E observations"
-            )
-        observations.extend(rows)
-    return {
-        "schema_version": "ai-infrastructure-sec-cash-ppe.v2",
-        "publisher": "U.S. Securities and Exchange Commission",
-        "source_api": "SEC Company Facts",
-        "concept": CONCEPT,
-        "concept_id": CONCEPT_ID,
-        "company_count": len({row["ticker"] for row in observations}),
-        "observations": observations,
-        "source_hashes": source_hashes,
-    }
+    return result["publication"]
 
 
 def build(manual_path: Path, sec_path: Path, output_dir: Path) -> None:
@@ -106,10 +87,6 @@ def build(manual_path: Path, sec_path: Path, output_dir: Path) -> None:
         "ai_infrastructure_regulatory_input": str(sec_path.resolve()),
     }, "ai_infrastructure_view_export")
     coverage = result["coverage"]
-    required = {"compute", "memory", "network", "power"}
-    companies, domains = coverage["company_count"], coverage["domains"]
-    if companies < 10 or not required.issubset(domains):
-        raise ValueError(f"coverage incomplete: companies={companies}, domains={domains}")
     output_dir.mkdir(parents=True, exist_ok=True)
     (output_dir / "index.json").write_text(json.dumps(result["publication"], ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     (output_dir / "coverage.json").write_text(json.dumps(coverage, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
