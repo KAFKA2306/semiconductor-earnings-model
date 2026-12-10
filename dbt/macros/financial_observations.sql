@@ -115,24 +115,44 @@ from ({{ companies }}) company, lateral json_each(
     {% endfor %}
 {% endmacro %}
 
-{% macro export_google_sheets_memberships(source, output) %}
+{% macro export_google_sheets_tables(source, output) %}
     {% set query %}
         copy (
-            select (item.value->>'sheet')::bigint as sheet, (item.value->>'source_row')::bigint as source_row,
+            with fields as (
+                select sheet.key::bigint as sheet, sheet.value->>'name' as sheet_name,
+                    data_row.key::bigint + 2 as source_row, header.key::bigint as column_number,
+                    json_extract_string(header.value, '$') as column_name,
+                    json_extract(data_row.value, '/' || header.key) as cell
+                from read_text('{{ source | replace("'", "''") }}'),
+                    lateral json_each(content::json) sheet,
+                    lateral json_each(sheet.value->'cells') data_row,
+                    lateral json_each(sheet.value->'headers') header
+                where (json_extract_string(header.value, '$')) <> ''
+            ), unique_fields as (
+                select sheet, sheet_name, source_row, column_name, min(column_number) as first_column,
+                    last(cell order by column_number) as cell
+                from fields
+                group by sheet, sheet_name, source_row, column_name
+            ), rows as (
+                select sheet, sheet_name, source_row,
+                    to_json(map(list(column_name order by first_column), list(cell order by first_column))) as row
+                from unique_fields
+                group by sheet, sheet_name, source_row
+                having count(*) filter (where cell is not null and cell <> 'null'::json) > 0
+            )
+            select sheet, source_row, row,
                 coalesce(nullif(row->'company_name', 'null'::json), nullif(row->'security_name', 'null'::json),
                     row->'name') as company_name,
-                json_object(
+                case when sheet_name in ('index_membership', 'us_index_master') then json_object(
                     'index_name', coalesce(nullif(row->'index_name', 'null'::json), row->'index'),
-                    'as_of_date', item.value->'as_of_date',
                     'security_ticker_or_code', coalesce(nullif(row->'security_ticker_or_code', 'null'::json),
                         nullif(row->'ticker', 'null'::json), row->'security_code'),
                     'security_name', row->'security_name',
                     'source_url', coalesce(nullif(row->'source_url', 'null'::json), nullif(row->'url', 'null'::json),
                         nullif(row->'original_source_url', 'null'::json), row->'source'),
                     'verification_status', row->'verification_status'
-                ) as membership
-            from read_text('{{ source | replace("'", "''") }}'), lateral json_each(content::json) item,
-                lateral (select item.value->'row' as row)
+                ) end as membership
+            from rows
             order by sheet, source_row
         ) to '{{ output | replace("'", "''") }}' (format json, array true)
     {% endset %}

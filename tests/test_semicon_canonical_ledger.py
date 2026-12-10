@@ -79,6 +79,8 @@ def test_round_trip_and_validation(tmp_path: Path):
     root = empty_root(tmp_path)
     report, payload = build_import(snapshot(), root=root)
     assert report["conflicts"] == 0 and report["invalid_rows"] == 0
+    facility_source, = payload["facilities"][0]["provenance"]
+    assert (facility_source["sheet_name"], facility_source["source_row"]) == ("Facilities", 2)
     persist_import(snapshot(), payload, root=root)
     build_project_analysis(root)
     projection = build_projection(root)
