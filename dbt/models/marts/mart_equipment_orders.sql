@@ -103,7 +103,8 @@ with eligible as (
         select case when b.currency in ('JPY', 'KRW') then 100 else 1 end as display_divisor
     ) display_scale
 ), latest_quarter as (
-    select max(quarter) as quarter from comparisons where frequency = 'quarter' and value is not null
+    select max(quarter) as quarter from comparisons
+    where frequency = 'quarter' and value is not null and (is_balance_metric or metric = 'new_orders')
 ), coverage as (
     select e.entity_id, e.company, e.side, l.quarter,
         count(*) filter (where c.value is not null and c.is_balance_metric) > 0 as observed_balance,
