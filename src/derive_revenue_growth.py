@@ -352,38 +352,44 @@ def audit_growth(doc: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=("actuals", "audit-yoy-duration", *GROWTH_OUTPUTS))
-    mode = parser.parse_args().mode
+def collect_companyfacts(metrics_doc: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    if __package__:
+        from .extract_verified_sec import request_json
+    else:
+        from extract_verified_sec import request_json
+
+    user_agent = os.environ.get("SEC_USER_AGENT", "")
+    payloads: dict[str, dict[str, Any]] = {}
+    for metric in metrics_doc.get("metrics", []):
+        source_url = str(metric.get("source_url") or "")
+        if source_url and source_url not in payloads:
+            if not user_agent.strip():
+                raise RuntimeError("SEC_USER_AGENT must not be empty")
+            parsed = urlparse(source_url)
+            if parsed.scheme != "https" or parsed.netloc != "data.sec.gov" or not parsed.path.startswith("/api/xbrl/companyfacts/CIK"):
+                raise RuntimeError(f"non-primary SEC Company Facts URL rejected: {source_url}")
+            payloads[source_url] = request_json(source_url, user_agent)
+    return payloads
+
+
+def run_mode(
+    mode: str,
+    inputs: tuple[dict[str, Any], dict[str, Any]] | None = None,
+    payloads: dict[str, dict[str, Any]] | None = None,
+) -> int:
     if mode == "audit-yoy-duration":
         result = audit_growth(load_json(GROWTH_OUTPUTS["yoy"]))
         DURATION_OUTPUT.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         print(json.dumps(result, ensure_ascii=False))
         return 0 if result["status"] == "PASS" else 1
-    metrics_doc = load_json(METRICS_PATH)
-    lineage_doc = load_json(LINEAGE_PATH)
+    metrics_doc, lineage_doc = inputs if inputs is not None else (load_json(METRICS_PATH), load_json(LINEAGE_PATH))
     if mode == "persisted":
         result = derive_persisted_growth(
             metrics_doc, lineage_doc, load_json(MANIFEST_PATH), load_ndjson(ACTUALS_PATH),
         )
     else:
-        if __package__:
-            from .extract_verified_sec import request_json
-        else:
-            from extract_verified_sec import request_json
-
-        user_agent = os.environ.get("SEC_USER_AGENT", "")
-        payloads: dict[str, dict[str, Any]] = {}
-        for metric in metrics_doc.get("metrics", []):
-            source_url = str(metric.get("source_url") or "")
-            if source_url and source_url not in payloads:
-                if not user_agent.strip():
-                    raise RuntimeError("SEC_USER_AGENT must not be empty")
-                parsed = urlparse(source_url)
-                if parsed.scheme != "https" or parsed.netloc != "data.sec.gov" or not parsed.path.startswith("/api/xbrl/companyfacts/CIK"):
-                    raise RuntimeError(f"non-primary SEC Company Facts URL rejected: {source_url}")
-                payloads[source_url] = request_json(source_url, user_agent)
+        if payloads is None:
+            payloads = collect_companyfacts(metrics_doc)
         if mode == "actuals":
             actuals, issues = build_actuals(metrics_doc, lineage_doc, payloads)
             ACTUALS_PATH.write_text("".join(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n" for row in actuals), encoding="utf-8")
@@ -398,6 +404,20 @@ def main() -> int:
     )
     print(json.dumps(result, ensure_ascii=False))
     return 0 if result["status"] == "PASS" else 1
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("mode", choices=("batch", "actuals", "audit-yoy-duration", *GROWTH_OUTPUTS))
+    mode = parser.parse_args().mode
+    if mode != "batch":
+        return run_mode(mode)
+    inputs = (load_json(METRICS_PATH), load_json(LINEAGE_PATH))
+    payloads = collect_companyfacts(inputs[0])
+    for step in ("actuals", "persisted", "yoy", "audit-yoy-duration", "qoq"):
+        if code := run_mode(step, inputs, payloads):
+            return code
+    return 0
 
 
 if __name__ == "__main__":

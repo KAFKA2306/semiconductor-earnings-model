@@ -2764,9 +2764,10 @@ jobs:
       env:
         UV_OFFLINE: 'true'
       run: python -m pytest -q tests/test_verified_revenue_growth.py
-    - name: Build persisted verified actual ledger with retry
+    - name: Build and audit verified growth from one SEC snapshot
       env:
         SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}
+        UV_OFFLINE: 'true'
       shell: bash
       run: |
         set -u
@@ -2774,48 +2775,12 @@ jobs:
           echo "Repository variable SEC_USER_AGENT is required."
           exit 1
         fi
-        ok=0
         for attempt in 1 2 3; do
-          echo "Verified revenue actual ledger attempt ${attempt}/3"
-          if uv run --no-project python src/derive_revenue_growth.py actuals; then
-            ok=1
-            break
-          fi
+          echo "Verified revenue growth attempt ${attempt}/3"
+          if uv run --no-project python src/derive_revenue_growth.py batch; then exit 0; fi
           if [ "$attempt" -lt 3 ]; then sleep $((attempt * 30)); fi
         done
-        if [ "$ok" -ne 1 ]; then exit 1; fi
-    - name: Derive persisted-ledger QoQ and YoY without network access
-      env:
-        UV_OFFLINE: 'true'
-      run: uv run --no-project python src/derive_revenue_growth.py persisted
-    - name: Derive verified YoY with retry
-      env:
-        SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}
-      shell: bash
-      run: |
-        set -u
-        ok=0
-        for attempt in 1 2 3; do
-          echo "Verified revenue YoY attempt ${attempt}/3"
-          if python src/derive_revenue_growth.py yoy; then ok=1; break; fi
-          if [ "$attempt" -lt 3 ]; then sleep $((attempt * 30)); fi
-        done
-        if [ "$ok" -ne 1 ]; then exit 1; fi
-    - name: Audit YoY duration and provenance contract
-      run: uv run --no-project python src/derive_revenue_growth.py audit-yoy-duration
-    - name: Derive verified QoQ with retry
-      env:
-        SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}
-      shell: bash
-      run: |
-        set -u
-        ok=0
-        for attempt in 1 2 3; do
-          echo "Verified revenue QoQ attempt ${attempt}/3"
-          if python src/derive_revenue_growth.py qoq; then ok=1; break; fi
-          if [ "$attempt" -lt 3 ]; then sleep $((attempt * 30)); fi
-        done
-        if [ "$ok" -ne 1 ]; then exit 1; fi
+        exit 1
     - name: Persist verified growth artifacts on main
       if: github.event_name == 'push' && github.ref == 'refs/heads/main'
       shell: bash
