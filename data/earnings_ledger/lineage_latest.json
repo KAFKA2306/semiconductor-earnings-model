@@ -1,16 +1,16 @@
 {
   "schema_version": "earnings-ledger-lineage.v2",
-  "generated_from_run_at": "2026-12-10T16:54:32.891335Z",
+  "generated_from_run_at": "2026-12-10T20:55:03.781913Z",
   "status": "PASS",
   "artifacts": [
     {
       "path": "data/earnings_ledger/events.ndjson",
-      "sha256": "3553139724c4897b186a4bd6d068ca2a14a9622dbac2c22b617f13767861c701",
+      "sha256": "97247f2dcd27f4611528eb8c9a80aa070e94ecf2fabbf9ed70fd86140d090df6",
       "size_bytes": 21760
     },
     {
       "path": "data/earnings_ledger/rejected.ndjson",
-      "sha256": "102ec4cf32f67a19d63b7180fab80243e54daa28814b27fbaaebe7749b8e4ce1",
+      "sha256": "8e402dc709921a906fecc6c41a7a21ff1c2473f8f92971d74deff31a218c41b2",
       "size_bytes": 517386
     },
     {
@@ -20,47 +20,47 @@
     },
     {
       "path": "data/earnings_ledger/state.json",
-      "sha256": "743e5f9caa83a5b3e10a5a7b283b8e820c20ad2dc9194147b169a49fbabbe84e",
+      "sha256": "b30b7fe95cfbe04494629a2c75f4c8b7576cee1cc650b7f3c553ede069e33777",
       "size_bytes": 270
     },
     {
       "path": "data/earnings_ledger/audit_latest.json",
-      "sha256": "9dbe8d8e84c7a8f28d5844705c55e3d86b1725e715af2721c946cf155b7cd70e",
+      "sha256": "e2922e902f71aa569d737477f38fdff38dfec38267d0490c10adc7a5ffdee65d",
       "size_bytes": 3076
     },
     {
       "path": "data/earnings_ledger/publication_latest.json",
-      "sha256": "06721b15c543ced56dbf7dc9f971af4393a8234e539821c37405b57e53040b2b",
+      "sha256": "8fe297148a51c173b6ce1844d0d8adbdee84ff90efa62e385bc30f0854d8c164",
       "size_bytes": 1562
     },
     {
       "path": "data/earnings_ledger/source_state.json",
-      "sha256": "f32c2d7143c424a6505d452134965523acd47e4c785e5dc7cfb0daaa6880b568",
+      "sha256": "a76d8ca5026105797fa2e019bb2107cda4cea7dd2e6c99664b11bc1bb266e08e",
       "size_bytes": 6700
     },
     {
       "path": "data/earnings_ledger/semantic_duplicate_audit_latest.json",
-      "sha256": "77404c25a3335723a6636fa7209f5ee3980cb80c3bc443929d8fe833d3917e10",
+      "sha256": "8035f34d41934341f82a46ba7748ba240d7df8f0eeafb7d90343e68101fcfc73",
       "size_bytes": 529
     },
     {
       "path": "data/earnings_ledger/period_normalization_latest.json",
-      "sha256": "5de010e99f2baf10f80352d89f54cb30dd77bd224dd000f32258f608a1d0f4cf",
+      "sha256": "21fa944304de35aa9457a797823427347f6c78cfc9a168ddbcf76efde4acffd7",
       "size_bytes": 7721
     },
     {
       "path": "data/earnings_ledger/accounting_basis_audit_latest.json",
-      "sha256": "724e0b41e3113cff36a85fba4cbdfe2f1d84d22b7d4bfadd095a3cb03f6db7ac",
+      "sha256": "7872fa9e400312e7d7fb3c9ff321ffde607930665439f07b69d1322b15bacb0d",
       "size_bytes": 18775
     },
     {
       "path": "data/earnings_ledger/rejection_reason_audit_latest.json",
-      "sha256": "19bc15583312acee0ab556a64f049ef50fda034457c4f8bb4ddaf89b5079d3af",
+      "sha256": "b02b4d8364dcd4a078a8bf9947ffbbc2b0c2b379d28c1db7d73dc96d152059a3",
       "size_bytes": 2020
     },
     {
       "path": "data/earnings_ledger/published_at_audit_latest.json",
-      "sha256": "d92df87a3f8c57497617640aaa1e1e6f1d9f7aa3a710e55f6d9dc522e5ea2ba7",
+      "sha256": "b2cc6472d3e18050d6b14838c16780c0764e2f36e6f23ea2fce42cf963804205",
       "size_bytes": 15969
     },
     {
