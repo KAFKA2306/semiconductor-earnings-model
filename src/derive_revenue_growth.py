@@ -151,21 +151,29 @@ def sec_metric_is_eligible(metric: dict[str, Any], growth_type: str) -> bool:
             and parsed.path.startswith("/api/xbrl/companyfacts/CIK"))
 
 
-def select_sec_periods(metrics: list[dict[str, Any]], payloads: dict[str, dict[str, Any]], growth_type: str) -> dict[int, dict[str, Any]]:
+def select_sec_periods(
+    metrics: list[dict[str, Any]], payloads: dict[str, dict[str, Any]], growth_types: tuple[str, ...],
+) -> dict[str, dict[int, dict[str, Any]]]:
     available = []
     facts = []
-    results = {}
+    results: dict[str, dict[int, dict[str, Any]]] = {growth_type: {} for growth_type in growth_types}
+    result_slots: list[tuple[str, int]] = []
     seen: set[tuple[str, Any, Any]] = set()
     for index, metric in enumerate(metrics):
         source_url = metric.get("source_url")
-        if not sec_metric_is_eligible(metric, growth_type):
-            code = "UNSAFE_CURRENT_METRIC"
-        elif payloads.get(source_url) is None:
-            code = "MISSING_COMPANYFACTS_PAYLOAD"
-        else:
-            code = None
-        if code:
-            results[index] = {"kind": "issues", "record": {"code": code, "event_id": metric.get("event_id")}}
+        accepted = False
+        for growth_type in growth_types:
+            if not sec_metric_is_eligible(metric, growth_type):
+                code = "UNSAFE_CURRENT_METRIC"
+            elif payloads.get(source_url) is None:
+                code = "MISSING_COMPANYFACTS_PAYLOAD"
+            else:
+                accepted = True
+                available.append({**metric, "requested_growth_type": growth_type, "input_index": len(result_slots)})
+                result_slots.append((growth_type, index))
+                continue
+            results[growth_type][index] = {"kind": "issues", "record": {"code": code, "event_id": metric.get("event_id")}}
+        if not accepted:
             continue
         payload = payloads[source_url]
         company, concept = metric.get("company_id"), metric.get("concept")
@@ -178,10 +186,10 @@ def select_sec_periods(metrics: list[dict[str, Any]], payloads: dict[str, dict[s
                     "company_id": company, "concept": concept, "unit": "USD", "source_url": source_url,
                     **sec_date_overrides(row), "raw": row,
                 })
-        available.append({**metric, "requested_growth_type": growth_type, "input_index": index})
     if available:
         for row in select_periods(available, facts, live_sec=True):
-            results[row["input_index"]] = row
+            growth_type, index = result_slots[row["input_index"]]
+            results[growth_type][index] = row
     return results
 
 
@@ -214,6 +222,8 @@ def derive_live_growth(
     lineage_doc: dict[str, Any],
     payloads_by_url: dict[str, dict[str, Any]],
     growth_type: str,
+    *,
+    selections: dict[int, dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     issues: list[dict[str, Any]] = []
     growth: list[dict[str, Any]] = []
@@ -230,7 +240,8 @@ def derive_live_growth(
         issues.append({"code": "LINEAGE_COUNT_MISMATCH"})
 
     output = {"issues": issues, "not_calculated": not_calculated, "growth": growth}
-    selections = select_sec_periods(metrics, payloads_by_url, growth_type)
+    if selections is None:
+        selections = select_sec_periods(metrics, payloads_by_url, (growth_type,))[growth_type]
     for index in range(len(metrics)):
         row = selections[index]
         output[row["kind"]].append(row["record"])
@@ -376,6 +387,8 @@ def run_mode(
     mode: str,
     inputs: tuple[dict[str, Any], dict[str, Any]] | None = None,
     payloads: dict[str, dict[str, Any]] | None = None,
+    *,
+    live_selections: dict[int, dict[str, Any]] | None = None,
 ) -> int:
     if mode == "audit-yoy-duration":
         result = audit_growth(load_json(GROWTH_OUTPUTS["yoy"]))
@@ -397,8 +410,8 @@ def run_mode(
             MANIFEST_PATH.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
             print(json.dumps(manifest, ensure_ascii=False))
             return 0 if manifest["status"] == "PASS" else 1
-        derive = derive_yoy if mode == "yoy" else derive_qoq
-        result = derive(metrics_doc, lineage_doc, payloads)
+        result = derive_live_growth(metrics_doc, lineage_doc, payloads,
+                                    "YoY" if mode == "yoy" else "QoQ", selections=live_selections)
     GROWTH_OUTPUTS[mode].write_text(
         json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8",
     )
@@ -414,8 +427,13 @@ def main() -> int:
         return run_mode(mode)
     inputs = (load_json(METRICS_PATH), load_json(LINEAGE_PATH))
     payloads = collect_companyfacts(inputs[0])
-    for step in ("actuals", "persisted", "yoy", "audit-yoy-duration", "qoq"):
+    for step in ("actuals", "persisted"):
         if code := run_mode(step, inputs, payloads):
+            return code
+    selections = select_sec_periods(inputs[0].get("metrics", []), payloads, ("YoY", "QoQ"))
+    for step, growth_type in (("yoy", "YoY"), ("audit-yoy-duration", None), ("qoq", "QoQ")):
+        if code := run_mode(step, inputs, payloads,
+                            live_selections=selections[growth_type] if growth_type else None):
             return code
     return 0
 
