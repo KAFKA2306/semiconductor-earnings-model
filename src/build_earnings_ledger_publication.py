@@ -224,8 +224,9 @@ def build_source_state(
     run_at = parse_dt(str(run_at_raw))
     require_source_coverage(registry, audit)
 
-    input_rows = []
+    buckets: dict[str, list[dict[str, Any]]] = {}
     for disposition, rows in (("accepted", accepted), ("rejected", rejected)):
+        validated = buckets[disposition] = []
         for row in rows:
             event_id = row.get("event_id")
             published_at = row.get("published_at")
@@ -237,19 +238,18 @@ def build_source_state(
             adapter, company_id = row.get("source_adapter"), row.get("company_id")
             if not adapter or not company_id:
                 raise RuntimeError("ledger row missing source_adapter/company_id")
-            input_rows.append({
-                "adapter": adapter,
+            validated.append({
+                "source_adapter": adapter,
                 "company_id": company_id,
                 "event_id": str(event_id),
                 "published_at": iso(published),
-                "disposition": disposition,
             })
     output_sources = []
     with TemporaryDirectory(prefix="earnings-source-state-") as temp:
         work = Path(temp)
         source, output = work / "sources.json", work / "result.json"
         source.write_text(json.dumps({
-            "sources": registry["sources"], "source_status": audit["source_status"], "rows": input_rows,
+            "sources": registry["sources"], "source_status": audit["source_status"], "ledgers": buckets,
         }), encoding="utf-8")
         _dbt_export("mart_earnings_source_state", work,
                     earnings_source_state_input=str(source), earnings_source_state_export=str(output))

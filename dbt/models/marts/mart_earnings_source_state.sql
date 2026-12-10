@@ -9,7 +9,7 @@ with input as (
     {% if input %}
     select content::json as payload from read_text('{{ input | replace("'", "''") }}')
     {% else %}
-    select '{"rows":[],"sources":[],"source_status":[]}'::json as payload
+    select '{"ledgers":{},"sources":[],"source_status":[]}'::json as payload
     {% endif %}
 ), sources as (
     select s.key::bigint as ordinal, s.value as record, s.value->>'id' as source_id,
@@ -27,10 +27,11 @@ with input as (
     select a.value->>'source_id' as source_id, a.value->'status' as collection_status
     from input, lateral json_each(payload->'source_status') a
 ), observations as (
-    select o.key::bigint as ordinal, o.value as record, o.value->>'event_id' as event_id,
-        o.value->>'company_id' as company_id, o.value->>'adapter' as adapter,
-        (o.value->>'published_at')::timestamptz as published_at
-    from input, lateral json_each(payload->'rows') o
+    select row_number() over (order by ledger.key <> 'accepted', o.key::bigint) - 1 as ordinal,
+        o.value->>'event_id' as event_id, o.value->>'company_id' as company_id,
+        o.value->>'source_adapter' as adapter, ledger.key as disposition,
+        o.value->>'published_at' as published_text, published_text::timestamptz as published_at
+    from input, lateral json_each(payload->'ledgers') ledger, lateral json_each(ledger.value) o
 ), matched as (
     select o.*,
         coalesce(max(s.source_id) filter (where s.source_id = o.company_id),
@@ -47,8 +48,8 @@ with input as (
 select 'source' as kind, s.ordinal, json_object(
     'source_id', s.source_id, 'adapter', s.record->'adapter', 'enabled', s.enabled,
     'collection_status', a.collection_status,
-    'last_seen_id', o.event_id, 'last_seen_published_at', o.record->>'published_at',
-    'last_seen_disposition', o.record->>'disposition'
+    'last_seen_id', o.event_id, 'last_seen_published_at', o.published_text,
+    'last_seen_disposition', o.disposition
 ) as record
 from sources s join source_status a using (source_id)
 left join latest o using (source_id)
