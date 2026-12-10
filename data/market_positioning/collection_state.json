@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-10T10:37:23+00:00",
+  "generated_at": "2026-12-10T12:15:29+00:00",
   "new_observations": 11,
   "schema_version": "1.0.0",
   "sources": [
@@ -22,5 +22,5 @@
       "status": "ok"
     }
   ],
-  "total_observations": 31
+  "total_observations": 30
 }
