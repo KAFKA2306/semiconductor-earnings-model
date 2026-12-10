@@ -204,3 +204,62 @@ from ({{ companies }}) company, lateral json_each(
 {% macro edinetdb_canonical_quarter_sources() %}
     {{ return(['edinet_annual', 'edinet_quarterly', 'quarterly_disclosure']) }}
 {% endmacro %}
+
+{% macro export_revenue_lineage(source, output) %}
+    {% set query %}
+        copy (
+            with input as (
+                select * from read_json('{{ source | replace("'", "''") }}', columns = {
+                    events: 'JSON[]', proofs: 'JSON[]',
+                    metrics: 'STRUCT(key JSON, label VARCHAR, record JSON)[]'})
+            ), events as (
+                select entry->'event_id' as key, entry as event
+                from input, unnest(events) with ordinality e(entry, ordinal)
+                qualify row_number() over (partition by entry->'event_id' order by ordinal desc) = 1
+            ), proofs as (
+                select entry->'event_id' as key, entry as proof
+                from input, unnest(proofs) with ordinality p(entry, ordinal)
+                qualify row_number() over (partition by entry->'event_id' order by ordinal desc) = 1
+            ), metrics as (
+                select entry.*, ordinal - 1 as idx,
+                    row_number() over (partition by entry.key order by ordinal) as occurrence
+                from input, unnest(metrics) with ordinality m(entry, ordinal)
+            ), joined as (
+                select m.*, e.event, p.proof from metrics m
+                left join events e on m.key = e.key left join proofs p on m.key = p.key
+            ), comparable as (
+                select * from joined where key is not null and occurrence = 1 and event is not null
+            ), issues as (
+                select 'DUPLICATE_OR_MISSING_EVENT_ID:' || label as issue
+                from joined where key is null or occurrence > 1
+                union all
+                select 'METRIC_WITHOUT_ACCEPTED_EVENT:' || label
+                from joined where key is not null and occurrence = 1 and event is null
+                union all
+                select unnest(list_transform(list_filter([
+                    case when (event->>'freshness') is distinct from 'PASS' then 'METRIC_EVENT_NOT_FRESH' end,
+                    case when (event->>'source_adapter') is distinct from 'sec_edgar' then 'METRIC_EVENT_NOT_SEC' end,
+                    case when coalesce(event->>'document_type', '') not in ('10-K', '10-Q')
+                        then 'METRIC_EVENT_FORM_NOT_ALLOWED' end,
+                    case when (record->>'metric') is distinct from 'revenue' or (record->>'unit') is distinct from 'USD'
+                        or (record->>'taxonomy') is distinct from 'us-gaap' then 'UNSAFE_METRIC_CONTRACT' end,
+                    case when (proof->>'status') is distinct from 'PASS' then 'MISSING_PASS_EVIDENCE'
+                        when coalesce(proof->'company_id', 'null'::json) <> coalesce(event->'company_id', 'null'::json)
+                          or coalesce(proof->'document_type', 'null'::json) <> coalesce(event->'document_type', 'null'::json)
+                        then 'EVIDENCE_EVENT_MISMATCH' end
+                ], lambda issue: issue is not null), lambda issue: issue || ':' || label))
+                from comparable
+                union all
+                select 'METRIC_EVENT_MISMATCH:' || label || ':' || field
+                from comparable, unnest(['company_id', 'ticker', 'accession_number', 'document_type', 'period_end']) f(field)
+                where coalesce(json_extract(record, '/' || field), 'null'::json) <>
+                    coalesce(json_extract(event, '/' || case when field = 'period_end' then 'report_date' else field end), 'null'::json)
+            )
+            select (select count(*) from metrics) as checked_metrics_total,
+                (select coalesce(list(idx order by idx), []) from comparable) as source_url_indices,
+                coalesce(list(issue), []) as issues
+            from issues
+        ) to '{{ output | replace("'", "''") }}' (format json, array true)
+    {% endset %}
+    {% do run_query(query) %}
+{% endmacro %}
