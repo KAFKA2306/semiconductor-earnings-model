@@ -318,6 +318,10 @@ def audit_growth(doc: dict[str, Any]) -> dict[str, Any]:
             parsed_date = sec_fact_date(row.get(f"{side}_period_{bound}"))
             item[slot] = parsed_date.isoformat() if parsed_date else None
 
+    candidates.extend(
+        {"ordinal": ordinal, "not_calculated": True, "uncomputed": row}
+        for ordinal, row in enumerate(doc.get("not_calculated", []), start=len(growth))
+    )
     if candidates:
         with TemporaryDirectory(prefix="revenue-yoy-duration-") as directory:
             work = Path(directory)
@@ -330,10 +334,6 @@ def audit_growth(doc: dict[str, Any]) -> dict[str, Any]:
         issues.extend(report["issues"])
     else:
         checked = 0
-
-    for row in doc.get("not_calculated", []):
-        if isinstance(row, dict) and any(key in row for key in ("yoy_percent", "current_value", "prior_value")):
-            issues.append({"code": "UNCALCULATED_ROW_CONTAINS_GROWTH_VALUE", "event_id": row.get("event_id")})
 
     return {
         "schema_version": "verified-revenue-growth-duration-audit.v1",
