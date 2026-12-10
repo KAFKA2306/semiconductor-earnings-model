@@ -76,6 +76,24 @@ def test_explicit_financial_metric_does_not_read_wide_columns(tmp_path: Path):
     assert (fact["metric"], fact["value"], fact["unit"]) == ("revenue", 12, "USD")
 
 
+def test_missing_event_id_preserves_project_and_replays_without_duplication(tmp_path: Path):
+    root = empty_root(tmp_path)
+    source = snapshot()
+    project_sheet = next(sheet for sheet in source["sheets"] if sheet["name"] == "CapEx_Projects")
+    project_sheet["rows"][1][1] = None
+    report, payload = build_import(source, root=root)
+    event, = payload["events"]
+    project, = payload["projects"]
+    assert report["invalid_rows"] == 0
+    assert event["event_id"].startswith("event:")
+    assert project["event_id"] == event["event_id"]
+    assert project["project_id"] == "P1"
+    persist_import(source, payload, root=root)
+    report, replay = build_import(source, root=root)
+    assert report["conflicts"] == 0 and report["invalid_rows"] == 0
+    assert replay["events"] == payload["events"]
+
+
 def test_duplicate_adds_provenance_but_conflict_stops():
     base = {
         "fact_id": "f1", "entity_id": "US:AAA", "metric": "revenue", "value": 100, "unit": "USD_million",

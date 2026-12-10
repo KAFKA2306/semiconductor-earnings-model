@@ -486,7 +486,7 @@ def _event_and_project_records(name: str, rows: list[tuple[int, dict[str, Any]]]
             invalid.append({"sheet": name, "row": source_row, "errors": ["missing entity_id or recognized event_type"], "record": row})
             continue
         provenance = _provenance(snapshot, name, source_row, row)
-        event_id = str(_get(row, "event_id") or f"event:{stable_hash([entity_id, event_type, _get(row, 'announcement_date'), _get(row, 'project_name'), source_row, sheet['name']])}")
+        event_id = str(_get(row, "event_id") or f"event:{stable_hash([entity_id, event_type, _get(row, 'announcement_date'), _get(row, 'project_name'), source_row, name])}")
         source_url = _source_url(row)
         source_system = _source_system(row, snapshot)
         source_doc_id = str(_get(row, "source_doc_id", "doc_id") or provenance["doc_id"])
