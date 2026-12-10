@@ -1,6 +1,6 @@
 {
   "schema_version": "earnings-evidence-audit.v1",
-  "verified_at": "2026-12-10T09:55:33.014380Z",
+  "verified_at": "2026-12-10T09:56:29.304275Z",
   "window_start": "2026-12-09T09:55:24.393948Z",
   "window_end": "2026-12-10T09:55:24.393948Z",
   "verified_events": 16,
@@ -214,7 +214,7 @@
       "source_content_sha256": "d5524aea93d0cfb2691ee8453eabcfeaba8f72cee4f0ef9628a9822b69d93ef5",
       "source_content_bytes": 160409,
       "content_type": "application/json",
-      "verified_at": "2026-12-10T09:55:33.014380Z",
+      "verified_at": "2026-12-10T09:56:29.304275Z",
       "status": "PASS"
     },
     {
@@ -228,7 +228,7 @@
       "source_content_sha256": "468857a5d1c723ac3f7df86348105a870c6183e6547234c5a255e97ab6c925ae",
       "source_content_bytes": 159793,
       "content_type": "application/json",
-      "verified_at": "2026-12-10T09:55:33.014380Z",
+      "verified_at": "2026-12-10T09:56:29.304275Z",
       "status": "PASS"
     }
   ],
