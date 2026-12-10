@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "prebuild": "cd .. && uv run --no-project python -m src.build_api_v2 --site && uv run --no-project python src/collect_ai_infrastructure_sec.py --publish && uv run --no-project python -m src.io.api company-files && cd site && uv run --no-project python ../src/build_earnings_ledger_publication.py --stage-publication && cd ../dbt && uv run --no-project --with dbt-duckdb==1.11.0 dbt run --profiles-dir . --select +mart_research_workbench_projection mart_earnings_ledger_publication --vars '{\"workbench_projection_export\":\"../site/public/data/workbench-projection.json\",\"earnings_ledger_metrics_export\":\"target/earnings-ledger-metrics.json\"}' && cd ../site && node scripts/audit-units.ts",
+    "prebuild": "cd .. && uv run --no-project python -m src.build_api_v2 --site && uv run --no-project python -m src.io.api ai-infrastructure && uv run --no-project python -m src.io.api company-files && cd site && uv run --no-project python ../src/build_earnings_ledger_publication.py --stage-publication && cd ../dbt && uv run --no-project --with dbt-duckdb==1.11.0 dbt run --profiles-dir . --select +mart_research_workbench_projection mart_earnings_ledger_publication --vars '{\"workbench_projection_export\":\"../site/public/data/workbench-projection.json\",\"earnings_ledger_metrics_export\":\"target/earnings-ledger-metrics.json\"}' && cd ../site && node scripts/audit-units.ts",
     "build": "astro build",
     "postbuild": "node scripts/verify-build.ts",
     "test:unit-audit": "node scripts/test-unit-audit.ts",

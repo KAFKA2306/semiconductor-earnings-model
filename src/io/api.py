@@ -930,6 +930,23 @@ def publish_quant_audit(args: argparse.Namespace) -> None:
     print(f"facts_snapshot_sources={len(sources)} period={period['start']}..{period['end']}")
 
 
+def publish_ai_infrastructure(args: argparse.Namespace) -> None:
+    with TemporaryDirectory(prefix="ai-infrastructure-") as temp:
+        work = Path(temp)
+        output = work / "result.json"
+        run_dbt(work, "run", "--select", "mart_ai_infrastructure_observations", "--vars", json.dumps({
+            "ai_infrastructure_manual_input": str(args.manual.resolve()),
+            "ai_infrastructure_regulatory_input": str(args.input.resolve()),
+            "ai_infrastructure_view_export": str(output),
+        }))
+        result, = json.loads(output.read_text(encoding="utf-8"))
+    args.output_dir.mkdir(parents=True, exist_ok=True)
+    for filename, key in (("index.json", "publication"), ("coverage.json", "coverage")):
+        (args.output_dir / filename).write_text(
+            json.dumps(result[key], ensure_ascii=False, indent=2) + "\n", encoding="utf-8",
+        )
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     modes = parser.add_subparsers(dest="dataset", required=True)
@@ -965,6 +982,11 @@ def main() -> None:
     quant.add_argument("--snapshot", type=Path, help="Audit a saved snapshot or published audit without rebuilding it")
     quant.add_argument("--audit-output", type=Path)
     quant.set_defaults(handler=publish_quant_audit)
+    infrastructure = modes.add_parser("ai-infrastructure", help="Publish dbt-validated AI infrastructure observations.")
+    infrastructure.add_argument("--manual", type=Path, default=Path("data/financial_db/ai_infrastructure_observations.json"))
+    infrastructure.add_argument("--input", type=Path, default=Path("data/financial_db/ai_infrastructure_sec_cash_ppe.json"))
+    infrastructure.add_argument("--output-dir", type=Path, default=Path("site/public/api/v1/ai-infrastructure"))
+    infrastructure.set_defaults(handler=publish_ai_infrastructure)
     args = parser.parse_args()
     if args.dataset == "quant-audit" and args.snapshot is not None and args.audit_output is None:
         quant.error("--snapshot requires --audit-output")

@@ -6,6 +6,8 @@ import argparse
 import hashlib
 import json
 import os
+import subprocess
+import sys
 import time
 import urllib.error
 import urllib.request
@@ -615,7 +617,76 @@ def materialize_auto(
         )
 
 
+CASH_PPE_CONCEPT = "PaymentsToAcquirePropertyPlantAndEquipment"
+CASH_PPE_CONCEPT_ID = "cash_paid_for_property_plant_equipment"
+AI_INFRASTRUCTURE_COMPANIES = {
+    "MSFT": (789019, "Microsoft Corporation"),
+    "GOOGL": (1652044, "Alphabet Inc."),
+    "AMZN": (1018724, "Amazon.com, Inc."),
+    "META": (1326801, "Meta Platforms, Inc."),
+    "NVDA": (1045810, "NVIDIA Corporation"),
+    "AVGO": (1730168, "Broadcom Inc."),
+    "MU": (723125, "Micron Technology, Inc."),
+    "AMD": (2488, "Advanced Micro Devices, Inc."),
+    "INTC": (50863, "Intel Corporation"),
+    "ORCL": (1341439, "Oracle Corporation"),
+}
+
+
+def collect_ai_infrastructure(user_agent: str) -> dict[str, Any]:
+    user_agent = user_agent.strip()
+    if not user_agent:
+        raise RuntimeError("SEC_USER_AGENT is required for SEC automated access")
+    with TemporaryDirectory(prefix="sec-cash-ppe-") as temp:
+        work = Path(temp)
+        context = work / "companies.ndjson"
+        paths = []
+        with context.open("w", encoding="utf-8") as port:
+            for ordinal, (ticker, (cik, entity)) in enumerate(AI_INFRASTRUCTURE_COMPANIES.items()):
+                path, _ = companyfacts_file(str(cik), user_agent, work, timeout=60)
+                path = path.resolve()
+                paths.append(str(path))
+                with path.open("rb") as source:
+                    sha256 = hashlib.file_digest(source, "sha256").hexdigest()
+                port.write(json.dumps({
+                    "company_ordinal": ordinal, "ticker": ticker, "entity": entity,
+                    "cik": f"{cik:010d}", "source_url": API_URLS["companyfacts"].format(cik=cik),
+                    "source_sha256": sha256, "path": str(path),
+                }, ensure_ascii=False) + "\n")
+        output = work / "ai-infrastructure.json"
+        variables = {
+            "ai_infrastructure_sec_context": str(context),
+            "ai_infrastructure_sec_companyfacts": paths,
+            "ai_infrastructure_sec_concept": CASH_PPE_CONCEPT,
+            "ai_infrastructure_sec_concept_id": CASH_PPE_CONCEPT_ID,
+            "ai_infrastructure_sec_export": str(output),
+        }
+        subprocess.run(
+            ["uv", "run", "--no-project", "--with", "dbt-duckdb==1.11.0", "dbt", "run",
+             "--profiles-dir", ".", "--target-path", str(work), "--log-path", str(work),
+             "--select", "mart_ai_infrastructure_sec_cash_ppe", "--vars", json.dumps(variables)],
+            cwd=Path(__file__).resolve().parents[1] / "dbt",
+            env={**os.environ, "SEMICON_DBT_DATABASE": str(work / "infrastructure.duckdb")}, check=True,
+        )
+        result, = json.loads(output.read_text(encoding="utf-8"))
+    return result["publication"]
+
+def acquire_ai_infrastructure(argv: list[str]) -> None:
+    parser = argparse.ArgumentParser(prog="python -m src.sec_bulk ai-infrastructure")
+    parser.add_argument("--output", type=Path, default=Path("data/financial_db/ai_infrastructure_sec_cash_ppe.json"))
+    args = parser.parse_args(argv)
+    payload = collect_ai_infrastructure(os.environ.get("SEC_USER_AGENT", ""))
+    if payload["company_count"] < 10:
+        raise SystemExit(f"expected 10 companies, got {payload['company_count']}")
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(f"wrote {len(payload['observations'])} observations across {payload['company_count']} companies")
+
+
 def main() -> None:
+    if sys.argv[1:2] == ["ai-infrastructure"]:
+        acquire_ai_infrastructure(sys.argv[2:])
+        return
     parser = argparse.ArgumentParser()
     parser.add_argument("archive", choices=sorted(ARCHIVES))
     parser.add_argument("--registry", type=Path, default=Path("data/earnings_ledger/source_registry.json"))
