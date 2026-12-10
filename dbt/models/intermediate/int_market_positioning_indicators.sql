@@ -59,7 +59,7 @@ with candidates as (
     from input where entity = 'KR:equity_market' and metric = 'forced_liquidation_amount_won'
     window w as (order by day, value, ordinal rows between 4 preceding and current row)
 ), sales as (
-    select *, lag(value) over w as previous, row_number() over w as row_order
+    select *, lag(value) over w as previous, lag(day) over w as previous_day, row_number() over w as row_order
     from input where entity = 'WORLD:semiconductors' and metric = 'monthly_sales_usd_bn_3mma'
     window w as (order by day, value, ordinal)
 ), indicators as (
@@ -94,7 +94,7 @@ from liquidations
 union all
 select 5, 1, row_order, entity, 'monthly_sales_mom_pct', day, (value / previous - 1) * 100,
     'percent', 'monthly', 'derived://sia_wsts_monthly_sales', json_object('current', value, 'previous', previous)
-from sales where previous <> 0
+from sales where previous <> 0 and date_diff('month', previous_day::date, day::date) = 1
 )
 {% if var('market_positioning_in_memory', false) %}
 select coalesce(to_json(list(x order by series_order, entity,
