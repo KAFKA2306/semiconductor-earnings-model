@@ -74,39 +74,6 @@ def canonical_hash(payload: Any) -> str:
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
 
-def manual_facts(
-    manual: dict[str, Any], catalog: dict[str, Any], entity_ids: set[str]
-) -> list[dict[str, Any]]:
-    required = set(manual["policy"]["required_fields"])
-    allowed_types = set(catalog["value_types"])
-    allowed_tiers = set(catalog["source_tiers"])
-    concept_ids = {item["id"] for item in catalog["concepts"]}
-    rows: list[dict[str, Any]] = []
-    for raw in manual.get("observations", []):
-        missing = sorted(field for field in required if raw.get(field) in (None, ""))
-        if missing:
-            raise ValueError(f"Manual observation {raw.get('id')} missing {missing}")
-        if raw["entity_id"] not in entity_ids:
-            raise ValueError(f"Unknown entity_id: {raw['entity_id']}")
-        if raw["concept_id"] not in concept_ids:
-            raise ValueError(f"Unknown concept_id: {raw['concept_id']}")
-        if raw["value_type"] not in allowed_types:
-            raise ValueError(f"Invalid value_type: {raw['value_type']}")
-        if raw["source_tier"] not in allowed_tiers:
-            raise ValueError(f"Invalid source_tier: {raw['source_tier']}")
-        if not str(raw["source_url"]).startswith("https://"):
-            raise ValueError(f"source_url must be HTTPS: {raw['source_url']}")
-        has_value = any(raw.get(field) is not None for field in ("value", "value_low", "value_high"))
-        if not has_value:
-            raise ValueError(f"Manual observation requires a point or range: {raw['id']}")
-        if raw["value_type"] in {"internal_estimate", "scenario"} and not raw.get("model_id"):
-            raise ValueError(f"{raw['value_type']} requires model_id: {raw['id']}")
-        if raw["value_type"] == "analyst_consensus" and not raw.get("source_name"):
-            raise ValueError(f"analyst_consensus requires source_name: {raw['id']}")
-        rows.append(raw)
-    return rows
-
-
 def run_financial_models(
     inputs: dict[str, list[dict[str, Any]]],
 ) -> dict[str, Any]:
@@ -273,12 +240,6 @@ def publish_database() -> dict[str, Any]:
         "research_entity": research.get("database", {}).get("entities", []),
         "industry_entity": industry.get("entities", []),
     }
-    ids = {row["id"] for records in entity_inputs.values() for row in records}
-    validated_manual_facts = [
-        fact
-        for dataset in (manual, micron_bu, micron_bu_margin, ledger)
-        for fact in manual_facts(dataset, catalog, ids)
-    ]
     research_db = research.get("database", {})
     metrics = research_db.get("derived_metrics", [])
     evaluations = research_db.get("evaluations", [])
@@ -286,7 +247,8 @@ def publish_database() -> dict[str, Any]:
         **entity_inputs,
         "research_fact": research_db.get("reported_facts", []),
         "research_evidence_edge": research_db.get("evidence_edges", []),
-        "manual_fact": validated_manual_facts,
+        "manual_ledger": [manual, micron_bu, micron_bu_margin, ledger],
+        "manual_catalog": [{"value_types": catalog["value_types"], "source_tiers": catalog["source_tiers"]}],
         "metric": metrics,
         "audit_concept": catalog["concepts"],
         "audit_context": [{"generated_date": datetime.now(timezone.utc).date().isoformat()}],
