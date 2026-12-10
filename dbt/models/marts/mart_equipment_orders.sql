@@ -9,21 +9,25 @@ with eligible as (
         ('samsung-electronics','Samsung Electronics','buyer'), ('US:MU','Micron','buyer')
     ) t(entity_id, company, side)
 ), source_observations as (
-    select * from {{ ref('stg_infrastructure_ledger__orders_backlog') }}
+    select *, coalesce(nand_equipment_revenue_share_pct, nand_new_equipment_sales_share_pct) as nand_revenue_share_pct
+    from {{ ref('stg_infrastructure_ledger__orders_backlog') }}
 ), observations as (
-    select * exclude (nand_new_equipment_sales_share_pct)
+    select * exclude (nand_new_equipment_sales_share_pct, nand_equipment_revenue_share_pct, nand_revenue_share_pct)
     from source_observations
     union all
-    select * exclude (nand_new_equipment_sales_share_pct) replace (
+    select * exclude (nand_new_equipment_sales_share_pct, nand_equipment_revenue_share_pct, nand_revenue_share_pct) replace (
         record_id || ':nand_calculated' as record_id,
         'nand' as end_market,
-        (value * nand_new_equipment_sales_share_pct / 100)::decimal(24, 6) as value,
+        (value * nand_revenue_share_pct / 100)::decimal(24, 6) as value,
         'calculated' as basis,
-        'SPE新規装置売上の概算。開示合計×丸め表示のNAND構成比（受注・受注残ではない）' as definition
+        case when nand_equipment_revenue_share_pct is null then
+            'SPE新規装置売上の概算。開示合計×丸め表示のNAND構成比（受注・受注残ではない）'
+            else definition || 'からNAND向け売上を概算。開示合計×丸め表示のNAND構成比（受注・受注残ではない）'
+        end as definition
     )
     from source_observations
     where metric = 'equipment_revenue' and basis = 'reported'
-        and nand_new_equipment_sales_share_pct between 0 and 100
+        and nand_revenue_share_pct between 0 and 100
 ), editions as (
     select *, date_trunc('quarter', period_end)::date as quarter,
         metric in ('equipment_backlog', 'capex_commitment') as is_balance_metric,
