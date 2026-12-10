@@ -10,12 +10,17 @@ import logging
 import os
 import sqlite3
 import subprocess
+import sys
+import urllib.error
+import urllib.parse
+import urllib.request
 from datetime import datetime, timezone
 from decimal import Decimal
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from typing import Any, TypedDict
+from typing import Any, TextIO, TypedDict
 
+from src.infrastructure_ledger import load_json, load_jsonl
 from src.sec_bulk import API_URLS, companyfacts_file, request_json
 
 SEC_COMPANYFACTS = API_URLS["companyfacts"]
@@ -51,12 +56,14 @@ ANNUAL_METRICS = {
     "free_cash_flow": "cf_operating + cf_investing",
 }
 
-def run_dbt(work: Path, *command: str) -> None:
+def run_dbt(
+    work: Path, *command: str, stdout: TextIO | None = None, env: dict[str, str] | None = None,
+) -> None:
     subprocess.run(
         ["uv", "run", "--no-project", "--with", "dbt-duckdb==1.11.0", "dbt", *command,
          "--profiles-dir", ".", "--target-path", str(work), "--log-path", str(work)],
-        cwd=ROOT / "dbt", check=True,
-        env={**os.environ, "SEMICON_DBT_DATABASE": str(work / "quarters.duckdb")},
+        cwd=ROOT / "dbt", check=True, stdout=stdout,
+        env={**os.environ, **(env or {}), "SEMICON_DBT_DATABASE": str(work / "quarters.duckdb")},
     )
 
 
@@ -947,6 +954,115 @@ def publish_ai_infrastructure(args: argparse.Namespace) -> None:
         )
 
 
+GENERATED_TABS = (
+    "Company_Master", "Annual_Financials", "CapEx_Projects", "Facilities",
+    "Orders_Backlog", "Customer_Commitments", "Project_Lifecycle",
+    "Project_Economics", "Decision_Evidence", "Sources", "Coverage",
+)
+
+
+def build_projection(root: Path = ROOT) -> dict[str, list[list[Any]]]:
+    sources = {
+        "entities": (load_json(root / "data/registry/entities.json", {}) or {}).get("entities", []),
+        **{name: load_jsonl(root / f"data/canonical/{name}.jsonl") for name in (
+            "facts", "capex_projects", "facilities", "orders_backlog",
+            "customer_commitments", "events",
+        )},
+    }
+    with TemporaryDirectory(prefix="google-sheets-") as temp:
+        work = Path(temp)
+        source, output = work / "sources.json", work / "sheets.json"
+        source.write_text(json.dumps(sources, ensure_ascii=False), encoding="utf-8")
+        run_dbt(work, "run", "--select", "+mart_google_sheets_projection", "--vars", json.dumps({
+            "google_sheets_input": str(source), "google_sheets_export": str(output),
+            "repo_root": str(root.resolve()),
+        }), stdout=sys.stderr, env={"DBT_SEND_ANONYMOUS_USAGE_STATS": "false"})
+        sheets = json.loads(output.read_text(encoding="utf-8"))
+
+    for sheet in sheets:
+        for cells in sheet["rows"][1:] if sheet["json_text_positions"] else ():
+            for position in sheet["json_text_positions"]:
+                cells[position] = json.dumps(cells[position], ensure_ascii=False, sort_keys=True)
+    return {sheet["tab"]: sheet["rows"] for sheet in sheets}
+
+
+def _google_json(url: str, token: str, *, method: str = "GET", payload: dict[str, Any] | None = None) -> dict[str, Any]:
+    data = None if payload is None else json.dumps(payload, ensure_ascii=False).encode("utf-8")
+    headers = {"Authorization": f"Bearer {token}", "Accept": "application/json"}
+    if data is not None:
+        headers["Content-Type"] = "application/json; charset=utf-8"
+    request = urllib.request.Request(url, data=data, headers=headers, method=method)
+    try:
+        with urllib.request.urlopen(request, timeout=60) as response:
+            body = response.read()
+    except urllib.error.HTTPError as exc:
+        detail = exc.read().decode("utf-8", errors="replace")
+        raise RuntimeError(f"Google Sheets API failed: HTTP {exc.code}: {detail[:1000]}") from exc
+    return json.loads(body.decode("utf-8")) if body else {}
+
+
+def apply_projection(spreadsheet_id: str, projection: dict[str, list[list[Any]]], token: str) -> dict[str, Any]:
+    """Replace generated view tabs from canonical data using Google Sheets API v4."""
+    sid = urllib.parse.quote(spreadsheet_id, safe="")
+    base = f"https://sheets.googleapis.com/v4/spreadsheets/{sid}"
+    metadata = _google_json(base + "?fields=sheets.properties.title", token)
+    existing = {
+        str(sheet.get("properties", {}).get("title"))
+        for sheet in metadata.get("sheets", [])
+        if sheet.get("properties", {}).get("title")
+    }
+    missing = [name for name in GENERATED_TABS if name not in existing]
+    if missing:
+        _google_json(
+            base + ":batchUpdate",
+            token,
+            method="POST",
+            payload={"requests": [{"addSheet": {"properties": {"title": name}}} for name in missing]},
+        )
+
+    ranges = [f"{name}!A:ZZ" for name in GENERATED_TABS]
+    _google_json(base + "/values:batchClear", token, method="POST", payload={"ranges": ranges})
+
+    data = [
+        {
+            "range": f"{name}!A1",
+            "majorDimension": "ROWS",
+            "values": projection.get(name, [[]]),
+        }
+        for name in GENERATED_TABS
+    ]
+    result = _google_json(
+        base + "/values:batchUpdate",
+        token,
+        method="POST",
+        payload={"valueInputOption": "RAW", "includeValuesInResponse": False, "data": data},
+    )
+    return {
+        "spreadsheet_id": spreadsheet_id,
+        "tabs_created": missing,
+        "tabs_written": list(GENERATED_TABS),
+        "updated_cells": result.get("totalUpdatedCells", 0),
+        "updated_rows": result.get("totalUpdatedRows", 0),
+    }
+
+
+def publish_google_sheets(args: argparse.Namespace) -> None:
+    projection = build_projection(args.root)
+    summary: dict[str, Any] = {name: max(len(rows) - 1, 0) for name, rows in projection.items()}
+    if not args.dry_run:
+        write_json(args.output_json, {"schema_version": "google-sheets-projection.v1", "tabs": projection})
+
+    if args.apply:
+        token = os.getenv(args.access_token_env) or os.getenv("GOOGLE_SHEETS_BEARER_TOKEN")
+        if not token:
+            raise SystemExit(
+                f"Missing OAuth token. Set {args.access_token_env} or GOOGLE_SHEETS_BEARER_TOKEN with Sheets write scope."
+            )
+        summary["apply"] = apply_projection(args.spreadsheet_id, projection, token)
+
+    print(json.dumps(summary, ensure_ascii=False, sort_keys=True, indent=2))
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     modes = parser.add_subparsers(dest="dataset", required=True)
@@ -987,7 +1103,20 @@ def main() -> None:
     infrastructure.add_argument("--input", type=Path, default=Path("data/financial_db/ai_infrastructure_sec_cash_ppe.json"))
     infrastructure.add_argument("--output-dir", type=Path, default=Path("site/public/api/v1/ai-infrastructure"))
     infrastructure.set_defaults(handler=publish_ai_infrastructure)
+    sheets = modes.add_parser("google-sheets", help="Publish dbt views for Google Sheets.")
+    sheets.add_argument("--root", type=Path, default=ROOT)
+    sheets.add_argument("--output-json", type=Path, default=Path("data/derived/google_sheets_projection.json"))
+    sheets.add_argument("--spreadsheet-id", help="Target spreadsheet for --apply. The canonical ledger remains the source of truth.")
+    sheets.add_argument("--apply", action="store_true", help="Replace generated tabs in the target Google Sheet.")
+    sheets.add_argument("--access-token-env", default="GOOGLE_OAUTH_ACCESS_TOKEN")
+    sheets.add_argument("--dry-run", action="store_true")
+    sheets.set_defaults(handler=publish_google_sheets)
     args = parser.parse_args()
+    if args.dataset == "google-sheets":
+        if args.apply and args.dry_run:
+            sheets.error("--apply and --dry-run are mutually exclusive")
+        if args.apply and not args.spreadsheet_id:
+            sheets.error("--spreadsheet-id is required with --apply")
     if args.dataset == "quant-audit" and args.snapshot is not None and args.audit_output is None:
         quant.error("--snapshot requires --audit-output")
     if args.dataset == "financial-database" and not args.annual_analysis and (args.input is not None or args.output is not None):

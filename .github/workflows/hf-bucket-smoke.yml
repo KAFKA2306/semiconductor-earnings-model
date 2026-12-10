@@ -335,7 +335,7 @@ jobs:
         uv run python -m src.build_api_v2 --analysis-only
         uv run python -m src.validate_canonical --with-round-trip
         uv run python -m src.build_api_v2
-        uv run python -m src.export_google_sheets --output-json data/derived/google_sheets_projection.json
+        uv run python -m src.io.api google-sheets --output-json data/derived/google_sheets_projection.json
     - name: Commit deterministic seed
       run: |
         set -euo pipefail
@@ -407,7 +407,7 @@ jobs:
       run: uv run --with "dbt-duckdb==1.11.0" dbt docs generate --profiles-dir .
     - name: Apply Sheets projection after all gates pass
       if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && steps.live-source-state.outputs.cache-hit != 'true'
-      run: uv run python -m src.export_google_sheets --spreadsheet-id "$CAPEX_SPREADSHEET_ID" --apply
+      run: uv run python -m src.io.api google-sheets --spreadsheet-id "$CAPEX_SPREADSHEET_ID" --apply
     - name: Mark live source as successfully projected
       if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && steps.live-source-state.outputs.cache-hit != 'true'
       shell: bash

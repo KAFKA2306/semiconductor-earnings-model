@@ -133,7 +133,7 @@ uv run python -m src.ingest_google_sheets --spreadsheet-id <spreadsheet-id>
 Projection:
 
 ```bash
-uv run python -m src.export_google_sheets \
+uv run python -m src.io.api google-sheets \
   --output-json data/derived/google_sheets_projection.json
 ```
 
@@ -141,7 +141,7 @@ Apply:
 
 ```bash
 GOOGLE_OAUTH_ACCESS_TOKEN=... \
-uv run python -m src.export_google_sheets \
+uv run python -m src.io.api google-sheets \
   --spreadsheet-id <target-spreadsheet-id> \
   --apply
 ```

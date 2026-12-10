@@ -3,7 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from src.build_api_v2 import build_project_analysis
-from src.export_google_sheets import GENERATED_TABS, apply_projection, build_projection
+from src.io.api import GENERATED_TABS, apply_projection, build_projection
 from src.ingest_google_sheets import build_import, classify_sheet, persist_import
 from src.infrastructure_ledger import DERIVED_METRICS, dedupe_or_conflict, write_json
 from src.validate_canonical import validate, validate_round_trip, validate_source_round_trip
