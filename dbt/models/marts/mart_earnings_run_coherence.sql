@@ -1,7 +1,7 @@
 {% set input = var('earnings_coherence_input', '') %}
 {% set destination = var('earnings_coherence_export', '') %}
 {{ config(post_hook=[
-    "copy (select issue from {{ this }} order by stage, ordinal) to '"
+    "copy (select issue, artifact_row from {{ this }} order by stage, ordinal, check_order) to '"
     ~ (destination | replace("'", "''")) ~ "' (format json, array true)"
 ] if destination else []) }}
 
@@ -11,6 +11,24 @@ with run_state as (
     {% else %}
     select '{}'::json as record
     {% endif %}
+), artifacts as (
+    select a.key::bigint as ordinal, a.value->>'name' as name, a.value->>'read_issue' as read_issue,
+        a.value->'status' as status, a.value->>'status_label' as status_label,
+        a.value->'schema_version' as schema_version,
+        json_type(a.value->'issues') = 'ARRAY' as issues_is_array,
+        json_array_length(a.value->'issues') as issues_total
+    from run_state s, lateral json_each(s.record->'artifacts') a
+), artifact_issues as (
+    select ordinal, check_order, issue
+    from artifacts, lateral (values
+        (0, read_issue),
+        (1, case when read_issue is null and status is distinct from '"PASS"'::json
+            then 'NON_PASS_STATUS:' || name || ':' || status_label end),
+        (2, case when read_issue is null and not issues_is_array then 'INVALID_ISSUES_FIELD:' || name
+            when read_issue is null and issues_total <> 0 then 'ARTIFACT_HAS_ISSUES:' || name || ':' || issues_total::varchar end),
+        (3, case when read_issue is null and (json_type(schema_version) <> 'VARCHAR' or schema_version = '""'::json)
+            then 'MISSING_SCHEMA_VERSION:' || name end)
+    ) checks(check_order, issue)
 ), run_bound as (
     select r.key::bigint as ordinal, r.value->>'name' as artifact,
         r.value->>'error' as input_error,
@@ -67,4 +85,15 @@ with run_state as (
     select 1, 5, 'STALE_PUBLICATION_RUN:' || ledger_run_at || ':' || source_run_at
     from publication where ledger_run_at <> source_run_at
 )
-select * from issues where issue is not null
+select -3 as stage, ordinal, check_order, issue, null::json as artifact_row
+from artifact_issues where issue is not null
+union all
+select -2, ordinal, 0, null, json_object(
+    'artifact', name, 'schema_version', schema_version, 'status', status,
+    'issues_total', case when issues_is_array then issues_total end)
+from artifacts where read_issue is null
+union all
+select -1, 0, 0, record->>'run_at_error', null from run_state
+where record->>'run_at_error' is not null
+union all
+select stage, ordinal, 0, issue, null from issues where issue is not null

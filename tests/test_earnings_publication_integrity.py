@@ -125,12 +125,17 @@ class TestLineage:
 
 
 class TestCoherence:
-    def test_fails_when_an_artifact_is_non_pass(self, tmp_path):
+    def test_fails_when_artifact_metadata_is_invalid(self, tmp_path):
         valid_ledger(tmp_path)
-        write_artifact(tmp_path, "published_at_audit_latest.json", status="FAIL")
+        name = "published_at_audit_latest.json"
+        write(tmp_path / name, {"status": "FAIL", "issues": None, "schema_version": "", "run_at": RUN_AT})
         result = audit(tmp_path)
         assert result["status"] == "FAIL"
-        assert "NON_PASS_STATUS:published_at_audit_latest.json:FAIL" in result["issues"]
+        assert result["issues"] == [
+            f"NON_PASS_STATUS:{name}:FAIL",
+            f"INVALID_ISSUES_FIELD:{name}",
+            f"MISSING_SCHEMA_VERSION:{name}",
+        ]
 
 
     def test_fails_when_publication_is_from_a_different_ledger_run(self, tmp_path):

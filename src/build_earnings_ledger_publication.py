@@ -352,52 +352,34 @@ def parse_coherence_timestamp(value: object, *, field: str) -> datetime:
 
 
 def audit_run_coherence(ledger: Path = LEDGER) -> dict:
-    issues: list[str] = []
-    artifacts: list[dict] = []
+    inputs: list[dict] = []
     payloads: dict[str, dict] = {}
-
     for name in COHERENCE_ARTIFACTS:
+        item = {"name": name}
+        inputs.append(item)
         path = ledger / name
         if not path.is_file():
-            issues.append(f"MISSING_ARTIFACT:{name}")
+            item["read_issue"] = f"MISSING_ARTIFACT:{name}"
             continue
         try:
-            payload = json.loads(path.read_text(encoding="utf-8"))
+            payload = load_json(path)
         except (OSError, json.JSONDecodeError) as exc:
-            issues.append(f"INVALID_JSON:{name}:{type(exc).__name__}")
+            item["read_issue"] = f"INVALID_JSON:{name}:{type(exc).__name__}"
             continue
         payloads[name] = payload
-
         status = payload.get("status", payload.get("audit_status"))
-        artifact_issues = payload.get("issues", [])
-        schema_version = payload.get("schema_version")
-        if status != "PASS":
-            issues.append(f"NON_PASS_STATUS:{name}:{status}")
-        if not isinstance(artifact_issues, list):
-            issues.append(f"INVALID_ISSUES_FIELD:{name}")
-        elif artifact_issues:
-            issues.append(f"ARTIFACT_HAS_ISSUES:{name}:{len(artifact_issues)}")
-        if not isinstance(schema_version, str) or not schema_version:
-            issues.append(f"MISSING_SCHEMA_VERSION:{name}")
-
-        artifacts.append(
-            {
-                "artifact": name,
-                "schema_version": schema_version,
-                "status": status,
-                "issues_total": len(artifact_issues) if isinstance(artifact_issues, list) else None,
-            }
-        )
+        item.update(status=status, status_label=str(status), issues=payload.get("issues", []),
+                    schema_version=payload.get("schema_version"))
 
     ledger_audit = payloads.get("audit_latest.json")
     publication = payloads.get("publication_latest.json")
-    state: dict[str, Any] = {"run_bound": [], "max_skew_seconds": MAX_RUN_SKEW_SECONDS}
+    state: dict[str, Any] = {"artifacts": inputs, "run_bound": [], "max_skew_seconds": MAX_RUN_SKEW_SECONDS}
     if ledger_audit is not None:
         ledger_run_at_raw = ledger_audit.get("run_at")
         try:
             ledger_run_at = parse_coherence_timestamp(ledger_run_at_raw, field="audit_latest.json.run_at")
         except (TypeError, ValueError) as exc:
-            issues.append(f"INVALID_LEDGER_RUN_AT:{exc}")
+            state["run_at_error"] = f"INVALID_LEDGER_RUN_AT:{exc}"
         else:
             state["ledger_run_at"] = ledger_run_at.isoformat()
             for name in RUN_BOUND:
@@ -422,7 +404,9 @@ def audit_run_coherence(ledger: Path = LEDGER) -> dict:
                 "source_run_at": source_run_at if isinstance(source_run_at, str) and source_run_at else None,
             }
 
-    if state["run_bound"] or "publication" in state:
+    issues = [row["read_issue"] for row in inputs] if not payloads else []
+    artifacts = []
+    if payloads:
         with TemporaryDirectory(prefix="earnings-coherence-") as temp:
             work = Path(temp)
             source, output = work / "runs.json", work / "issues.json"
@@ -431,7 +415,11 @@ def audit_run_coherence(ledger: Path = LEDGER) -> dict:
                 "mart_earnings_run_coherence", work,
                 earnings_coherence_input=str(source), earnings_coherence_export=str(output),
             )
-            issues.extend(row["issue"] for row in json.loads(output.read_text(encoding="utf-8")))
+            for row in load_json(output):
+                if row["issue"] is not None:
+                    issues.append(row["issue"])
+                if row["artifact_row"] is not None:
+                    artifacts.append(row["artifact_row"])
 
     return {
         "schema_version": "earnings-run-coherence-audit.v2",
