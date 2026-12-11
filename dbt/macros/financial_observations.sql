@@ -231,10 +231,34 @@ from ({{ companies }}) company, lateral json_each(
                     lower(replace(row->>'metric', chr(304), 'i' || chr(775))), '[^0-9a-z]+', '_', 'g'), '_')
                 where sheet_name in ('financials', 'annual_financials', 'latest_capex')
                     and row->>'metric' is not null
+            ), financial_context as (
+                select f.*, r.row,
+                    {{ workbook_date("r.row->'period_start'", event_whitespace) }} as period_start,
+                    {{ workbook_date(workbook_cell('r.row', ['period_end', 'as_of_date']), event_whitespace) }} as period_end,
+                    try_cast(regexp_extract(({{ workbook_cell('r.row', ['fiscal_year','fiscal_period','period_end']) }})->>'$',
+                        '20[0-9]{2}') as integer) as fiscal_year,
+                    {{ workbook_cell('r.row', ['currency','reporting_currency']) }} as currency,
+                    {{ workbook_number('f.raw', event_whitespace) }} as number_value
+                from financial_inputs f join rows r using (sheet,source_row)
             ), financials as (
                 select sheet, source_row,
-                    list(struct_pack(header := header, metric := metric, raw := raw) order by first_column) as facts
-                from financial_inputs group by sheet, source_row
+                    list(struct_pack(header := header, raw := raw, value := number_value,
+                        metric := coalesce(metric, trim(regexp_replace(
+                            lower(replace(row->>'metric', chr(304), 'i' || chr(775))),
+                            '[^0-9a-z]+', '_', 'g'), '_')),
+                        period_start := period_start, period_end := period_end,
+                        fiscal_year := fiscal_year, period_type := coalesce(
+                            {{ workbook_optional_value("row->'period_type'") }},
+                            case when fiscal_year is not null then to_json('FY') end),
+                        unit := case when header is null then coalesce({{ workbook_optional_value("row->'unit'") }},currency)
+                            when ends_with(header, '_mm') then to_json(coalesce(
+                                ({{ workbook_optional_value('currency') }})->>'$' || '_million', 'million'))
+                            else currency end,
+                        native := case when header is null then {{ workbook_cell('row', ['native_concept','concept','xbrl_tag']) }}
+                            else coalesce({{ workbook_optional_value("coalesce(nullif(json_extract(row, '/' || header || '_native_concept'), 'null'::json), nullif(row->'native_concept', 'null'::json))") }},
+                                to_json(header)) end
+                    ) order by first_column) as facts
+                from financial_context group by sheet, source_row
             ), event_inputs as (
                 select sheet, source_row, sheet_name, lower(regexp_replace(
                     replace(coalesce(row->>'event_type', row->>'type'), chr(304), 'i' || chr(775)),
@@ -271,11 +295,29 @@ from ({{ companies }}) company, lateral json_each(
                     coalesce(identity.explicit_id, case when identity.prefix is not null then identity.ticker end)
                         as entity_value,
                     case when identity.explicit_id is null then coalesce(identity.prefix, '') else '' end as entity_prefix,
-                    case when sheet_name = 'capacity_metrics' then
-                        not regexp_matches(lower(replace(coalesce(row->>'metric', ''), chr(304), 'i' || chr(775))),
-                            'utilization|yield|allocation')
-                        and not regexp_matches(lower(coalesce(row->>'unit', '')), '^%|percent')
-                    end as physical_capacity,
+                    case when sheet_name = 'capacity_metrics' then json_object(
+                        'as_of', capacity.as_of, 'metric_label', row->'metric',
+                        'fiscal_year', try_cast(regexp_extract(capacity.as_of, '20[0-9]{2}') as integer),
+                        'business', row->'business_or_process', 'site', row->'site', 'unit', row->'unit',
+                        'facts', list_filter([
+                            json_object('metric', 'capacity', 'value', capacity.current_value, 'unit', row->'unit', 'suffix', ''),
+                            json_object('metric', 'utilization', 'value', capacity.utilization, 'unit', 'percent', 'suffix', ':utilization_pct'),
+                            json_object('metric', 'yield', 'value', capacity.yield_rate, 'unit', 'percent', 'suffix', ':yield_pct')
+                        ], lambda fact: (fact->>'value') is not null),
+                        'expansion', case when capacity.target is not null and
+                            not regexp_matches(lower(replace(coalesce(row->>'metric', ''), chr(304), 'i' || chr(775))),
+                                'utilization|yield|allocation')
+                            and not regexp_matches(lower(coalesce(row->>'unit', '')), '^%|percent')
+                            and (capacity.current_value is null or case when capacity.integers
+                                then capacity.target::hugeint > capacity.current_value::hugeint
+                                else capacity.target::double > capacity.current_value::double end)
+                            then json_object('before', capacity.current_value, 'after', capacity.target,
+                                'change', case when capacity.integers then to_json(capacity.target::hugeint - capacity.current_value::hugeint)
+                                    else to_json(capacity.target::double - capacity.current_value::double) end,
+                                'target_date', {{ workbook_date("row->'target_date'", event_whitespace) }},
+                                'evidence', {{ workbook_cell('row', ['bottleneck','source_note']) }},
+                                'quality_flag', coalesce({{ workbook_optional_value("row->'quality_flag'") }}, to_json('imported_unverified')))
+                        end) end as capacity_metrics,
                     case when project_events.sheet is not null then json_object('event_type', event_type,
                         'emit_event', emit_event, 'event', case when event_type is not null and entity_value is not null then
                             json_object('announcement_date', dates.announcement_date,
@@ -353,7 +395,19 @@ from ({{ companies }}) company, lateral json_each(
                     end as inventory,
                     coalesce(nullif(row->'company_name', 'null'::json), nullif(row->'security_name', 'null'::json),
                         row->'name') as company_name,
+                    case when sheet_name in ('issuer_master', 'company_master') and entity_value is not null then json_object(
+                        'company_name', {{ workbook_cell('row', ['company_name','company','security_name','name']) }},
+                        'ticker', coalesce({{ workbook_cell('row', ['ticker']) }},
+                            case when starts_with(entity.code, 'US:') then to_json(substr(entity.code, 4)) end),
+                        'security_code', coalesce({{ workbook_cell('row', ['security_code','security_ticker_or_code']) }},
+                            case when starts_with(entity.code, 'JP:') then to_json(substr(entity.code, 4)) end),
+                        'cik', row->'cik', 'edinet_code', row->'edinet_code', 'country', row->'country',
+                        'currency', {{ workbook_cell('row', ['currency','reporting_currency']) }},
+                        'role', {{ workbook_cell('row', ['primary_role','role']) }},
+                        'index_membership', case when json_type(entity.memberships) = 'ARRAY' then entity.memberships else '[]'::json end
+                    ) end as issuer,
                     case when sheet_name in ('index_membership', 'us_index_master') then json_object(
+                        'as_of_date', {{ workbook_date("row->'as_of_date'", event_whitespace) }},
                         'index_name', coalesce(nullif(row->'index_name', 'null'::json), row->'index'),
                         'security_ticker_or_code', coalesce(nullif(row->'security_ticker_or_code', 'null'::json),
                             nullif(row->'ticker', 'null'::json), row->'security_code'),
@@ -375,6 +429,16 @@ from ({{ companies }}) company, lateral json_each(
                             when upper(rows.row->>'country') in ('US', 'USA', 'UNITED STATES') then 'US:'
                         end as prefix
                 ) identity
+                cross join lateral (
+                    select case when json_type(identity.explicit_id) = 'BOOLEAN'
+                            then case when identity.explicit_id::boolean then 'True' else 'False' end
+                        when identity.explicit_id is not null then identity.explicit_id->>'$'
+                        when json_type(identity.ticker) = 'BOOLEAN' then identity.prefix ||
+                            case when identity.ticker::boolean then 'True' else 'False' end
+                        else identity.prefix || (identity.ticker->>'$') end as code,
+                        case when json_type(rows.row->'index_membership') = 'VARCHAR'
+                            then try_cast(rows.row->>'index_membership' as json) end as memberships
+                ) entity
                 cross join lateral (
                     select {{ workbook_optional_value(workbook_cell('rows.row', ['facility_name','site','facility'])) }} as facility_name,
                         {{ workbook_optional_value(workbook_cell('rows.row', ['customer_name','customer','main_customer'])) }} as customer_name,
@@ -404,6 +468,16 @@ from ({{ companies }}) company, lateral json_each(
                         ) else '{}'::json end as observation
                     where sheet_name = 'orders_backlog'
                 ) backlog on true
+                left join lateral (
+                    select *, regexp_full_match(cast(current_value as varchar), '-?[0-9]+')
+                        and regexp_full_match(cast(target as varchar), '-?[0-9]+') as integers
+                    from (select {{ workbook_date(workbook_cell('rows.row', ['as_of_date','period_end']), event_whitespace) }} as as_of,
+                        {{ workbook_number(workbook_cell('rows.row', ['current_value']), event_whitespace) }} as current_value,
+                        {{ workbook_number(workbook_cell('rows.row', ['target_value']), event_whitespace) }} as target,
+                        {{ workbook_number(workbook_cell('rows.row', ['utilization_pct']), event_whitespace) }} as utilization,
+                        {{ workbook_number(workbook_cell('rows.row', ['yield_pct']), event_whitespace) }} as yield_rate
+                        where sheet_name = 'capacity_metrics') normalized
+                ) capacity on true
             )
             select (select coalesce(list(classification order by sheet), []) from classified_sheets) as classifications,
                 (select coalesce(list(p order by p.sheet, p.source_row), []) from projected_rows p) as rows
