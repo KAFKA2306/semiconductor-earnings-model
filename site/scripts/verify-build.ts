@@ -276,6 +276,33 @@ for (const company of earningsData.companies) {
     }
   }
   const report = fs.readFileSync(path.join(dist, route, 'index.html'), 'utf8');
+  for (const data of company.earnings_breakdowns ?? []) {
+    const marker = 'data-earnings-breakdown="' + data.source.accession + '"';
+    const section = (report.match(/<section\b[^>]*data-earnings-breakdown="[^"]+"[^>]*>[\s\S]*?<\/section>/g) ?? [])
+      .find(entry => entry.includes(marker));
+    const rows = new Map([...(section ?? '').matchAll(/<tr\b[^>]*data-breakdown-concept="([^"]+)"[^>]*>[\s\S]*?<\/tr>/g)]
+      .map(match => [match[1], match[0]]));
+    for (const row of [...data.market_revenue, ...data.segment_operating_income]) {
+      const actual = rows.get(row.concept);
+      const cells = actual ? [...actual.matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/g)]
+        .map(match => Number(match[1].replace(/<[^>]+>/g, '').replace(/,/g, '').trim())) : [];
+      if (!isDeepStrictEqual(cells, [row.prior, row.current, row.delta]) ||
+          !actual?.includes('href="' + row.prior_source + '"') || !actual?.includes('href="' + row.current_source + '"')) {
+        throw new Error('Rendered and API filing breakdown differ: ' + company.id + '/' + row.concept);
+      }
+    }
+    if (!section || !section.includes('href="' + data.source.filing_index_url + '"') ||
+        !section.includes('Data Center 単独の営業利益') ||
+        !section.includes('この開示では確認できません') ||
+        data.limits.data_center_operating_income !== null || data.limits.customer_capex_to_revenue !== null) {
+      throw new Error('Filing breakdown evidence or non-disclosure missing for ' + company.id);
+    }
+    const individual = JSON.parse(fs.readFileSync(path.join(dist, 'api/v1/semiconductor-profit/companies', company.id + '.json'), 'utf8'));
+    if (!isDeepStrictEqual(individual.earnings_breakdowns, company.earnings_breakdowns)) {
+      throw new Error('Company API and earnings index breakdowns differ for ' + company.id);
+    }
+  }
+
   if (!latest) {
     if (report.includes('<table') || !report.includes('現在の収録データにありません')) {
       throw new Error('Missing quarters are not explicit for ' + company.id);
@@ -286,6 +313,12 @@ for (const company of earningsData.companies) {
       ![latest.revenue, latest.operating_income].every(fact => report.includes('href="' + fact.source_url + '"'))) {
     throw new Error('Latest quarter or its filings are missing for ' + company.id);
   }
+}
+const nvidiaQ3 = earningsData.companies.find(company => company.id === 'nvidia')?.earnings_breakdowns
+  ?.find(data => data.source.accession === '0001045810-26-000101');
+if (!nvidiaQ3 || nvidiaQ3.data_center_share_of_growth_pct !== 95.8 ||
+    nvidiaQ3.segment_operating_income.find(row => row.concept === 'consolidated_operating_income')?.delta !== 41510) {
+  throw new Error('NVIDIA FY2027 Q3 filing breakdown missing or unreconciled');
 }
 if (expectedSha && !html.includes('data-build-sha="' + expectedSha + '"')) {
   throw new Error('Projects workbench does not expose build SHA ' + expectedSha);
