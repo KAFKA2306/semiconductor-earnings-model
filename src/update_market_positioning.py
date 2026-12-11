@@ -541,32 +541,43 @@ def collect_treasury(*, fetched_at: str) -> tuple[list[dict[str, Any]], dict[str
     payload = json.loads(raw.decode("utf-8"))
     if payload.get("schema_version") != "investor2.us-treasury-yield-curves.v1":
         raise DataContractError("unexpected investor2 Treasury schema")
-    official_url = payload["source_urls"]["nominal"]
-    if not official_url.startswith("https://home.treasury.gov/"):
-        raise DataContractError("Treasury source URL is not official")
+    metrics = {
+        "nominal": "treasury_10y_nominal_yield_pct",
+        "real": "treasury_10y_real_yield_pct",
+    }
+    official_urls = {curve: payload["source_urls"][curve] for curve in metrics}
+    archive = "https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/"
+    for curve, filename in (("nominal", "par-yield-curve-rates-"), ("real", "par-real-yield-curve-rates-")):
+        if not re.fullmatch(re.escape(archive + filename) + r"[0-9]{4}\.csv", official_urls[curve]):
+            raise DataContractError(f"Treasury {curve} source URL does not match its official archive")
+    snapshot_hash = hashlib.sha256(raw).hexdigest()
     observations = []
-    seen = set()
+    seen: dict[str, set[str]] = {curve: set() for curve in metrics}
     for record in payload["records"]:
-        if record["curve"] != "nominal" or record["10_yr"] is None:
+        curve = record["curve"]
+        if curve not in metrics or record["10_yr"] is None:
             continue
         day = normalize_date(record["date"])
         value = as_number(record["10_yr"])
-        if value is None or day in seen:
-            raise DataContractError(f"invalid or duplicate Treasury 10-year yield: {day}")
-        seen.add(day)
+        if value is None or day in seen[curve]:
+            raise DataContractError(f"invalid or duplicate Treasury 10-year yield ({curve}): {day}")
+        seen[curve].add(day)
+        evidence = {"date": day, "ten_year_percent": f"{value:.2f}"}
+        if curve == "real":
+            evidence["curve"] = curve
         row = _obs(
-            "investor2_us_treasury_10y", "US:treasury", "treasury_10y_nominal_yield_pct", day,
-            value, "percent", official_url, fetched_at,
-            {"date": day, "ten_year_percent": f"{value:.2f}"}, "daily",
+            "investor2_us_treasury_10y", "US:treasury", metrics[curve], day,
+            value, "percent", official_urls[curve], fetched_at, evidence, "daily",
         )
         row.update(
             reference_time="15:30", reference_timezone="America/New_York",
             reference_time_precision="approximate", canonical_source_url=final_url,
-            canonical_snapshot_sha256=hashlib.sha256(raw).hexdigest(),
+            canonical_snapshot_sha256=snapshot_hash,
         )
         observations.append(row)
-    if not seen or max(seen) != payload["latest_nominal_date"]:
-        raise DataContractError("Treasury snapshot lacks its latest nominal observation")
+    for curve, days in seen.items():
+        if not days or max(days) != payload[f"latest_{curve}_date"]:
+            raise DataContractError(f"Treasury snapshot lacks its latest {curve} observation")
     return observations, {"status": "ok", "observations": len(observations),
                           "canonical_source_url": final_url}
 

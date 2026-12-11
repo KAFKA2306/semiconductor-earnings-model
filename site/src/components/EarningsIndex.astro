@@ -17,7 +17,10 @@ type MarketCoverage = { label: string; status: string; reason: string; source_ur
 type MarketSnapshot = { latest: Record<string, { value: number; observed_date: string; source_url: string; reference_time?: string; reference_timezone?: string }>; comparison_coverage?: MarketCoverage[] };
 const marketPath = path.resolve(process.cwd(), 'public', marketApi);
 const market: MarketSnapshot | null = fs.existsSync(marketPath) ? JSON.parse(fs.readFileSync(marketPath, 'utf8')) : null;
-const treasury = market?.latest['US:treasury::treasury_10y_nominal_yield_pct'];
+const treasury = [
+  ['名目', market?.latest['US:treasury::treasury_10y_nominal_yield_pct']],
+  ['実質・物価連動債', market?.latest['US:treasury::treasury_10y_real_yield_pct']],
+] as const;
 const fx = market?.latest['US:FRB:H10::usd_jpy_ny_noon'];
 const analysis = [
   ['projects/', '設備投資・生産計画', '企業や工場の投資案件を探す'],
@@ -91,7 +94,9 @@ const analysis = [
         ))}
       </ul>
       <h2>市場との比較</h2>
-      <p>米国10年国債利回り：{treasury ? <><strong>{treasury.value.toFixed(2)}%</strong> <time datetime={treasury.observed_date}>{treasury.observed_date}</time> <small>米東部時間15:30頃・<a href={treasury.source_url}>米財務省</a></small></> : '未収録'}</p>
+      {treasury.map(([label, observation]) => (
+        <p>米国10年国債利回り（{label}）：{observation ? <><strong>{observation.value.toFixed(2)}%</strong> <time datetime={observation.observed_date}>{observation.observed_date}</time> <small>米東部時間15:30頃・<a href={observation.source_url}>米財務省</a></small></> : '未収録'}</p>
+      ))}
       <p>ドル円（NY正午）：{fx ? <><strong>{fx.value.toFixed(2)}円/ドル</strong> <time datetime={fx.observed_date}>{fx.observed_date}</time> <small>日銀17時・米株終値時点とは別。<a href={fx.source_url}>FRB H.10</a></small></> : '未収録'}</p>
       <details>
         <summary>指数・金利・為替・予想・投信費用の収録状況</summary>
