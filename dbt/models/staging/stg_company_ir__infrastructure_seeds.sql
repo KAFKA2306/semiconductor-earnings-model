@@ -26,6 +26,7 @@ with seed as (
     cross join lateral json_each(document, '$.' || k.json_key) r
 ), linked as (
     select r.*, s.record->'source_sha256' as source_hash,
+        s.record->>'extracted_at' as source_extracted_at,
         coalesce(s.record->>'source_url', error('Missing company IR source URL for ' ||
             coalesce(r.source_ref, '(missing source_ref)'))) as source_url
     from records r left join sources s using (source_ref)
@@ -44,7 +45,7 @@ select kind, ordinal, json_merge_patch(record, json_object(
         'spreadsheet_id', null,
         'sheet_name', '{{ source_path | replace("'", "''") }}',
         'source_row', ordinal,
-        'imported_at', imported_at,
+        'imported_at', coalesce(source_extracted_at, imported_at),
         'original_source_url', source_url,
         'doc_id', doc_id,
         'raw_snapshot_sha256', source_hash,
