@@ -26,11 +26,9 @@ from src.infrastructure_ledger import (
     canonical_key,
     coerce_number,
     dedupe_or_conflict,
-    fiscal_year_from_value,
     load_json,
     load_jsonl,
     merge_provenance,
-    normalize_date,
     normalize_header,
     stable_hash,
     validate_fact,
@@ -259,39 +257,12 @@ def _source_system(row: dict[str, Any], snapshot: dict[str, Any]) -> str:
     return "google_sheets" if snapshot.get("source_name") == "google_sheets" else "xlsx_import"
 
 
-def _entity_from_row(item: WorkbookRow, snapshot: dict[str, Any], sheet_name: str) -> dict[str, Any] | None:
+def _entity_from_row(
+    item: WorkbookRow, issuer: dict[str, Any], snapshot: dict[str, Any], sheet_name: str,
+) -> dict[str, Any]:
     source_row, row, entity_id = item
-    if not entity_id:
-        return None
-    ticker = _get(row, "ticker")
-    security_code = _get(row, "security_code", "security_ticker_or_code")
-    if ticker is None and str(entity_id).startswith("US:"):
-        ticker = str(entity_id).split(":", 1)[1]
-    if security_code is None and str(entity_id).startswith("JP:"):
-        security_code = str(entity_id).split(":", 1)[1]
-    company_name = _get(row, "company_name", "company", "security_name", "name")
-    memberships = []
-    raw_memberships = _get(row, "index_membership")
-    if isinstance(raw_memberships, str) and raw_memberships.strip():
-        try:
-            parsed = json.loads(raw_memberships)
-            if isinstance(parsed, list):
-                memberships = parsed
-        except json.JSONDecodeError:
-            pass
     return {
-        "entity_id": str(entity_id),
-        "id": str(entity_id),
-        "company_name": company_name,
-        "name": company_name,
-        "ticker": ticker,
-        "security_code": security_code,
-        "cik": _get(row, "cik"),
-        "edinet_code": _get(row, "edinet_code"),
-        "country": _get(row, "country"),
-        "currency": _get(row, "currency", "reporting_currency"),
-        "role": _get(row, "primary_role", "role"),
-        "index_membership": memberships,
+        **issuer, "entity_id": entity_id, "id": entity_id, "name": issuer["company_name"],
         "provenance": [_provenance(snapshot, sheet_name, source_row, row)],
     }
 
@@ -345,30 +316,19 @@ def _fact_records(
 ) -> list[dict[str, Any]]:
     out: list[dict[str, Any]] = []
     for source_row, row, entity_id in rows:
-        period_start = normalize_date(_get(row, "period_start"))
-        period_end = normalize_date(_get(row, "period_end", "as_of_date"))
-        fiscal_year = fiscal_year_from_value(_get(row, "fiscal_year", "fiscal_period", "period_end"))
-        period_type = _get(row, "period_type") or ("FY" if fiscal_year else None)
-        currency = _get(row, "currency", "reporting_currency")
         source_url = _source_url(row)
         source_system = _source_system(row, snapshot)
         provenance = _provenance(snapshot, name, source_row, row)
 
         for item in fact_inputs.get(source_row, []):
-            header, metric, raw = item["header"], item["metric"], item["raw"]
-            value = coerce_number(raw)
-            if header is None:
-                if metric is None:
-                    metric = normalize_header(_get(row, "metric"))
-                unit = _get(row, "unit") or currency
-                native = _get(row, "native_concept", "concept", "xbrl_tag")
-            else:
-                if value is None:
-                    invalid.append({"sheet": name, "row": source_row, "errors": [f"non_numeric:{header}"], "value": raw})
-                    continue
-                unit = (f"{currency}_million" if currency else "million") if header.endswith("_mm") else currency
-                native = _get(row, f"{header}_native_concept", "native_concept") or header
-            rec = _make_fact(entity_id, metric, value, unit, period_start, period_end, fiscal_year, period_type, source_system, source_url, native, provenance, row)
+            header = item["header"]
+            if header is not None and item["value"] is None:
+                invalid.append({"sheet": name, "row": source_row, "errors": [f"non_numeric:{header}"], "value": item["raw"]})
+                continue
+            rec = _make_fact(
+                entity_id, item["metric"], item["value"], item["unit"], item["period_start"], item["period_end"],
+                item["fiscal_year"], item["period_type"], source_system, source_url, item["native"], provenance, row,
+            )
             errs = validate_fact(rec)
             if errs:
                 invalid.append({"sheet": name, "row": source_row, "errors": errs, "record": rec})
@@ -459,7 +419,7 @@ def _inventory_records(
 
 def _capacity_metric_records(
     name: str,
-    rows: list[tuple[WorkbookRow, bool]],
+    rows: list[ProjectedWorkbookRow],
     snapshot: dict[str, Any],
     invalid: list[dict[str, Any]],
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
@@ -467,10 +427,10 @@ def _capacity_metric_records(
     events: list[dict[str, Any]] = []
     projects: list[dict[str, Any]] = []
 
-    for (source_row, row, entity_id), physical_capacity in rows:
-        as_of_date = normalize_date(_get(row, "as_of_date", "period_end"))
-        metric_label = _get(row, "metric")
-        unit = _get(row, "unit")
+    for (source_row, row, entity_id), projection in rows:
+        as_of_date = projection["as_of"]
+        metric_label = projection["metric_label"]
+        unit = projection["unit"]
         source_url = _source_url(row)
         source_system = _source_system(row, snapshot)
         provenance = _provenance(snapshot, name, source_row, row)
@@ -478,51 +438,28 @@ def _capacity_metric_records(
 
         if entity_id is None or as_of_date is None or metric_label is None:
             invalid.append({
-                "sheet": name,
-                "row": source_row,
-                "errors": ["missing entity_id/as_of_date/metric"],
-                "record": row,
+                "sheet": name, "row": source_row,
+                "errors": ["missing entity_id/as_of_date/metric"], "record": row,
             })
             continue
 
-        current = coerce_number(_get(row, "current_value"))
-        fiscal_year = fiscal_year_from_value(as_of_date)
-        business = _get(row, "business_or_process")
-        site = _get(row, "site")
+        business, site = projection["business"], projection["site"]
         native_prefix = ":".join(
             part for part in ("capacity_metric", str(business or ""), str(site or ""), str(metric_label)) if part
         )
-
-        def append_point_fact(metric: str, value: Any, fact_unit: Any, native_concept: str) -> None:
-            if value is None:
-                return
+        for fact in projection["facts"]:
             rec = _make_fact(
-                entity_id,
-                metric,
-                value,
-                fact_unit,
-                as_of_date,
-                as_of_date,
-                fiscal_year,
-                "point_in_time",
-                source_system,
-                source_url,
-                native_concept,
-                provenance,
-                row,
+                entity_id, fact["metric"], fact["value"], fact["unit"], as_of_date, as_of_date,
+                projection["fiscal_year"], "point_in_time", source_system, source_url,
+                native_prefix + fact["suffix"], provenance, row,
             )
-            errs = validate_fact(rec)
-            if errs:
+            if errs := validate_fact(rec):
                 invalid.append({"sheet": name, "row": source_row, "errors": errs, "record": rec})
             else:
                 facts.append(rec)
 
-        append_point_fact("capacity", current, unit, native_prefix)
-        append_point_fact("utilization", coerce_number(_get(row, "utilization_pct")), "percent", native_prefix + ":utilization_pct")
-        append_point_fact("yield", coerce_number(_get(row, "yield_pct")), "percent", native_prefix + ":yield_pct")
-
-        target = coerce_number(_get(row, "target_value"))
-        if not physical_capacity or target is None or (current is not None and not target > current):
+        target = projection["expansion"]
+        if target is None:
             continue
 
         capacity_id = str(
@@ -536,14 +473,14 @@ def _capacity_metric_records(
             "event_type": "capacity_expansion",
             "announcement_date": as_of_date,
             "period_start": as_of_date,
-            "period_end": normalize_date(_get(row, "target_date")),
+            "period_end": target["target_date"],
             "project_name": project_name,
             "status": "capacity_target_disclosed",
-            "evidence_text": _get(row, "bottleneck", "source_note"),
+            "evidence_text": target["evidence"],
             "source_system": source_system,
             "source_doc_id": source_doc_id,
             "source_url": source_url,
-            "quality_flag": _get(row, "quality_flag") or "imported_unverified",
+            "quality_flag": target["quality_flag"],
             "provenance": [provenance],
         }
         events.append(event)
@@ -559,18 +496,18 @@ def _capacity_metric_records(
             "location": site,
             "announcement_date": as_of_date,
             "period_start": as_of_date,
-            "period_end": normalize_date(_get(row, "target_date")),
+            "period_end": target["target_date"],
             "capex_plan": None,
             "capex_actual": None,
             "currency": None,
             "capacity_metric": metric_label,
-            "capacity_before": current,
-            "capacity_after": target,
-            "capacity_change": None if current is None else target - current,
+            "capacity_before": target["before"],
+            "capacity_after": target["after"],
+            "capacity_change": target["change"],
             "capacity_unit": unit,
             "planned_start": None,
             "production_start": None,
-            "demand_evidence": _get(row, "bottleneck", "source_note"),
+            "demand_evidence": target["evidence"],
             "customer_commitment": None,
             "orders_backlog_reference": None,
             "funding_source": None,
@@ -581,7 +518,7 @@ def _capacity_metric_records(
             "source_system": source_system,
             "source_doc_id": source_doc_id,
             "source_url": source_url,
-            "quality_flag": _get(row, "quality_flag") or "imported_unverified",
+            "quality_flag": target["quality_flag"],
             "provenance": [provenance],
         })
 
@@ -592,8 +529,9 @@ WorkbookTables = tuple[
     dict[int, list[WorkbookRow]], dict[tuple[int, int], dict[str, Any]],
     dict[int, dict[int, list[dict[str, Any]]]],
     dict[int, list[ProjectedWorkbookRow]],
-    dict[int, list[tuple[WorkbookRow, bool]]],
     dict[int, list[ProjectedWorkbookRow]],
+    dict[int, list[ProjectedWorkbookRow]],
+    dict[tuple[int, int], dict[str, Any]],
     list[str],
 ]
 
@@ -608,7 +546,7 @@ def _workbook_tables(sheets: list[dict[str, Any]]) -> WorkbookTables:
             "cells": [[blank_to_none(value) for value in row] for row in raw[1:]],
         })
     if not tables:
-        return {}, {}, {}, {}, {}, {}, []
+        return {}, {}, {}, {}, {}, {}, {}, []
     with TemporaryDirectory(prefix="sheets-tables-") as temp:
         work = Path(temp)
         source, output = work / "workbook.json", work / "tables.json"
@@ -625,8 +563,9 @@ def _workbook_tables(sheets: list[dict[str, Any]]) -> WorkbookTables:
     memberships: dict[tuple[int, int], dict[str, Any]] = {}
     fact_inputs: dict[int, dict[int, list[dict[str, Any]]]] = defaultdict(dict)
     project_events: dict[int, list[ProjectedWorkbookRow]] = defaultdict(list)
-    capacity_rows: dict[int, list[tuple[WorkbookRow, bool]]] = defaultdict(list)
+    capacity_rows: dict[int, list[ProjectedWorkbookRow]] = defaultdict(list)
     inventory_rows: dict[int, list[ProjectedWorkbookRow]] = defaultdict(list)
+    issuers: dict[tuple[int, int], dict[str, Any]] = {}
     for item in projection["rows"]:
         sheet, source_row, row = item["sheet"], item["source_row"], item["row"]
         value = item["entity_value"]
@@ -636,24 +575,25 @@ def _workbook_tables(sheets: list[dict[str, Any]]) -> WorkbookTables:
             inventory_rows[sheet].append((record, inventory))
         if event := item["project_event"]:
             project_events[sheet].append((record, event))
-        if (physical_capacity := item["physical_capacity"]) is not None:
-            capacity_rows[sheet].append((record, physical_capacity))
+        if capacity := item["capacity_metrics"]:
+            capacity_rows[sheet].append((record, capacity))
         if facts := item["facts"]:
             fact_inputs[sheet][source_row] = facts
+        if issuer := item["issuer"]:
+            issuers[sheet, source_row] = issuer
         if membership := item["membership"]:
-            membership["as_of_date"] = normalize_date(_get(row, "as_of_date"))
             memberships[sheet, source_row] = {
                 "company_name": item["company_name"],
                 "membership": membership,
             }
-    return rows, memberships, fact_inputs, project_events, capacity_rows, inventory_rows, projection["classifications"]
+    return rows, memberships, fact_inputs, project_events, capacity_rows, inventory_rows, issuers, projection["classifications"]
 
 
 def build_import(snapshot: dict[str, Any], *, root: Path = ROOT, tables: WorkbookTables | None = None) -> tuple[dict[str, Any], dict[str, Any]]:
     invalid: list[dict[str, Any]] = []
     conflicts: list[dict[str, Any]] = []
     sheets = snapshot.get("sheets") or []
-    table_rows, membership_rows, financial_rows, project_events, capacity_rows, inventory_rows, classifications = (
+    table_rows, membership_rows, financial_rows, project_events, capacity_rows, inventory_rows, issuers, classifications = (
         _workbook_tables(sheets) if tables is None else tables
     )
 
@@ -703,11 +643,13 @@ def build_import(snapshot: dict[str, Any], *, root: Path = ROOT, tables: Workboo
 
         if normalized in {"issuer_master", "company_master"}:
             for item in rows:
-                entity = _entity_from_row(item, snapshot, name)
-                if entity:
-                    entities_by_id[entity["entity_id"]] = _merge_entities(entities_by_id.get(entity["entity_id"], {"entity_id": entity["entity_id"], "id": entity["entity_id"]}), entity, conflicts)
-                else:
+                issuer = issuers.get((sheet_index, item[0]))
+                if issuer is None:
                     invalid.append({"sheet": name, "row": item[0], "errors": ["missing entity_id"]})
+                    continue
+                entity = _entity_from_row(item, issuer, snapshot, name)
+                key = entity["entity_id"]
+                entities_by_id[key] = _merge_entities(entities_by_id.get(key, {"entity_id": key, "id": key}), entity, conflicts)
         elif normalized in {"index_membership", "us_index_master"}:
             for source_row, row, entity_id in rows:
                 if not entity_id:

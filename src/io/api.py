@@ -15,7 +15,6 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
-from decimal import Decimal
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Any, TextIO, TypedDict
@@ -854,11 +853,6 @@ def aggregate_cash(sources: list[dict[str, Any]]) -> tuple[dict[str, Any], dict[
         result, = json.loads(output.read_text(encoding="utf-8"))
     result = result["record"]
     audit = result.pop("cash_audit")
-    if "capital_expenditures_total_usd" in result:
-        result["capital_expenditures_to_operating_cash_flow"] = str(
-            Decimal(result["capital_expenditures_total_usd"])
-            / Decimal(result["operating_cash_flow_total_usd"])
-        )
     return result, audit
 
 

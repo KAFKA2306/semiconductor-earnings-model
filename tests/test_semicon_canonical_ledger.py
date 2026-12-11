@@ -5,7 +5,7 @@ from pathlib import Path
 from zipfile import ZipFile
 
 from src.build_api_v2 import build_project_analysis
-from src.io.api import GENERATED_TABS, apply_projection, build_projection
+from src.io.api import GENERATED_TABS, aggregate_cash, apply_projection, build_projection
 from src.ingest_google_sheets import build_import, main as import_sheets, persist_import
 from src.infrastructure_ledger import DERIVED_METRICS, dedupe_or_conflict, write_json
 from src.validate_canonical import validate, validate_round_trip, validate_source_round_trip
@@ -188,6 +188,51 @@ def test_backlog_projection_keeps_no_disclosure_zero_and_legacy_identity_separat
     assert got["nand"]["quality_flag"] == "reported"
     assert got["total"]["orders_received"] == 0 and "metric" not in got["total"]
     assert got["total"]["record_id"] == "backlog:" + sha256(b'["JP:8035",2026,null]').hexdigest()[:24]
+
+
+def test_capacity_projection_yields_point_facts_and_only_physical_increases(tmp_path: Path):
+    source = snapshot()
+    source["sheets"] = [{"name": "Capacity_Metrics", "rows": [
+        ["entity_id", "as_of_date", "target_date", "metric", "business_or_process", "site",
+         "unit", "current_value", "target_value", "utilization_pct", "yield_pct", "source_url"],
+        ["JP:8035", "2026/4/9", "FY2029", "wafer_output", "NAND", "fab", "wafers",
+         "9007199254740993", "9007199254740994", 0, None, "https://example.com/ir"],
+        ["JP:8035", "2026-04-09", "FY2029", "Yield", "NAND", "fab", "%", 20, 40, None, 20,
+         "https://example.com/ir"],
+        ["JP:8035", "2026-04-09", "FY2029", "inspection", None, None, "equipment",
+         21, 20, None, None, "https://example.com/ir"],
+        ["JP:8035", "2026-04-09", "FY2030", "new plant", None, None, "wafers",
+         None, 40, None, None, "https://example.com/ir"],
+    ]}]
+    report, payload = build_import(source, root=empty_root(tmp_path))
+    assert report["invalid_rows"] == 0
+    projects = {row["capacity_metric"]: row for row in payload["projects"]}
+    assert set(projects) == {"wafer_output", "new plant"}
+    assert projects["new plant"]["capacity_before"] is None and projects["new plant"]["capacity_change"] is None
+    project = projects["wafer_output"]
+    assert (project["capacity_before"], project["capacity_after"], project["capacity_change"]) == (9007199254740993, 9007199254740994, 1)
+    assert project["period_start"] == "2026-04-09" and project["period_end"] == "FY2029"
+    assert project["project_id"] == "capacity:" + sha256(b'["JP:8035","NAND","fab","wafer_output","2026-04-09","FY2029"]').hexdigest()[:24]
+    assert any(row["metric"] == "utilization" and row["value"] == 0 for row in payload["facts"])
+    assert any(row["metric"] == "yield" and row["value"] == 20 for row in payload["facts"])
+
+
+def test_quarterly_cash_ratio_retains_the_public_decimal_string():
+    compatible = [
+        {"operating_cash_flow_usd": 2, "capital_expenditures_usd": 1, "capital_expenditures_fact_tag": "capex"},
+        {"operating_cash_flow_usd": 1, "capital_expenditures_usd": 0, "capital_expenditures_fact_tag": "capex"},
+    ]
+    result, audit = aggregate_cash(compatible)
+    assert result["capital_expenditures_to_operating_cash_flow"] == "0.3333333333333333333333333333"
+    assert result["operating_cash_flow_total_usd"] == 3
+    assert result["residual_cash_flow_usd"] == 2
+    assert audit["verdict"] == "observed"
+    incompatible = [compatible[0], {**compatible[1], "capital_expenditures_fact_tag": "different"}]
+    result, audit = aggregate_cash(incompatible)
+    assert audit["verdict"] == "observed_with_limits"
+    assert "capital_expenditures_to_operating_cash_flow" not in result
+    assert "capital_expenditures_total_usd" not in result
+    assert "residual_cash_flow_usd" not in result
 
 
 def test_duplicate_adds_provenance_but_conflict_stops():
