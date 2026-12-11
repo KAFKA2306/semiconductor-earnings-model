@@ -47,10 +47,7 @@ def build(root: Path = ROOT, *, orders_only: bool = False, site: bool = False) -
         publications = json.loads(export.read_text(encoding="utf-8"))
         if site:
             market, = json.loads(market_output.read_text(encoding="utf-8"))
-            snapshot = json.loads(market_input.read_text(encoding="utf-8"))
             write_json(root / "site/public/api/v1/market-positioning/index.json", {
-                "schema_version": snapshot["schema_version"],
-                "generated_at": snapshot["generated_at"],
                 **market,
                 "comparison_coverage": json.loads((market_input.parent / "source_registry.json").read_text(encoding="utf-8")).get("comparison_coverage", []),
                 "methodology_url": "https://github.com/KAFKA2306/semiconductor-earnings-model/blob/main/docs/market-positioning-pipeline.md",
