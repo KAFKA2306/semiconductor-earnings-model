@@ -1,11 +1,13 @@
 from __future__ import annotations
 
+import errno
 import hashlib
 import json
+import subprocess
 from pathlib import Path
+from tempfile import NamedTemporaryFile, TemporaryDirectory
 from typing import Any
 
-from src.ontology_projection import project_repository
 
 ONTOLOGY_SCHEMA_VERSION = "kafka-ontology.v0.2"
 ALLOWED_PROPERTY_TYPES = {
@@ -283,9 +285,73 @@ class OntologyRuntime:
             row["properties"].update(properties)
         return int(state.get("global_version") or 0)
 
+    def _base_graph(
+        self, definition: dict[str, Any],
+    ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], dict[str, str]]:
+        kinds = {"Issuer": "issuer", "NormalizedConcept": "concept", "Observation": "observation"}
+        sources: list[tuple[str, str]] = []
+        hashes: dict[str, str] = {}
+        for entry in definition["projections"]:
+            if entry["object_type"] not in kinds:
+                continue
+            relative = entry["source"]
+            source = (self.root / relative).resolve()
+            if not source.is_relative_to(self.root / "data") or not source.is_file():
+                raise OntologyContractError(f"invalid or missing ontology source: {relative}")
+            hashes[relative] = self._sha256(source)
+            sources.append((kinds[entry["object_type"]], relative))
+
+        model = Path(__file__).resolve().parents[1] / "dbt/models/intermediate/int_ontology_graph.sql"
+        model_hash = self._sha256(model)
+        definition_hash = self._sha256(self.definition_path)
+        fingerprint = hashlib.sha256(f"{model_hash}:{definition_hash}".encode()).hexdigest()
+        path = self.root / "dbt/target/ontology-projection.json"
+        cached = self._read_json(path) if path.is_file() else {}
+        if cached.get("input_hashes") != hashes or cached.get("projection_sha256") != fingerprint:
+            from src.io.api import run_dbt
+            with TemporaryDirectory(prefix="semicon-ontology-") as directory:
+                work = Path(directory)
+                output = work / "graph.json"
+                with (work / "compile.log").open("w+", encoding="utf-8") as log:
+                    try:
+                        run_dbt(work, "run", "--select", "int_ontology_graph", "--vars", json.dumps({
+                            "repo_root": str(self.root),
+                            "ontology_projection_inputs": sources,
+                            "ontology_projection_output": str(output),
+                        }), stdout=log)
+                    except subprocess.CalledProcessError as error:
+                        log.seek(0)
+                        raise OntologyContractError(log.read().strip()) from error
+                produced, = json.loads(output.read_text(encoding="utf-8"))
+                cached = produced["payload"]
+                cached["projection_sha256"] = fingerprint
+                if (cached.get("input_hashes") != hashes or self._sha256(model) != model_hash
+                        or self._sha256(self.definition_path) != definition_hash):
+                    raise OntologyContractError("ontology sources changed during projection")
+                temporary = None
+                try:
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    with NamedTemporaryFile(mode="w", dir=path.parent, encoding="utf-8", delete=False) as handle:
+                        temporary = Path(handle.name)
+                        json.dump(cached, handle, ensure_ascii=False)
+                    temporary.replace(path)
+                except OSError as error:
+                    if error.errno not in {errno.EACCES, errno.EPERM, errno.EROFS}:
+                        raise
+                finally:
+                    if temporary is not None:
+                        temporary.unlink(missing_ok=True)
+
+        if cached.get("schema_version") != "kafka-ontology-base-graph.v1":
+            raise OntologyContractError("unsupported ontology projection schema")
+        objects, links = cached.get("objects"), cached.get("links")
+        if not isinstance(objects, list) or not isinstance(links, list):
+            raise OntologyContractError("invalid ontology projection objects or links")
+        return objects, links, hashes
+
     def build_snapshot(self) -> dict[str, Any]:
         definition = self.definition()
-        objects, links, input_paths = project_repository(self.root)
+        objects, links, input_hashes = self._base_graph(definition)
         action_state_version = self._apply_action_overlays(
             definition,
             objects,
@@ -316,10 +382,6 @@ class OntologyRuntime:
                 link_type_counts.get(row["link_type"], 0) + 1
             )
 
-        input_hashes = {
-            relative_path: self._sha256(self.root / relative_path)
-            for relative_path in input_paths
-        }
         state_relative = (
             definition.get("action_execution") or {}
         ).get("state_path")
