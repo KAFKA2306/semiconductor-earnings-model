@@ -115,7 +115,64 @@ from ({{ companies }}) company, lateral json_each(
     {% endfor %}
 {% endmacro %}
 
-{% macro export_google_sheets_tables(source, output, aliases, derived_metrics, event_types) %}
+{% macro workbook_cell(row, names) -%}
+    {%- if names | length > 1 %} coalesce( {% endif -%}
+    {%- for name in names -%}
+      nullif({{ row }}->'{{ name }}', 'null'::json){{ ',' if not loop.last }}
+    {%- endfor -%}
+    {%- if names | length > 1 %} ) {% endif -%}
+{%- endmacro %}
+
+{% macro workbook_optional_value(cell) -%}
+(select case json_type(v)
+    when 'NULL' then null
+    when 'VARCHAR' then case when (v->>'$') <> '' then v end
+    when 'BOOLEAN' then case when v::boolean then v end
+    when 'BIGINT' then case when v::bigint <> 0 then v end
+    when 'UBIGINT' then case when v::ubigint <> 0 then v end
+    when 'DOUBLE' then case when v::double <> 0 then v end
+    when 'ARRAY' then case when json_array_length(v) > 0 then v end
+    when 'OBJECT' then case when len(json_keys(v)) > 0 then v end
+    else v end from (select {{ cell }} as v))
+{%- endmacro %}
+
+{% macro workbook_date(cell, whitespace) -%}
+(select case when regexp_full_match(v, '[0-9]{4}/[0-9]{1,2}/[0-9]{1,2}')
+    then split_part(v, '/', 1) || '-' || lpad(split_part(v, '/', 2), 2, '0') ||
+        '-' || lpad(split_part(v, '/', 3), 2, '0')
+    else v end from (select nullif(regexp_replace(
+      case when json_type({{ cell }}) = 'BOOLEAN' then case when ({{ cell }})::boolean then 'True' else 'False' end
+        else ({{ cell }})->>'$' end, '^{{ whitespace }}+|{{ whitespace }}+$', '', 'g'), '') as v))
+{%- endmacro %}
+
+{% macro workbook_number(cell, whitespace) -%}
+{# Keep exact integral strings, including trailing zeroes and exponents. Use
+   binary floats only for fractional cells, as the workbook adapter did. #}
+(select case
+    when v is null or json_type(v) = 'NULL' then null
+    when json_type(v) = 'BOOLEAN' then to_json(v::boolean::integer)
+    when json_type(v) in ('BIGINT', 'UBIGINT', 'DOUBLE') then v
+    when not regexp_full_match(t, '[+-]?([0-9]+(\.[0-9]*)?|\.[0-9]+)([eE][+-]?[0-9]+)?') then null
+    when digits = '' then '0'::json
+    when shifts is null or shifts > 4000 then error('Workbook numeric exponent exceeds import range')
+    when shifts >= 0 then (sgn || digits || repeat('0', shifts))::json
+    when cut > 0 and regexp_full_match(substr(digits, cut + 1), '0+')
+        then (sgn || left(digits, cut))::json
+    when isfinite(try_cast(t as double)) then to_json(t::double)
+    else error('Workbook numeric value is not finite')
+    end
+    from (select {{ cell }} as v) raw
+    cross join lateral (select replace(replace(regexp_replace(v->>'$', '^{{ whitespace }}+|{{ whitespace }}+$', '', 'g'), ',', ''), '_', '') as t)
+    cross join lateral (select regexp_extract(t, '^[+-]?([0-9]*)', 1) as whole,
+        regexp_extract(t, '\.([0-9]*)', 1) as fraction,
+        regexp_extract(t, '[eE]([+-]?[0-9]+)$', 1) as exponent)
+    cross join lateral (select ltrim(whole || fraction, '0') as digits,
+        case when starts_with(t, '-') then '-' else '' end as sgn,
+        cast(try_cast(coalesce(nullif(exponent, ''), '0') as integer) as bigint) - length(fraction) as shifts)
+    cross join lateral (select length(digits) + shifts as cut))
+{%- endmacro %}
+
+{% macro export_google_sheets_tables(source, output, aliases, derived_metrics, event_types, backlog_fields, backlog_numeric_fields) %}
     {% set event_whitespace = '[\\s\\x{000B}\\x{001C}-\\x{001F}\\x{0085}\\x{00A0}\\x{1680}\\x{2000}-\\x{200A}\\x{2028}\\x{2029}\\x{202F}\\x{205F}\\x{3000}]' %}
     {% set query %}
         copy (
@@ -220,9 +277,80 @@ from ({{ companies }}) company, lateral json_each(
                         and not regexp_matches(lower(coalesce(row->>'unit', '')), '^%|percent')
                     end as physical_capacity,
                     case when project_events.sheet is not null then json_object('event_type', event_type,
-                        'is_project', coalesce(event_type in ('capex_plan', 'capacity_expansion', 'new_factory',
-                            'capex_avoidance', 'production_start'), false),
-                        'emit_event', emit_event, 'emit_project', emit_project) end as project_event,
+                        'emit_event', emit_event, 'event', case when event_type is not null and entity_value is not null then
+                            json_object('announcement_date', dates.announcement_date,
+                                'period_start', dates.period_start, 'period_end', dates.period_end,
+                                'project_name', {{ workbook_cell('row', ['project_name', 'project', 'business_or_process']) }},
+                                'status', coalesce({{ workbook_optional_value("row->'status'") }}, to_json('imported_unverified')),
+                                'evidence_text', {{ workbook_cell('row', ['management_rationale', 'source_note', 'evidence_text']) }},
+                                'quality_flag', coalesce({{ workbook_optional_value("row->'quality_flag'") }}, to_json('imported_unverified')))
+                        end,
+                        'project', case when event_type in ('capex_plan', 'capacity_expansion', 'new_factory',
+                            'capex_avoidance', 'production_start') and entity_value is not null and emit_project then json_object(
+                            'project_name', {{ workbook_optional_value(workbook_cell('row', ['project_name', 'project'])) }},
+                            'product', {{ workbook_cell('row', ['product', 'business_or_process']) }},
+                            'technology', row->'technology',
+                            'capacity_metric', {{ workbook_cell('row', ['capacity_metric', 'metric']) }},
+                            'facility_id', row->'facility_id',
+                            'location', {{ workbook_cell('row', ['region', 'location', 'site']) }},
+                            'capex_plan', case when amounts.low is not null or amounts.high is not null
+                                then json_object('low', amounts.low, 'high', amounts.high, 'currency', row->'currency', 'scale', 'million') end,
+                            {% for target, aliases in [
+                                ('capex_actual', ['capex_actual']), ('capacity_before', ['capacity_before', 'capacity_current']),
+                                ('capacity_after', ['capacity_after', 'capacity_target']), ('capacity_change', ['capacity_change']),
+                                ('subsidy', ['subsidy']), ('debt', ['debt']), ('customer_deposit', ['customer_deposit', 'prepayment'])
+                            ] %}
+                            '{{ target }}', {{ workbook_number(workbook_cell('row', aliases), event_whitespace) }},
+                            {% endfor %}
+                            'currency', row->'currency', 'capacity_unit', row->'capacity_unit',
+                            'planned_start', {{ workbook_date("row->'planned_start'", event_whitespace) }},
+                            'production_start', {{ workbook_date("case when event_type = 'production_start' then " ~ workbook_cell('row', ['production_start', 'target_date']) ~ " else row->'production_start' end", event_whitespace) }},
+                            'demand_evidence', {{ workbook_cell('row', ['management_rationale', 'demand_evidence']) }},
+                            'customer_commitment', row->'customer_commitment',
+                            'orders_backlog_reference', row->'orders_backlog_reference',
+                            'funding_source', row->'funding_source')
+                        end) end as project_event,
+                    case when sheet_name = 'facilities' then json_object(
+                        'kind', 'facility', 'skip', false,
+                        'record', case when entity_value is not null and inventory.facility_name is not null then json_object(
+                            'facility_name', inventory.facility_name,
+                            'location', row->'location', 'country', row->'country',
+                            'prefecture', row->'prefecture', 'municipality', row->'municipality',
+                            {% for name in ['book_value_total', 'buildings', 'machinery', 'land', 'land_area_m2', 'employees'] %}
+                            '{{ name }}', {{ workbook_number(workbook_cell('row', [name]), event_whitespace) }},
+                            {% endfor %}
+                            'fiscal_year', try_cast(regexp_extract(row->>'fiscal_year', '20[0-9]{2}') as integer),
+                            'quality_flag', inventory.quality_flag) end)
+                    when sheet_name in ('demand_commitments', 'customer_commitments', 'main_customers') then json_object(
+                        'kind', 'commitment',
+                        'skip', regexp_matches(lower(coalesce({{ workbook_cell('row', ['status', 'note']) }}->>'$', '')),
+                            'no_order_disclosure|no >=10%|not disclosed'),
+                        'key_type', inventory.commitment_type,
+                        'record', case when entity_value is not null and inventory.customer_name is not null then json_object(
+                            'customer_name', inventory.customer_name,
+                            'commitment_type', coalesce(inventory.commitment_type, to_json('customer_relationship')),
+                            'amount', {{ workbook_number(workbook_cell('row', ['amount','amount_local_mm','revenue_mm']), event_whitespace) }},
+                            'volume', {{ workbook_number(workbook_cell('row', ['volume','minimum_volume']), event_whitespace) }},
+                            'period_start', {{ workbook_date(workbook_cell('row', ['period_start','term_start']), event_whitespace) }},
+                            'period_end', {{ workbook_date(workbook_cell('row', ['period_end','term_end']), event_whitespace) }},
+                            'contract_status', {{ workbook_cell('row', ['contract_status','status']) }},
+                            'evidence_text', {{ workbook_cell('row', ['evidence_text','source_note']) }},
+                            'quality_flag', inventory.quality_flag) end)
+                    when sheet_name = 'orders_backlog' then json_object(
+                        'kind', 'backlog',
+                        'skip', entity_value is not null and backlog.fiscal_year is not null
+                            and backlog.orders is null and backlog.balance is null
+                            and (backlog.observation->>'value') is null
+                            and (backlog.observation->>'null_reason') is distinct from 'not_disclosed',
+                        'record', case when entity_value is not null and backlog.fiscal_year is not null then
+                            json_object(
+                                'fiscal_year', backlog.fiscal_year,
+                                'segment', coalesce({{ workbook_optional_value("row->'segment'") }}, to_json('total')),
+                                'orders_received', backlog.orders, 'order_backlog', backlog.balance, 'currency', row->'currency',
+                                'quality_flag', coalesce({{ workbook_optional_value(workbook_cell('row', ['quality_flag','status'])) }}, to_json('imported_unverified'))
+                            ) end,
+                        'observation', backlog.observation)
+                    end as inventory,
                     coalesce(nullif(row->'company_name', 'null'::json), nullif(row->'security_name', 'null'::json),
                         row->'name') as company_name,
                     case when sheet_name in ('index_membership', 'us_index_master') then json_object(
@@ -247,6 +375,35 @@ from ({{ companies }}) company, lateral json_each(
                             when upper(rows.row->>'country') in ('US', 'USA', 'UNITED STATES') then 'US:'
                         end as prefix
                 ) identity
+                cross join lateral (
+                    select {{ workbook_optional_value(workbook_cell('rows.row', ['facility_name','site','facility'])) }} as facility_name,
+                        {{ workbook_optional_value(workbook_cell('rows.row', ['customer_name','customer','main_customer'])) }} as customer_name,
+                        coalesce({{ workbook_optional_value("rows.row->'commitment_type'") }},
+                            case when sheet_name = 'main_customers' then to_json('major_customer') end) as commitment_type,
+                        coalesce({{ workbook_optional_value("rows.row->'quality_flag'") }}, to_json('imported_unverified')) as quality_flag
+                ) inventory
+                cross join lateral (
+                    select {{ workbook_date(workbook_cell('rows.row', ['announced_date', 'announcement_date']), event_whitespace) }} as announcement_date,
+                        {{ workbook_date("rows.row->'period_start'", event_whitespace) }} as period_start,
+                        {{ workbook_date(workbook_cell('rows.row', ['period_end', 'target_date']), event_whitespace) }} as period_end
+                ) dates
+                left join lateral (
+                    select {{ workbook_number(workbook_cell('rows.row', ['amount_low_local_mm','capex_plan_low','capex_plan']), event_whitespace) }} as low,
+                        {{ workbook_number(workbook_cell('rows.row', ['amount_high_local_mm','capex_plan_high','capex_plan']), event_whitespace) }} as high
+                    where event_type in ('capex_plan', 'capacity_expansion', 'new_factory', 'capex_avoidance', 'production_start') and emit_project
+                ) amounts on true
+                left join lateral (
+                    select try_cast(regexp_extract(({{ workbook_cell('rows.row', ['fiscal_year','period']) }})->>'$', '20[0-9]{2}') as integer) as fiscal_year,
+                        {{ workbook_number(workbook_cell('rows.row', ['orders_received','orders']), event_whitespace) }} as orders,
+                        {{ workbook_number(workbook_cell('rows.row', ['order_backlog','backlog']), event_whitespace) }} as balance,
+                        case when {{ workbook_optional_value("rows.row->'metric'") }} is not null then json_object(
+                        {% for field in backlog_fields %}
+                            '{{ field }}', {% if field in backlog_numeric_fields %}{{ workbook_number(workbook_cell('rows.row', [field]), event_whitespace) }}
+                            {% else %}rows.row->'{{ field }}'{% endif %}{{ ',' if not loop.last }}
+                        {% endfor %}
+                        ) else '{}'::json end as observation
+                    where sheet_name = 'orders_backlog'
+                ) backlog on true
             )
             select (select coalesce(list(classification order by sheet), []) from classified_sheets) as classifications,
                 (select coalesce(list(p order by p.sheet, p.source_row), []) from projected_rows p) as rows
