@@ -60,6 +60,10 @@ with eligible as (
                  and p.quarter + interval '3 months' = o.quarter) then 'not_comparable'
              else 'not_collected' end as comparison_status,
         annual.value as previous_year,
+        annual.record_id as previous_year_record_id,
+        annual.period_end as previous_year_end,
+        annual.source_url as previous_year_source_url,
+        annual.source_locator as previous_year_source_locator,
         round((o.value / nullif(previous.value, 0) - 1) * 100, 2) as qoq_pct,
         round((o.value / nullif(annual.value, 0) - 1) * 100, 2) as yoy_pct,
         case when o.is_balance_metric then o.value - (previous.value + o.new_orders_gross
