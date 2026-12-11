@@ -44,7 +44,7 @@ from src.io.api import run_dbt
 DEFAULT_SPREADSHEET_ID = "1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ"
 ROOT = Path(__file__).resolve().parents[1]
 WorkbookRow = tuple[int, dict[str, Any], str | None]
-ProjectEventRow = tuple[WorkbookRow, str | None, bool, bool, bool]
+ProjectEventRow = tuple[WorkbookRow, dict[str, Any]]
 
 FINANCIAL_METRIC_ALIASES = {
     "revenue": "revenue", "revenue_mm": "revenue", "sales": "revenue", "net_sales": "revenue",
@@ -395,60 +395,33 @@ def _make_fact(entity_id: str | None, metric: str, value: Any, unit: Any, period
 
 def _event_and_project_records(name: str, rows: list[ProjectEventRow], snapshot: dict[str, Any], invalid: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     events, projects = [], []
-    for (source_row, row, entity_id), event_type, is_project, emit_event, emit_project in rows:
+    for (source_row, row, entity_id), projection in rows:
+        event_type = projection["event_type"]
+        record = projection["event"]
         if entity_id is None or event_type is None:
             invalid.append({"sheet": name, "row": source_row, "errors": ["missing entity_id or recognized event_type"], "record": row})
             continue
+        if record is None:
+            raise ValueError(f"Missing dbt event projection: {name}:{source_row}")
+
         provenance = _provenance(snapshot, name, source_row, row)
         event_id = str(_get(row, "event_id") or f"event:{stable_hash([entity_id, event_type, _get(row, 'announcement_date'), _get(row, 'project_name'), source_row, name])}")
-        source_url = _source_url(row)
-        source_system = _source_system(row, snapshot)
-        source_doc_id = str(_get(row, "source_doc_id", "doc_id") or provenance["doc_id"])
-        event = {
+        identity = {
             "event_id": event_id, "entity_id": entity_id, "event_type": event_type,
-            "announcement_date": normalize_date(_get(row, "announced_date", "announcement_date")),
-            "period_start": normalize_date(_get(row, "period_start")),
-            "period_end": normalize_date(_get(row, "period_end", "target_date")),
-            "project_name": _get(row, "project_name", "project", "business_or_process"),
-            "status": _get(row, "status") or "imported_unverified",
-            "evidence_text": _get(row, "management_rationale", "source_note", "evidence_text"),
-            "source_system": source_system, "source_doc_id": source_doc_id, "source_url": source_url,
-            "quality_flag": _get(row, "quality_flag") or "imported_unverified",
-            "provenance": [provenance],
+            "source_system": _source_system(row, snapshot),
+            "source_doc_id": str(_get(row, "source_doc_id", "doc_id") or provenance["doc_id"]),
+            "source_url": _source_url(row), "provenance": [provenance],
         }
-        if emit_event:
-            events.append(event)
+        if projection["emit_event"]:
+            events.append({**record, **identity})
 
-        if is_project:
-            project_id = str(_get(row, "project_id") or event_id.replace("event:", "project:"))
-            low = coerce_number(_get(row, "amount_low_local_mm", "capex_plan_low", "capex_plan"))
-            high = coerce_number(_get(row, "amount_high_local_mm", "capex_plan_high", "capex_plan"))
-            currency = _get(row, "currency")
-            project = {
-                "project_id": project_id, "event_id": event_id, "event_type": event_type,
-                "entity_id": entity_id, "project_name": _get(row, "project_name", "project") or event_id,
-                "product": _get(row, "product", "business_or_process"), "technology": _get(row, "technology"),
-                "capacity_metric": _get(row, "capacity_metric", "metric"),
-                "facility_id": _get(row, "facility_id"), "location": _get(row, "region", "location", "site"),
-                "announcement_date": event["announcement_date"], "period_start": normalize_date(_get(row, "period_start")),
-                "period_end": normalize_date(_get(row, "period_end", "target_date")),
-                "capex_plan": None if low is None and high is None else {"low": low, "high": high, "currency": currency, "scale": "million"},
-                "capex_actual": coerce_number(_get(row, "capex_actual")), "currency": currency,
-                "capacity_before": coerce_number(_get(row, "capacity_before", "capacity_current")),
-                "capacity_after": coerce_number(_get(row, "capacity_after", "capacity_target")),
-                "capacity_change": coerce_number(_get(row, "capacity_change")), "capacity_unit": _get(row, "capacity_unit"),
-                "planned_start": normalize_date(_get(row, "planned_start")),
-                "production_start": normalize_date(_get(row, "production_start", "target_date")) if event_type == "production_start" else normalize_date(_get(row, "production_start")),
-                "demand_evidence": _get(row, "management_rationale", "demand_evidence"),
-                "customer_commitment": _get(row, "customer_commitment"),
-                "orders_backlog_reference": _get(row, "orders_backlog_reference"),
-                "funding_source": _get(row, "funding_source"), "subsidy": coerce_number(_get(row, "subsidy")),
-                "debt": coerce_number(_get(row, "debt")), "customer_deposit": coerce_number(_get(row, "customer_deposit", "prepayment")),
-                "status": event["status"], "source_system": source_system, "source_doc_id": source_doc_id,
-                "source_url": source_url, "quality_flag": event["quality_flag"], "provenance": [provenance],
-            }
-            if emit_project:
-                projects.append(project)
+        if (project := projection["project"]) is not None:
+            events_fields = ("announcement_date", "period_start", "period_end", "status", "quality_flag")
+            projects.append({
+                **project, **identity, **{field: record[field] for field in events_fields},
+                "project_id": str(_get(row, "project_id") or event_id.replace("event:", "project:")),
+                "project_name": project["project_name"] or event_id,
+            })
     return events, projects
 
 
@@ -705,8 +678,7 @@ def _workbook_tables(sheets: list[dict[str, Any]]) -> WorkbookTables:
         record = (source_row, row, item["entity_prefix"] + str(value) if value is not None else None)
         rows[sheet].append(record)
         if event := item["project_event"]:
-            project_events[sheet].append((record, event["event_type"], event["is_project"],
-                                          event["emit_event"], event["emit_project"]))
+            project_events[sheet].append((record, event))
         if (physical_capacity := item["physical_capacity"]) is not None:
             capacity_rows[sheet].append((record, physical_capacity))
         if facts := item["facts"]:

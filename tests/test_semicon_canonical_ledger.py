@@ -99,6 +99,39 @@ def test_missing_event_id_preserves_project_and_replays_without_duplication(tmp_
     assert replay["events"] == payload["events"]
 
 
+def test_capex_projection_preserves_aliases_nulls_exact_amounts_and_event_id(tmp_path: Path):
+    source = snapshot()
+    source["sheets"] = [{"name": "CapEx_Events", "rows": [
+        ["entity_id", "event_type", "announced_date", "target_date", "business_or_process",
+         "amount_low_local_mm", "capex_plan_low", "amount_high_local_mm", "currency",
+         "capex_actual", "capacity_current", "capacity_target", "planned_start",
+         "management_rationale", "status", "source_url"],
+        ["US:AAA", "production_start", " 2026/4/5 ", "2027/2/3", "Memory",
+         None, "1,234.00", "2.5e3", "USD", "0", "9007199254740993", ".5", "FY2028",
+         "Original evidence", None, "https://example.com/ir"],
+        ["US:AAA", "annual capex guidance", None, None, "Other",
+         "not disclosed", "99", None, "USD", None, None, None, None, None, None, None],
+    ]}]
+    report, payload = build_import(source, root=empty_root(tmp_path))
+    assert report["invalid_rows"] == 0
+    events_by_name = {r["project_name"]: r for r in payload["events"]}
+    memory = events_by_name["Memory"]
+    assert memory["event_id"] == "event:" + sha256(b'["US:AAA","production_start",null,null,2,"CapEx_Events"]').hexdigest()[:24]
+    assert (memory["announcement_date"], memory["period_end"], memory["status"]) == (
+        "2026-04-05", "2027-02-03", "imported_unverified",
+    )
+    assert memory["evidence_text"] == "Original evidence"
+    projects_by_event = {p["event_id"]: p for p in payload["projects"]}
+    project = projects_by_event[memory["event_id"]]
+    assert project["project_id"] == memory["event_id"].replace("event:", "project:")
+    assert project["source_doc_id"] == memory["source_doc_id"]
+    assert project["provenance"] == memory["provenance"]
+    assert project["capex_plan"] == {"low": 1234, "high": 2500, "currency": "USD", "scale": "million"}
+    assert (project["capex_actual"], project["capacity_before"], project["capacity_after"]) == (0, 9007199254740993, 0.5)
+    assert (project["planned_start"], project["production_start"]) == ("FY2028", "2027-02-03")
+    assert projects_by_event[events_by_name["Other"]["event_id"]]["capex_plan"] is None
+
+
 def test_duplicate_adds_provenance_but_conflict_stops():
     base = {
         "fact_id": "f1", "entity_id": "US:AAA", "metric": "revenue", "value": 100, "unit": "USD_million",
