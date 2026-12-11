@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import json
 import sys
@@ -9,9 +10,12 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
+from mcp import Client
+
 from src.data_platform import DataPlatformService
 from src.data_platform import execute as cli_execute
 from src.data_platform_rest import dispatch_rest
+from src.mcp_server import PROTOCOL_VERSION, mcp
 
 CONFIG_PATH = ROOT / "config" / "project.json"
 
@@ -59,6 +63,22 @@ def assert_envelope(record: dict, required_fields: set[str], root: Path) -> None
     assert record["source_hash"] == actual_hash
     assert record["provenance"]["source_hash"] == actual_hash
     assert record["canonical_id"]
+
+
+
+async def check_mcp(protocol_version: str, cases: tuple[tuple[str, dict, dict], ...]) -> None:
+    async with Client(mcp, raise_exceptions=True) as client:
+        assert client.protocol_version == PROTOCOL_VERSION == protocol_version
+        assert client.server_capabilities.tools is not None
+
+        listing = await client.list_tools()
+        names = {tool.name for tool in listing.tools}
+        assert names == EXPECTED_TOOLS, (names, EXPECTED_TOOLS)
+
+        for tool, arguments, expected in cases:
+            outcome = await client.call_tool(tool, arguments)
+            assert outcome.is_error is False, tool
+            assert outcome.structured_content == expected, tool
 
 
 def main() -> None:
@@ -141,7 +161,8 @@ def main() -> None:
     action_status = service.get_ontology_action_status()
     assert action_status["write_mode"] == "overlay_only"
     assert action_status["enabled"] is False
-    assert service.get_ontology_action_log()["records"] == []
+    action_log = service.get_ontology_action_log(limit=10)
+    assert action_log["records"] == []
 
     ontology_neighbors = service.get_ontology_neighbors("Observation", observation_id)
     neighbors_argument = canonical_json({"object_type": "Observation", "primary_key": observation_id})
@@ -160,6 +181,17 @@ def main() -> None:
     replay_a = service.get_data_quality()
     replay_b = service.get_data_quality()
     assert canonical_json(replay_a) == canonical_json(replay_b), "quality projection must replay deterministically"
+
+    # Reuse the same canonical results already checked through CLI and REST.
+    asyncio.run(check_mcp(config["protocol_version"], (
+        ("search_companies", {"query": ""}, companies_a),
+        ("get_data_quality", {}, quality),
+        ("get_ontology_snapshot", {}, ontology_snapshot),
+        ("search_ontology_objects", {"object_type": "Issuer", "query": "Micron", "limit": 10}, ontology_search),
+        ("get_ontology_neighbors", {"object_type": "Observation", "primary_key": observation_id, "link_type": ""}, ontology_neighbors),
+        ("get_ontology_action_status", {}, action_status),
+        ("get_ontology_action_log", {"limit": 10}, action_log),
+    )))
 
     print(
         json.dumps(

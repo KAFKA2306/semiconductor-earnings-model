@@ -49,8 +49,7 @@ npm --prefix site run build
 ### Canonical earnings / Data Platform
 
 ```bash
-uv run python src/check_data_platform_standard.py
-uv run --with "mcp>=2,<3" python src/check_mcp_contract.py
+uv run --with "mcp>=2,<3" python src/check_data_platform_standard.py
 uv run python -m pytest -q tests/test_earnings_contract.py tests/test_earnings_publication_integrity.py
 ```
 
@@ -109,8 +108,7 @@ uv run python -m src.io.api demand
 uv run python src/update_nand_kpis.py --offline
 uv run python -m src.io.api financial-database --with-star
 uv run python -m src.io.api quant-audit --audit-output site/public/data/quant-audit.json
-uv run python src/check_data_platform_standard.py
-uv run --with "mcp>=2,<3" python src/check_mcp_contract.py
+uv run --with "mcp>=2,<3" python src/check_data_platform_standard.py
 uv run python -m pytest -q
 npm --prefix site ci
 npm --prefix site run test:unit-audit
