@@ -4,7 +4,7 @@ from pathlib import Path
 
 from src.build_api_v2 import build_project_analysis
 from src.io.api import GENERATED_TABS, apply_projection, build_projection
-from src.ingest_google_sheets import build_import, classify_sheet, persist_import
+from src.ingest_google_sheets import build_import, persist_import
 from src.infrastructure_ledger import DERIVED_METRICS, dedupe_or_conflict, write_json
 from src.validate_canonical import validate, validate_round_trip, validate_source_round_trip
 
@@ -60,6 +60,9 @@ def test_null_is_not_zero_and_derived_does_not_enter_canonical(tmp_path: Path):
     assert any(f["metric"] == "capex" and f["value"] == 0 for f in facts)
     assert not any(f["metric"] == "capex" and f["period_end"] == "2024-12-31" for f in facts)
     assert not any(f["metric"] in DERIVED_METRICS for f in facts)
+    assert report["sheet_classification"][-1] == {
+        "sheet_name": "Economics_Model", "classification": "derived", "rows_read": 1,
+    }
 
 
 def test_explicit_financial_metric_does_not_read_wide_columns(tmp_path: Path):
