@@ -145,6 +145,13 @@
       "status": "unverified",
       "reason": "正本、対象商品の最新運用報告書、販売条件が未確認。ETFは対象外。",
       "source_url": "https://www.nam.co.jp/report/pdf2/y122308a-261125.pdf"
+    },
+    {
+      "label": "世界半導体売上の長期推移（WSTS公式）",
+      "status": "permission_required",
+      "reason": "約40年の月次データと3か月移動平均。長期比較には同一版の原表を使用。転載許諾が未確認のため長期原表は未収録。",
+      "source_url": "https://www.wsts.org/67/Historical-Billings-Report",
+      "terms_url": "https://www.wsts.org/135/263/Disclosure"
     }
   ]
 }

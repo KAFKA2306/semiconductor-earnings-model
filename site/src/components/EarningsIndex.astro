@@ -99,7 +99,7 @@ const analysis = [
       ))}
       <p>ドル円（NY正午）：{fx ? <><strong>{fx.value.toFixed(2)}円/ドル</strong> <time datetime={fx.observed_date}>{fx.observed_date}</time> <small>日銀17時・米株終値時点とは別。<a href={fx.source_url}>FRB H.10</a></small></> : '未収録'}</p>
       <details>
-        <summary>指数・金利・為替・予想・投信費用の収録状況</summary>
+        <summary>市場指標・世界半導体売上の収録状況と参照元</summary>
         {market?.comparison_coverage?.map(item => <p>
           {item.source_url && !item.source_link_label ? <a href={item.source_url}>{item.label}</a> : item.label}
           <small>{item.reason} {item.source_url && item.source_link_label && <a href={item.source_url}>{item.source_link_label}</a>} {item.terms_url && <a href={item.terms_url}>利用条件</a>}</small>
