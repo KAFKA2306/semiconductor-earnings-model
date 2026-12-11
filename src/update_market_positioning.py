@@ -625,6 +625,50 @@ def source_run(name: str, callback: Any) -> tuple[list[dict[str, Any]], dict[str
         return [], {"source": name, "status": "error", "error": str(exc)}
 
 
+
+OBSERVATION_KEY = ("entity", "metric", "observed_date", "source_id")
+
+
+def keep_observation_receipts(
+    existing: Sequence[Mapping[str, Any]], merged: Sequence[Mapping[str, Any]],
+) -> tuple[list[Mapping[str, Any]], int]:
+    # The dbt projection owns row selection. A re-fetch alone is not a new receipt.
+    def key(row: Mapping[str, Any]) -> tuple[Any, ...]:
+        return tuple(row[field] for field in OBSERVATION_KEY)
+
+    previous = {key(row): row for row in existing}
+    retained = []
+    new_or_revised = 0
+    for row in merged:
+        old = previous.get(key(row))
+        if old is not None and row == {**old, "fetched_at": row["fetched_at"]}:
+            retained.append(old)
+        else:
+            retained.append(row)
+            new_or_revised += 1
+    return retained, new_or_revised
+
+
+def same_collection_state(previous: Any, current: Mapping[str, Any]) -> bool:
+    if not isinstance(previous, dict) or not isinstance(previous.get("sources"), list):
+        return False
+
+    def persisted_state(payload: Mapping[str, Any]) -> dict[str, Any]:
+        state = {key: value for key, value in payload.items()
+                 if key not in {"generated_at", "new_observations"}}
+        # For H.10 the full response hash is provenance, not an event. The
+        # latest receipt is always printed; the tracked copy updates on changes.
+        state["sources"] = [
+            {key: value for key, value in source.items()
+             if not (source.get("source") == H10_USDJPY_SOURCE
+                     and key == "source_snapshot_sha256")}
+            if isinstance(source, dict) else source
+            for source in payload["sources"]
+        ]
+        return state
+
+    return persisted_state(previous) == persisted_state(current)
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--lookback-days", type=int, default=400)
@@ -684,7 +728,6 @@ def main() -> int:
         first_new_ordinal=len(existing_source),
     )
     sia_state = next(state for state in states if state["source"] == "sia_wsts")
-    new_count = len(all_new) - sia_state.get("observations", 0) + new_sia_count
     if "observations" in sia_state:
         sia_state["observations"] = new_sia_count
 
@@ -693,7 +736,9 @@ def main() -> int:
         for item in source_for_calculation
         if not str(item.get("source_id", "")).startswith("jquants_v2_")
     ]
-    merged = merge_public_observations([*persistable_source, *existing_derived, *new_derived])
+    merged, new_count = keep_observation_receipts(
+        existing, merge_public_observations([*persistable_source, *existing_derived, *new_derived])
+    )
 
     payload = {
         "schema_version": SCHEMA_VERSION,
@@ -708,8 +753,16 @@ def main() -> int:
         "new_observations": new_count,
         "total_observations": len(merged),
     }
-    write_json(OBSERVATIONS_PATH, payload)
-    write_json(STATE_PATH, state_payload)
+    observations_changed = (
+        merged != existing
+        or payload["source_registry_sha256"] != existing_payload.get("source_registry_sha256")
+        or payload["schema_version"] != existing_payload.get("schema_version")
+    )
+    if observations_changed:
+        write_json(OBSERVATIONS_PATH, payload)
+    previous_state = load_json(STATE_PATH, {})
+    if observations_changed or not same_collection_state(previous_state, state_payload):
+        write_json(STATE_PATH, state_payload)
 
     errors = [state for state in states if state.get("status") == "error"]
     configured_source_errors = [
