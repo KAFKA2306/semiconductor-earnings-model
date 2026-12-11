@@ -317,7 +317,7 @@ BACKLOG_NUMERIC_FIELDS = (
 )
 BACKLOG_OBSERVATION_FIELDS = (
     "company", "side", "metric", "end_market", "frequency", "period_start", "period_end",
-    "published_at", "unit", "basis", "definition", "source_locator", *BACKLOG_NUMERIC_FIELDS,
+    "published_at", "unit", "basis", "definition", "source_locator", "null_reason", *BACKLOG_NUMERIC_FIELDS,
 )
 
 

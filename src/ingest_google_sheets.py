@@ -685,7 +685,8 @@ def _backlog_records(name: str, rows: list[WorkbookRow], snapshot: dict[str, Any
             field: coerce_number(_get(row, field)) if field in BACKLOG_NUMERIC_FIELDS else _get(row, field)
             for field in BACKLOG_OBSERVATION_FIELDS
         } if _get(row, "metric") else {}
-        if orders is None and backlog is None and observation.get("value") is None:
+        if (orders is None and backlog is None and observation.get("value") is None
+                and observation.get("null_reason") != "not_disclosed"):
             continue
         p = _provenance(snapshot, name, source_row, row)
         out.append({
