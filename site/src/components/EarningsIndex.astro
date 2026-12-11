@@ -13,7 +13,7 @@ const snapshotDate = new Intl.DateTimeFormat('ja-JP', {
   timeZone: 'Asia/Tokyo',
 }).format(new Date(generatedAt));
 const marketApi = 'api/v1/market-positioning/index.json';
-type MarketCoverage = { label: string; status: string; reason: string; source_url: string; terms_url?: string };
+type MarketCoverage = { label: string; status: string; reason: string; source_url?: string; source_link_label?: string; terms_url?: string };
 type MarketSnapshot = { latest: Record<string, { value: number; observed_date: string; source_url: string; reference_time?: string; reference_timezone?: string }>; comparison_coverage?: MarketCoverage[] };
 const marketPath = path.resolve(process.cwd(), 'public', marketApi);
 const market: MarketSnapshot | null = fs.existsSync(marketPath) ? JSON.parse(fs.readFileSync(marketPath, 'utf8')) : null;
@@ -100,7 +100,10 @@ const analysis = [
       <p>ドル円（NY正午）：{fx ? <><strong>{fx.value.toFixed(2)}円/ドル</strong> <time datetime={fx.observed_date}>{fx.observed_date}</time> <small>日銀17時・米株終値時点とは別。<a href={fx.source_url}>FRB H.10</a></small></> : '未収録'}</p>
       <details>
         <summary>指数・金利・為替・予想・投信費用の収録状況</summary>
-        {market?.comparison_coverage?.map(item => <p><a href={item.source_url}>{item.label}</a><small>{item.reason} {item.terms_url && <a href={item.terms_url}>利用条件</a>}</small></p>)}
+        {market?.comparison_coverage?.map(item => <p>
+          {item.source_url && !item.source_link_label ? <a href={item.source_url}>{item.label}</a> : item.label}
+          <small>{item.reason} {item.source_url && item.source_link_label && <a href={item.source_url}>{item.source_link_label}</a>} {item.terms_url && <a href={item.terms_url}>利用条件</a>}</small>
+        </p>)}
         {!market && <p>市場API未生成。数値は未確認。</p>}
       </details>
       <a href={base + marketApi}>市場観測の日次データ（JSON）</a>
