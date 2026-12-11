@@ -43,7 +43,8 @@ from src.io.api import run_dbt
 
 DEFAULT_SPREADSHEET_ID = "1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ"
 ROOT = Path(__file__).resolve().parents[1]
-ProjectEventRow = tuple[int, dict[str, Any], str | None, bool, bool, bool]
+WorkbookRow = tuple[int, dict[str, Any], str | None]
+ProjectEventRow = tuple[WorkbookRow, str | None, bool, bool, bool]
 
 SHEET_CLASSIFICATION = {
     "readme": "metadata",
@@ -297,21 +298,8 @@ def _source_system(row: dict[str, Any], snapshot: dict[str, Any]) -> str:
     return "google_sheets" if snapshot.get("source_name") == "google_sheets" else "xlsx_import"
 
 
-def _entity_id(row: dict[str, Any]) -> str | None:
-    value = _get(row, "entity_id", "issuer_id", "company_id")
-    if value is not None:
-        return str(value)
-    ticker = _get(row, "ticker", "security_ticker_or_code", "security_code", "code")
-    country = str(_get(row, "country") or "").upper()
-    if ticker is not None and country in {"JP", "JAPAN"}:
-        return f"JP:{ticker}"
-    if ticker is not None and country in {"US", "USA", "UNITED STATES"}:
-        return f"US:{ticker}"
-    return None
-
-
-def _entity_from_row(row: dict[str, Any], snapshot: dict[str, Any], sheet_name: str, source_row: int) -> dict[str, Any] | None:
-    entity_id = _entity_id(row)
+def _entity_from_row(item: WorkbookRow, snapshot: dict[str, Any], sheet_name: str) -> dict[str, Any] | None:
+    source_row, row, entity_id = item
     if not entity_id:
         return None
     ticker = _get(row, "ticker")
@@ -391,12 +379,11 @@ def _merge_entities(existing: dict[str, Any], incoming: dict[str, Any], conflict
 
 
 def _fact_records(
-    name: str, rows: list[tuple[int, dict[str, Any]]], fact_inputs: dict[int, list[dict[str, Any]]],
+    name: str, rows: list[WorkbookRow], fact_inputs: dict[int, list[dict[str, Any]]],
     snapshot: dict[str, Any], invalid: list[dict[str, Any]],
 ) -> list[dict[str, Any]]:
     out: list[dict[str, Any]] = []
-    for source_row, row in rows:
-        entity_id = _entity_id(row)
+    for source_row, row, entity_id in rows:
         period_start = normalize_date(_get(row, "period_start"))
         period_end = normalize_date(_get(row, "period_end", "as_of_date"))
         fiscal_year = fiscal_year_from_value(_get(row, "fiscal_year", "fiscal_period", "period_end"))
@@ -447,8 +434,7 @@ def _make_fact(entity_id: str | None, metric: str, value: Any, unit: Any, period
 
 def _event_and_project_records(name: str, rows: list[ProjectEventRow], snapshot: dict[str, Any], invalid: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     events, projects = [], []
-    for source_row, row, event_type, is_project, emit_event, emit_project in rows:
-        entity_id = _entity_id(row)
+    for (source_row, row, entity_id), event_type, is_project, emit_event, emit_project in rows:
         if entity_id is None or event_type is None:
             invalid.append({"sheet": name, "row": source_row, "errors": ["missing entity_id or recognized event_type"], "record": row})
             continue
@@ -505,10 +491,9 @@ def _event_and_project_records(name: str, rows: list[ProjectEventRow], snapshot:
     return events, projects
 
 
-def _facility_records(sheet_name: str, rows: list[tuple[int, dict[str, Any]]], snapshot: dict[str, Any], invalid: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def _facility_records(sheet_name: str, rows: list[WorkbookRow], snapshot: dict[str, Any], invalid: list[dict[str, Any]]) -> list[dict[str, Any]]:
     out = []
-    for source_row, row in rows:
-        entity_id = _entity_id(row)
+    for source_row, row, entity_id in rows:
         name = _get(row, "facility_name", "site", "facility")
         if not entity_id or not name:
             invalid.append({"sheet": sheet_name, "row": source_row, "errors": ["missing entity_id/facility_name"]})
@@ -529,10 +514,9 @@ def _facility_records(sheet_name: str, rows: list[tuple[int, dict[str, Any]]], s
         })
     return out
 
-def _commitment_records(name: str, rows: list[tuple[int, dict[str, Any]]], snapshot: dict[str, Any], invalid: list[dict[str, Any]], default_type: str | None = None) -> list[dict[str, Any]]:
+def _commitment_records(name: str, rows: list[WorkbookRow], snapshot: dict[str, Any], invalid: list[dict[str, Any]], default_type: str | None = None) -> list[dict[str, Any]]:
     out = []
-    for source_row, row in rows:
-        entity_id = _entity_id(row)
+    for source_row, row, entity_id in rows:
         customer = _get(row, "customer_name", "customer", "main_customer")
         ctype = _get(row, "commitment_type") or default_type
         if not entity_id or not customer:
@@ -559,7 +543,7 @@ def _commitment_records(name: str, rows: list[tuple[int, dict[str, Any]]], snaps
 
 def _capacity_metric_records(
     name: str,
-    rows: list[tuple[int, dict[str, Any], bool]],
+    rows: list[tuple[WorkbookRow, bool]],
     snapshot: dict[str, Any],
     invalid: list[dict[str, Any]],
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
@@ -567,8 +551,7 @@ def _capacity_metric_records(
     events: list[dict[str, Any]] = []
     projects: list[dict[str, Any]] = []
 
-    for source_row, row, physical_capacity in rows:
-        entity_id = _entity_id(row)
+    for (source_row, row, entity_id), physical_capacity in rows:
         as_of_date = normalize_date(_get(row, "as_of_date", "period_end"))
         metric_label = _get(row, "metric")
         unit = _get(row, "unit")
@@ -689,10 +672,9 @@ def _capacity_metric_records(
     return facts, events, projects
 
 
-def _backlog_records(name: str, rows: list[tuple[int, dict[str, Any]]], snapshot: dict[str, Any], invalid: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def _backlog_records(name: str, rows: list[WorkbookRow], snapshot: dict[str, Any], invalid: list[dict[str, Any]]) -> list[dict[str, Any]]:
     out = []
-    for source_row, row in rows:
-        entity_id = _entity_id(row)
+    for source_row, row, entity_id in rows:
         fy = fiscal_year_from_value(row.get("fiscal_year"))
         if not entity_id or fy is None:
             invalid.append({"sheet": name, "row": source_row, "errors": ["missing entity_id/fiscal_year"]})
@@ -720,10 +702,10 @@ def _backlog_records(name: str, rows: list[tuple[int, dict[str, Any]]], snapshot
 
 
 def _workbook_tables(sheets: list[dict[str, Any]]) -> tuple[
-    dict[int, list[tuple[int, dict[str, Any]]]], dict[tuple[int, int], dict[str, Any]],
+    dict[int, list[WorkbookRow]], dict[tuple[int, int], dict[str, Any]],
     dict[int, dict[int, list[dict[str, Any]]]],
     dict[int, list[ProjectEventRow]],
-    dict[int, list[tuple[int, dict[str, Any], bool]]],
+    dict[int, list[tuple[WorkbookRow, bool]]],
 ]:
     tables = []
     for sheet in sheets:
@@ -746,19 +728,21 @@ def _workbook_tables(sheets: list[dict[str, Any]]) -> tuple[
                 stdout=sys.stderr,
                 env={"DBT_SEND_ANONYMOUS_USAGE_STATS": "false"})
         items = json.loads(output.read_text(encoding="utf-8"))
-    rows: dict[int, list[tuple[int, dict[str, Any]]]] = defaultdict(list)
+    rows: dict[int, list[WorkbookRow]] = defaultdict(list)
     memberships: dict[tuple[int, int], dict[str, Any]] = {}
     fact_inputs: dict[int, dict[int, list[dict[str, Any]]]] = defaultdict(dict)
     project_events: dict[int, list[ProjectEventRow]] = defaultdict(list)
-    capacity_rows: dict[int, list[tuple[int, dict[str, Any], bool]]] = defaultdict(list)
+    capacity_rows: dict[int, list[tuple[WorkbookRow, bool]]] = defaultdict(list)
     for item in items:
         sheet, source_row, row = item["sheet"], item["source_row"], item["row"]
-        rows[sheet].append((source_row, row))
+        value = item["entity_value"]
+        record = (source_row, row, item["entity_prefix"] + str(value) if value is not None else None)
+        rows[sheet].append(record)
         if event := item["project_event"]:
-            project_events[sheet].append((source_row, row, event["event_type"], event["is_project"],
+            project_events[sheet].append((record, event["event_type"], event["is_project"],
                                           event["emit_event"], event["emit_project"]))
         if (physical_capacity := item["physical_capacity"]) is not None:
-            capacity_rows[sheet].append((source_row, row, physical_capacity))
+            capacity_rows[sheet].append((record, physical_capacity))
         if facts := item["facts"]:
             fact_inputs[sheet][source_row] = facts
         if membership := item["membership"]:
@@ -783,8 +767,8 @@ def build_import(snapshot: dict[str, Any], *, root: Path = ROOT) -> tuple[dict[s
         entity_id
         for i, sheet in enumerate(sheets)
         if normalize_header(sheet.get("name", "")) in {"issuer_master", "company_master"}
-        for _, row in table_rows.get(i, [])
-        if (entity_id := _entity_id(row))
+        for _, _, entity_id in table_rows.get(i, [])
+        if entity_id
     }
     for source_idx, source in enumerate((legacy.get("entities", []), registry_existing.get("entities", []))):
         for item in source:
@@ -821,15 +805,14 @@ def build_import(snapshot: dict[str, Any], *, root: Path = ROOT) -> tuple[dict[s
         rows = table_rows.get(sheet_index, [])
 
         if normalized in {"issuer_master", "company_master"}:
-            for source_row, row in rows:
-                entity = _entity_from_row(row, snapshot, name, source_row)
+            for item in rows:
+                entity = _entity_from_row(item, snapshot, name)
                 if entity:
                     entities_by_id[entity["entity_id"]] = _merge_entities(entities_by_id.get(entity["entity_id"], {"entity_id": entity["entity_id"], "id": entity["entity_id"]}), entity, conflicts)
                 else:
-                    invalid.append({"sheet": name, "row": source_row, "errors": ["missing entity_id"]})
+                    invalid.append({"sheet": name, "row": item[0], "errors": ["missing entity_id"]})
         elif normalized in {"index_membership", "us_index_master"}:
-            for source_row, row in rows:
-                entity_id = _entity_id(row)
+            for source_row, row, entity_id in rows:
                 if not entity_id:
                     continue
                 membership = membership_rows[sheet_index, source_row]
@@ -866,7 +849,7 @@ def build_import(snapshot: dict[str, Any], *, root: Path = ROOT) -> tuple[dict[s
             events.extend(capacity_events)
             projects.extend(capacity_projects)
         elif classify_sheet(name, (sheet.get("rows") or [[]])[0] if sheet.get("rows") else []) == "derived":
-            derived_source_rows[name] = [{"source_row": n, **row} for n, row in rows]
+            derived_source_rows[name] = [{"source_row": n, **row} for n, row, _ in rows]
 
     existing_sets = {
         "fact": load_jsonl(root / "data/canonical/facts.jsonl"),
