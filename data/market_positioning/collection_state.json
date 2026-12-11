@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-11T01:25:55+00:00",
-  "new_observations": 246,
+  "generated_at": "2026-12-11T02:16:13+00:00",
+  "new_observations": 232,
   "schema_version": "1.0.0",
   "sources": [
     {
@@ -26,7 +26,16 @@
       "observations": 235,
       "source": "investor2_us_treasury_10y",
       "status": "ok"
+    },
+    {
+      "latest_observation_date": "2026-12-04",
+      "missing_dates": 9,
+      "observations": 232,
+      "snapshot_release_date": "2026-12-07",
+      "source": "frb_h10_usdjpy",
+      "source_snapshot_sha256": "13d4c6d91b52964faee094a692bba6f3356637aad6aa1d96122b24523864105a",
+      "status": "ok"
     }
   ],
-  "total_observations": 265
+  "total_observations": 497
 }

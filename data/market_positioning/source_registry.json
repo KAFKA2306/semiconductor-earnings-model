@@ -78,6 +78,17 @@
       "redistribution_policy": "U.S. government-published constant maturity yield; cite Treasury. FRED DGS10 is public domain, citation requested.",
       "canonical_owner": "KAFKA2306/investor2",
       "canonical_url": "https://github.com/KAFKA2306/investor2/blob/main/data/treasury_rates/latest.json"
+    },
+    {
+      "source_id": "frb_h10_usdjpy",
+      "publisher": "Board of Governors of the Federal Reserve System (US)",
+      "authority": "primary_official_statistics",
+      "access_mode": "public_html_release",
+      "base_url": "https://www.federalreserve.gov/releases/h10/Hist/dat00_ja.htm",
+      "documentation_url": "https://www.federalreserve.gov/releases/h10/Hist/dat00_ja.htm",
+      "metrics": ["usd_jpy_ny_noon"],
+      "observation_time": "12:00 America/New_York",
+      "redistribution_policy": "Public domain under Federal Reserve Board website terms; cite the Federal Reserve Board (H.10). FRED DEXJPUS is a verification mirror."
     }
   ],
   "comparison_coverage": [

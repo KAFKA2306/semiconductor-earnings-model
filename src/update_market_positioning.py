@@ -571,6 +571,52 @@ def collect_treasury(*, fetched_at: str) -> tuple[list[dict[str, Any]], dict[str
                           "canonical_source_url": final_url}
 
 
+H10_USDJPY_SOURCE = "frb_h10_usdjpy"
+H10_USDJPY_SERIES = "US:FRB:H10"
+H10_USDJPY_METRIC = "usd_jpy_ny_noon"
+H10_USDJPY_PUBLICATION = "https://www.federalreserve.gov/releases/h10/Hist/dat00_ja.htm"
+_H10_TABLE = re.compile(r'<table\b[^>]*title="Historical Rates for the Japanese Yen\s*"[^>]*>(.*?)</table>', re.S)
+_H10_ROW = re.compile(r'<tr>\s*<th[^>]*>\s*(\d{1,2}-[A-Z]{3}-\d{2})\s*</th>\s*<td[^>]*>\s*([^<]+?)\s*</td>\s*</tr>')
+_H10_RELEASE = re.compile(r'Release Date: [A-Za-z]+, ([A-Za-z]+ \d{1,2}, \d{4})')
+
+
+def collect_h10_usdjpy(*, fetched_at: str) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    raw, url = request_bytes(H10_USDJPY_PUBLICATION)
+    html = raw.decode("utf-8")
+    table, release = _H10_TABLE.search(html), _H10_RELEASE.search(html)
+    if table is None or release is None:
+        raise DataContractError("H.10 Japanese-yen table or release date missing")
+    release_day = datetime.strptime(release[1], "%B %d, %Y").date().isoformat()
+    digest = hashlib.sha256(raw).hexdigest()
+    observations, seen = [], set()
+    for raw_day, raw_rate in _H10_ROW.findall(table[1]):
+        day = datetime.strptime(raw_day, "%d-%b-%y").date().isoformat()
+        if day < "2026-01-02":
+            continue
+        if day in seen or day > release_day:
+            raise DataContractError(f"invalid or duplicate H.10 observation: {day}")
+        seen.add(day)
+        if raw_rate == "ND":
+            continue
+        value = as_number(raw_rate)
+        if value is None or value <= 0:
+            raise DataContractError(f"invalid H.10 yen-per-dollar rate: {day}")
+        row = _obs(
+            H10_USDJPY_SOURCE, H10_USDJPY_SERIES, H10_USDJPY_METRIC, day,
+            value, "JPY_per_USD", url, fetched_at, {"date": day, "rate": raw_rate}, "daily",
+        )
+        row.update(reference_time="12:00", reference_timezone="America/New_York",
+                   reference_time_precision="release_definition",
+                   source_snapshot_sha256=digest, snapshot_release_date=release_day)
+        observations.append(row)
+    if not observations:
+        raise DataContractError("H.10 snapshot has no daily USD/JPY observations")
+    return observations, {"status": "ok", "observations": len(observations),
+                          "missing_dates": len(seen) - len(observations),
+                          "latest_observation_date": max(row["observed_date"] for row in observations),
+                          "snapshot_release_date": release_day, "source_snapshot_sha256": digest}
+
+
 def source_run(name: str, callback: Any) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     try:
         observations, state = callback()
@@ -613,9 +659,17 @@ def main() -> int:
         ),
         ("sia_wsts", lambda: collect_sia(fetched_at=fetched_at)),
         ("investor2_us_treasury_10y", lambda: collect_treasury(fetched_at=fetched_at)),
+        (H10_USDJPY_SOURCE, lambda: collect_h10_usdjpy(fetched_at=fetched_at)),
     )
+    saved_h10 = {
+        item["observed_date"]: item["raw_sha256"]
+        for item in existing if item.get("source_id") == H10_USDJPY_SOURCE
+    }
     for name, callback in collectors:
         observations, state = source_run(name, callback)
+        if name == H10_USDJPY_SOURCE:
+            observations = [row for row in observations
+                            if saved_h10.get(row["observed_date"]) != row["raw_sha256"]]
         all_new.extend(observations)
         states.append(state)
 
