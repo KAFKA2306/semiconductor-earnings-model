@@ -63,6 +63,70 @@
       "base_url": "https://data.krx.co.kr/",
       "automation_status": "disabled_until_documented_public_api",
       "policy": "Do not automate undocumented OTP or internal browser endpoints."
+    },
+    {
+      "source_id": "investor2_us_treasury_10y",
+      "publisher": "U.S. Department of the Treasury",
+      "authority": "primary_official_statistics",
+      "access_mode": "canonical_investor2_projection",
+      "base_url": "https://raw.githubusercontent.com/KAFKA2306/investor2/main/data/treasury_rates/latest.json",
+      "documentation_url": "https://home.treasury.gov/policy-issues/financing-the-government/interest-rate-statistics",
+      "metrics": [
+        "treasury_10y_nominal_yield_pct"
+      ],
+      "observation_time": "Approximately 15:30 America/New_York",
+      "redistribution_policy": "U.S. government-published constant maturity yield; cite Treasury. FRED DGS10 is public domain, citation requested.",
+      "canonical_owner": "KAFKA2306/investor2",
+      "canonical_url": "https://github.com/KAFKA2306/investor2/blob/main/data/treasury_rates/latest.json"
+    }
+  ],
+  "comparison_coverage": [
+    {
+      "label": "SOX：日次終値・騰落・下落率・対S&P 500",
+      "status": "permission_required",
+      "reason": "指数の原系列・派生系列を公開する許諾が未確認。ETFで代用しない。",
+      "source_url": "https://fred.stlouisfed.org/series/NASDAQSOX",
+      "terms_url": "https://fred.stlouisfed.org/legal/terms/"
+    },
+    {
+      "label": "NASDAQ-100：日次終値・騰落・下落率",
+      "status": "permission_required",
+      "reason": "指数の原系列・派生系列を公開する許諾が未確認。",
+      "source_url": "https://fred.stlouisfed.org/series/NASDAQ100",
+      "terms_url": "https://fred.stlouisfed.org/legal/terms/"
+    },
+    {
+      "label": "S&P 500：日次終値・騰落・下落率",
+      "status": "permission_required",
+      "reason": "指数の原系列・派生系列を公開する許諾が未確認。",
+      "source_url": "https://fred.stlouisfed.org/series/SP500",
+      "terms_url": "https://fred.stlouisfed.org/legal/terms/"
+    },
+    {
+      "label": "MSCI ACWI：日次終値・騰落・下落率",
+      "status": "permission_required",
+      "reason": "指数データの再配布はMSCIの書面による事前同意が必要。",
+      "source_url": "https://www.msci.com/indexes/index/892400/msci-acwi-index",
+      "terms_url": "https://www.msci.com/legal/index-terms"
+    },
+    {
+      "label": "USD/JPY：日本銀行17時の仲値",
+      "status": "permission_required",
+      "reason": "商用転載には日本銀行への事前相談が必要。公開用途の許諾未確認。",
+      "source_url": "https://www.stat-search.boj.or.jp/ssi/mtshtml/fm08_d_1.html",
+      "terms_url": "https://www.stat-search.boj.or.jp/info/notice.html"
+    },
+    {
+      "label": "4指数：予想12か月PER・暦年EPS前年比予想",
+      "status": "unverified",
+      "reason": "同じ指数集合・期間・集計方法・再配布許諾を備えた4指数の比較値が未収録。",
+      "source_url": "https://www.nasdaq.com/articles/global-indexes/beyond-the-headlines-of-20-percent-drawdown"
+    },
+    {
+      "label": "4指数連動の国内非上場公募投信：総経費率・費用明細・NISA・保有ポイント",
+      "status": "unverified",
+      "reason": "正本、対象商品の最新運用報告書、販売条件が未確認。ETFは対象外。",
+      "source_url": "https://www.nam.co.jp/report/pdf2/y122308a-261125.pdf"
     }
   ]
 }
