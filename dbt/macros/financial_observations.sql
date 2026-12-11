@@ -115,7 +115,8 @@ from ({{ companies }}) company, lateral json_each(
     {% endfor %}
 {% endmacro %}
 
-{% macro export_google_sheets_tables(source, output, aliases, derived_metrics) %}
+{% macro export_google_sheets_tables(source, output, aliases, derived_metrics, event_types) %}
+    {% set event_whitespace = '[\\s\\x{000B}\\x{001C}-\\x{001F}\\x{0085}\\x{00A0}\\x{1680}\\x{2000}-\\x{200A}\\x{2028}\\x{2029}\\x{202F}\\x{205F}\\x{3000}]' %}
     {% set query %}
         copy (
             with fields as (
@@ -151,8 +152,34 @@ from ({{ companies }}) company, lateral json_each(
                     and not list_contains(from_json('{{ derived_metrics | tojson | replace("'", "''") }}', '["VARCHAR"]'),
                         a.value->>'$')
                 group by f.sheet, f.source_row
+            ), event_inputs as (
+                select sheet, source_row, sheet_name, lower(regexp_replace(
+                    replace(coalesce(row->>'event_type', row->>'type'), chr(304), 'i' || chr(775)),
+                    '^{{ event_whitespace }}+|{{ event_whitespace }}+$', '', 'g'
+                )) as event_text
+                from rows
+                where sheet_name in ('capex_events', 'capex_plans', 'project_capex', 'capex_projects', 'project_lifecycle')
+            ), event_candidates as (
+                select *, case event_text
+                    when 'expansion' then 'capacity_expansion'
+                    when 'lta' then 'long_term_agreement'
+                    when 'annual capex guidance' then 'capex_plan'
+                    when 'committed capex' then 'capex_plan'
+                    else trim(regexp_replace(event_text, '[^0-9a-z]+', '_', 'g'), '_')
+                end as event_candidate
+                from event_inputs
+            ), project_events as (
+                select sheet, source_row, case
+                    when list_contains(from_json('{{ event_types | tojson | replace("'", "''") }}', '["VARCHAR"]'),
+                        event_candidate) then event_candidate
+                    when sheet_name in ('capex_plans', 'project_capex', 'capex_events') then 'capex_plan'
+                end as event_type
+                from event_candidates
             )
             select sheet, source_row, row, facts,
+                case when project_events.sheet is not null then json_object('event_type', event_type,
+                    'is_project', coalesce(event_type in ('capex_plan', 'capacity_expansion', 'new_factory',
+                        'capex_avoidance', 'production_start'), false)) end as project_event,
                 coalesce(nullif(row->'company_name', 'null'::json), nullif(row->'security_name', 'null'::json),
                     row->'name') as company_name,
                 case when sheet_name in ('index_membership', 'us_index_master') then json_object(
@@ -165,6 +192,7 @@ from ({{ companies }}) company, lateral json_each(
                     'verification_status', row->'verification_status'
                 ) end as membership
             from rows left join wide_financials using (sheet, source_row)
+            left join project_events using (sheet, source_row)
             order by sheet, source_row
         ) to '{{ output | replace("'", "''") }}' (format json, array true)
     {% endset %}
