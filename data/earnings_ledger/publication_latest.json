@@ -1,16 +1,26 @@
 {
   "schema_version": "earnings-ledger-publication.v1",
-  "generated_from_run_at": "2026-12-11T05:56:44.929668Z",
+  "generated_from_run_at": "2026-12-11T23:16:12.148703Z",
   "audit_status": "PASS",
-  "accepted_events_total": 0,
-  "ledger_accepted_events_total": 38,
+  "accepted_events_total": 1,
+  "ledger_accepted_events_total": 39,
   "expired_events_total": 38,
-  "rejected_events_total": 840,
+  "rejected_events_total": 864,
   "unsupported_or_disabled_sources": [
     "sk-hynix",
     "samsung-electronics"
   ],
-  "events": [],
+  "events": [
+    {
+      "event_id": "8bc8397931119b3beec389e7",
+      "company_id": "applied-materials",
+      "company_name": "Applied Materials",
+      "document_type": "10-K",
+      "published_at": "2026-12-11T21:26:52Z",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/6951/000162828026078645/0001628280-26-078645-index.html",
+      "freshness": "PASS"
+    }
+  ],
   "audit_artifacts": {
     "ledger": "audit_latest.json",
     "semantic_duplicates": "semantic_duplicate_audit_latest.json",

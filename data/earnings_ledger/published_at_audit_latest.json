@@ -1,8 +1,8 @@
 {
   "schema_version": "earnings-published-at-audit.v1",
-  "run_at": "2026-12-11T05:56:59.622245Z",
-  "events_total": 38,
-  "sec_events_total": 32,
+  "run_at": "2026-12-11T23:16:30.669511Z",
+  "events_total": 39,
+  "sec_events_total": 33,
   "non_sec_events_not_independently_reverified": 6,
   "items": [
     {
@@ -386,6 +386,18 @@
       "primary_acceptance_at": "2026-12-09T21:41:29.000Z",
       "ledger_published_at_utc": "2026-12-09T21:41:29Z",
       "primary_acceptance_at_utc": "2026-12-09T21:41:29Z",
+      "delta_seconds": 0.0,
+      "status": "PASS"
+    },
+    {
+      "event_id": "8bc8397931119b3beec389e7",
+      "company_id": "applied-materials",
+      "accession_number": "0001628280-26-078645",
+      "ledger_published_at": "2026-12-11T21:26:52Z",
+      "verification_source": "SEC submissions acceptanceDateTime",
+      "primary_acceptance_at": "2026-12-11T21:26:52.000Z",
+      "ledger_published_at_utc": "2026-12-11T21:26:52Z",
+      "primary_acceptance_at_utc": "2026-12-11T21:26:52Z",
       "delta_seconds": 0.0,
       "status": "PASS"
     }

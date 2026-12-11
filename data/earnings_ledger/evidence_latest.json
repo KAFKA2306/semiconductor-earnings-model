@@ -1,9 +1,9 @@
 {
   "schema_version": "earnings-evidence-audit.v1",
-  "verified_at": "2026-12-11T06:00:49.308074Z",
-  "window_start": "2026-12-10T05:56:44.929668Z",
-  "window_end": "2026-12-11T05:56:44.929668Z",
-  "verified_events": 15,
+  "verified_at": "2026-12-11T23:16:30.755210Z",
+  "window_start": "2026-12-10T23:16:12.148703Z",
+  "window_end": "2026-12-11T23:16:12.148703Z",
+  "verified_events": 16,
   "required_metric_events": 15,
   "reused_evidence_events": 15,
   "evidence": [
@@ -215,6 +215,20 @@
       "source_content_bytes": 159793,
       "content_type": "application/json",
       "verified_at": "2026-12-10T21:26:07.448900Z",
+      "status": "PASS"
+    },
+    {
+      "event_id": "8bc8397931119b3beec389e7",
+      "company_id": "applied-materials",
+      "document_type": "10-K",
+      "published_at": "2026-12-11T21:26:52Z",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/6951/000162828026078645/0001628280-26-078645-index.html",
+      "evidence_url": "https://data.sec.gov/submissions/CIK0000006951.json",
+      "evidence_scope": "SEC_SUBMISSIONS_JSON",
+      "source_content_sha256": "96dd985550055464439439b1483a3fd49e211df5487660705c312c3fa4cfc96d",
+      "source_content_bytes": 160443,
+      "content_type": "application/json",
+      "verified_at": "2026-12-11T23:16:30.755210Z",
       "status": "PASS"
     }
   ],

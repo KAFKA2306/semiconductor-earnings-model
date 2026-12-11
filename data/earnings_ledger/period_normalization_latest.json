@@ -1,8 +1,8 @@
 {
   "schema_version": "earnings-period-normalization.v2",
-  "run_at": "2026-12-11T05:56:53.308519Z",
-  "events_total": 38,
-  "normalized_events_total": 15,
+  "run_at": "2026-12-11T23:16:23.823746Z",
+  "events_total": 39,
+  "normalized_events_total": 16,
   "items": [
     {
       "event_id": "eaf7cce59f6f7acaabe282cc",
@@ -181,6 +181,19 @@
       "period_end": "2026-10-02",
       "period_source": "SEC submissions reportDate",
       "period_kind": "INTERIM_REPORT_PERIOD_END",
+      "period_kind_source": "SEC form type",
+      "fiscal_year": null,
+      "fiscal_quarter": null,
+      "normalization_status": "PRIMARY_PERIOD_END_AND_REPORT_KIND_ONLY"
+    },
+    {
+      "event_id": "8bc8397931119b3beec389e7",
+      "company_id": "applied-materials",
+      "document_type": "10-K",
+      "accession_number": "0001628280-26-078645",
+      "period_end": "2026-10-25",
+      "period_source": "SEC submissions reportDate",
+      "period_kind": "ANNUAL_REPORT_PERIOD_END",
       "period_kind_source": "SEC form type",
       "fiscal_year": null,
       "fiscal_quarter": null,
