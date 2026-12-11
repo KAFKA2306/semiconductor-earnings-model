@@ -180,6 +180,11 @@ from ({{ companies }}) company, lateral json_each(
                 from event_candidates
             )
             select sheet, source_row, row, facts,
+                case when sheet_name = 'capacity_metrics' then
+                    not regexp_matches(lower(replace(coalesce(row->>'metric', ''), chr(304), 'i' || chr(775))),
+                        'utilization|yield|allocation')
+                    and not regexp_matches(lower(coalesce(row->>'unit', '')), '^%|percent')
+                end as physical_capacity,
                 case when project_events.sheet is not null then json_object('event_type', event_type,
                     'is_project', coalesce(event_type in ('capex_plan', 'capacity_expansion', 'new_factory',
                         'capex_avoidance', 'production_start'), false),
