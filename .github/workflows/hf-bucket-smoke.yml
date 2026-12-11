@@ -504,162 +504,17 @@ jobs:
         ./trivy fs --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 --no-progress .
   design-check:
     name: build-design
-    if: ${{ needs.route.outputs.design-check == 'true' }}
+    if: ${{ always() && !cancelled() && needs.route.result == 'success' && needs.route.outputs.design-check == 'true' }}
     needs:
     - route
-    permissions:
-      contents: read
-    runs-on: ubuntu-24.04
+    - pages-build
+    permissions: {}
+    runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-    - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78
-      with:
-        version: 0.8.22
-    - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
-      with:
-        python-version: '3.12'
-    - name: Install deterministic Python environment
-      run: uv sync
-    - name: Build SEC datasets from one Companyfacts snapshot
+    - name: Require the shared build and design checks
       env:
-        SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}
-      run: |
-        set -euo pipefail
-        SEC_BUILD_SNAPSHOT=$(mktemp -d)
-        export SEC_BUILD_SNAPSHOT
-        trap 'rm -rf -- "$SEC_BUILD_SNAPSHOT"' EXIT
-        uv run python -m src.io.api primary
-        uv run python -m src.io.api profit
-        uv run python -m src.io.api demand
-        uv run python -m src.io.api resilience --with-research
-    - name: Build Financial Database v3 with NAND operating KPIs
-      run: uv run python -m src.io.api financial-database --with-star
-    - name: Collect primary AI infrastructure evidence
-      env:
-        SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}
-      run: uv run --no-project python -m src.sec_bulk ai-infrastructure
-    - name: Run data contract suite once
-      run: uv run python -m pytest -q
-    - name: Verify research, NAND, and financial database counts
-      run: |
-        python - <<'PY'
-        import json
-        import sqlite3
-        from pathlib import Path
-
-        research = json.loads(Path('site/public/api/v2/semiconductor-research/index.json').read_text(encoding='utf-8'))
-        financial = json.loads(Path('site/public/api/v3/financial-database/index.json').read_text(encoding='utf-8'))
-        assert research['schema_version'] == 'semiconductor-research-workbench.v2'
-        assert research['summary']['company_count'] >= 12
-        assert research['summary']['reported_fact_count'] >= 250
-        assert research['summary']['evaluation_count'] >= 72
-        assert research['summary']['evidence_edge_count'] >= 100
-        assert financial['schema_version'] == 'financial-database.v3'
-        star = json.loads(Path('site/public/api/v3/financial-database/star-schema.json').read_text(encoding='utf-8'))
-        assert star['schema_version'] == 'financial-star-schema.v1'
-        assert star['source_content_hash'] == financial['content_hash']
-        assert star['audit']['counts']['fact_observations'] == len(financial['observations'])
-        assert 'nand-operating-kpis.v1' in financial['extensions']
-        assert financial['audit']['status'] == 'PASS'
-        assert financial['audit']['counts']['entities'] == len(financial['entities'])
-        assert financial['audit']['counts']['observations'] == len(financial['observations'])
-        assert financial['audit']['counts']['nand_actual_observations'] >= 8
-        assert financial['audit']['counts']['nand_derived_observations'] >= 2
-        assert len(financial['views']['nand_kpi_comparisons']) >= 4
-        db = sqlite3.connect('site/public/api/v3/financial-database/financial.db')
-        assert db.execute('PRAGMA integrity_check').fetchone()[0] == 'ok'
-        assert db.execute('SELECT COUNT(*) FROM observations').fetchone()[0] == len(financial['observations'])
-        assert db.execute('SELECT COUNT(*) FROM fact_observation').fetchone()[0] == len(financial['observations'])
-        assert db.execute("SELECT COUNT(*) FROM observations WHERE concept_id LIKE 'nand_%'").fetchone()[0] >= 10
-        db.close()
-        PY
-    - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
-      with:
-        node-version: 22.23.4
-        cache: npm
-        cache-dependency-path: site/package-lock.json
-    - name: Build Astro from generated research data
-      working-directory: site
-      env:
-        GITHUB_REPOSITORY: ${{ github.repository }}
-        PUBLIC_BUILD_SHA: ${{ github.sha }}
-      run: |
-        npm ci
-        npm run build
-    - name: Verify ledger page live publication boundary
-      run: uv run python src/check_ledger_page_publication_boundary.py
-    - name: Verify BI workbench and supporting routes
-      run: |
-        set -euo pipefail
-        test -s site/dist/assets/bi-workbench.css
-        test -s site/dist/assets/bi-workbench.js
-        test -s site/dist/api/v1/ai-infrastructure/index.json
-        test -s site/dist/api/v1/ai-infrastructure/coverage.json
-        test -s site/dist/api/v3/financial-database/index.json
-        test -s site/dist/api/v3/financial-database/star-schema.json
-        test -s site/dist/api/v3/financial-database/financial.db
-        for page in \
-          site/dist/projects/index.html \
-          site/dist/companies/index.html \
-          site/dist/financials/index.html \
-          site/dist/capacity/index.html \
-          site/dist/facilities/index.html \
-          site/dist/activity/index.html \
-          site/dist/evidence/index.html \
-          site/dist/quality/index.html \
-          site/dist/model/index.html \
-          site/dist/resilience/index.html; do
-          test -s "$page"
-          grep -Fq 'data-workbench' "$page"
-          grep -Fq 'RESEARCH WORKBENCH' "$page"
-          ! grep -Fq 'pastel-watercolor.css' "$page"
-          ! grep -Fq 'research-context.js' "$page"
-          ! grep -Fq 'research-context.css' "$page"
-        done
-        grep -Fq 'data-view="projects"' site/dist/model/index.html
-        grep -Fq 'data-view="quality"' site/dist/resilience/index.html
-        grep -Fq 'data-open-columns' site/dist/projects/index.html
-        grep -Fq 'data-open-compare' site/dist/projects/index.html
-        grep -Fq 'data-open-views' site/dist/projects/index.html
-        grep -Fq 'data-command' site/dist/projects/index.html
-        grep -Fq 'data-inspector' site/dist/projects/index.html
-        grep -Fq 'data-compare-bar' site/dist/projects/index.html
-        for page in site/dist/china-ai/index.html site/dist/investment-policy/index.html site/dist/ledger/index.html; do
-          test -s "$page"
-          grep -Fq 'data-aux-workbench' "$page"
-          grep -Fq 'assets/aux-workbench.css' "$page"
-          ! grep -Fq 'pastel-watercolor.css' "$page"
-        done
-    - name: Capture responsive visual evidence
-      working-directory: site
-      run: |
-        set -euo pipefail
-        npx --yes playwright@1.55.0 install chromium
-        npm run preview -- --host 127.0.0.1 --port 4321 >/tmp/workbench-preview.log 2>&1 &
-        preview_pid=$!
-        trap 'kill "$preview_pid" 2>/dev/null || true' EXIT
-        for attempt in $(seq 1 30); do
-          if curl -fsS "http://127.0.0.1:4321/semiconductor-earnings-model/" >/dev/null; then break; fi
-          sleep 1
-        done
-        mkdir -p visual-evidence
-        row_id="$(jq -r '.projects[0].project_id' dist/api/v2/projects/index.json)"
-        encoded_row="$(python -c 'import sys,urllib.parse; print(urllib.parse.quote(sys.argv[1]))' "$row_id")"
-        url="http://127.0.0.1:4321/semiconductor-earnings-model/projects/?row=$encoded_row"
-        npx --yes playwright@1.55.0 screenshot --viewport-size="1440,900" --wait-for-timeout=900 "$url" visual-evidence/workbench-1440x900.png
-        npx --yes playwright@1.55.0 screenshot --viewport-size="1366,768" --wait-for-timeout=900 "$url" visual-evidence/workbench-1366x768.png
-        npx --yes playwright@1.55.0 screenshot --viewport-size="390,844" --wait-for-timeout=900 "http://127.0.0.1:4321/semiconductor-earnings-model/projects/" visual-evidence/workbench-390x844-grid.png
-        npx --yes playwright@1.55.0 screenshot --viewport-size="390,844" --wait-for-timeout=900 "$url" visual-evidence/workbench-390x844-inspector.png
-        test -s visual-evidence/workbench-1440x900.png
-        test -s visual-evidence/workbench-1366x768.png
-        test -s visual-evidence/workbench-390x844-grid.png
-        test -s visual-evidence/workbench-390x844-inspector.png
-    - name: Upload visual evidence
-      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-      with:
-        name: workbench-visual-evidence-${{ github.sha }}
-        path: site/visual-evidence
-        if-no-files-found: error
+        BUILD_RESULT: ${{ needs.pages-build.result }}
+      run: test "$BUILD_RESULT" = success
   earnings-cross-ledger-identity:
     name: audit
     if: ${{ always() && !cancelled() && needs.route.result == 'success' && needs.route.outputs.earnings-cross-ledger-identity == 'true' }}
@@ -2267,7 +2122,7 @@ jobs:
       run: uv run python -m pytest tests/test_ontology_actions.py -q
   pages-build:
     name: build
-    if: ${{ always() && !cancelled() && needs.route.result == 'success' && needs.route.outputs.pages == 'true' }}
+    if: ${{ always() && !cancelled() && needs.route.result == 'success' && (needs.route.outputs.pages == 'true' || needs.route.outputs.design-check == 'true') }}
     needs:
     - route
     - market-positioning-update
@@ -2280,6 +2135,7 @@ jobs:
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
     - name: Select the market snapshot for Pages
+      if: needs.route.outputs.pages == 'true'
       env:
         MARKET_RESULT: ${{ needs.market-positioning-update.result }}
         MARKET_REVISION: ${{ needs.market-positioning-update.outputs.publication_commit }}
@@ -2292,6 +2148,7 @@ jobs:
           git show "$MARKET_REVISION:$snapshot" > "$snapshot"
         fi
     - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d
+      if: needs.route.outputs.pages == 'true'
     - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78
       with:
         version: 0.8.22
@@ -2300,25 +2157,22 @@ jobs:
         python-version: '3.12'
     - name: Install deterministic Python environment
       run: uv sync
-    - name: Fetch primary SEC facts and build static API
+    - name: Build SEC datasets from one Companyfacts snapshot
       env:
         SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}
-      run: uv run python -m src.io.api primary
-    - name: Fetch direct semiconductor profit facts
-      env:
-        SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}
-      run: uv run python -m src.io.api profit
-    - name: Build semiconductor downside resilience ledger
-      env:
-        SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}
-      run: uv run python -m src.io.api resilience --with-research
-    - name: Fetch normalized demand-side facts
-      env:
-        SEC_USER_AGENT: ${{ vars.SEC_USER_AGENT }}
-      run: uv run python -m src.io.api demand
+      run: |
+        set -euo pipefail
+        SEC_BUILD_SNAPSHOT=$(mktemp -d)
+        export SEC_BUILD_SNAPSHOT
+        trap 'rm -rf -- "$SEC_BUILD_SNAPSHOT"' EXIT
+        uv run python -m src.io.api primary
+        uv run python -m src.io.api profit
+        uv run python -m src.io.api resilience --with-research
+        uv run python -m src.io.api demand
     - name: Build Financial Database v3 with NAND operating KPIs
       run: uv run python -m src.io.api financial-database --with-star
     - name: Build and audit same-period model snapshot
+      if: needs.route.outputs.pages == 'true'
       run: uv run python -m src.io.api quant-audit --audit-output site/public/data/quant-audit.json
     - name: Collect primary AI infrastructure evidence
       env:
@@ -2331,7 +2185,42 @@ jobs:
         cache-dependency-path: site/package-lock.json
     - name: Run generated data contract tests
       run: uv run python -m pytest -q
+    - name: Verify research, NAND, and financial database counts
+      if: needs.route.outputs.design-check == 'true'
+      run: |
+        python - <<'PY'
+        import json
+        import sqlite3
+        from pathlib import Path
+
+        research = json.loads(Path('site/public/api/v2/semiconductor-research/index.json').read_text(encoding='utf-8'))
+        financial = json.loads(Path('site/public/api/v3/financial-database/index.json').read_text(encoding='utf-8'))
+        assert research['schema_version'] == 'semiconductor-research-workbench.v2'
+        assert research['summary']['company_count'] >= 12
+        assert research['summary']['reported_fact_count'] >= 250
+        assert research['summary']['evaluation_count'] >= 72
+        assert research['summary']['evidence_edge_count'] >= 100
+        assert financial['schema_version'] == 'financial-database.v3'
+        star = json.loads(Path('site/public/api/v3/financial-database/star-schema.json').read_text(encoding='utf-8'))
+        assert star['schema_version'] == 'financial-star-schema.v1'
+        assert star['source_content_hash'] == financial['content_hash']
+        assert star['audit']['counts']['fact_observations'] == len(financial['observations'])
+        assert 'nand-operating-kpis.v1' in financial['extensions']
+        assert financial['audit']['status'] == 'PASS'
+        assert financial['audit']['counts']['entities'] == len(financial['entities'])
+        assert financial['audit']['counts']['observations'] == len(financial['observations'])
+        assert financial['audit']['counts']['nand_actual_observations'] >= 8
+        assert financial['audit']['counts']['nand_derived_observations'] >= 2
+        assert len(financial['views']['nand_kpi_comparisons']) >= 4
+        db = sqlite3.connect('site/public/api/v3/financial-database/financial.db')
+        assert db.execute('PRAGMA integrity_check').fetchone()[0] == 'ok'
+        assert db.execute('SELECT COUNT(*) FROM observations').fetchone()[0] == len(financial['observations'])
+        assert db.execute('SELECT COUNT(*) FROM fact_observation').fetchone()[0] == len(financial['observations'])
+        assert db.execute("SELECT COUNT(*) FROM observations WHERE concept_id LIKE 'nand_%'").fetchone()[0] >= 10
+        db.close()
+        PY
     - name: Generate financial statements and monthly AI demand data
+      if: needs.route.outputs.pages == 'true'
       working-directory: dbt
       run: >-
         uv run --no-project --with 'dbt-duckdb==1.11.0' dbt run --profiles-dir .
@@ -2345,11 +2234,90 @@ jobs:
       run: |
         npm ci
         npm run build
+    - name: Verify ledger page live publication boundary
+      if: needs.route.outputs.design-check == 'true'
+      run: uv run python src/check_ledger_page_publication_boundary.py
+    - name: Verify BI workbench and supporting routes
+      if: needs.route.outputs.design-check == 'true'
+      run: |
+        set -euo pipefail
+        test -s site/dist/assets/bi-workbench.css
+        test -s site/dist/assets/bi-workbench.js
+        test -s site/dist/api/v1/ai-infrastructure/index.json
+        test -s site/dist/api/v1/ai-infrastructure/coverage.json
+        test -s site/dist/api/v3/financial-database/index.json
+        test -s site/dist/api/v3/financial-database/star-schema.json
+        test -s site/dist/api/v3/financial-database/financial.db
+        for page in \
+          site/dist/projects/index.html \
+          site/dist/companies/index.html \
+          site/dist/financials/index.html \
+          site/dist/capacity/index.html \
+          site/dist/facilities/index.html \
+          site/dist/activity/index.html \
+          site/dist/evidence/index.html \
+          site/dist/quality/index.html \
+          site/dist/model/index.html \
+          site/dist/resilience/index.html; do
+          test -s "$page"
+          grep -Fq 'data-workbench' "$page"
+          grep -Fq 'RESEARCH WORKBENCH' "$page"
+          ! grep -Fq 'pastel-watercolor.css' "$page"
+          ! grep -Fq 'research-context.js' "$page"
+          ! grep -Fq 'research-context.css' "$page"
+        done
+        grep -Fq 'data-view="projects"' site/dist/model/index.html
+        grep -Fq 'data-view="quality"' site/dist/resilience/index.html
+        grep -Fq 'data-open-columns' site/dist/projects/index.html
+        grep -Fq 'data-open-compare' site/dist/projects/index.html
+        grep -Fq 'data-open-views' site/dist/projects/index.html
+        grep -Fq 'data-command' site/dist/projects/index.html
+        grep -Fq 'data-inspector' site/dist/projects/index.html
+        grep -Fq 'data-compare-bar' site/dist/projects/index.html
+        for page in site/dist/china-ai/index.html site/dist/investment-policy/index.html site/dist/ledger/index.html; do
+          test -s "$page"
+          grep -Fq 'data-aux-workbench' "$page"
+          grep -Fq 'assets/aux-workbench.css' "$page"
+          ! grep -Fq 'pastel-watercolor.css' "$page"
+        done
+    - name: Capture responsive visual evidence
+      if: github.event_name == 'workflow_dispatch' && needs.route.outputs.design-check == 'true'
+      working-directory: site
+      run: |
+        set -euo pipefail
+        npx --yes playwright@1.55.0 install chromium
+        npm run preview -- --host 127.0.0.1 --port 4321 >/tmp/workbench-preview.log 2>&1 &
+        preview_pid=$!
+        trap 'kill "$preview_pid" 2>/dev/null || true' EXIT
+        for attempt in $(seq 1 30); do
+          if curl -fsS "http://127.0.0.1:4321/semiconductor-earnings-model/" >/dev/null; then break; fi
+          sleep 1
+        done
+        mkdir -p visual-evidence
+        row_id="$(jq -r '.projects[0].project_id' dist/api/v2/projects/index.json)"
+        encoded_row="$(python -c 'import sys,urllib.parse; print(urllib.parse.quote(sys.argv[1]))' "$row_id")"
+        url="http://127.0.0.1:4321/semiconductor-earnings-model/projects/?row=$encoded_row"
+        npx --yes playwright@1.55.0 screenshot --viewport-size="1440,900" --wait-for-timeout=900 "$url" visual-evidence/workbench-1440x900.png
+        npx --yes playwright@1.55.0 screenshot --viewport-size="1366,768" --wait-for-timeout=900 "$url" visual-evidence/workbench-1366x768.png
+        npx --yes playwright@1.55.0 screenshot --viewport-size="390,844" --wait-for-timeout=900 "http://127.0.0.1:4321/semiconductor-earnings-model/projects/" visual-evidence/workbench-390x844-grid.png
+        npx --yes playwright@1.55.0 screenshot --viewport-size="390,844" --wait-for-timeout=900 "$url" visual-evidence/workbench-390x844-inspector.png
+        test -s visual-evidence/workbench-1440x900.png
+        test -s visual-evidence/workbench-1366x768.png
+        test -s visual-evidence/workbench-390x844-grid.png
+        test -s visual-evidence/workbench-390x844-inspector.png
+    - name: Upload visual evidence
+      if: github.event_name == 'workflow_dispatch' && needs.route.outputs.design-check == 'true'
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      with:
+        name: workbench-visual-evidence-${{ github.sha }}
+        path: site/visual-evidence
+        if-no-files-found: error
     - uses: actions/upload-pages-artifact@7b1f4a764d45c48632c6b24a0339c27f5614fb0b
-      if: github.event_name != 'pull_request'
+      if: github.event_name != 'pull_request' && needs.route.outputs.pages == 'true'
       with:
         path: site/dist
     - name: Fingerprint the market API included in Pages
+      if: needs.route.outputs.pages == 'true'
       id: market_digest
       run: |
         set -euo pipefail
