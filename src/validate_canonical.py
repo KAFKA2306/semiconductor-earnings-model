@@ -44,6 +44,12 @@ def validate(root: Path = ROOT) -> dict[str, Any]:
                     errors.append(f"fact:{row.get('fact_id')}:{err}")
                 if row.get("metric") in DERIVED_METRICS:
                     errors.append(f"fact:{row.get('fact_id')}:derived metric in canonical")
+            if record_type == "backlog" and row.get("order_activity") is not None:
+                if (row["order_activity"] != "production_order_received"
+                        or row.get("metric") != "new_orders" or row.get("basis") != "reported"
+                        or not row.get("period_start") or not row.get("period_end")
+                        or not row.get("published_at") or not row.get("source_url")):
+                    errors.append(f"backlog:{row.get('record_id')}:invalid order activity evidence")
             for err in validate_provenance(row):
                 errors.append(f"{record_type}:{canonical_key(record_type, row)}:{err}")
             if row.get("value") is None and row.get("null_reason") is None and record_type == "fact":
