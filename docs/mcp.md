@@ -68,8 +68,7 @@ uv run --with "mcp>=2,<3" python -m src.mcp_server
 ## Verification
 
 ```bash
-uv run python src/check_data_platform_standard.py
-uv run --with "mcp>=2,<3" python src/check_mcp_contract.py
+uv run --with "mcp>=2,<3" python src/check_data_platform_standard.py
 ```
 
 MCP contract testは `Client(mcp)` のin-memory transportを使い、`server/discover` negotiation、protocol version、`tools/list`、representative tool call、REST/CLI/service parityを確認します。
