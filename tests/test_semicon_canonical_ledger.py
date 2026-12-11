@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+from hashlib import sha256
 from pathlib import Path
+from zipfile import ZipFile
 
 from src.build_api_v2 import build_project_analysis
 from src.io.api import GENERATED_TABS, apply_projection, build_projection
-from src.ingest_google_sheets import build_import, persist_import
+from src.ingest_google_sheets import build_import, main as import_sheets, persist_import
 from src.infrastructure_ledger import DERIVED_METRICS, dedupe_or_conflict, write_json
 from src.validate_canonical import validate, validate_round_trip, validate_source_round_trip
 
@@ -108,6 +110,56 @@ def test_duplicate_adds_provenance_but_conflict_stops():
     assert dupes == 1 and not conflicts and len(merged[0]["provenance"]) == 2
     _, _, conflicts = dedupe_or_conflict("fact", [base], [{**same, "value": 101}])
     assert len(conflicts) == 1 and "existing_priority=1" in conflicts[0].reason
+
+
+def test_sheets_replay_preserves_first_native_archive(tmp_path: Path):
+    orig = tmp_path / "original.xlsx"
+    replay = tmp_path / "repacked.xlsx"
+    changed = tmp_path / "changed.xlsx"
+    workbook = (
+        '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
+        'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+        '<sheets><sheet name="README" r:id="rId1"/></sheets></workbook>'
+    )
+    relationships = (
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+        '<Relationship Id="rId1" Target="worksheets/sheet1.xml"/></Relationships>'
+    )
+    for path, comment, cell_value in [(orig, b"original", 1), (replay, b"repacked", 1), (changed, b"repacked", 2)]:
+        with ZipFile(path, "w") as archive:
+            archive.comment = comment
+            archive.writestr("xl/workbook.xml", workbook)
+            archive.writestr("xl/_rels/workbook.xml.rels", relationships)
+            archive.writestr("xl/worksheets/sheet1.xml", (
+                '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+                f'<sheetData><row><c r="A1"><v>{cell_value}</v></c></row></sheetData></worksheet>'
+            ))
+    args = ["--root", str(tmp_path), "--spreadsheet-id", "test-sheet", "--xlsx"]
+    archive_root = tmp_path / "data/raw/google_sheets_import/test-sheet"
+    assert import_sheets([*args, str(orig)]) == 0
+    manifest, = archive_root.glob("*/source_manifest.json")
+    archive = manifest.with_name("source.xlsx")
+    original_manifest = manifest.read_bytes()
+    assert sha256(orig.read_bytes()).digest() != sha256(replay.read_bytes()).digest()
+
+    assert import_sheets([*args, str(replay)]) == 0
+    assert manifest.read_bytes() == original_manifest
+    assert archive.read_bytes() == orig.read_bytes()
+    assert len(list(archive_root.iterdir())) == 1
+
+    archive.write_bytes(b"corrupted")
+    assert import_sheets([*args, str(orig)]) == 4
+    assert archive.read_bytes() == b"corrupted"
+    archive.unlink()
+    assert import_sheets([*args, str(orig)]) == 4
+    assert not archive.exists()
+
+    archive.write_bytes(orig.read_bytes())
+    assert import_sheets([*args, str(changed)]) == 0
+    other, = [p for p in archive_root.glob("*/source.xlsx") if p != archive]
+    assert other.read_bytes() == changed.read_bytes()
+    assert archive.read_bytes() == orig.read_bytes()
+    assert manifest.read_bytes() == original_manifest
 
 
 def test_round_trip_and_validation(tmp_path: Path):
