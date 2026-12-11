@@ -119,15 +119,14 @@ from ({{ companies }}) company, lateral json_each(
     {% set event_whitespace = '[\\s\\x{000B}\\x{001C}-\\x{001F}\\x{0085}\\x{00A0}\\x{1680}\\x{2000}-\\x{200A}\\x{2028}\\x{2029}\\x{202F}\\x{205F}\\x{3000}]' %}
     {% set query %}
         copy (
-            with fields as (
-                select sheet.key::bigint as sheet, sheet.value->>'name' as sheet_name,
-                    data_row.key::bigint + 2 as source_row, header.key::bigint as column_number,
+            with sheets as (
+                select sheet.key::bigint as sheet, sheet.value->>'name' as sheet_name, sheet.value as tab
+                from read_text('{{ source | replace("'", "''") }}'), lateral json_each(content::json) sheet
+            ), fields as (
+                select sheet, sheet_name, data_row.key::bigint + 2 as source_row, header.key::bigint as column_number,
                     json_extract_string(header.value, '$') as column_name,
                     json_extract(data_row.value, '/' || header.key) as cell
-                from read_text('{{ source | replace("'", "''") }}'),
-                    lateral json_each(content::json) sheet,
-                    lateral json_each(sheet.value->'cells') data_row,
-                    lateral json_each(sheet.value->'headers') header
+                from sheets, lateral json_each(tab->'cells') data_row, lateral json_each(tab->'headers') header
                 where (json_extract_string(header.value, '$')) <> ''
             ), unique_fields as (
                 select sheet, sheet_name, source_row, column_name, min(column_number) as first_column,
@@ -173,13 +172,18 @@ from ({{ companies }}) company, lateral json_each(
                     when list_contains(from_json('{{ event_types | tojson | replace("'", "''") }}', '["VARCHAR"]'),
                         event_candidate) then event_candidate
                     when sheet_name in ('capex_plans', 'project_capex', 'capex_events') then 'capex_plan'
-                end as event_type
+                end as event_type,
+                    sheet_name <> 'capex_projects' or not exists (
+                        select 1 from sheets where sheet_name = 'project_lifecycle'
+                    ) as emit_event,
+                    sheet_name <> 'project_lifecycle' as emit_project
                 from event_candidates
             )
             select sheet, source_row, row, facts,
                 case when project_events.sheet is not null then json_object('event_type', event_type,
                     'is_project', coalesce(event_type in ('capex_plan', 'capacity_expansion', 'new_factory',
-                        'capex_avoidance', 'production_start'), false)) end as project_event,
+                        'capex_avoidance', 'production_start'), false),
+                    'emit_event', emit_event, 'emit_project', emit_project) end as project_event,
                 coalesce(nullif(row->'company_name', 'null'::json), nullif(row->'security_name', 'null'::json),
                     row->'name') as company_name,
                 case when sheet_name in ('index_membership', 'us_index_master') then json_object(
