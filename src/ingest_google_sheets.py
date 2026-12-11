@@ -46,38 +46,6 @@ ROOT = Path(__file__).resolve().parents[1]
 WorkbookRow = tuple[int, dict[str, Any], str | None]
 ProjectEventRow = tuple[WorkbookRow, str | None, bool, bool, bool]
 
-SHEET_CLASSIFICATION = {
-    "readme": "metadata",
-    "dashboard": "presentation",
-    "issuer_master": "canonical",
-    "company_master": "canonical",
-    "index_membership": "metadata",
-    "us_index_master": "metadata",
-    "financials": "canonical",
-    "annual_financials": "canonical",
-    "latest_capex": "canonical",
-    "capex_events": "canonical",
-    "capex_plans": "canonical",
-    "project_capex": "canonical",
-    "capex_projects": "canonical",
-    "facilities": "canonical",
-    "orders_backlog": "canonical",
-    "main_customers": "canonical",
-    "demand_commitments": "canonical",
-    "customer_commitments": "canonical",
-    "capacity_metrics": "canonical",
-    "decision_evidence": "derived",
-    "decision_view": "derived",
-    "decision_framework": "metadata",
-    "economics_model": "derived",
-    "project_lifecycle": "derived",
-    "coverage": "metadata",
-    "data_dictionary": "metadata",
-    "data_quality": "metadata",
-    "sources": "metadata",
-    "ingestion_status": "metadata",
-}
-
 FINANCIAL_METRIC_ALIASES = {
     "revenue": "revenue", "revenue_mm": "revenue", "sales": "revenue", "net_sales": "revenue",
     "gross_profit": "gross_profit", "gross_profit_mm": "gross_profit",
@@ -98,20 +66,6 @@ FINANCIAL_METRIC_ALIASES = {
     "order_backlog": "order_backlog", "backlog": "order_backlog", "backlog_mm": "order_backlog",
     "cash": "cash", "cash_mm": "cash", "debt": "debt", "debt_mm": "debt",
 }
-
-
-def classify_sheet(name: str, headers: list[Any] | None = None) -> str:
-    normalized = normalize_header(name)
-    if normalized in SHEET_CLASSIFICATION:
-        return SHEET_CLASSIFICATION[normalized]
-    h = {normalize_header(x) for x in (headers or []) if blank_to_none(x) is not None}
-    if {"entity_id", "metric", "value"}.issubset(h):
-        return "canonical"
-    if {"company", "ticker"}.intersection(h) and {"country", "currency"}.intersection(h):
-        return "canonical"
-    if any(x in h for x in DERIVED_METRICS):
-        return "derived"
-    return "metadata"
 
 
 def _column_index(cell_ref: str) -> int:
@@ -156,7 +110,7 @@ def _excel_date(value: str) -> str:
     return dt.isoformat().replace("+00:00", "Z")
 
 
-def parse_xlsx_bytes(blob: bytes, *, spreadsheet_id: str, imported_at: str, source_name: str = "google_sheets") -> dict[str, Any]:
+def read_xlsx_sheets(blob: bytes) -> list[dict[str, Any]]:
     zf = zipfile.ZipFile(io.BytesIO(blob))
     ns = {"x": "http://schemas.openxmlformats.org/spreadsheetml/2006/main", "r": "http://schemas.openxmlformats.org/officeDocument/2006/relationships"}
     rel_ns = {"r": "http://schemas.openxmlformats.org/package/2006/relationships"}
@@ -221,8 +175,15 @@ def parse_xlsx_bytes(blob: bytes, *, spreadsheet_id: str, imported_at: str, sour
                 parsed_rows.append(row)
         width = max((len(row) for row in parsed_rows), default=0)
         rows = [row + [None] * (width - len(row)) for row in parsed_rows]
-        headers = rows[0] if rows else []
-        sheets.append({"name": name, "classification": classify_sheet(name, headers), "rows": rows})
+        sheets.append({"name": name, "rows": rows})
+    return sheets
+
+
+def prepare_xlsx(blob: bytes, *, spreadsheet_id: str, imported_at: str, source_name: str) -> tuple[dict[str, Any], WorkbookTables]:
+    sheets = read_xlsx_sheets(blob)
+    tables = _workbook_tables(sheets)
+    for sheet, classification in zip(sheets, tables[-1], strict=True):
+        sheet["classification"] = classification
 
     binary_digest = hashlib.sha256(blob).hexdigest()
     semantic_bytes = json.dumps(sheets, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
@@ -235,7 +196,7 @@ def parse_xlsx_bytes(blob: bytes, *, spreadsheet_id: str, imported_at: str, sour
         "source_sha256": semantic_digest,
         "source_binary_sha256": binary_digest,
         "sheets": sheets,
-    }
+    }, tables
 
 
 def fetch_google_sheet_xlsx(spreadsheet_id: str, token: str | None = None) -> bytes:
@@ -702,12 +663,16 @@ def _backlog_records(name: str, rows: list[WorkbookRow], snapshot: dict[str, Any
     return out
 
 
-def _workbook_tables(sheets: list[dict[str, Any]]) -> tuple[
+WorkbookTables = tuple[
     dict[int, list[WorkbookRow]], dict[tuple[int, int], dict[str, Any]],
     dict[int, dict[int, list[dict[str, Any]]]],
     dict[int, list[ProjectEventRow]],
     dict[int, list[tuple[WorkbookRow, bool]]],
-]:
+    list[str],
+]
+
+
+def _workbook_tables(sheets: list[dict[str, Any]]) -> WorkbookTables:
     tables = []
     for sheet in sheets:
         raw = sheet.get("rows") or [[]]
@@ -716,8 +681,8 @@ def _workbook_tables(sheets: list[dict[str, Any]]) -> tuple[
             "headers": [normalize_header(value) for value in raw[0]],
             "cells": [[blank_to_none(value) for value in row] for row in raw[1:]],
         })
-    if not any(table["cells"] for table in tables):
-        return {}, {}, {}, {}, {}
+    if not tables:
+        return {}, {}, {}, {}, {}, []
     with TemporaryDirectory(prefix="sheets-tables-") as temp:
         work = Path(temp)
         source, output = work / "workbook.json", work / "tables.json"
@@ -728,13 +693,13 @@ def _workbook_tables(sheets: list[dict[str, Any]]) -> tuple[
                             "event_types": sorted(CANONICAL_EVENT_TYPES)}),
                 stdout=sys.stderr,
                 env={"DBT_SEND_ANONYMOUS_USAGE_STATS": "false"})
-        items = json.loads(output.read_text(encoding="utf-8"))
+        projection, = json.loads(output.read_text(encoding="utf-8"))
     rows: dict[int, list[WorkbookRow]] = defaultdict(list)
     memberships: dict[tuple[int, int], dict[str, Any]] = {}
     fact_inputs: dict[int, dict[int, list[dict[str, Any]]]] = defaultdict(dict)
     project_events: dict[int, list[ProjectEventRow]] = defaultdict(list)
     capacity_rows: dict[int, list[tuple[WorkbookRow, bool]]] = defaultdict(list)
-    for item in items:
+    for item in projection["rows"]:
         sheet, source_row, row = item["sheet"], item["source_row"], item["row"]
         value = item["entity_value"]
         record = (source_row, row, item["entity_prefix"] + str(value) if value is not None else None)
@@ -752,14 +717,16 @@ def _workbook_tables(sheets: list[dict[str, Any]]) -> tuple[
                 "company_name": item["company_name"],
                 "membership": membership,
             }
-    return rows, memberships, fact_inputs, project_events, capacity_rows
+    return rows, memberships, fact_inputs, project_events, capacity_rows, projection["classifications"]
 
 
-def build_import(snapshot: dict[str, Any], *, root: Path = ROOT) -> tuple[dict[str, Any], dict[str, Any]]:
+def build_import(snapshot: dict[str, Any], *, root: Path = ROOT, tables: WorkbookTables | None = None) -> tuple[dict[str, Any], dict[str, Any]]:
     invalid: list[dict[str, Any]] = []
     conflicts: list[dict[str, Any]] = []
     sheets = snapshot.get("sheets") or []
-    table_rows, membership_rows, financial_rows, project_events, capacity_rows = _workbook_tables(sheets)
+    table_rows, membership_rows, financial_rows, project_events, capacity_rows, classifications = (
+        _workbook_tables(sheets) if tables is None else tables
+    )
 
     legacy = load_json(root / "data/primary/entities.json", {"entities": []}) or {"entities": []}
     registry_existing = load_json(root / "data/registry/entities.json", {"entities": []}) or {"entities": []}
@@ -849,7 +816,7 @@ def build_import(snapshot: dict[str, Any], *, root: Path = ROOT) -> tuple[dict[s
             facts.extend(capacity_facts)
             events.extend(capacity_events)
             projects.extend(capacity_projects)
-        elif classify_sheet(name, (sheet.get("rows") or [[]])[0] if sheet.get("rows") else []) == "derived":
+        elif classifications[sheet_index] == "derived":
             derived_source_rows[name] = [{"source_row": n, **row} for n, row, _ in rows]
 
     existing_sets = {
@@ -893,7 +860,8 @@ def build_import(snapshot: dict[str, Any], *, root: Path = ROOT) -> tuple[dict[s
         "source_policy": "Primary filings/IR outrank canonical existing records; imported spreadsheet values never overwrite conflicting primary data.",
         "entities": sorted(entities_by_id.values(), key=lambda x: str(x.get("entity_id"))),
     }
-    classification = [{"sheet_name": s.get("name"), "classification": classify_sheet(s.get("name", ""), (s.get("rows") or [[]])[0] if s.get("rows") else []), "rows_read": max(len(s.get("rows") or []) - 1, 0)} for s in sheets]
+    classification = [{"sheet_name": s.get("name"), "classification": classification, "rows_read": max(len(s.get("rows") or []) - 1, 0)}
+                      for s, classification in zip(sheets, classifications, strict=True)]
     report = {
         "schema_version": "google-sheets-import-report.v1",
         "spreadsheet_id": snapshot.get("spreadsheet_id"), "source_sha256": snapshot.get("source_sha256"),
@@ -961,7 +929,7 @@ def main(argv: list[str] | None = None) -> int:
         token = os.getenv("GOOGLE_OAUTH_ACCESS_TOKEN") or os.getenv("GOOGLE_SHEETS_BEARER_TOKEN")
         blob = fetch_google_sheet_xlsx(args.spreadsheet_id, token)
         source_name = "google_sheets"
-    snapshot = parse_xlsx_bytes(blob, spreadsheet_id=args.spreadsheet_id, imported_at=imported_at, source_name=source_name)
+    snapshot, tables = prepare_xlsx(blob, spreadsheet_id=args.spreadsheet_id, imported_at=imported_at, source_name=source_name)
 
     # Replaying an already archived semantic snapshot must be byte-stable.
     # Preserve the first recorded import timestamp instead of turning every
@@ -977,7 +945,7 @@ def main(argv: list[str] | None = None) -> int:
     if existing_manifest.get("source_sha256") == snapshot.get("source_sha256") and existing_manifest.get("imported_at"):
         snapshot["imported_at"] = existing_manifest["imported_at"]
 
-    report, payload = build_import(snapshot, root=args.root)
+    report, payload = build_import(snapshot, root=args.root, tables=tables)
     print(json.dumps(report, ensure_ascii=False, sort_keys=True, indent=2))
 
     if report["conflicts"] and not args.allow_conflicts:

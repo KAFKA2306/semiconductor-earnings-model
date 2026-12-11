@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from src.io.api import build_projection
-from src.ingest_google_sheets import DEFAULT_SPREADSHEET_ID, build_import, parse_xlsx_bytes
+from src.ingest_google_sheets import DEFAULT_SPREADSHEET_ID, build_import, read_xlsx_sheets
 from src.infrastructure_ledger import (
     BACKLOG_OBSERVATION_FIELDS,
     DERIVED_METRICS, blank_to_none, canonical_key, load_json, load_jsonl,
@@ -155,12 +155,7 @@ def validate_source_round_trip(root: Path = ROOT) -> dict[str, Any]:
         return {"status": "FAIL", "errors": ["archived source.xlsx not found"], "checks": {}}
 
     source_path = matches[-1]
-    snapshot = parse_xlsx_bytes(
-        source_path.read_bytes(),
-        spreadsheet_id=DEFAULT_SPREADSHEET_ID,
-        imported_at="1970-01-01T00:00:00Z",
-        source_name="google_sheets",
-    )
+    snapshot = {"sheets": read_xlsx_sheets(source_path.read_bytes())}
     projection = build_projection(root)
     errors: list[str] = []
     checks: dict[str, int] = {}
