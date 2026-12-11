@@ -569,7 +569,7 @@ def _commitment_records(name: str, rows: list[tuple[int, dict[str, Any]]], snaps
 
 def _capacity_metric_records(
     name: str,
-    rows: list[tuple[int, dict[str, Any]]],
+    rows: list[tuple[int, dict[str, Any], bool]],
     snapshot: dict[str, Any],
     invalid: list[dict[str, Any]],
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
@@ -577,7 +577,7 @@ def _capacity_metric_records(
     events: list[dict[str, Any]] = []
     projects: list[dict[str, Any]] = []
 
-    for source_row, row in rows:
+    for source_row, row, physical_capacity in rows:
         entity_id = _entity_id(row)
         as_of_date = normalize_date(_get(row, "as_of_date", "period_end"))
         metric_label = _get(row, "metric")
@@ -633,18 +633,7 @@ def _capacity_metric_records(
         append_point_fact("yield", coerce_number(_get(row, "yield_pct")), "percent", native_prefix + ":yield_pct")
 
         target = coerce_number(_get(row, "target_value"))
-        metric_text = str(metric_label or "").lower()
-        unit_text = str(unit or "").lower()
-        is_physical_capacity = (
-            target is not None
-            and "utilization" not in metric_text
-            and "yield" not in metric_text
-            and "allocation" not in metric_text
-            and not unit_text.startswith("%")
-            and "percent" not in unit_text
-        )
-        is_expansion = is_physical_capacity and (current is None or target > current)
-        if not is_expansion:
+        if not physical_capacity or target is None or (current is not None and not target > current):
             continue
 
         capacity_id = str(
@@ -744,6 +733,7 @@ def _workbook_tables(sheets: list[dict[str, Any]]) -> tuple[
     dict[int, list[tuple[int, dict[str, Any]]]], dict[tuple[int, int], dict[str, Any]],
     dict[int, dict[int, list[dict[str, Any]]]],
     dict[int, list[ProjectEventRow]],
+    dict[int, list[tuple[int, dict[str, Any], bool]]],
 ]:
     tables = []
     for sheet in sheets:
@@ -754,7 +744,7 @@ def _workbook_tables(sheets: list[dict[str, Any]]) -> tuple[
             "cells": [[blank_to_none(value) for value in row] for row in raw[1:]],
         })
     if not any(table["cells"] for table in tables):
-        return {}, {}, {}, {}
+        return {}, {}, {}, {}, {}
     with TemporaryDirectory(prefix="sheets-tables-") as temp:
         work = Path(temp)
         source, output = work / "workbook.json", work / "tables.json"
@@ -770,12 +760,15 @@ def _workbook_tables(sheets: list[dict[str, Any]]) -> tuple[
     memberships: dict[tuple[int, int], dict[str, Any]] = {}
     wide_facts: dict[int, dict[int, list[dict[str, Any]]]] = defaultdict(dict)
     project_events: dict[int, list[ProjectEventRow]] = defaultdict(list)
+    capacity_rows: dict[int, list[tuple[int, dict[str, Any], bool]]] = defaultdict(list)
     for item in items:
         sheet, source_row, row = item["sheet"], item["source_row"], item["row"]
         rows[sheet].append((source_row, row))
         if event := item["project_event"]:
             project_events[sheet].append((source_row, row, event["event_type"], event["is_project"],
                                           event["emit_event"], event["emit_project"]))
+        if (physical_capacity := item["physical_capacity"]) is not None:
+            capacity_rows[sheet].append((source_row, row, physical_capacity))
         if facts := item["facts"]:
             wide_facts[sheet][source_row] = facts
         if membership := item["membership"]:
@@ -784,14 +777,14 @@ def _workbook_tables(sheets: list[dict[str, Any]]) -> tuple[
                 "company_name": item["company_name"],
                 "membership": membership,
             }
-    return rows, memberships, wide_facts, project_events
+    return rows, memberships, wide_facts, project_events, capacity_rows
 
 
 def build_import(snapshot: dict[str, Any], *, root: Path = ROOT) -> tuple[dict[str, Any], dict[str, Any]]:
     invalid: list[dict[str, Any]] = []
     conflicts: list[dict[str, Any]] = []
     sheets = snapshot.get("sheets") or []
-    table_rows, membership_rows, financial_rows, project_events = _workbook_tables(sheets)
+    table_rows, membership_rows, financial_rows, project_events, capacity_rows = _workbook_tables(sheets)
 
     legacy = load_json(root / "data/primary/entities.json", {"entities": []}) or {"entities": []}
     registry_existing = load_json(root / "data/registry/entities.json", {"entities": []}) or {"entities": []}
@@ -876,7 +869,9 @@ def build_import(snapshot: dict[str, Any], *, root: Path = ROOT) -> tuple[dict[s
         elif normalized == "orders_backlog":
             backlog.extend(_backlog_records(name, rows, snapshot, invalid))
         elif normalized == "capacity_metrics":
-            capacity_facts, capacity_events, capacity_projects = _capacity_metric_records(name, rows, snapshot, invalid)
+            capacity_facts, capacity_events, capacity_projects = _capacity_metric_records(
+                name, capacity_rows.get(sheet_index, []), snapshot, invalid
+            )
             facts.extend(capacity_facts)
             events.extend(capacity_events)
             projects.extend(capacity_projects)
