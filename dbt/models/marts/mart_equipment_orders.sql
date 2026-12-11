@@ -51,6 +51,7 @@ with eligible as (
         previous.source_url as previous_quarter_source_url,
         previous.source_locator as previous_quarter_source_locator,
         previous.new_orders_gross as previous_new_orders_gross,
+        previous.basis as previous_basis,
         case when o.frequency <> 'quarter' then 'not_quarterly'
              when o.value is null then 'not_disclosed'
              when previous.null_reason = 'not_disclosed' and previous.value is null then 'previous_not_disclosed'
@@ -75,7 +76,7 @@ with eligible as (
     left join usable annual on o.reporting_scope = annual.reporting_scope
         and o.metric = annual.metric and o.definition = annual.definition and o.quarter = annual.quarter + interval '1 year'
 ), interpreted as (
-    select b.* exclude (reporting_scope, is_equipment_balance),
+    select b.* exclude (reporting_scope, is_equipment_balance, previous_basis),
         b.value::double / display_divisor as display_value,
         b.previous_plan::double / display_divisor as display_previous_plan,
         coalesce(b.is_balance_metric and b.frequency = 'quarter', false) as opening_balance_applicable,
@@ -142,11 +143,47 @@ with eligible as (
     from comparisons c join latest_quarter l using (quarter)
     where frequency = 'quarter' and (is_balance_metric or metric = 'new_orders')
     group by all
+), nand_gross_by_company as (
+    select c.entity_id, c.side,
+        true as observed,
+        bool_or(previous_basis = 'reported' and previous_new_orders_gross >= 0) as comparable,
+        bool_or(previous_basis = 'reported' and previous_new_orders_gross >= 0
+            and new_orders_gross > previous_new_orders_gross) as up,
+        bool_or(previous_basis = 'reported' and previous_new_orders_gross >= 0
+            and new_orders_gross < previous_new_orders_gross) as down
+    from comparisons c join latest_quarter l using (quarter)
+    where c.end_market = 'nand' and c.frequency = 'quarter' and c.basis = 'reported'
+        and c.metric in ('new_orders', 'equipment_backlog', 'capex_commitment')
+        and c.new_orders_gross >= 0
+    group by c.entity_id, c.side
+), nand_gross_scope as (
+    select e.side, q.quarter, count(*) as targets,
+        count(*) filter (where g.observed) as observed,
+        count(*) filter (where g.comparable) as comparable,
+        count(*) filter (where g.up and not g.down) as up,
+        count(*) filter (where g.down and not g.up) as down,
+        count(*) filter (where g.up and g.down) as mixed,
+        count(*) filter (where g.comparable and not g.up and not g.down) as flat
+    from eligible e cross join latest_quarter q
+    left join nand_gross_by_company g on g.entity_id = e.entity_id and g.side = e.side
+    group by e.side, q.quarter
+), numeric_observation as (
+    select * exclude (order_activity) from interpreted
 )
-select 'equipment_order_observation' as kind, record_id as id, to_json(interpreted) as record from interpreted
+select 'equipment_order_observation' as kind, record_id as id, to_json(numeric_observation) as record from numeric_observation
 union all
 select 'equipment_order_coverage', entity_id, to_json(coverage) from coverage
 union all
 select 'equipment_order_breadth', concat_ws(':', side, metric, end_market), to_json(breadth) from breadth
 union all
 select 'equipment_order_scope', side, to_json(coverage_totals) from coverage_totals
+union all
+select 'nand_gross_order_scope', side, to_json(nand_gross_scope) from nand_gross_scope
+union all
+select 'nand_order_activity', record_id, to_json(struct_pack(
+    quarter := quarter, company := company, period_start := period_start, period_end := period_end,
+    definition := definition, source_url := source_url
+))
+from interpreted
+where metric = 'new_orders' and end_market = 'nand' and basis = 'reported'
+    and order_activity = 'production_order_received' and period_start is not null

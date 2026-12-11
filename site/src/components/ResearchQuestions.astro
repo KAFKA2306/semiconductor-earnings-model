@@ -6,8 +6,9 @@ const scopes = kinds('equipment_order_scope');
 const buyer = scopes.find(row => row.side === 'buyer');
 const supplier = scopes.find(row => row.side === 'supplier');
 const quarter = buyer?.quarter && buyer.quarter === supplier?.quarter ? buyer.quarter : null;
-const breadth = kinds('equipment_order_breadth').filter(row =>
-  row.quarter === quarter && row.end_market === 'nand' && row.metric === 'new_orders' && row.comparable > 0);
+const grossScopes = kinds('nand_gross_order_scope').filter(row => row.quarter === quarter);
+const hasGrossComparison = grossScopes.some(row => row.comparable > 0);
+const receivedOrders = kinds('nand_order_activity').filter(row => row.quarter === quarter);
 const equipment = kinds('equipment_order_observation');
 const sk = equipment.filter(row => row.quarter === quarter && row.entity_id === 'sk-hynix' &&
   row.side === 'buyer' && row.frequency === 'quarter' && row.end_market === 'unknown' &&
@@ -18,7 +19,6 @@ const cash = balance && sk.find(row => row.metric === 'capex_cash' && row.period
 const signed = new Intl.NumberFormat('ja-JP', { signDisplay: 'exceptZero' });
 const percent = new Intl.NumberFormat('ja-JP', { signDisplay: 'exceptZero', minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const coverageLabels = { buyer: '半導体メーカー', supplier: '装置メーカー' };
-const scopeRows = quarter ? [buyer, supplier] : [];
 const quarterLabel = (start: string) => {
   const month = Number(start.slice(5, 7));
   return start.slice(0, 4) + '年' + month + '〜' + (month + 2) + '月期';
@@ -48,13 +48,25 @@ const turnedNegative = comparableCash && previous.cash_purchase_fcf > 0 && curre
 <div class="decision-grid" data-research-questions>
   <section id="nand-orders" class="decision-card" aria-labelledby="nand-decision-heading">
     <p class="question">NAND設備の新規発注は減った？</p>
-    <h2 id="nand-decision-heading">{breadth.length ? '比較できる会社は一部' : 'いまは判定できない'}</h2>
+    <h2 id="nand-decision-heading">{hasGrossComparison ? '比較できる開示は一部' : receivedOrders.length ? '量産受注は確認。増減は不明' : '発注額の増減は不明'}</h2>
     <p class="scope">
-      <span class="status" data-coverage={breadth.length ? 'partial' : 'insufficient'}>{breadth.length ? '開示を個社ごとに確認' : '比較材料が不足'}</span>
+      <span class="status" data-coverage={hasGrossComparison ? 'partial' : 'insufficient'}>{hasGrossComparison ? '開示された範囲の比較' : '業界全体は判定材料不足'}</span>
       {quarter && <time datetime={quarter}>{quarterLabel(quarter)}</time>}
     </p>
+    {receivedOrders.length > 0 && <>
+      <h3>実際に受注したことが分かる開示</h3>
+      <ul class="scope">
+        {receivedOrders.map(row => <li><a href={row.source_url}>{row.company}の一次資料</a>（{row.period_start}〜{row.period_end}）：{row.definition}</li>)}
+      </ul>
+    </>}
+    <h3>発注額を比べられる範囲</h3>
+    {grossScopes.length > 0 ? <ul class="scope">
+      {grossScopes.map(row => <li>{coverageLabels[row.side]}：<strong>{row.comparable}／{row.targets}社</strong>
+        {row.comparable > 0 && <>（増 {row.up}、減 {row.down}、横ばい {row.flat}、開示範囲で方向が混在 {row.mixed}）</>}</li>)}
+    </ul> : <p class="scope">同じ四半期の収録状況は未確認。</p>}
+    <p class="scope">NAND単独の新規発注額（取消控除前）を、同じ企業・用途・定義の2四半期で比較。0社は比較できる開示がないという意味で、発注ゼロではない。</p>
     {balance && cash && <>
-      <h3>確認できた事実</h3>
+      <h3>発注額に読み替えない数字</h3>
       <p class="scope">{balance.company}の連結全体。NAND内訳なし。</p>
       <dl class="facts">
         <div><dt>設備投資契約残（前四半期比）</dt><dd>{percent.format(balance.qoq_pct)}%</dd></div>
@@ -68,14 +80,8 @@ const turnedNegative = comparableCash && previous.cash_purchase_fcf > 0 && curre
         </ul>
       </details>
     </>}
-    {breadth.length > 0 && <ul class="scope">
-      {breadth.map(row => <li>{coverageLabels[row.side]}のNAND新規受注：前四半期と比較 {row.comparable}社、増加 {row.up}社、減少 {row.down}社。</li>)}
-    </ul>}
-    <h3>次に見たい数字</h3>
-    {scopeRows.length ? <p class="scope">対象のうち、NAND向けの残高または新規受注を前四半期と比べられる企業：
-      {scopeRows.map(scope => <span class="count">{coverageLabels[scope.side]} <strong>{scope.comparable_nand}／{scope.targets}社</strong></span>)}
-    </p> : <p class="scope">同じ四半期の収録状況は未確認。</p>}
-    <p>同じ用途・期間の発注額を追い、納入消化と取消を分けて確かめる。</p>
+    <h3>設備投資の判断を変える数字</h3>
+    <p>顧客と工程ごとに、量産向けの確定発注金額または台数、納入予定、取消・延期を確認する。売上や受注残だけで増減を決めない。</p>
     <a href={base + 'capacity/#equipment-orders'}>対象企業と受注・契約残の明細</a>
   </section>
 
@@ -118,7 +124,6 @@ const turnedNegative = comparableCash && previous.cash_purchase_fcf > 0 && curre
   .facts dd { margin: 0; white-space: nowrap; font-weight: 750; font-size: 1.22rem; font-variant-numeric: tabular-nums; }
   .cash-summary { font-size: .85rem; margin-block: .5rem; }
   .cash-summary :is(th,td) { padding: .48rem .38rem; }
-  .count { display: inline-block; margin-right: .55rem; }
   summary { min-block-size: 30px; color: var(--link); font-weight: 650; cursor: pointer; }
   @media (max-width: 760px) { .decision-grid { grid-template-columns: 1fr; } }
 </style>
