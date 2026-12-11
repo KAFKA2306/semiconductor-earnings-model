@@ -58,9 +58,7 @@ get_ontology_definition
 get_ontology_snapshot
 ```
 
-`get_ontology_snapshot` は現在、実repositoryのCompany registryとmetric catalogから
-Issuer / Security / NormalizedConcept ObjectとissuedBy Linkを決定論的に生成する。
-definition hashと全入力hashを返すため、どのOntologyと入力から生成されたか逆引きできる。
+`get_ontology_snapshot` は、Ontology定義が参照する10の原本からdbtで対象と関係を生成します。初回、または原本・定義・モデルが変わったときだけ再生成し、以降は検証済みのローカル生成物を読みます。CLI・REST・MCPの応答には定義と各原本のハッシュを残します。Actionの変更は原本や生成物には書き込まず、読み出すときだけ適用します。
 
 ## Evolution rules
 
