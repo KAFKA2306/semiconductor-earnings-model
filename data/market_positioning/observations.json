@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-11T04:49:29+00:00",
+  "generated_at": "2026-12-11T05:40:31+00:00",
   "observations": [
     {
       "entity": "US:FRB:H10",
@@ -13799,5 +13799,5 @@
     }
   ],
   "schema_version": "1.0.0",
-  "source_registry_sha256": "2c5a4e037f18f2097c5867e1cdfdf53b279e3d30b2e76b71095303325a88565f"
+  "source_registry_sha256": "925ce97a14169b289f973b92c6aa81325a313220da335e48c01209f791852203"
 }
