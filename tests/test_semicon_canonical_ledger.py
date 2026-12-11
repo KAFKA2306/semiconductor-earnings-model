@@ -132,6 +132,64 @@ def test_capex_projection_preserves_aliases_nulls_exact_amounts_and_event_id(tmp
     assert projects_by_event[events_by_name["Other"]["event_id"]]["capex_plan"] is None
 
 
+def test_facility_and_commitment_projection_distinguishes_missing_from_no_disclosure(tmp_path: Path):
+    source = snapshot()
+    source["sheets"] = [
+        {"name": "Facilities", "rows": [
+            ["entity_id", "facility", "location", "fiscal_year", "book_value_total", "workers", "source_url"],
+            ["US:AAA", "Fab C", "Texas", "FY2027 forecast", "9,007,199,254,740,993", None, "https://example.com/ir"],
+            ["US:AAA", None, "Texas", 2027, 1, 0, None],
+        ]},
+        {"name": "Main_Customers", "rows": [
+            ["entity_id", "main_customer", "status", "term_start", "term_end", "revenue_mm", "minimum_volume"],
+            ["US:AAA", "Buyer", "contracted", "2026/1/2", "2027/2/3", 0, "1e3"],
+            ["US:AAA", None, "No >=10% customers", None, None, None, None],
+        ]},
+        {"name": "Demand_Commitments", "rows": [
+            ["entity_id", "customer", "status", "source_note", "amount_local_mm"],
+            ["US:AAA", "Named customer", None, "no data yet", "not disclosed"],
+            ["US:AAA", None, "unknown", "missing label", None],
+        ]},
+    ]
+    report, payload = build_import(source, root=empty_root(tmp_path))
+    assert report["invalid_rows"] == 2
+    facility, = payload["facilities"]
+    assert facility["facility_name"] == "Fab C"
+    assert facility["facility_id"] == "facility:" + sha256(b'["US:AAA","Fab C","Texas"]').hexdigest()[:24]
+    assert (facility["book_value_total"], facility["fiscal_year"], facility["employees"]) == (9007199254740993, 2027, None)
+    customers = {c["customer_name"]: c for c in payload["commitments"]}
+    buyer = customers["Buyer"]
+    assert buyer["commitment_id"] == "commitment:" + sha256(b'["US:AAA","Buyer","major_customer",null,null]').hexdigest()[:24]
+    assert buyer["commitment_type"] == "major_customer"
+    assert (buyer["period_start"], buyer["period_end"]) == ("2026-01-02", "2027-02-03")
+    assert (buyer["amount"], buyer["volume"], buyer["contract_status"]) == (0, 1000, "contracted")
+    unknown = customers["Named customer"]
+    assert unknown["commitment_type"] == "customer_relationship" and unknown["amount"] is None
+
+
+def test_backlog_projection_keeps_no_disclosure_zero_and_legacy_identity_separate(tmp_path: Path):
+    source = snapshot()
+    source["sheets"] = [{"name": "Orders_Backlog", "rows": [
+        ["entity_id", "period", "segment", "orders", "backlog", "metric", "value", "null_reason",
+         "order_activity", "new_orders_gross", "source_url", "status"],
+        ["JP:8035", "2026-Q3", "nand", None, None, "new_orders", None, "not_disclosed",
+         "production_order_received", None, "https://example.com/ir", "reported"],
+        ["JP:8035", "2026-Q3", None, 0, None, None, None, None, None, None, None, None],
+        ["JP:8035", "2026-Q3", "legacy", None, None, None, None, None, None, None, None, None],
+        ["JP:8035", None, "unknown_year", None, None, None, None, None, None, None, None, None],
+    ]}]
+    report, payload = build_import(source, root=empty_root(tmp_path))
+    assert report["invalid_rows"] == 1
+    got = {row["segment"]: row for row in payload["backlog"]}
+    assert set(got) == {"nand", "total"}
+    assert got["nand"]["null_reason"] == "not_disclosed"
+    assert got["nand"]["order_activity"] == "production_order_received"
+    assert got["nand"]["value"] is None and got["nand"]["new_orders_gross"] is None
+    assert got["nand"]["quality_flag"] == "reported"
+    assert got["total"]["orders_received"] == 0 and "metric" not in got["total"]
+    assert got["total"]["record_id"] == "backlog:" + sha256(b'["JP:8035",2026,null]').hexdigest()[:24]
+
+
 def test_duplicate_adds_provenance_but_conflict_stops():
     base = {
         "fact_id": "f1", "entity_id": "US:AAA", "metric": "revenue", "value": 100, "unit": "USD_million",

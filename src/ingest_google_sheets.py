@@ -44,7 +44,7 @@ from src.io.api import run_dbt
 DEFAULT_SPREADSHEET_ID = "1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ"
 ROOT = Path(__file__).resolve().parents[1]
 WorkbookRow = tuple[int, dict[str, Any], str | None]
-ProjectEventRow = tuple[WorkbookRow, dict[str, Any]]
+ProjectedWorkbookRow = tuple[WorkbookRow, dict[str, Any]]
 
 FINANCIAL_METRIC_ALIASES = {
     "revenue": "revenue", "revenue_mm": "revenue", "sales": "revenue", "net_sales": "revenue",
@@ -393,7 +393,7 @@ def _make_fact(entity_id: str | None, metric: str, value: Any, unit: Any, period
     }
 
 
-def _event_and_project_records(name: str, rows: list[ProjectEventRow], snapshot: dict[str, Any], invalid: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+def _event_and_project_records(name: str, rows: list[ProjectedWorkbookRow], snapshot: dict[str, Any], invalid: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     events, projects = [], []
     for (source_row, row, entity_id), projection in rows:
         event_type = projection["event_type"]
@@ -425,52 +425,34 @@ def _event_and_project_records(name: str, rows: list[ProjectEventRow], snapshot:
     return events, projects
 
 
-def _facility_records(sheet_name: str, rows: list[WorkbookRow], snapshot: dict[str, Any], invalid: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def _inventory_records(
+    sheet_name: str, rows: list[ProjectedWorkbookRow], snapshot: dict[str, Any], invalid: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
     out = []
-    for source_row, row, entity_id in rows:
-        name = _get(row, "facility_name", "site", "facility")
-        if not entity_id or not name:
-            invalid.append({"sheet": sheet_name, "row": source_row, "errors": ["missing entity_id/facility_name"]})
+    for (source_row, row, entity_id), projection in rows:
+        kind = projection["kind"]
+        if projection["skip"]:
             continue
-        p = _provenance(snapshot, sheet_name, source_row, row)
-        out.append({
-            "facility_id": str(_get(row, "facility_id") or f"facility:{stable_hash([entity_id, name, _get(row, 'location')])}"),
-            "entity_id": entity_id, "facility_name": name, "location": _get(row, "location"),
-            "country": _get(row, "country"), "prefecture": _get(row, "prefecture"), "municipality": _get(row, "municipality"),
-            "book_value_total": coerce_number(_get(row, "book_value_total")), "buildings": coerce_number(_get(row, "buildings")),
-            "machinery": coerce_number(_get(row, "machinery")), "land": coerce_number(_get(row, "land")),
-            "land_area_m2": coerce_number(_get(row, "land_area_m2")), "employees": coerce_number(_get(row, "employees")),
-            "fiscal_year": fiscal_year_from_value(_get(row, "fiscal_year")),
-            "source_system": _source_system(row, snapshot),
-            "source_doc_id": str(_get(row, "source_doc_id", "doc_id") or p["doc_id"]),
-            "source_url": _source_url(row), "quality_flag": _get(row, "quality_flag") or "imported_unverified",
-            "provenance": [p],
-        })
-    return out
-
-def _commitment_records(name: str, rows: list[WorkbookRow], snapshot: dict[str, Any], invalid: list[dict[str, Any]], default_type: str | None = None) -> list[dict[str, Any]]:
-    out = []
-    for source_row, row, entity_id in rows:
-        customer = _get(row, "customer_name", "customer", "main_customer")
-        ctype = _get(row, "commitment_type") or default_type
-        if not entity_id or not customer:
-            status = str(_get(row, "status", "note") or "").lower()
-            if "no_order_disclosure" in status or "no >=10%" in status or "not disclosed" in status:
-                continue
-            invalid.append({"sheet": name, "row": source_row, "errors": ["missing entity_id/customer_name"]})
+        record = projection["record"]
+        if record is None:
+            field = {"facility": "facility_name", "commitment": "customer_name", "backlog": "fiscal_year"}[kind]
+            invalid.append({"sheet": sheet_name, "row": source_row, "errors": [f"missing entity_id/{field}"]})
             continue
-        p = _provenance(snapshot, name, source_row, row)
+        id_name = f"{kind}_id"
+        if kind == "facility":
+            key = [entity_id, record["facility_name"], record["location"]]
+        elif kind == "backlog":
+            id_name = "record_id"
+            key = [entity_id, record["fiscal_year"], _get(row, "segment")]
+            record = {**record, **projection["observation"]}
+        else:
+            key = [entity_id, record["customer_name"], projection["key_type"], _get(row, "period_start"), _get(row, "period_end")]
+        provenance = _provenance(snapshot, sheet_name, source_row, row)
         out.append({
-            "commitment_id": str(_get(row, "commitment_id") or f"commitment:{stable_hash([entity_id, customer, ctype, _get(row, 'period_start'), _get(row, 'period_end')])}"),
-            "entity_id": entity_id, "customer_name": customer, "commitment_type": ctype or "customer_relationship",
-            "amount": coerce_number(_get(row, "amount", "amount_local_mm", "revenue_mm")),
-            "volume": coerce_number(_get(row, "volume", "minimum_volume")),
-            "period_start": normalize_date(_get(row, "period_start", "term_start")),
-            "period_end": normalize_date(_get(row, "period_end", "term_end")),
-            "contract_status": _get(row, "contract_status", "status"), "evidence_text": _get(row, "evidence_text", "source_note"),
-            "source_system": _source_system(row, snapshot), "source_url": _source_url(row),
-            "source_doc_id": str(_get(row, "source_doc_id", "doc_id") or p["doc_id"]),
-            "quality_flag": _get(row, "quality_flag") or "imported_unverified", "provenance": [p],
+            **record, id_name: str(_get(row, id_name) or f"{kind}:{stable_hash(key)}"),
+            "entity_id": entity_id, "source_system": _source_system(row, snapshot),
+            "source_doc_id": str(_get(row, "source_doc_id", "doc_id") or provenance["doc_id"]),
+            "source_url": _source_url(row), "provenance": [provenance],
         })
     return out
 
@@ -606,41 +588,12 @@ def _capacity_metric_records(
     return facts, events, projects
 
 
-def _backlog_records(name: str, rows: list[WorkbookRow], snapshot: dict[str, Any], invalid: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    out = []
-    for source_row, row, entity_id in rows:
-        fy = fiscal_year_from_value(row.get("fiscal_year"))
-        if not entity_id or fy is None:
-            invalid.append({"sheet": name, "row": source_row, "errors": ["missing entity_id/fiscal_year"]})
-            continue
-        orders = coerce_number(row.get("orders_received"))
-        backlog = coerce_number(row.get("order_backlog"))
-        observation = {
-            field: coerce_number(_get(row, field)) if field in BACKLOG_NUMERIC_FIELDS else _get(row, field)
-            for field in BACKLOG_OBSERVATION_FIELDS
-        } if _get(row, "metric") else {}
-        if (orders is None and backlog is None and observation.get("value") is None
-                and observation.get("null_reason") != "not_disclosed"):
-            continue
-        p = _provenance(snapshot, name, source_row, row)
-        out.append({
-            "record_id": str(_get(row, "record_id") or f"backlog:{stable_hash([entity_id, fy, _get(row, 'segment')])}"),
-            "entity_id": entity_id, "fiscal_year": fy, "segment": _get(row, "segment") or "total",
-            "orders_received": orders, "order_backlog": backlog, "currency": _get(row, "currency"),
-            **observation,
-            "source_system": _source_system(row, snapshot),
-            "source_doc_id": str(_get(row, "source_doc_id", "doc_id") or p["doc_id"]),
-            "source_url": _source_url(row), "quality_flag": _get(row, "quality_flag", "status") or "imported_unverified",
-            "provenance": [p],
-        })
-    return out
-
-
 WorkbookTables = tuple[
     dict[int, list[WorkbookRow]], dict[tuple[int, int], dict[str, Any]],
     dict[int, dict[int, list[dict[str, Any]]]],
-    dict[int, list[ProjectEventRow]],
+    dict[int, list[ProjectedWorkbookRow]],
     dict[int, list[tuple[WorkbookRow, bool]]],
+    dict[int, list[ProjectedWorkbookRow]],
     list[str],
 ]
 
@@ -655,7 +608,7 @@ def _workbook_tables(sheets: list[dict[str, Any]]) -> WorkbookTables:
             "cells": [[blank_to_none(value) for value in row] for row in raw[1:]],
         })
     if not tables:
-        return {}, {}, {}, {}, {}, []
+        return {}, {}, {}, {}, {}, {}, []
     with TemporaryDirectory(prefix="sheets-tables-") as temp:
         work = Path(temp)
         source, output = work / "workbook.json", work / "tables.json"
@@ -663,20 +616,24 @@ def _workbook_tables(sheets: list[dict[str, Any]]) -> WorkbookTables:
         run_dbt(work, "run-operation", "export_google_sheets_tables", "--args",
                 json.dumps({"source": str(source), "output": str(output),
                             "aliases": FINANCIAL_METRIC_ALIASES, "derived_metrics": sorted(DERIVED_METRICS),
-                            "event_types": sorted(CANONICAL_EVENT_TYPES)}),
+                            "event_types": sorted(CANONICAL_EVENT_TYPES),
+                            "backlog_fields": BACKLOG_OBSERVATION_FIELDS, "backlog_numeric_fields": BACKLOG_NUMERIC_FIELDS}),
                 stdout=sys.stderr,
                 env={"DBT_SEND_ANONYMOUS_USAGE_STATS": "false"})
         projection, = json.loads(output.read_text(encoding="utf-8"))
     rows: dict[int, list[WorkbookRow]] = defaultdict(list)
     memberships: dict[tuple[int, int], dict[str, Any]] = {}
     fact_inputs: dict[int, dict[int, list[dict[str, Any]]]] = defaultdict(dict)
-    project_events: dict[int, list[ProjectEventRow]] = defaultdict(list)
+    project_events: dict[int, list[ProjectedWorkbookRow]] = defaultdict(list)
     capacity_rows: dict[int, list[tuple[WorkbookRow, bool]]] = defaultdict(list)
+    inventory_rows: dict[int, list[ProjectedWorkbookRow]] = defaultdict(list)
     for item in projection["rows"]:
         sheet, source_row, row = item["sheet"], item["source_row"], item["row"]
         value = item["entity_value"]
         record = (source_row, row, item["entity_prefix"] + str(value) if value is not None else None)
         rows[sheet].append(record)
+        if inventory := item["inventory"]:
+            inventory_rows[sheet].append((record, inventory))
         if event := item["project_event"]:
             project_events[sheet].append((record, event))
         if (physical_capacity := item["physical_capacity"]) is not None:
@@ -689,14 +646,14 @@ def _workbook_tables(sheets: list[dict[str, Any]]) -> WorkbookTables:
                 "company_name": item["company_name"],
                 "membership": membership,
             }
-    return rows, memberships, fact_inputs, project_events, capacity_rows, projection["classifications"]
+    return rows, memberships, fact_inputs, project_events, capacity_rows, inventory_rows, projection["classifications"]
 
 
 def build_import(snapshot: dict[str, Any], *, root: Path = ROOT, tables: WorkbookTables | None = None) -> tuple[dict[str, Any], dict[str, Any]]:
     invalid: list[dict[str, Any]] = []
     conflicts: list[dict[str, Any]] = []
     sheets = snapshot.get("sheets") or []
-    table_rows, membership_rows, financial_rows, project_events, capacity_rows, classifications = (
+    table_rows, membership_rows, financial_rows, project_events, capacity_rows, inventory_rows, classifications = (
         _workbook_tables(sheets) if tables is None else tables
     )
 
@@ -773,14 +730,10 @@ def build_import(snapshot: dict[str, Any], *, root: Path = ROOT, tables: Workboo
             e, p = _event_and_project_records(name, project_events.get(sheet_index, []), snapshot, invalid)
             events.extend(e)
             projects.extend(p)
-        elif normalized == "facilities":
-            facilities.extend(_facility_records(name, rows, snapshot, invalid))
-        elif normalized in {"demand_commitments", "customer_commitments"}:
-            commitments.extend(_commitment_records(name, rows, snapshot, invalid))
-        elif normalized == "main_customers":
-            commitments.extend(_commitment_records(name, rows, snapshot, invalid, default_type="major_customer"))
-        elif normalized == "orders_backlog":
-            backlog.extend(_backlog_records(name, rows, snapshot, invalid))
+        elif normalized in {"facilities", "demand_commitments", "customer_commitments", "main_customers", "orders_backlog"}:
+            ledger_rows = _inventory_records(name, inventory_rows.get(sheet_index, []), snapshot, invalid)
+            destination = {"facilities": facilities, "orders_backlog": backlog}.get(normalized, commitments)
+            destination.extend(ledger_rows)
         elif normalized == "capacity_metrics":
             capacity_facts, capacity_events, capacity_projects = _capacity_metric_records(
                 name, capacity_rows.get(sheet_index, []), snapshot, invalid

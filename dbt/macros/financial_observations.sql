@@ -172,7 +172,7 @@ from ({{ companies }}) company, lateral json_each(
     cross join lateral (select length(digits) + shifts as cut))
 {%- endmacro %}
 
-{% macro export_google_sheets_tables(source, output, aliases, derived_metrics, event_types) %}
+{% macro export_google_sheets_tables(source, output, aliases, derived_metrics, event_types, backlog_fields, backlog_numeric_fields) %}
     {% set event_whitespace = '[\\s\\x{000B}\\x{001C}-\\x{001F}\\x{0085}\\x{00A0}\\x{1680}\\x{2000}-\\x{200A}\\x{2028}\\x{2029}\\x{202F}\\x{205F}\\x{3000}]' %}
     {% set query %}
         copy (
@@ -310,6 +310,47 @@ from ({{ companies }}) company, lateral json_each(
                             'orders_backlog_reference', row->'orders_backlog_reference',
                             'funding_source', row->'funding_source')
                         end) end as project_event,
+                    case when sheet_name = 'facilities' then json_object(
+                        'kind', 'facility', 'skip', false,
+                        'record', case when entity_value is not null and inventory.facility_name is not null then json_object(
+                            'facility_name', inventory.facility_name,
+                            'location', row->'location', 'country', row->'country',
+                            'prefecture', row->'prefecture', 'municipality', row->'municipality',
+                            {% for name in ['book_value_total', 'buildings', 'machinery', 'land', 'land_area_m2', 'employees'] %}
+                            '{{ name }}', {{ workbook_number(workbook_cell('row', [name]), event_whitespace) }},
+                            {% endfor %}
+                            'fiscal_year', try_cast(regexp_extract(row->>'fiscal_year', '20[0-9]{2}') as integer),
+                            'quality_flag', inventory.quality_flag) end)
+                    when sheet_name in ('demand_commitments', 'customer_commitments', 'main_customers') then json_object(
+                        'kind', 'commitment',
+                        'skip', regexp_matches(lower(coalesce({{ workbook_cell('row', ['status', 'note']) }}->>'$', '')),
+                            'no_order_disclosure|no >=10%|not disclosed'),
+                        'key_type', inventory.commitment_type,
+                        'record', case when entity_value is not null and inventory.customer_name is not null then json_object(
+                            'customer_name', inventory.customer_name,
+                            'commitment_type', coalesce(inventory.commitment_type, to_json('customer_relationship')),
+                            'amount', {{ workbook_number(workbook_cell('row', ['amount','amount_local_mm','revenue_mm']), event_whitespace) }},
+                            'volume', {{ workbook_number(workbook_cell('row', ['volume','minimum_volume']), event_whitespace) }},
+                            'period_start', {{ workbook_date(workbook_cell('row', ['period_start','term_start']), event_whitespace) }},
+                            'period_end', {{ workbook_date(workbook_cell('row', ['period_end','term_end']), event_whitespace) }},
+                            'contract_status', {{ workbook_cell('row', ['contract_status','status']) }},
+                            'evidence_text', {{ workbook_cell('row', ['evidence_text','source_note']) }},
+                            'quality_flag', inventory.quality_flag) end)
+                    when sheet_name = 'orders_backlog' then json_object(
+                        'kind', 'backlog',
+                        'skip', entity_value is not null and backlog.fiscal_year is not null
+                            and backlog.orders is null and backlog.balance is null
+                            and (backlog.observation->>'value') is null
+                            and (backlog.observation->>'null_reason') is distinct from 'not_disclosed',
+                        'record', case when entity_value is not null and backlog.fiscal_year is not null then
+                            json_object(
+                                'fiscal_year', backlog.fiscal_year,
+                                'segment', coalesce({{ workbook_optional_value("row->'segment'") }}, to_json('total')),
+                                'orders_received', backlog.orders, 'order_backlog', backlog.balance, 'currency', row->'currency',
+                                'quality_flag', coalesce({{ workbook_optional_value(workbook_cell('row', ['quality_flag','status'])) }}, to_json('imported_unverified'))
+                            ) end,
+                        'observation', backlog.observation)
+                    end as inventory,
                     coalesce(nullif(row->'company_name', 'null'::json), nullif(row->'security_name', 'null'::json),
                         row->'name') as company_name,
                     case when sheet_name in ('index_membership', 'us_index_master') then json_object(
@@ -335,6 +376,13 @@ from ({{ companies }}) company, lateral json_each(
                         end as prefix
                 ) identity
                 cross join lateral (
+                    select {{ workbook_optional_value(workbook_cell('rows.row', ['facility_name','site','facility'])) }} as facility_name,
+                        {{ workbook_optional_value(workbook_cell('rows.row', ['customer_name','customer','main_customer'])) }} as customer_name,
+                        coalesce({{ workbook_optional_value("rows.row->'commitment_type'") }},
+                            case when sheet_name = 'main_customers' then to_json('major_customer') end) as commitment_type,
+                        coalesce({{ workbook_optional_value("rows.row->'quality_flag'") }}, to_json('imported_unverified')) as quality_flag
+                ) inventory
+                cross join lateral (
                     select {{ workbook_date(workbook_cell('rows.row', ['announced_date', 'announcement_date']), event_whitespace) }} as announcement_date,
                         {{ workbook_date("rows.row->'period_start'", event_whitespace) }} as period_start,
                         {{ workbook_date(workbook_cell('rows.row', ['period_end', 'target_date']), event_whitespace) }} as period_end
@@ -344,6 +392,18 @@ from ({{ companies }}) company, lateral json_each(
                         {{ workbook_number(workbook_cell('rows.row', ['amount_high_local_mm','capex_plan_high','capex_plan']), event_whitespace) }} as high
                     where event_type in ('capex_plan', 'capacity_expansion', 'new_factory', 'capex_avoidance', 'production_start') and emit_project
                 ) amounts on true
+                left join lateral (
+                    select try_cast(regexp_extract(({{ workbook_cell('rows.row', ['fiscal_year','period']) }})->>'$', '20[0-9]{2}') as integer) as fiscal_year,
+                        {{ workbook_number(workbook_cell('rows.row', ['orders_received','orders']), event_whitespace) }} as orders,
+                        {{ workbook_number(workbook_cell('rows.row', ['order_backlog','backlog']), event_whitespace) }} as balance,
+                        case when {{ workbook_optional_value("rows.row->'metric'") }} is not null then json_object(
+                        {% for field in backlog_fields %}
+                            '{{ field }}', {% if field in backlog_numeric_fields %}{{ workbook_number(workbook_cell('rows.row', [field]), event_whitespace) }}
+                            {% else %}rows.row->'{{ field }}'{% endif %}{{ ',' if not loop.last }}
+                        {% endfor %}
+                        ) else '{}'::json end as observation
+                    where sheet_name = 'orders_backlog'
+                ) backlog on true
             )
             select (select coalesce(list(classification order by sheet), []) from classified_sheets) as classifications,
                 (select coalesce(list(p order by p.sheet, p.source_row), []) from projected_rows p) as rows
