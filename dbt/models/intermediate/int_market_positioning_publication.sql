@@ -60,10 +60,41 @@ from merged
     where entity = 'WORLD:semiconductors' and metric = 'monthly_sales_usd_bn_3mma'
       and source_id = 'sia_wsts_monthly_sales'
 )
-select *, row_number() over (
-    partition by series order by observed_date desc, entity, metric, source_id, ordinal
-) = 1 as is_latest
-from merged as m
+, treasury_yields as (
+    select *, try_cast(record->>'value' as decimal(16, 6)) as yield_pct
+    from merged
+    where entity = 'US:treasury' and source_id = 'investor2_us_treasury_10y'
+        and metric in ('treasury_10y_nominal_yield_pct', 'treasury_10y_real_yield_pct')
+        and record->>'frequency' = 'daily' and record->>'unit' = 'percent' and record->>'quality' = 'reported'
+        and record->>'source_url' is not null and record->>'raw_sha256' is not null
+        and try_cast(record->>'fetched_at' as timestamptz) is not null
+        and try_cast(observed_date as date) is not null
+        and yield_pct is not null
+), ten_year_inflation_compensation as (
+    select n.ordinal, n.entity, 'treasury_10y_nominal_real_spread_pp' as metric, n.observed_date,
+        'derived_market_positioning' as source_id, n.entity || '::' || 'treasury_10y_nominal_real_spread_pp' as series,
+        json_object('schema_version', '1.0.0', 'entity', n.entity, 'metric', 'treasury_10y_nominal_real_spread_pp',
+            'source_id', 'derived_market_positioning', 'observed_date', n.observed_date, 'value', n.yield_pct - r.yield_pct,
+            'unit', 'percentage_points', 'frequency', 'daily', 'quality', 'derived',
+            'fetched_at', case when (n.record->>'fetched_at')::timestamptz >= (r.record->>'fetched_at')::timestamptz
+                then n.record->>'fetched_at' else r.record->>'fetched_at' end,
+            'source_url', 'https://home.treasury.gov/policy-issues/financing-the-government/interest-rate-statistics',
+            'canonical_source_url', n.record->>'canonical_source_url',
+            'canonical_snapshot_sha256', n.record->>'canonical_snapshot_sha256',
+            'reference_time', n.record->>'reference_time', 'reference_timezone', n.record->>'reference_timezone',
+            'reference_time_precision', n.record->>'reference_time_precision',
+            'raw_sha256', sha256((n.record->>'raw_sha256') || ':' || (r.record->>'raw_sha256')),
+            'inputs', json_array(json_object('metric', n.metric, 'value', n.yield_pct,
+                'source_url', n.record->>'source_url', 'raw_sha256', n.record->>'raw_sha256'),
+                json_object('metric', r.metric, 'value', r.yield_pct,
+                'source_url', r.record->>'source_url', 'raw_sha256', r.record->>'raw_sha256'))) as record
+    from treasury_yields n join treasury_yields r using (observed_date)
+    where n.metric = 'treasury_10y_nominal_yield_pct' and r.metric = 'treasury_10y_real_yield_pct'
+        and n.record->>'canonical_snapshot_sha256' = r.record->>'canonical_snapshot_sha256'
+        and n.record->>'reference_time' = r.record->>'reference_time'
+        and n.record->>'reference_timezone' = r.record->>'reference_timezone'
+), publishable as (
+select * from merged as m
 where m.series <> 'WORLD:semiconductors::monthly_sales_mom_pct'
     or exists (
         select 1 from sia_sales as c
@@ -71,4 +102,11 @@ where m.series <> 'WORLD:semiconductors::monthly_sales_mom_pct'
         where c.day = try_cast(m.observed_date as date) and p.value <> 0
           and abs(try_cast(m.record->>'value' as double) - (c.value / p.value - 1) * 100) < 0.00000001
     )
+union all by name
+select * from ten_year_inflation_compensation
+)
+select *, row_number() over (
+    partition by series order by observed_date desc, entity, metric, source_id, ordinal
+) = 1 as is_latest
+from publishable
 {% endif %}
