@@ -1,18 +1,31 @@
 {% set path = var('market_publication_input', '') %}
 {% set output = var('market_publication_export', '') %}
-{% set publication %}
-copy (
+{% set snapshot = path and var('market_publication_snapshot', false) %}
+{% set market_payload %}
     select count(*) as observation_count,
         coalesce(list(record order by entity, metric, observed_date, source_id), []) as observations,
         coalesce(to_json(map_from_entries(
             list(struct_pack(key := series, value := record)) filter (where is_latest)
         )), '{}'::json) as latest
-    from {% raw %}{{ this }}{% endraw %}
+{% endset %}
+{% set publication %}
+copy (
+{% if snapshot %}
+    select * from {% raw %}{{ this }}{% endraw %}
+{% else %}
+    {{ market_payload }} from {% raw %}{{ this }}{% endraw %}
+{% endif %}
 ) to '{{ output | replace("'", "''") }}' (format json, array true)
 {% endset %}
 {{ config(post_hook=[publication] if output else []) }}
 
-with incoming as (
+with
+{% if snapshot %}
+document as materialized (
+    select content::json as doc from read_text('{{ path | replace("'", "''") }}')
+),
+{% endif %}
+incoming as (
 {% if var('market_positioning_in_memory', false) %}
     select (j.value->>'ordinal')::bigint as ordinal, j.value->>'entity' as entity,
         j.value->>'metric' as metric, j.value->>'observed_date' as observed_date,
@@ -21,11 +34,11 @@ with incoming as (
 {% elif path %}
     select ordinal::bigint as ordinal, record->>'entity' as entity, record->>'metric' as metric,
         record->>'observed_date' as observed_date, record->>'source_id' as source_id, record
-    from read_text('{{ path | replace("'", "''") }}'),
+    from {% if snapshot %}document{% else %}read_text('{{ path | replace("'", "''") }}'){% endif %},
         lateral json_each(
-            {% if var('market_publication_snapshot', false) %}
-            case when json_type(content::json, '$.observations') = 'ARRAY'
-                then json_extract(content::json, '$.observations')
+            {% if snapshot %}
+            case when json_type(doc, '$.observations') = 'ARRAY'
+                then json_extract(doc, '$.observations')
                 else error('market positioning snapshot is missing its observations array') end
             {% else %}
             content::json
@@ -105,9 +118,21 @@ where not (m.series = 'US:treasury::treasury_10y_nominal_real_spread_pp'
     ))
 union all by name
 select * from ten_year_inflation_compensation
-)
+), ranked as (
 select *, row_number() over (
     partition by series order by observed_date desc, entity, metric, source_id, ordinal
 ) = 1 as is_latest
 from publishable
+)
+{% if snapshot %}
+select
+    case when list_count(list_filter(json_keys(doc), lambda key: key = 'schema_version')) = 1
+        then doc->'schema_version' else error('market positioning snapshot requires one schema_version') end as schema_version,
+    case when list_count(list_filter(json_keys(doc), lambda key: key = 'generated_at')) = 1
+        then doc->'generated_at' else error('market positioning snapshot requires one generated_at') end as generated_at,
+    payload.*
+from document cross join ({{ market_payload }} from ranked) payload
+{% else %}
+select * from ranked
+{% endif %}
 {% endif %}
