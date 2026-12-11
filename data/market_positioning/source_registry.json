@@ -72,10 +72,11 @@
       "base_url": "https://raw.githubusercontent.com/KAFKA2306/investor2/main/data/treasury_rates/latest.json",
       "documentation_url": "https://home.treasury.gov/policy-issues/financing-the-government/interest-rate-statistics",
       "metrics": [
-        "treasury_10y_nominal_yield_pct"
+        "treasury_10y_nominal_yield_pct",
+        "treasury_10y_real_yield_pct"
       ],
       "observation_time": "Approximately 15:30 America/New_York",
-      "redistribution_policy": "U.S. government-published constant maturity yield; cite Treasury. FRED DGS10 is public domain, citation requested.",
+      "redistribution_policy": "U.S. government-published constant maturity yield; cite Treasury. FRED DGS10 and DFII10 are public domain, citation requested.",
       "canonical_owner": "KAFKA2306/investor2",
       "canonical_url": "https://github.com/KAFKA2306/investor2/blob/main/data/treasury_rates/latest.json"
     },
