@@ -21,6 +21,7 @@ const treasury = [
   ['名目', market?.latest['US:treasury::treasury_10y_nominal_yield_pct']],
   ['実質・物価連動債', market?.latest['US:treasury::treasury_10y_real_yield_pct']],
 ] as const;
+const treasurySpread = market?.latest['US:treasury::treasury_10y_nominal_real_spread_pp'];
 const fx = market?.latest['US:FRB:H10::usd_jpy_ny_noon'];
 const analysis = [
   ['projects/', '設備投資・生産計画', '企業や工場の投資案件を探す'],
@@ -97,6 +98,7 @@ const analysis = [
       {treasury.map(([label, observation]) => (
         <p>米国10年国債利回り（{label}）：{observation ? <><strong>{observation.value.toFixed(2)}%</strong> <time datetime={observation.observed_date}>{observation.observed_date}</time> <small>米東部時間15:30頃・<a href={observation.source_url}>米財務省</a></small></> : '未収録'}</p>
       ))}
+      <p>米国10年債の名目−実質差：{treasurySpread ? <><strong>{treasurySpread.value.toFixed(2)}ポイント</strong> <time datetime={treasurySpread.observed_date}>{treasurySpread.observed_date}</time> <small>同日の利回り差。物価予想だけでなく流動性なども反映。<a href={treasurySpread.source_url}>米財務省</a></small></> : '未収録'}</p>
       <p>ドル円（NY正午）：{fx ? <><strong>{fx.value.toFixed(2)}円/ドル</strong> <time datetime={fx.observed_date}>{fx.observed_date}</time> <small>日銀17時・米株終値時点とは別。<a href={fx.source_url}>FRB H.10</a></small></> : '未収録'}</p>
       <details>
         <summary>市場指標・世界半導体売上の収録状況と参照元</summary>
