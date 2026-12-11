@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import shutil
 from pathlib import Path
 
@@ -10,11 +11,6 @@ from src.ontology_actions import (
     ActionConflictError,
     OntologyActionExecutor,
 )
-from src.ontology_projection import (
-    CONCEPT_PATH,
-    OBSERVATION_PATHS,
-    REGISTRY_PATHS,
-)
 from src.data_platform import DataPlatformService
 import src.data_platform_rest as rest_api
 from src.ontology_runtime import OntologyRuntime
@@ -24,11 +20,13 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def action_root(tmp_path: Path) -> Path:
     root = tmp_path / "repo"
+    definition = "data/ontology/semiconductor.ontology.json"
+    sources = json.loads((ROOT / definition).read_text(encoding="utf-8"))["projections"]
     inputs = [
-        "data/ontology/semiconductor.ontology.json",
-        CONCEPT_PATH,
-        *REGISTRY_PATHS,
-        *OBSERVATION_PATHS,
+        definition,
+        *(item["source"] for item in sources if item["object_type"] in {
+            "Issuer", "NormalizedConcept", "Observation",
+        }),
         "data/ontology_runtime/action_state.json",
         "data/ontology_runtime/action_log.jsonl",
     ]

@@ -1,9 +1,9 @@
 {
   "schema_version": "verified-sec-capex.v1",
-  "run_at": "2026-12-09T21:43:18.701095Z",
+  "run_at": "2026-12-11T04:24:38.501895Z",
   "freshness_gate_hours": 24,
   "eligible_events_total": 0,
-  "stale_events_skipped_total": 14,
+  "stale_events_skipped_total": 15,
   "verified_metrics_total": 0,
   "metrics": [],
   "issues": [],
