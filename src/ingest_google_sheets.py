@@ -391,7 +391,7 @@ def _merge_entities(existing: dict[str, Any], incoming: dict[str, Any], conflict
 
 
 def _fact_records(
-    name: str, rows: list[tuple[int, dict[str, Any]]], wide_facts: dict[int, list[dict[str, Any]]],
+    name: str, rows: list[tuple[int, dict[str, Any]]], fact_inputs: dict[int, list[dict[str, Any]]],
     snapshot: dict[str, Any], invalid: list[dict[str, Any]],
 ) -> list[dict[str, Any]]:
     out: list[dict[str, Any]] = []
@@ -406,30 +406,20 @@ def _fact_records(
         source_system = _source_system(row, snapshot)
         provenance = _provenance(snapshot, name, source_row, row)
 
-        explicit_metric = _get(row, "metric")
-        if explicit_metric is not None:
-            metric = FINANCIAL_METRIC_ALIASES.get(normalize_header(explicit_metric), normalize_header(explicit_metric))
-            value = coerce_number(_get(row, "value"))
-            native = _get(row, "native_concept", "concept", "xbrl_tag")
-            unit = _get(row, "unit") or currency
-            rec = _make_fact(entity_id, metric, value, unit, period_start, period_end, fiscal_year, period_type, source_system, source_url, native, provenance, row)
-            errs = validate_fact(rec)
-            if errs:
-                invalid.append({"sheet": name, "row": source_row, "errors": errs, "record": rec})
-            else:
-                out.append(rec)
-            continue
-
-        for item in wide_facts.get(source_row, []):
+        for item in fact_inputs.get(source_row, []):
             header, metric, raw = item["header"], item["metric"], item["raw"]
             value = coerce_number(raw)
-            if value is None:
-                invalid.append({"sheet": name, "row": source_row, "errors": [f"non_numeric:{header}"], "value": raw})
-                continue
-            unit = currency
-            if header.endswith("_mm"):
-                unit = f"{currency}_million" if currency else "million"
-            native = _get(row, f"{header}_native_concept", "native_concept") or header
+            if header is None:
+                if metric is None:
+                    metric = normalize_header(_get(row, "metric"))
+                unit = _get(row, "unit") or currency
+                native = _get(row, "native_concept", "concept", "xbrl_tag")
+            else:
+                if value is None:
+                    invalid.append({"sheet": name, "row": source_row, "errors": [f"non_numeric:{header}"], "value": raw})
+                    continue
+                unit = (f"{currency}_million" if currency else "million") if header.endswith("_mm") else currency
+                native = _get(row, f"{header}_native_concept", "native_concept") or header
             rec = _make_fact(entity_id, metric, value, unit, period_start, period_end, fiscal_year, period_type, source_system, source_url, native, provenance, row)
             errs = validate_fact(rec)
             if errs:
@@ -758,7 +748,7 @@ def _workbook_tables(sheets: list[dict[str, Any]]) -> tuple[
         items = json.loads(output.read_text(encoding="utf-8"))
     rows: dict[int, list[tuple[int, dict[str, Any]]]] = defaultdict(list)
     memberships: dict[tuple[int, int], dict[str, Any]] = {}
-    wide_facts: dict[int, dict[int, list[dict[str, Any]]]] = defaultdict(dict)
+    fact_inputs: dict[int, dict[int, list[dict[str, Any]]]] = defaultdict(dict)
     project_events: dict[int, list[ProjectEventRow]] = defaultdict(list)
     capacity_rows: dict[int, list[tuple[int, dict[str, Any], bool]]] = defaultdict(list)
     for item in items:
@@ -770,14 +760,14 @@ def _workbook_tables(sheets: list[dict[str, Any]]) -> tuple[
         if (physical_capacity := item["physical_capacity"]) is not None:
             capacity_rows[sheet].append((source_row, row, physical_capacity))
         if facts := item["facts"]:
-            wide_facts[sheet][source_row] = facts
+            fact_inputs[sheet][source_row] = facts
         if membership := item["membership"]:
             membership["as_of_date"] = normalize_date(_get(row, "as_of_date"))
             memberships[sheet, source_row] = {
                 "company_name": item["company_name"],
                 "membership": membership,
             }
-    return rows, memberships, wide_facts, project_events, capacity_rows
+    return rows, memberships, fact_inputs, project_events, capacity_rows
 
 
 def build_import(snapshot: dict[str, Any], *, root: Path = ROOT) -> tuple[dict[str, Any], dict[str, Any]]:

@@ -139,18 +139,29 @@ from ({{ companies }}) company, lateral json_each(
                 from unique_fields
                 group by sheet, sheet_name, source_row
                 having count(*) filter (where cell is not null and cell <> 'null'::json) > 0
-            ), wide_financials as (
-                select f.sheet, f.source_row,
-                    list(struct_pack(header := f.column_name, metric := a.value->>'$', raw := f.cell)
-                        order by f.first_column) as facts
+            ), metric_aliases as (
+                select key, value->>'$' as metric
+                from json_each('{{ aliases | tojson | replace("'", "''") }}'::json)
+            ), financial_inputs as (
+                select f.sheet, f.source_row, f.first_column, f.column_name as header, a.metric, f.cell as raw
                 from unique_fields f
                 join rows r using (sheet, source_row)
-                join json_each('{{ aliases | tojson | replace("'", "''") }}'::json) a on a.key = f.column_name
+                join metric_aliases a on a.key = f.column_name
                 where f.sheet_name in ('financials', 'annual_financials', 'latest_capex')
                     and r.row->>'metric' is null and f.cell is not null and f.cell <> 'null'::json
                     and not list_contains(from_json('{{ derived_metrics | tojson | replace("'", "''") }}', '["VARCHAR"]'),
-                        a.value->>'$')
-                group by f.sheet, f.source_row
+                        a.metric)
+                union all
+                select sheet, source_row, 0, null, a.metric, row->'value'
+                from rows
+                left join metric_aliases a on json_type(row->'metric') = 'VARCHAR' and a.key = trim(regexp_replace(
+                    lower(replace(row->>'metric', chr(304), 'i' || chr(775))), '[^0-9a-z]+', '_', 'g'), '_')
+                where sheet_name in ('financials', 'annual_financials', 'latest_capex')
+                    and row->>'metric' is not null
+            ), financials as (
+                select sheet, source_row,
+                    list(struct_pack(header := header, metric := metric, raw := raw) order by first_column) as facts
+                from financial_inputs group by sheet, source_row
             ), event_inputs as (
                 select sheet, source_row, sheet_name, lower(regexp_replace(
                     replace(coalesce(row->>'event_type', row->>'type'), chr(304), 'i' || chr(775)),
@@ -200,7 +211,7 @@ from ({{ companies }}) company, lateral json_each(
                         nullif(row->'original_source_url', 'null'::json), row->'source'),
                     'verification_status', row->'verification_status'
                 ) end as membership
-            from rows left join wide_financials using (sheet, source_row)
+            from rows left join financials using (sheet, source_row)
             left join project_events using (sheet, source_row)
             order by sheet, source_row
         ) to '{{ output | replace("'", "''") }}' (format json, array true)
