@@ -122,6 +122,22 @@ from ({{ companies }}) company, lateral json_each(
             with sheets as (
                 select sheet.key::bigint as sheet, sheet.value->>'name' as sheet_name, sheet.value as tab
                 from read_text('{{ source | replace("'", "''") }}'), lateral json_each(content::json) sheet
+            ), classified_sheets as (
+                select sheet, case
+                    when sheet_name in ('readme', 'index_membership', 'us_index_master', 'decision_framework', 'coverage',
+                        'data_dictionary', 'data_quality', 'sources', 'ingestion_status') then 'metadata'
+                    when sheet_name in ('dashboard') then 'presentation'
+                    when sheet_name in ('issuer_master', 'company_master', 'financials', 'annual_financials', 'latest_capex',
+                        'capex_events', 'capex_plans', 'project_capex', 'capex_projects', 'facilities',
+                        'orders_backlog', 'main_customers', 'demand_commitments', 'customer_commitments', 'capacity_metrics') then 'canonical'
+                    when sheet_name in ('decision_evidence', 'decision_view', 'economics_model', 'project_lifecycle') then 'derived'
+                    when list_has_all(headers, ['entity_id', 'metric', 'value'])
+                      or (list_has_any(headers, ['company', 'ticker']) and list_has_any(headers, ['country', 'currency']))
+                        then 'canonical'
+                    when list_has_any(headers, from_json('{{ derived_metrics | tojson | replace("'", "''") }}', '["VARCHAR"]'))
+                        then 'derived'
+                    else 'metadata' end as classification
+                from (select *, from_json(tab->'headers', '["VARCHAR"]') as headers from sheets)
             ), fields as (
                 select sheet, sheet_name, data_row.key::bigint + 2 as source_row, header.key::bigint as column_number,
                     json_extract_string(header.value, '$') as column_name,
@@ -189,49 +205,51 @@ from ({{ companies }}) company, lateral json_each(
                     ) as emit_event,
                     sheet_name <> 'project_lifecycle' as emit_project
                 from event_candidates
+            ), projected_rows as (
+                select sheet, source_row, case when sheet_name = 'orders_backlog' then json_merge_patch(row, json_object(
+                        'fiscal_year', coalesce(nullif(row->'fiscal_year', 'null'::json), row->'period'),
+                        'orders_received', coalesce(nullif(row->'orders_received', 'null'::json), row->'orders'),
+                        'order_backlog', coalesce(nullif(row->'order_backlog', 'null'::json), row->'backlog')
+                    )) else row end as row, facts,
+                    coalesce(identity.explicit_id, case when identity.prefix is not null then identity.ticker end)
+                        as entity_value,
+                    case when identity.explicit_id is null then coalesce(identity.prefix, '') else '' end as entity_prefix,
+                    case when sheet_name = 'capacity_metrics' then
+                        not regexp_matches(lower(replace(coalesce(row->>'metric', ''), chr(304), 'i' || chr(775))),
+                            'utilization|yield|allocation')
+                        and not regexp_matches(lower(coalesce(row->>'unit', '')), '^%|percent')
+                    end as physical_capacity,
+                    case when project_events.sheet is not null then json_object('event_type', event_type,
+                        'is_project', coalesce(event_type in ('capex_plan', 'capacity_expansion', 'new_factory',
+                            'capex_avoidance', 'production_start'), false),
+                        'emit_event', emit_event, 'emit_project', emit_project) end as project_event,
+                    coalesce(nullif(row->'company_name', 'null'::json), nullif(row->'security_name', 'null'::json),
+                        row->'name') as company_name,
+                    case when sheet_name in ('index_membership', 'us_index_master') then json_object(
+                        'index_name', coalesce(nullif(row->'index_name', 'null'::json), row->'index'),
+                        'security_ticker_or_code', coalesce(nullif(row->'security_ticker_or_code', 'null'::json),
+                            nullif(row->'ticker', 'null'::json), row->'security_code'),
+                        'security_name', row->'security_name',
+                        'source_url', coalesce(nullif(row->'source_url', 'null'::json), nullif(row->'url', 'null'::json),
+                            nullif(row->'original_source_url', 'null'::json), row->'source'),
+                        'verification_status', row->'verification_status'
+                    ) end as membership
+                from rows left join financials using (sheet, source_row)
+                left join project_events using (sheet, source_row)
+                cross join lateral (
+                    select coalesce(nullif(rows.row->'entity_id', 'null'::json),
+                            nullif(rows.row->'issuer_id', 'null'::json), nullif(rows.row->'company_id', 'null'::json))
+                            as explicit_id,
+                        coalesce(nullif(rows.row->'ticker', 'null'::json), nullif(rows.row->'security_ticker_or_code', 'null'::json),
+                            nullif(rows.row->'security_code', 'null'::json), nullif(rows.row->'code', 'null'::json)) as ticker,
+                        case
+                            when upper(rows.row->>'country') in ('JP', 'JAPAN') then 'JP:'
+                            when upper(rows.row->>'country') in ('US', 'USA', 'UNITED STATES') then 'US:'
+                        end as prefix
+                ) identity
             )
-            select sheet, source_row, case when sheet_name = 'orders_backlog' then json_merge_patch(row, json_object(
-                    'fiscal_year', coalesce(nullif(row->'fiscal_year', 'null'::json), row->'period'),
-                    'orders_received', coalesce(nullif(row->'orders_received', 'null'::json), row->'orders'),
-                    'order_backlog', coalesce(nullif(row->'order_backlog', 'null'::json), row->'backlog')
-                )) else row end as row, facts,
-                coalesce(identity.explicit_id, case when identity.prefix is not null then identity.ticker end)
-                    as entity_value,
-                case when identity.explicit_id is null then coalesce(identity.prefix, '') else '' end as entity_prefix,
-                case when sheet_name = 'capacity_metrics' then
-                    not regexp_matches(lower(replace(coalesce(row->>'metric', ''), chr(304), 'i' || chr(775))),
-                        'utilization|yield|allocation')
-                    and not regexp_matches(lower(coalesce(row->>'unit', '')), '^%|percent')
-                end as physical_capacity,
-                case when project_events.sheet is not null then json_object('event_type', event_type,
-                    'is_project', coalesce(event_type in ('capex_plan', 'capacity_expansion', 'new_factory',
-                        'capex_avoidance', 'production_start'), false),
-                    'emit_event', emit_event, 'emit_project', emit_project) end as project_event,
-                coalesce(nullif(row->'company_name', 'null'::json), nullif(row->'security_name', 'null'::json),
-                    row->'name') as company_name,
-                case when sheet_name in ('index_membership', 'us_index_master') then json_object(
-                    'index_name', coalesce(nullif(row->'index_name', 'null'::json), row->'index'),
-                    'security_ticker_or_code', coalesce(nullif(row->'security_ticker_or_code', 'null'::json),
-                        nullif(row->'ticker', 'null'::json), row->'security_code'),
-                    'security_name', row->'security_name',
-                    'source_url', coalesce(nullif(row->'source_url', 'null'::json), nullif(row->'url', 'null'::json),
-                        nullif(row->'original_source_url', 'null'::json), row->'source'),
-                    'verification_status', row->'verification_status'
-                ) end as membership
-            from rows left join financials using (sheet, source_row)
-            left join project_events using (sheet, source_row)
-            cross join lateral (
-                select coalesce(nullif(rows.row->'entity_id', 'null'::json),
-                        nullif(rows.row->'issuer_id', 'null'::json), nullif(rows.row->'company_id', 'null'::json))
-                        as explicit_id,
-                    coalesce(nullif(rows.row->'ticker', 'null'::json), nullif(rows.row->'security_ticker_or_code', 'null'::json),
-                        nullif(rows.row->'security_code', 'null'::json), nullif(rows.row->'code', 'null'::json)) as ticker,
-                    case
-                        when upper(rows.row->>'country') in ('JP', 'JAPAN') then 'JP:'
-                        when upper(rows.row->>'country') in ('US', 'USA', 'UNITED STATES') then 'US:'
-                    end as prefix
-            ) identity
-            order by sheet, source_row
+            select (select coalesce(list(classification order by sheet), []) from classified_sheets) as classifications,
+                (select coalesce(list(p order by p.sheet, p.source_row), []) from projected_rows p) as rows
         ) to '{{ output | replace("'", "''") }}' (format json, array true)
     {% endset %}
     {% do run_query(query) %}
