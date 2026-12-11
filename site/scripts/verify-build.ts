@@ -324,6 +324,18 @@ if (expectedSha && !html.includes('data-build-sha="' + expectedSha + '"')) {
   throw new Error('Projects workbench does not expose build SHA ' + expectedSha);
 }
 
+const cloudCash = infrastructure.cloud_cash_flow;
+const comparison = [2025, 2026].map(year => cloudCash?.totals.find(row => row.period_end === `${year}-09-30`));
+const cashExpected = [[61724, 60097], [-26425, -29932]];
+if (!comparison.every((row, i) => row?.company_count === 4
+    && row.cash_purchase_fcf === cashExpected[i][0]
+    && row.after_finance_lease_fcf === cashExpected[i][1])
+    || !cloudCash.rows.every(row => row.cash_flow_source_url.startsWith('https://'))
+    || new Set(cloudCash.rows.map(row => row.company + ':' + row.period_end)).size !== cloudCash.rows.length
+    || !cashExpected.flat().every(value => earnings.includes(Math.abs(value).toLocaleString('ja-JP')))) {
+  throw new Error('Cloud cash flow: public API, source links or comparison do not match the earnings page');
+}
+
 if (infrastructure.schema_version !== 'ai-infrastructure-view.v2') {
   throw new Error('Unexpected AI infrastructure schema: ' + infrastructure.schema_version);
 }

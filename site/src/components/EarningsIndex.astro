@@ -23,6 +23,15 @@ const treasury = [
 ] as const;
 const treasurySpread = market?.latest['US:treasury::treasury_10y_nominal_real_spread_pp'];
 const fx = market?.latest['US:FRB:H10::usd_jpy_ny_noon'];
+const infrastructureApi = 'api/v1/ai-infrastructure/index.json';
+type CloudAmounts = { period_start: string; period_end: string; operating_cash_flow: number; cash_ppe_purchase: number; finance_lease_principal: number | null; cash_purchase_fcf: number; after_finance_lease_fcf: number | null };
+type CloudRow = CloudAmounts & { company: string; cash_flow_source_url: string; lease_recognition_source_url: string | null; noncash_finance_lease_assets: number | null; noncash_operating_lease_assets: number | null };
+const infrastructurePath = path.resolve(process.cwd(), 'public', infrastructureApi);
+const cloud: { rows: CloudRow[]; totals: (CloudAmounts & { company_count: number })[] } | undefined =
+  fs.existsSync(infrastructurePath) ? JSON.parse(fs.readFileSync(infrastructurePath, 'utf8')).cloud_cash_flow : undefined;
+const cfFormat = new Intl.NumberFormat('ja-JP', { signDisplay: 'exceptZero' });
+const cf = (n: number | null) => n === null ? '未収録' : cfFormat.format(n);
+const period = (d: CloudAmounts) => `${d.period_start}〜${d.period_end}`;
 const analysis = [
   ['projects/', '設備投資・生産計画', '企業や工場の投資案件を探す'],
   ['financials/', '財務指標を詳しく調べる', 'キャッシュフローや設備投資額などを見る'],
@@ -111,6 +120,34 @@ const analysis = [
       <a href={base + marketApi}>市場観測の日次データ（JSON）</a>
     </aside>
   </div>
+  {cloud?.rows.length ? <section class="cloud-comparison" aria-labelledby="cloud-cash-flow">
+    <h2 id="cloud-cash-flow">大手クラウド4社の設備支出とフリーキャッシュフロー</h2>
+    <p class="table-note muted">会社全体の連結US GAAP・暦年の単独四半期・単位：100万米ドル（USD M）。データセンター用途のみの数値ではありません。</p>
+    <div class="table-panel">
+      <table class="earnings-table" aria-labelledby="cloud-cash-flow">
+        <thead><tr><th scope="col">対象期間</th><th scope="col" class="num">営業CF</th><th scope="col" class="num">設備の現金購入</th><th scope="col" class="num">現金購入ベースFCF</th><th scope="col" class="num">リース元本を引いたFCF</th></tr></thead>
+        <tbody>{cloud.totals.map(row => <tr><th scope="row">{period(row)}</th><td class="num">{cf(row.operating_cash_flow)}</td><td class="num">{cf(row.cash_ppe_purchase)}</td><td class="num">{cf(row.cash_purchase_fcf)}</td><td class="num">{cf(row.after_finance_lease_fcf)}</td></tr>)}</tbody>
+      </table>
+    </div>
+    <details>
+      <summary>各社の明細と提出書類を見る</summary>
+      <div class="table-panel">
+        <table class="earnings-table" aria-label="各社の営業CFと設備代金、リース元本">
+          <thead><tr><th scope="col">企業</th><th scope="col">対象期間・資料</th><th scope="col" class="num">営業CF</th><th scope="col" class="num">設備の現金購入</th><th scope="col" class="num">リース元本支払い</th><th scope="col" class="num">現金購入ベースFCF</th><th scope="col" class="num">リース元本を引いたFCF</th></tr></thead>
+          <tbody>{cloud.rows.map(row => <tr><th scope="row">{row.company}</th><td>{period(row)}<small><a href={row.cash_flow_source_url}>決算資料</a></small></td><td class="num">{cf(row.operating_cash_flow)}</td><td class="num">{cf(row.cash_ppe_purchase)}</td><td class="num">{cf(row.finance_lease_principal)}</td><td class="num">{cf(row.cash_purchase_fcf)}</td><td class="num">{cf(row.after_finance_lease_fcf)}</td></tr>)}</tbody>
+        </table>
+      </div>
+      <h3>支払いを伴わない当期のリース資産認識額</h3>
+      <div class="table-panel">
+        <table class="earnings-table" aria-label="リース区分ごとの非現金認識額">
+          <thead><tr><th scope="col">企業</th><th scope="col">対象期間・資料</th><th scope="col" class="num">ファイナンス</th><th scope="col" class="num">オペレーティング</th></tr></thead>
+          <tbody>{cloud.rows.map(row => <tr><th scope="row">{row.company}</th><td>{period(row)}{row.lease_recognition_source_url && <small><a href={row.lease_recognition_source_url}>リース注記</a></small>}</td><td class="num">{cf(row.noncash_finance_lease_assets)}</td><td class="num">{cf(row.noncash_operating_lease_assets)}</td></tr>)}</tbody>
+        </table>
+      </div>
+    </details>
+    <p class="table-note muted">営業CFに設備の現金購入（支出はマイナス）を足し、開示済みのファイナンス・リース元本支払いを加えた場合も併記。営業CFに含まれる家賃・利息は二重に引きません。非現金のリース資産や前払はこの計算に混ぜず、未収録はゼロにしません。</p>
+    <p class="table-note muted">分類変更を含む会社予想はこの実績表とは別です。<a href="https://www.microsoft.com/en-us/Investor/events/fy-2026/earnings-fy-2026-q4">Microsoftの予想説明</a> · <a href={base + infrastructureApi}>一次資料つきデータ（JSON）</a></p>
+  </section> : null}
 </EarningsLayout>
 
 <script>
@@ -129,6 +166,8 @@ const analysis = [
 </script>
 
 <style>
+  .cloud-comparison { margin-top: 1.5rem; }
+  .cloud-comparison details { margin: .8rem 0; }
   .overview { display: grid; grid-template-columns: minmax(0, 1fr) 16rem; gap: clamp(1.2rem, 4vw, 2.5rem); align-items: start; }
   .table-heading { display: flex; justify-content: space-between; align-items: end; flex-wrap: wrap; gap: .6rem; }
   .company-search { display: grid; gap: .15rem; font-size: .8rem; color: var(--muted); }
