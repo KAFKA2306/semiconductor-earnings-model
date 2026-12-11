@@ -1,0 +1,124 @@
+---
+const { projection, cloud } = Astro.props;
+const base = import.meta.env.BASE_URL;
+const kinds = (kind: string) => projection.filter(row => row.kind === kind).map(row => row.record);
+const scopes = kinds('equipment_order_scope');
+const buyer = scopes.find(row => row.side === 'buyer');
+const supplier = scopes.find(row => row.side === 'supplier');
+const quarter = buyer?.quarter && buyer.quarter === supplier?.quarter ? buyer.quarter : null;
+const breadth = kinds('equipment_order_breadth').filter(row =>
+  row.quarter === quarter && row.end_market === 'nand' && row.metric === 'new_orders' && row.comparable > 0);
+const equipment = kinds('equipment_order_observation');
+const sk = equipment.filter(row => row.quarter === quarter && row.entity_id === 'sk-hynix' &&
+  row.side === 'buyer' && row.frequency === 'quarter' && row.end_market === 'unknown' &&
+  row.comparison_status === 'comparable' && Number.isFinite(row.qoq_pct));
+const balance = sk.find(row => row.metric === 'capex_commitment' && row.interpretation === 'balance_down_cash_up');
+const cash = balance && sk.find(row => row.metric === 'capex_cash' && row.period_end === balance.period_end &&
+  row.segment === balance.segment && row.currency === balance.currency && row.unit === balance.unit);
+const signed = new Intl.NumberFormat('ja-JP', { signDisplay: 'exceptZero' });
+const percent = new Intl.NumberFormat('ja-JP', { signDisplay: 'exceptZero', minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const coverageLabels = { buyer: '半導体メーカー', supplier: '装置メーカー' };
+const scopeRows = quarter ? [buyer, supplier] : [];
+const quarterLabel = (start: string) => {
+  const month = Number(start.slice(5, 7));
+  return start.slice(0, 4) + '年' + month + '〜' + (month + 2) + '月期';
+};
+const cashTotals = (cloud?.totals ?? []).toSorted((a, b) => b.period_end.localeCompare(a.period_end));
+const current = cashTotals[0];
+const previous = current && cashTotals.find(row =>
+  Number(row.period_end.slice(0, 4)) + 1 === Number(current.period_end.slice(0, 4)) &&
+  row.period_end.slice(4) === current.period_end.slice(4) &&
+  row.period_start.slice(4) === current.period_start.slice(4));
+const companies = (total) => (cloud?.rows ?? []).filter(row => row.period_end === total.period_end &&
+  row.period_start === total.period_start).map(row => row.company).toSorted();
+const currentCompanies = current ? companies(current) : [];
+const previousCompanies = previous ? companies(previous) : [];
+const comparableCash = current && previous && current.company_count === currentCompanies.length &&
+  currentCompanies.length > 0 && new Set(currentCompanies).size === currentCompanies.length &&
+  previous.company_count === previousCompanies.length &&
+  JSON.stringify(currentCompanies) === JSON.stringify(previousCompanies) &&
+  Number.isFinite(current.cash_purchase_fcf) && Number.isFinite(previous.cash_purchase_fcf);
+const turnedNegative = comparableCash && previous.cash_purchase_fcf > 0 && current.cash_purchase_fcf < 0;
+---
+<nav class="question-nav" aria-label="読みたい問い">
+  <a href="#nand-orders">NAND設備の新規発注</a>
+  <a href="#cloud-decision">クラウドの現金余力</a>
+  <a href="#companies-heading">企業別決算</a>
+</nav>
+<div class="decision-grid" data-research-questions>
+  <section id="nand-orders" class="decision-card" aria-labelledby="nand-decision-heading">
+    <p class="question">NAND設備の新規発注は減った？</p>
+    <h2 id="nand-decision-heading">{breadth.length ? '比較できる会社は一部' : 'いまは判定できない'}</h2>
+    <p class="scope">
+      <span class="status" data-coverage={breadth.length ? 'partial' : 'insufficient'}>{breadth.length ? '開示を個社ごとに確認' : '比較材料が不足'}</span>
+      {quarter && <time datetime={quarter}>{quarterLabel(quarter)}</time>}
+    </p>
+    {balance && cash && <>
+      <h3>確認できた事実</h3>
+      <p class="scope">{balance.company}の連結全体。NAND内訳なし。</p>
+      <dl class="facts">
+        <div><dt>設備投資契約残（前四半期比）</dt><dd>{percent.format(balance.qoq_pct)}%</dd></div>
+        <div><dt>有形固定資産の取得支出（前四半期比）</dt><dd>{percent.format(cash.qoq_pct)}%</dd></div>
+      </dl>
+      <p class="limit">残高が減った理由は、この2つの数字では分からない。</p>
+      <details><summary>この数値の一次資料</summary>
+        <ul>
+          <li><a href={balance.source_url}>契約残の開示（{balance.period_end}）</a>{balance.previous_quarter_source_url && <>・<a href={balance.previous_quarter_source_url}>比較期の開示</a></>}</li>
+          <li><a href={cash.source_url}>取得支出の開示（{cash.period_end}）</a>{cash.previous_quarter_source_url && <>・<a href={cash.previous_quarter_source_url}>比較期の開示</a></>}</li>
+        </ul>
+      </details>
+    </>}
+    {breadth.length > 0 && <ul class="scope">
+      {breadth.map(row => <li>{coverageLabels[row.side]}のNAND新規受注：前四半期と比較 {row.comparable}社、増加 {row.up}社、減少 {row.down}社。</li>)}
+    </ul>}
+    <h3>次に見たい数字</h3>
+    {scopeRows.length ? <p class="scope">対象のうち、NAND向けの残高または新規受注を前四半期と比べられる企業：
+      {scopeRows.map(scope => <span class="count">{coverageLabels[scope.side]} <strong>{scope.comparable_nand}／{scope.targets}社</strong></span>)}
+    </p> : <p class="scope">同じ四半期の収録状況は未確認。</p>}
+    <p>同じ用途・期間の発注額を追い、納入消化と取消を分けて確かめる。</p>
+    <a href={base + 'capacity/#equipment-orders'}>対象企業と受注・契約残の明細</a>
+  </section>
+
+  <section id="cloud-decision" class="decision-card" aria-labelledby="cloud-decision-heading">
+    <p class="question">設備を買った後も、クラウド各社に現金が残った？</p>
+    <h2 id="cloud-decision-heading">{turnedNegative ? '合計のFCFはマイナスへ' :
+      comparableCash ? '同じ企業のFCFを前年同期と比較' : '同条件ではまだ比較できない'}</h2>
+    {comparableCash && <>
+      <p class="scope">{currentCompanies.join('・')}の連結合計。単位：100万米ドル（USD M）。</p>
+      <table class="earnings-table cash-summary" aria-label="クラウドの設備支出後の現金">
+        <thead><tr><th scope="col">指標</th><th scope="col" class="num">{quarterLabel(previous.period_start)}</th><th scope="col" class="num">{quarterLabel(current.period_start)}</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">設備の現金購入後FCF</th><td class="num">{signed.format(previous.cash_purchase_fcf)}</td><td class="num">{signed.format(current.cash_purchase_fcf)}</td></tr>
+          <tr><th scope="row">リース元本も控除</th><td class="num">{previous.after_finance_lease_fcf === null ? '未収録' : signed.format(previous.after_finance_lease_fcf)}</td><td class="num">{current.after_finance_lease_fcf === null ? '未収録' : signed.format(current.after_finance_lease_fcf)}</td></tr>
+        </tbody>
+      </table>
+      <p class="limit">全社の現金収支。データセンター単独の採算や、半導体の発注量は分からない。</p>
+    </>}
+    <h3>次に見たい数字</h3>
+    <p>同じ会社の次の四半期で、設備支出と営業CFがどう動くか。用途の分かる開示は全社と分けて見る。</p>
+    {cloud?.rows.length ? <a href={base + 'earnings/#cloud-cash-flow'}>会社別の明細・一次資料</a> :
+      <a href={base + 'earnings/'}>企業別決算へ</a>}
+  </section>
+</div>
+<style>
+  .question-nav { display: flex; gap: .45rem; flex-wrap: wrap; margin-block: 0 1rem; }
+  .question-nav a { display: inline-flex; align-items: center; min-height: 44px; padding: .38rem .85rem; background: var(--surface); border: 1px solid var(--line); border-radius: .42rem; font-weight: 650; }
+  .decision-grid { display: grid; gap: .9rem; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-block: 0 2.2rem; align-items: start; }
+  .decision-card { min-width: 0; background: var(--surface); border: 1px solid var(--line); border-top: 3px solid #25466d; border-radius: .65rem; padding: clamp(.9rem, 2.3vw, 1.55rem); scroll-margin: .75rem; }
+  .decision-card :is(p,ul) { margin: .4rem 0 .7rem; }
+  .decision-card .question { margin: 0 0 .2rem; color: var(--muted); font-size: .88rem; font-weight: 650; }
+  .decision-card h2 { font-size: clamp(1.34rem, 2.4vw, 1.8rem); line-height: 1.35; margin: 0; }
+  .decision-card h3 { margin: 1rem 0 .15rem; font-size: 1rem; }
+  .scope, details, .limit { font-size: .85rem; color: var(--muted); }
+  .limit { font-weight: 650; }
+  .status { display: inline-block; padding: .1rem .44rem; border-radius: .26rem; margin-right: .38rem; color: #16385d; background: #eaf0f8; font-weight: 700; }
+  .status[data-coverage="insufficient"] { color: #75430b; background: #fff1d8; }
+  .facts { margin: .4rem 0 .65rem; font-size: .89rem; }
+  .facts div { display: flex; align-items: baseline; justify-content: space-between; gap: .7rem; padding: .34rem 0; border-bottom: 1px solid var(--line); }
+  .facts dd { margin: 0; white-space: nowrap; font-weight: 750; font-size: 1.22rem; font-variant-numeric: tabular-nums; }
+  .cash-summary { font-size: .85rem; margin-block: .5rem; }
+  .cash-summary :is(th,td) { padding: .48rem .38rem; }
+  .count { display: inline-block; margin-right: .55rem; }
+  summary { min-block-size: 30px; color: var(--link); font-weight: 650; cursor: pointer; }
+  @media (max-width: 760px) { .decision-grid { grid-template-columns: 1fr; } }
+</style>
