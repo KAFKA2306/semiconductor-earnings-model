@@ -1,8 +1,8 @@
 {
   "schema_version": "verified-sec-inventory.v1",
-  "run_at": "2026-12-11T10:37:38.183624Z",
-  "eligible_events_total": 15,
-  "verified_metrics_total": 15,
+  "run_at": "2026-12-11T23:18:17.104219Z",
+  "eligible_events_total": 16,
+  "verified_metrics_total": 16,
   "metrics": [
     {
       "event_id": "eaf7cce59f6f7acaabe282cc",
@@ -302,6 +302,26 @@
       "filed": "2026-12-09",
       "source": "SEC Company Facts API",
       "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001045810.json",
+      "verification": "exact accession + exact form + exact period end + USD + us-gaap InventoryNet"
+    },
+    {
+      "event_id": "8bc8397931119b3beec389e7",
+      "company_id": "applied-materials",
+      "ticker": "AMAT",
+      "accession_number": "0001628280-26-078645",
+      "period_end": "2026-10-25",
+      "document_type": "10-K",
+      "metric": "inventory_net",
+      "value": 6889000000,
+      "unit": "USD",
+      "taxonomy": "us-gaap",
+      "concept": "InventoryNet",
+      "frame": "CY2026Q3I",
+      "fiscal_year": 2026,
+      "fiscal_period": "FY",
+      "filed": "2026-12-11",
+      "source": "SEC Company Facts API",
+      "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000006951.json",
       "verification": "exact accession + exact form + exact period end + USD + us-gaap InventoryNet"
     }
   ],
