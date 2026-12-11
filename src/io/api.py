@@ -127,6 +127,15 @@ def publish_company_files(args: argparse.Namespace) -> None:
     with TemporaryDirectory(prefix="sec-flat-facts-") as temp:
         work = Path(temp)
         exports = [work / name for name in ("primary.json", "profit.json")]
+        profit_export = work / "profit-with-breakdowns.json"
+        run_dbt(work, "run", "--select", "+mart_earnings_breakdown", "--vars", json.dumps({
+            "profit_breakdown_input": str(indexes[1].resolve()),
+            "profit_breakdown_export": str(profit_export),
+        }))
+        exported, = json.loads(profit_export.read_text(encoding="utf-8"))
+        profit = exported["payload"]
+        payloads[1] = {**profit, "content_hash": content_hash(profit)}
+        write_json(indexes[1], payloads[1])
         run_dbt(work, "run-operation", "export_sec_flat_facts", "--args", json.dumps({
             "index_paths": [str(path.resolve()) for path in indexes[:2]],
             "export_paths": [str(path) for path in exports],
