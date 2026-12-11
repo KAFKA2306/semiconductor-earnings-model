@@ -1,8 +1,8 @@
 {
   "schema_version": "verified-sec-revenue.v1",
-  "run_at": "2026-12-11T06:00:49.132065Z",
-  "eligible_events_total": 15,
-  "verified_metrics_total": 15,
+  "run_at": "2026-12-11T23:17:27.356156Z",
+  "eligible_events_total": 16,
+  "verified_metrics_total": 16,
   "metrics": [
     {
       "event_id": "eaf7cce59f6f7acaabe282cc",
@@ -331,6 +331,28 @@
       "filed": "2026-12-09",
       "source": "SEC Company Facts API freshness delta",
       "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001045810.json",
+      "source_kind": "api_freshness_delta",
+      "verification": "exact accession + exact form + exact period end + USD + standard us-gaap taxonomy"
+    },
+    {
+      "event_id": "8bc8397931119b3beec389e7",
+      "company_id": "applied-materials",
+      "ticker": "AMAT",
+      "cik": 6951,
+      "accession_number": "0001628280-26-078645",
+      "period_end": "2026-10-25",
+      "document_type": "10-K",
+      "metric": "revenue",
+      "value": 34446000000,
+      "unit": "USD",
+      "taxonomy": "us-gaap",
+      "concept": "RevenueFromContractWithCustomerExcludingAssessedTax",
+      "frame": "CY2026",
+      "fiscal_year": 2026,
+      "fiscal_period": "FY",
+      "filed": "2026-12-11",
+      "source": "SEC Company Facts API freshness delta",
+      "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000006951.json",
       "source_kind": "api_freshness_delta",
       "verification": "exact accession + exact form + exact period end + USD + standard us-gaap taxonomy"
     }
