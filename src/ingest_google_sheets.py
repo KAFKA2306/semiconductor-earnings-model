@@ -693,12 +693,12 @@ def _backlog_records(name: str, rows: list[tuple[int, dict[str, Any]]], snapshot
     out = []
     for source_row, row in rows:
         entity_id = _entity_id(row)
-        fy = fiscal_year_from_value(_get(row, "fiscal_year", "period"))
+        fy = fiscal_year_from_value(row.get("fiscal_year"))
         if not entity_id or fy is None:
             invalid.append({"sheet": name, "row": source_row, "errors": ["missing entity_id/fiscal_year"]})
             continue
-        orders = coerce_number(_get(row, "orders_received", "orders"))
-        backlog = coerce_number(_get(row, "order_backlog", "backlog"))
+        orders = coerce_number(row.get("orders_received"))
+        backlog = coerce_number(row.get("order_backlog"))
         observation = {
             field: coerce_number(_get(row, field)) if field in BACKLOG_NUMERIC_FIELDS else _get(row, field)
             for field in BACKLOG_OBSERVATION_FIELDS
