@@ -885,18 +885,20 @@ def persist_import(snapshot: dict[str, Any], payload: dict[str, Any], *, root: P
     digest = snapshot.get("source_sha256") or stable_hash(snapshot, 64)
     raw_dir = root / "data/raw/google_sheets_import" / str(snapshot.get("spreadsheet_id")) / str(digest)
     raw_dir.mkdir(parents=True, exist_ok=True)
-    write_json(raw_dir / "source_manifest.json", {
-        "schema_version": "google-sheets-raw-manifest.v1",
-        "spreadsheet_id": snapshot.get("spreadsheet_id"), "source_name": snapshot.get("source_name"),
-        "source_sha256": snapshot.get("source_sha256"),
-        "source_binary_sha256": snapshot.get("source_binary_sha256"),
-        "imported_at": snapshot.get("imported_at"),
-        "sheet_names": [sheet.get("name") for sheet in snapshot.get("sheets", [])],
-        "rows_read": sum(max(len(sheet.get("rows") or []) - 1, 0) for sheet in snapshot.get("sheets", [])),
-        "native_archive": "source.xlsx",
-    })
+    manifest = raw_dir / "source_manifest.json"
     if raw_blob is not None:
         (raw_dir / "source.xlsx").write_bytes(raw_blob)
+    if not manifest.exists():
+        write_json(manifest, {
+            "schema_version": "google-sheets-raw-manifest.v1",
+            "spreadsheet_id": snapshot.get("spreadsheet_id"), "source_name": snapshot.get("source_name"),
+            "source_sha256": snapshot.get("source_sha256"),
+            "source_binary_sha256": snapshot.get("source_binary_sha256"),
+            "imported_at": snapshot.get("imported_at"),
+            "sheet_names": [sheet.get("name") for sheet in snapshot.get("sheets", [])],
+            "rows_read": sum(max(len(sheet.get("rows") or []) - 1, 0) for sheet in snapshot.get("sheets", [])),
+            "native_archive": "source.xlsx",
+        })
     write_json(raw_dir / "import_report.json", payload["report"])
     write_json(root / "data/registry/entities.json", payload["registry"])
     write_jsonl(root / "data/canonical/facts.jsonl", payload["facts"])
@@ -931,19 +933,27 @@ def main(argv: list[str] | None = None) -> int:
         source_name = "google_sheets"
     snapshot, tables = prepare_xlsx(blob, spreadsheet_id=args.spreadsheet_id, imported_at=imported_at, source_name=source_name)
 
-    # Replaying an already archived semantic snapshot must be byte-stable.
-    # Preserve the first recorded import timestamp instead of turning every
-    # deterministic replay into a new raw-manifest commit.
-    existing_manifest_path = (
-        args.root
-        / "data/raw/google_sheets_import"
-        / str(args.spreadsheet_id)
-        / str(snapshot.get("source_sha256"))
-        / "source_manifest.json"
+    raw_dir = (
+        args.root / "data/raw/google_sheets_import" / args.spreadsheet_id / snapshot["source_sha256"]
     )
-    existing_manifest = load_json(existing_manifest_path, {}) or {}
-    if existing_manifest.get("source_sha256") == snapshot.get("source_sha256") and existing_manifest.get("imported_at"):
-        snapshot["imported_at"] = existing_manifest["imported_at"]
+    manifest_path, archive_path = raw_dir / "source_manifest.json", raw_dir / "source.xlsx"
+    if manifest_path.exists() or archive_path.exists():
+        archived = load_json(manifest_path)
+        if not (
+            isinstance(archived, dict)
+            and archived.get("schema_version") == "google-sheets-raw-manifest.v1"
+            and archived.get("spreadsheet_id") == args.spreadsheet_id
+            and archived.get("source_sha256") == snapshot["source_sha256"]
+            and archived.get("native_archive") == "source.xlsx"
+            and isinstance(archived.get("imported_at"), str) and archived["imported_at"]
+            and archive_path.is_file()
+            and hashlib.sha256(archive_path.read_bytes()).hexdigest() == archived.get("source_binary_sha256")
+        ):
+            print("Existing Sheets archive is incomplete or does not match its manifest; restore the original archive before replaying.", file=sys.stderr)
+            return 4
+        # Equivalent exports can have different ZIP metadata. Keep the original evidence.
+        snapshot["imported_at"] = archived["imported_at"]
+        blob = None
 
     report, payload = build_import(snapshot, root=args.root, tables=tables)
     print(json.dumps(report, ensure_ascii=False, sort_keys=True, indent=2))
