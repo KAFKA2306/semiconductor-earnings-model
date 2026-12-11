@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-11T05:40:31+00:00",
+  "generated_at": "2026-12-11T06:52:43+00:00",
   "new_observations": 0,
   "schema_version": "1.0.0",
   "sources": [
@@ -33,7 +33,7 @@
       "observations": 232,
       "snapshot_release_date": "2026-12-07",
       "source": "frb_h10_usdjpy",
-      "source_snapshot_sha256": "7a271fef2ddff4f73af6f3694a89f7de30ba7c3b732647ec246802c38adca729",
+      "source_snapshot_sha256": "8e39325dbea1cc71acacd7ef517f140afc1067acfb117f1e3e9bf6ece8734c51",
       "status": "ok"
     }
   ],
