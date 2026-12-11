@@ -50,6 +50,13 @@
       "source_url": "https://www.towajapan.co.jp/jp/news/ir_202405104/",
       "source_date": "2024-05-10",
       "title": "TOWA Korea fixed asset acquisition and capacity expansion"
+    },
+    {
+      "source_ref": "kioxia-kitakami-k3-20260827",
+      "source_url": "https://www.kioxia.com/ja-jp/about/news/2026/20260827-2.html",
+      "source_date": "2026-08-27",
+      "title": "キオクシア 北上工場の新製造棟K3の建設に向けた準備",
+      "extracted_at": "2026-12-11T23:47:00Z"
     }
   ],
   "events": [
@@ -184,6 +191,18 @@
       "project_name": "TOWA Korea production capacity expansion",
       "status": "Asset acquired / expansion enabled",
       "evidence_text": "Acquired Korea land/building to expand semiconductor equipment production and shorten lead times; disclosed capability to raise TOWA Korea production capacity to 2x."
+    },
+    {
+      "source_ref": "kioxia-kitakami-k3-20260827",
+      "event_id": "CAPEX-JP285A-KITAKAMI-K3-20260827",
+      "entity_id": "JP:285A",
+      "event_type": "new_factory",
+      "announcement_date": "2026-08-27",
+      "period_start": null,
+      "period_end": null,
+      "project_name": "北上工場 第3製造棟（K3棟）",
+      "status": "土地等の整備開始を公表。2029年度中の稼働を目標。建設時期・装置投資は未確定",
+      "evidence_text": "K2棟南側でK3棟の建設に向けた土地等の整備を開始したと会社が8月27日に公表。整備の開始日そのものは非開示。建設時期と生産設備への投資は市場動向を踏まえて決定し、投資は政府支援を前提。装置の発注額・数量・発注日は開示していない。"
     }
   ],
   "projects": [
@@ -589,6 +608,39 @@
       "debt": null,
       "customer_deposit": null,
       "status": "Asset acquired / expansion enabled"
+    },
+    {
+      "source_ref": "kioxia-kitakami-k3-20260827",
+      "event_id": "CAPEX-JP285A-KITAKAMI-K3-20260827",
+      "entity_id": "JP:285A",
+      "event_type": "new_factory",
+      "announcement_date": "2026-08-27",
+      "period_start": null,
+      "period_end": null,
+      "project_name": "北上工場 第3製造棟（K3棟）",
+      "status": "土地等の整備開始を公表。2029年度中の稼働を目標。建設時期・装置投資は未確定",
+      "project_id": "CAPEX-JP285A-KITAKAMI-K3-20260827",
+      "product": "BiCS FLASH / NAND",
+      "technology": "3D NAND",
+      "facility_id": null,
+      "location": "岩手県北上市",
+      "capex_plan": null,
+      "capex_actual": null,
+      "currency": null,
+      "capacity_metric": null,
+      "capacity_before": null,
+      "capacity_after": null,
+      "capacity_change": null,
+      "capacity_unit": null,
+      "planned_start": null,
+      "production_start": null,
+      "demand_evidence": "K2棟南側でK3棟の建設に向けた土地等の整備を開始したと会社が8月27日に公表。整備の開始日そのものは非開示。建設時期と生産設備への投資は市場動向を踏まえて決定し、投資は政府支援を前提。装置の発注額・数量・発注日は開示していない。",
+      "customer_commitment": null,
+      "orders_backlog_reference": null,
+      "funding_source": null,
+      "subsidy": null,
+      "debt": null,
+      "customer_deposit": null
     }
   ],
   "facilities": [
