@@ -1,6 +1,6 @@
 {
   "schema_version": "earnings-period-normalization.v2",
-  "run_at": "2026-12-11T04:22:20.477193Z",
+  "run_at": "2026-12-11T05:56:53.308519Z",
   "events_total": 38,
   "normalized_events_total": 15,
   "items": [
