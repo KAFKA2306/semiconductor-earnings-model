@@ -1,13 +1,14 @@
 ---
 import PageHeading from './PageHeading.astro';
+import ResearchQuestions from './ResearchQuestions.astro';
 import EarningsLayout from './EarningsLayout.astro';
 import fs from 'node:fs';
 import path from 'node:path';
 import { earningsApi, formatUsdMillions, readEarningsIndex } from '../lib/earnings-pages.ts';
 
-const { previousView } = Astro.props;
+const { previousView, decisionFirst = false } = Astro.props;
 const base = import.meta.env.BASE_URL;
-const { entries, generated_at: generatedAt } = readEarningsIndex();
+const { entries, generated_at: generatedAt, projection } = readEarningsIndex();
 const snapshotDate = new Intl.DateTimeFormat('ja-JP', {
   dateStyle: 'medium',
   timeZone: 'Asia/Tokyo',
@@ -47,7 +48,10 @@ const analysis = [
       location.replace(previousUrl + location.search + location.hash);
     }
   </script>}
-  <PageHeading title="四半期決算" description="各社の売上高と営業利益を、SEC提出書類と一緒に読む。" />
+  {decisionFirst ? <>
+    <PageHeading title="判断から読む" description="いま分かることと、次の開示で確かめること。" />
+    <ResearchQuestions {projection} {cloud} />
+  </> : <PageHeading title="四半期決算" description="各社の売上高と営業利益を、SEC提出書類と一緒に読む。" />}
   <div class="overview">
     <section aria-labelledby="companies-heading">
       <div class="table-heading">

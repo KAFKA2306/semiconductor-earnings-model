@@ -18,8 +18,8 @@ export function readEarnings() {
 
 export function readEarningsIndex() {
   const { companies, generated_at } = readEarnings();
-  const rows = JSON.parse(readFileSync(resolve(publicDirectory(), 'data/workbench-projection.json'), 'utf8'))
-    .filter(row => row.kind === 'earnings_index');
+  const projection = JSON.parse(readFileSync(resolve(publicDirectory(), 'data/workbench-projection.json'), 'utf8'));
+  const rows = projection.filter(row => row.kind === 'earnings_index');
   if (rows.length !== companies.length) throw new Error('Incomplete dbt earnings index');
   const entries = rows.map(({ id, record }) => {
     const company = companies[record.source_order];
@@ -28,7 +28,7 @@ export function readEarningsIndex() {
     if (record.latest_quarter_order !== null && !latest) throw new Error('Missing dbt earnings index quarter: ' + id);
     return { company, latest };
   });
-  return { entries, generated_at };
+  return { entries, generated_at, projection };
 }
 
 const wholeNumber = new Intl.NumberFormat('ja-JP', { maximumFractionDigits: 0 });

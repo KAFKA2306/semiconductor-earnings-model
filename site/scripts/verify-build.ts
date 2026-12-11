@@ -250,6 +250,18 @@ for (const [route, apiRoute, key] of [
 }
 const earningsData = JSON.parse(fs.readFileSync(earningsApiPath, 'utf8'));
 const base = '/' + process.env.GITHUB_REPOSITORY.split('/')[1] + '/';
+for (const target of ['nand-orders', 'cloud-decision', 'companies-heading']) {
+  if (!home.includes('href="#' + target + '"') || !home.includes('id="' + target + '"')) {
+    throw new Error('Decision-first navigation cannot reach ' + target);
+  }
+}
+if (home.indexOf('data-research-questions') >= home.indexOf('id="companies-heading"')
+    || !home.includes('href="' + base + 'capacity/#equipment-orders"')
+    || !home.includes('href="' + base + 'earnings/#cloud-cash-flow"')
+    || !earnings.includes('id="cloud-cash-flow"')
+    || earnings.includes('data-research-questions')) {
+  throw new Error('Decision-first entry replaced or detached the existing research pages');
+}
 const directoryRows = [home, earnings].map(page => {
   if (!page.includes('data-earnings-page') ||
       !page.includes('<title>半導体企業の四半期決算</title>') ||
