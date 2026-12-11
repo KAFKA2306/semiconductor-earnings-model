@@ -129,10 +129,16 @@
       "terms_url": "https://www.stat-search.boj.or.jp/info/notice.html"
     },
     {
-      "label": "4指数：予想12か月PER・暦年EPS前年比予想",
+      "label": "予想12か月PER（NTM P/E）",
+      "status": "permission_required",
+      "reason": "Nasdaq Global Indexes「Global Markets Dashboard」2026年12月4日版（12月2日基準）でSOX・NASDAQ-100・S&P 500を同じ欄で確認。MSCI ACWI ex-USAは全世界株式の代用にしない。再配布許諾が未確認のため数値は未収録。",
+      "source_url": "https://www.nasdaq.com",
+      "source_link_label": "nasdaq.com"
+    },
+    {
+      "label": "2027年暦年EPSの前年比予想",
       "status": "unverified",
-      "reason": "同じ指数集合・期間・集計方法・再配布許諾を備えた4指数の比較値が未収録。",
-      "source_url": "https://www.nasdaq.com/articles/global-indexes/beyond-the-headlines-of-20-percent-drawdown"
+      "reason": "4指数で同じ集計方法の予想は未確認。今後12か月のEPSやその予想の上方修正率は代用しない。"
     },
     {
       "label": "4指数連動の国内非上場公募投信：総経費率・費用明細・NISA・保有ポイント",
