@@ -190,7 +190,11 @@ from ({{ companies }}) company, lateral json_each(
                     sheet_name <> 'project_lifecycle' as emit_project
                 from event_candidates
             )
-            select sheet, source_row, row, facts,
+            select sheet, source_row, case when sheet_name = 'orders_backlog' then json_merge_patch(row, json_object(
+                    'fiscal_year', coalesce(nullif(row->'fiscal_year', 'null'::json), row->'period'),
+                    'orders_received', coalesce(nullif(row->'orders_received', 'null'::json), row->'orders'),
+                    'order_backlog', coalesce(nullif(row->'order_backlog', 'null'::json), row->'backlog')
+                )) else row end as row, facts,
                 case when sheet_name = 'capacity_metrics' then
                     not regexp_matches(lower(replace(coalesce(row->>'metric', ''), chr(304), 'i' || chr(775))),
                         'utilization|yield|allocation')
