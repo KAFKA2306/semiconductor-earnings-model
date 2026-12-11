@@ -95,13 +95,14 @@ from merged
         and n.record->>'reference_timezone' = r.record->>'reference_timezone'
 ), publishable as (
 select * from merged as m
-where m.series <> 'WORLD:semiconductors::monthly_sales_mom_pct'
-    or exists (
+where not (m.series = 'US:treasury::treasury_10y_nominal_real_spread_pp'
+    and m.source_id = 'derived_market_positioning')
+    and (m.series <> 'WORLD:semiconductors::monthly_sales_mom_pct' or exists (
         select 1 from sia_sales as c
         join sia_sales as p on p.day = c.day - interval '1 month'
         where c.day = try_cast(m.observed_date as date) and p.value <> 0
           and abs(try_cast(m.record->>'value' as double) - (c.value / p.value - 1) * 100) < 0.00000001
-    )
+    ))
 union all by name
 select * from ten_year_inflation_compensation
 )
