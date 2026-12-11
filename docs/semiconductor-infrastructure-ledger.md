@@ -36,10 +36,10 @@ uv run python -m pytest -q tests/test_semicon_canonical_ledger.py
 
 Google Sheets projection:
 ```bash
-uv run python -m src.export_google_sheets --output-json data/derived/google_sheets_projection.json
+uv run python -m src.io.api google-sheets --output-json data/derived/google_sheets_projection.json
 
 # Apply regenerated view tabs to a target Sheet. The ledger remains canonical.
-GOOGLE_OAUTH_ACCESS_TOKEN=... uv run python -m src.export_google_sheets \
+GOOGLE_OAUTH_ACCESS_TOKEN=... uv run python -m src.io.api google-sheets \
   --spreadsheet-id <target-spreadsheet-id> \
   --apply
 ```

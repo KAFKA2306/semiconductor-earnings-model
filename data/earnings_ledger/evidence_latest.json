@@ -1,10 +1,10 @@
 {
   "schema_version": "earnings-evidence-audit.v1",
-  "verified_at": "2026-12-09T21:28:21.796048Z",
-  "window_start": "2026-12-08T21:11:54.049076Z",
-  "window_end": "2026-12-09T21:11:54.049076Z",
+  "verified_at": "2026-12-10T21:26:07.448900Z",
+  "window_start": "2026-12-09T21:25:53.057632Z",
+  "window_end": "2026-12-10T21:25:53.057632Z",
   "verified_events": 15,
-  "required_metric_events": 14,
+  "required_metric_events": 15,
   "reused_evidence_events": 14,
   "evidence": [
     {
@@ -204,17 +204,17 @@
       "status": "PASS"
     },
     {
-      "event_id": "065789d0dc10dfd8b5fdf231",
-      "company_id": "synopsys",
-      "document_type": "8-K",
-      "published_at": "2026-12-08T21:19:16Z",
-      "source_url": "https://www.sec.gov/Archives/edgar/data/883241/000119312526491035/0001193125-26-491035-index.html",
-      "evidence_url": "https://data.sec.gov/submissions/CIK0000883241.json",
+      "event_id": "a7e2fabf1ce4bd988cbef9ec",
+      "company_id": "nvidia",
+      "document_type": "10-Q",
+      "published_at": "2026-12-09T21:41:29Z",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000101/0001045810-26-000101-index.html",
+      "evidence_url": "https://data.sec.gov/submissions/CIK0001045810.json",
       "evidence_scope": "SEC_SUBMISSIONS_JSON",
-      "source_content_sha256": "c4dea26d3bd225b587a597c11faf8709c2256139e9a99c184793a2dcd044f00f",
-      "source_content_bytes": 159410,
+      "source_content_sha256": "468857a5d1c723ac3f7df86348105a870c6183e6547234c5a255e97ab6c925ae",
+      "source_content_bytes": 159793,
       "content_type": "application/json",
-      "verified_at": "2026-12-09T21:28:21.796048Z",
+      "verified_at": "2026-12-10T21:26:07.448900Z",
       "status": "PASS"
     }
   ],

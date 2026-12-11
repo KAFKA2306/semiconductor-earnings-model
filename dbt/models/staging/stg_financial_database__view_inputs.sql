@@ -19,10 +19,57 @@ with input as (
             when json_type(company.record, '$.facts') = 'ARRAY' then company.record->'facts'
             else error('Primary company facts must be an array')
         end) fact
+), manual_rows as (
+    select ledger.ordinal as ledger_ordinal, item.key::bigint as item_ordinal, item.value as record,
+        (select string_agg(json_extract_string(required.value, '$'), ', ' order by json_extract_string(required.value, '$'))
+         from json_each(json_extract(ledger.record, '$.policy.required_fields')) as required
+         where coalesce(json_extract_string(item.value, json_extract_string(required.value, '$')), '') = '') as missing_fields
+    from (select * from input where kind = 'manual_ledger') ledger,
+        lateral json_each(case
+            when json_type(ledger.record, '$.policy.required_fields') is distinct from 'ARRAY'
+                then error('Missing manual observation field policy')
+            when not json_exists(ledger.record, '$.observations') then '[]'::json
+            when json_type(ledger.record, '$.observations') = 'ARRAY' then ledger.record->'observations'
+            else error('Manual observations must be an array')
+        end) item
+), manual_facts as (
+    select 'manual_fact' as kind, row_number() over (order by ledger_ordinal, item_ordinal) - 1 as ordinal,
+        case
+            when missing_fields is not null
+                then error('Manual observation ' || coalesce(m.record->>'id', '(missing ID)') || ' missing [' || missing_fields || ']')
+            when not exists (
+                select 1 from input e where e.kind in ('primary_entity', 'research_entity', 'industry_entity')
+                    and (e.record->>'id') = (m.record->>'entity_id')
+            ) then error('Unknown entity_id: ' || coalesce(m.record->>'entity_id', '(missing)'))
+            when not exists (
+                select 1 from input c where c.kind = 'audit_concept' and (c.record->>'id') = (m.record->>'concept_id')
+            ) then error('Unknown concept_id: ' || coalesce(m.record->>'concept_id', '(missing)'))
+            when json_type(m.record, '$.value_type') is distinct from 'VARCHAR'
+                or not coalesce(json_contains(catalog.record->'value_types', m.record->'value_type'), false)
+                then error('Invalid value_type: ' || coalesce(m.record->>'value_type', '(missing)'))
+            when json_type(m.record, '$.source_tier') is distinct from 'VARCHAR'
+                or not coalesce(json_contains(catalog.record->'source_tiers', m.record->'source_tier'), false)
+                then error('Invalid source_tier: ' || coalesce(m.record->>'source_tier', '(missing)'))
+            when not coalesce(starts_with(m.record->>'source_url', 'https://'), false)
+                then error('source_url must be HTTPS: ' || coalesce(m.record->>'source_url', '(missing)'))
+            when coalesce(m.record->>'value', m.record->>'value_low', m.record->>'value_high') is null
+                then error('Manual observation requires a point or range: ' || (m.record->>'id'))
+            when (m.record->>'value_type') in ('internal_estimate', 'scenario')
+                and coalesce(cast(m.record->'model_id' as varchar), 'null') in ('null', '""', 'false', '0', '0.0', '-0.0', '[]', '{}')
+                then error((m.record->>'value_type') || ' requires model_id: ' || (m.record->>'id'))
+            when (m.record->>'value_type') = 'analyst_consensus'
+                and coalesce(cast(m.record->'source_name' as varchar), 'null') in ('null', '""', 'false', '0', '0.0', '-0.0', '[]', '{}')
+                then error('analyst_consensus requires source_name: ' || (m.record->>'id'))
+            else m.record
+        end as record
+    from manual_rows m
+    left join (select record from input where kind = 'manual_catalog') catalog on true
 ), source_facts as (
-    select * from input where kind in ('research_fact', 'manual_fact')
+    select * from input where kind = 'research_fact'
     union all
     select * from primary_facts
+    union all
+    select * from manual_facts
 ), facts as (
     select kind, ordinal, json_merge_patch(record, normalized.dates) as record,
         kind = 'primary_fact' as is_primary,
@@ -118,7 +165,7 @@ with input as (
     from observation_fields
 )
 select kind, ordinal, record
-from input where kind not in ('research_fact', 'manual_fact')
+from input where kind not in ('research_fact', 'manual_ledger', 'manual_catalog')
 union all
 select 'observation',
     row_number() over (order by case kind when 'research_fact' then 1 when 'primary_fact' then 2 else 3 end, ordinal) - 1,

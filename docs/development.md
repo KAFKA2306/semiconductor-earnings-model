@@ -73,7 +73,7 @@ uv run python -m src.build_api_v2
 ### Financial Database v3
 
 ```bash
-uv run python src/build_financial_database_with_nand.py
+uv run python -m src.io.api financial-database
 ```
 
 ### NAND KPI
@@ -102,13 +102,13 @@ npm --prefix site run test:unit-audit
 広い変更、merge前の総合確認、複数データ経路へまたがる変更では次を基準にします。
 
 ```bash
-uv run python src/build_sec_quarterly_apis.py primary
-uv run python src/build_sec_quarterly_apis.py profit
-uv run python src/build_semiconductor_resilience_api.py --with-research
-uv run python src/build_sec_quarterly_apis.py demand
+uv run python -m src.io.api primary
+uv run python -m src.io.api profit
+uv run python -m src.io.api resilience --with-research
+uv run python -m src.io.api demand
 uv run python src/update_nand_kpis.py --offline
-uv run python src/build_financial_database_with_nand.py --with-star
-uv run python src/build_model_snapshot.py --audit-output site/public/data/quant-audit.json
+uv run python -m src.io.api financial-database --with-star
+uv run python -m src.io.api quant-audit --audit-output site/public/data/quant-audit.json
 uv run python src/check_data_platform_standard.py
 uv run --with "mcp>=2,<3" python src/check_mcp_contract.py
 uv run python -m pytest -q
@@ -133,7 +133,7 @@ uv run python -m src.ingest_google_sheets --spreadsheet-id <spreadsheet-id>
 Projection:
 
 ```bash
-uv run python -m src.export_google_sheets \
+uv run python -m src.io.api google-sheets \
   --output-json data/derived/google_sheets_projection.json
 ```
 
@@ -141,7 +141,7 @@ Apply:
 
 ```bash
 GOOGLE_OAUTH_ACCESS_TOKEN=... \
-uv run python -m src.export_google_sheets \
+uv run python -m src.io.api google-sheets \
   --spreadsheet-id <target-spreadsheet-id> \
   --apply
 ```

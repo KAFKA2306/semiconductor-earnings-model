@@ -6,6 +6,8 @@ import argparse
 import hashlib
 import json
 import os
+import subprocess
+import sys
 import time
 import urllib.error
 import urllib.request
@@ -172,185 +174,48 @@ def extract_selected(zip_path: Path, output_dir: Path, wanted: dict[str, str]) -
     return extracted
 
 
-def record_id(kind: str, *parts: object) -> str:
-    payload = "|".join([kind, *("" if value is None else str(value) for value in parts)])
-    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
-
-
-def normalize_companyfacts(payload: dict[str, Any], source_id: str) -> list[dict[str, Any]]:
-    cik = int(payload["cik"])
-    records: list[dict[str, Any]] = []
-    facts = payload.get("facts")
-    if not isinstance(facts, dict):
-        raise ValueError(f"companyfacts payload for CIK {cik} has no facts object")
-    for taxonomy, concepts in sorted(facts.items()):
-        if not isinstance(concepts, dict):
-            continue
-        for concept, definition in sorted(concepts.items()):
-            if not isinstance(definition, dict):
-                continue
-            units = definition.get("units", {})
-            if not isinstance(units, dict):
-                continue
-            for unit, observations in sorted(units.items()):
-                if not isinstance(observations, list):
-                    continue
-                for observation in observations:
-                    if not isinstance(observation, dict):
-                        continue
-                    rid = record_id(
-                        "company_fact",
-                        cik,
-                        taxonomy,
-                        concept,
-                        unit,
-                        observation.get("start"),
-                        observation.get("end"),
-                        observation.get("accn"),
-                        observation.get("form"),
-                        observation.get("filed"),
-                        observation.get("frame"),
-                    )
-                    records.append(
-                        {
-                            "schema_version": "sec-normalized-record.v1",
-                            "record_type": "company_fact",
-                            "record_id": rid,
-                            "source_id": source_id,
-                            "cik": cik,
-                            "entity_name": payload.get("entityName"),
-                            "taxonomy": taxonomy,
-                            "concept": concept,
-                            "label": definition.get("label"),
-                            "description": definition.get("description"),
-                            "unit": unit,
-                            "value": observation.get("val"),
-                            "start": observation.get("start"),
-                            "end": observation.get("end"),
-                            "accession_number": observation.get("accn"),
-                            "fiscal_year": observation.get("fy"),
-                            "fiscal_period": observation.get("fp"),
-                            "form": observation.get("form"),
-                            "filed": observation.get("filed"),
-                            "frame": observation.get("frame"),
-                        }
-                    )
-    return records
-
-
-def normalize_submissions(payload: dict[str, Any], source_id: str) -> list[dict[str, Any]]:
-    cik = int(payload["cik"])
-    recent = payload.get("filings", {}).get("recent", {})
-    if not isinstance(recent, dict):
-        raise ValueError(f"submissions payload for CIK {cik} has no filings.recent object")
-    accessions = recent.get("accessionNumber", [])
-    if not isinstance(accessions, list):
-        raise ValueError(f"submissions payload for CIK {cik} has invalid accessionNumber")
-    fields = (
-        "filingDate",
-        "reportDate",
-        "acceptanceDateTime",
-        "act",
-        "form",
-        "fileNumber",
-        "filmNumber",
-        "items",
-        "size",
-        "isXBRL",
-        "isInlineXBRL",
-        "primaryDocument",
-        "primaryDocDescription",
-    )
-    records: list[dict[str, Any]] = []
-    for index, accession in enumerate(accessions):
-        if not accession:
-            continue
-        values = {
-            field: (recent.get(field, [])[index] if index < len(recent.get(field, [])) else None)
-            for field in fields
-        }
-        records.append(
-            {
-                "schema_version": "sec-normalized-record.v1",
-                "record_type": "filing",
-                "record_id": record_id("filing", cik, accession),
-                "source_id": source_id,
-                "cik": cik,
-                "entity_name": payload.get("name"),
-                "accession_number": accession,
-                "filing_date": values["filingDate"],
-                "report_date": values["reportDate"],
-                "acceptance_datetime": values["acceptanceDateTime"],
-                "act": values["act"],
-                "form": values["form"],
-                "file_number": values["fileNumber"],
-                "film_number": values["filmNumber"],
-                "items": values["items"],
-                "size": values["size"],
-                "is_xbrl": values["isXBRL"],
-                "is_inline_xbrl": values["isInlineXBRL"],
-                "primary_document": values["primaryDocument"],
-                "primary_document_description": values["primaryDocDescription"],
-            }
-        )
-    return records
-
-
-def normalize_selected(archive: str, selected_dir: Path, wanted: dict[str, str]) -> list[dict[str, Any]]:
-    records: list[dict[str, Any]] = []
-    for filename in sorted(wanted):
-        payload = json.loads((selected_dir / filename).read_text(encoding="utf-8"))
-        if archive == "companyfacts":
-            rows = normalize_companyfacts(payload, wanted[filename])
-        elif archive == "submissions":
-            rows = normalize_submissions(payload, wanted[filename])
+def normalized_snapshot(
+    archive: str, selected_dir: Path, wanted: dict[str, str], destination: Path, *, refresh: bool,
+) -> tuple[int, int, str]:
+    with TemporaryDirectory(prefix="sec-bulk-") as temp:
+        work = Path(temp)
+        context, output = work / "sources.ndjson", work / "records.ndjson"
+        counts = work / "counts.json"
+        variables: dict[str, Any] = {"sec_bulk_counts": str(counts)}
+        if refresh:
+            files = []
+            with context.open("wb") as handle:
+                for source_order, (filename, source_id) in enumerate(sorted(wanted.items())):
+                    path = str((selected_dir / filename).absolute())
+                    files.append(path)
+                    handle.write(canonical_json({"path": path, "source_id": source_id,
+                                                 "source_order": source_order}) + b"\n")
+            variables.update(sec_bulk_archive=archive, sec_bulk_context=str(context),
+                             sec_bulk_files=files, sec_bulk_export=str(output))
         else:
-            raise ValueError(f"unsupported SEC archive: {archive}")
-        records.extend(rows)
-    records.sort(key=lambda row: row["record_id"])
-    return records
-
-
-def merge_records(base: list[dict[str, Any]], delta: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], dict[str, Any]]:
-    merged = {row["record_id"]: row for row in base}
-    duplicate_count = 0
-    conflicts: list[dict[str, Any]] = []
-    added_count = 0
-    for row in delta:
-        rid = row["record_id"]
-        existing = merged.get(rid)
-        if existing is None:
-            merged[rid] = row
-            added_count += 1
-            continue
-        if canonical_json(existing) == canonical_json(row):
-            duplicate_count += 1
-            continue
-        conflicts.append(
-            {
-                "record_id": rid,
-                "base_sha256": sha256_bytes(canonical_json(existing)),
-                "delta_sha256": sha256_bytes(canonical_json(row)),
-            }
+            variables["sec_bulk_cached"] = str(destination.absolute())
+        subprocess.run(
+            ["uv", "run", "--no-project", "--with", "dbt-duckdb==1.11.0", "dbt", "run",
+             "--profiles-dir", ".", "--target-path", str(work), "--log-path", str(work),
+             "--select", "stg_sec_edgar__bulk_records", "--vars", json.dumps(variables)],
+            cwd=Path(__file__).resolve().parents[1] / "dbt", stdout=sys.stderr,
+            env={**os.environ, "SEMICON_DBT_DATABASE": str(work / "bulk.duckdb")}, check=True,
         )
-    output = [merged[key] for key in sorted(merged)]
-    return output, {
-        "schema_version": "sec-bulk-delta-audit.v1",
-        "base_record_count": len(base),
-        "delta_record_count": len(delta),
-        "added_record_count": added_count,
-        "duplicate_record_count": duplicate_count,
-        "conflict_count": len(conflicts),
-        "conflicts": conflicts,
-        "status": "PASS" if not conflicts else "CONFLICT",
-    }
-
-
-def write_ndjson(path: Path, rows: list[dict[str, Any]]) -> str:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    data = b"".join(canonical_json(row) + b"\n" for row in rows)
-    path.write_bytes(data)
-    return sha256_bytes(data)
+        summary, = json.loads(counts.read_text(encoding="utf-8"))
+        if not refresh:
+            return summary["issuer_count"], summary["record_count"], sha256_path(destination)
+        digest = hashlib.sha256()
+        temporary = destination.with_suffix(".ndjson.part")
+        try:
+            with output.open(encoding="utf-8") as records, temporary.open("wb") as published:
+                for line in records:
+                    data = canonical_json(json.loads(line)["record"]) + b"\n"
+                    published.write(data)
+                    digest.update(data)
+            temporary.replace(destination)
+        finally:
+            temporary.unlink(missing_ok=True)
+        return summary["issuer_count"], summary["record_count"], digest.hexdigest()
 
 
 def materialize_archive(
@@ -367,16 +232,11 @@ def materialize_archive(
     selected_dir = archive_dir / "selected"
     normalized_path = archive_dir / "normalized.ndjson"
 
-    if source["changed"] or not normalized_path.exists():
-        selected = extract_selected(zip_path, selected_dir, wanted)
-        normalized = normalize_selected(archive, selected_dir, wanted)
-        normalized_sha = write_ndjson(normalized_path, normalized)
-    else:
-        selected = []
-        normalized_sha = sha256_path(normalized_path)
-        normalized = [json.loads(line) for line in normalized_path.read_text(encoding="utf-8").splitlines() if line]
-
-    issuer_count = len({row["cik"] for row in normalized})
+    refresh = source["changed"] or not normalized_path.exists()
+    selected = extract_selected(zip_path, selected_dir, wanted) if refresh else []
+    issuer_count, record_count, normalized_sha = normalized_snapshot(
+        archive, selected_dir, wanted, normalized_path, refresh=refresh,
+    )
     if issuer_count < min(10, len(wanted)):
         raise ValueError(f"normalized SEC bulk output covers only {issuer_count} configured issuers")
 
@@ -387,7 +247,7 @@ def materialize_archive(
         "configured_sec_issuer_count": len(wanted),
         "normalized_issuer_count": issuer_count,
         "selected_record_count": len(selected) if selected else len(wanted),
-        "normalized_record_count": len(normalized),
+        "normalized_record_count": record_count,
         "normalized_path": normalized_path.as_posix(),
         "normalized_sha256": normalized_sha,
         "normalization_schema": "sec-normalized-record.v1",
@@ -495,9 +355,9 @@ def materialize_api_subset(
         metadata.update({"source_id": source_id, "cik": cik})
         sources.append(metadata)
 
-    normalized = normalize_selected(archive, selected_dir, wanted)
-    normalized_sha = write_ndjson(normalized_path, normalized)
-    issuer_count = len({row["cik"] for row in normalized})
+    issuer_count, record_count, normalized_sha = normalized_snapshot(
+        archive, selected_dir, wanted, normalized_path, refresh=True,
+    )
     if issuer_count < min(10, len(wanted)):
         raise ValueError(f"normalized SEC API subset covers only {issuer_count} configured issuers")
 
@@ -519,7 +379,7 @@ def materialize_api_subset(
         "configured_sec_issuer_count": len(wanted),
         "normalized_issuer_count": issuer_count,
         "selected_record_count": len(sources),
-        "normalized_record_count": len(normalized),
+        "normalized_record_count": record_count,
         "normalized_path": normalized_path.as_posix(),
         "normalized_sha256": normalized_sha,
         "normalization_schema": "sec-normalized-record.v1",
@@ -615,7 +475,76 @@ def materialize_auto(
         )
 
 
+CASH_PPE_CONCEPT = "PaymentsToAcquirePropertyPlantAndEquipment"
+CASH_PPE_CONCEPT_ID = "cash_paid_for_property_plant_equipment"
+AI_INFRASTRUCTURE_COMPANIES = {
+    "MSFT": (789019, "Microsoft Corporation"),
+    "GOOGL": (1652044, "Alphabet Inc."),
+    "AMZN": (1018724, "Amazon.com, Inc."),
+    "META": (1326801, "Meta Platforms, Inc."),
+    "NVDA": (1045810, "NVIDIA Corporation"),
+    "AVGO": (1730168, "Broadcom Inc."),
+    "MU": (723125, "Micron Technology, Inc."),
+    "AMD": (2488, "Advanced Micro Devices, Inc."),
+    "INTC": (50863, "Intel Corporation"),
+    "ORCL": (1341439, "Oracle Corporation"),
+}
+
+
+def collect_ai_infrastructure(user_agent: str) -> dict[str, Any]:
+    user_agent = user_agent.strip()
+    if not user_agent:
+        raise RuntimeError("SEC_USER_AGENT is required for SEC automated access")
+    with TemporaryDirectory(prefix="sec-cash-ppe-") as temp:
+        work = Path(temp)
+        context = work / "companies.ndjson"
+        paths = []
+        with context.open("w", encoding="utf-8") as port:
+            for ordinal, (ticker, (cik, entity)) in enumerate(AI_INFRASTRUCTURE_COMPANIES.items()):
+                path, _ = companyfacts_file(str(cik), user_agent, work, timeout=60)
+                path = path.resolve()
+                paths.append(str(path))
+                with path.open("rb") as source:
+                    sha256 = hashlib.file_digest(source, "sha256").hexdigest()
+                port.write(json.dumps({
+                    "company_ordinal": ordinal, "ticker": ticker, "entity": entity,
+                    "cik": f"{cik:010d}", "source_url": API_URLS["companyfacts"].format(cik=cik),
+                    "source_sha256": sha256, "path": str(path),
+                }, ensure_ascii=False) + "\n")
+        output = work / "ai-infrastructure.json"
+        variables = {
+            "ai_infrastructure_sec_context": str(context),
+            "ai_infrastructure_sec_companyfacts": paths,
+            "ai_infrastructure_sec_concept": CASH_PPE_CONCEPT,
+            "ai_infrastructure_sec_concept_id": CASH_PPE_CONCEPT_ID,
+            "ai_infrastructure_sec_export": str(output),
+        }
+        subprocess.run(
+            ["uv", "run", "--no-project", "--with", "dbt-duckdb==1.11.0", "dbt", "run",
+             "--profiles-dir", ".", "--target-path", str(work), "--log-path", str(work),
+             "--select", "mart_ai_infrastructure_sec_cash_ppe", "--vars", json.dumps(variables)],
+            cwd=Path(__file__).resolve().parents[1] / "dbt",
+            env={**os.environ, "SEMICON_DBT_DATABASE": str(work / "infrastructure.duckdb")}, check=True,
+        )
+        result, = json.loads(output.read_text(encoding="utf-8"))
+    return result["publication"]
+
+def acquire_ai_infrastructure(argv: list[str]) -> None:
+    parser = argparse.ArgumentParser(prog="python -m src.sec_bulk ai-infrastructure")
+    parser.add_argument("--output", type=Path, default=Path("data/financial_db/ai_infrastructure_sec_cash_ppe.json"))
+    args = parser.parse_args(argv)
+    payload = collect_ai_infrastructure(os.environ.get("SEC_USER_AGENT", ""))
+    if payload["company_count"] < 10:
+        raise SystemExit(f"expected 10 companies, got {payload['company_count']}")
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(f"wrote {len(payload['observations'])} observations across {payload['company_count']} companies")
+
+
 def main() -> None:
+    if sys.argv[1:2] == ["ai-infrastructure"]:
+        acquire_ai_infrastructure(sys.argv[2:])
+        return
     parser = argparse.ArgumentParser()
     parser.add_argument("archive", choices=sorted(ARCHIVES))
     parser.add_argument("--registry", type=Path, default=Path("data/earnings_ledger/source_registry.json"))

@@ -10,7 +10,6 @@ ROOT = Path(__file__).parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 CORE_PATH = ROOT / "src/update_nand_kpis.py"
-BUILDER_PATH = ROOT / "src/build_financial_database_with_nand.py"
 LEDGER_PATH = ROOT / "data/financial_db/nand_kpi_observations.json"
 FINANCIAL_JSON = ROOT / "site/public/api/v3/financial-database/index.json"
 FINANCIAL_DB = ROOT / "site/public/api/v3/financial-database/financial.db"
@@ -19,12 +18,6 @@ core_spec = importlib.util.spec_from_file_location("nand_kpi_core", CORE_PATH)
 core = importlib.util.module_from_spec(core_spec)
 assert core_spec.loader
 core_spec.loader.exec_module(core)
-
-builder_spec = importlib.util.spec_from_file_location("nand_builder", BUILDER_PATH)
-builder = importlib.util.module_from_spec(builder_spec)
-assert builder_spec.loader
-builder_spec.loader.exec_module(builder)
-
 
 def test_micron_real_release_formats_and_pdf_page_header() -> None:
     # Minimal excerpts of the 2025-Q4 through 2026-Q4 official remarks formats.

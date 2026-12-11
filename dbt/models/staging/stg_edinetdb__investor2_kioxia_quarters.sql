@@ -1,17 +1,5 @@
 {% set input = var('investor2_kioxia_quarters_input', '') %}
-{% set output = var('investor2_kioxia_quarterly_export', '') %}
-{% set canonical_sources = ['edinet_annual', 'edinet_quarterly', 'quarterly_disclosure'] %}
-{% set export_query %}
-copy (
-    select json_object(
-        'allowlisted_source_types', [{% for source in canonical_sources %}'{{ source }}'{{ ',' if not loop.last }}{% endfor %}]::varchar[],
-        'counts', json_object('fetched_quarter_rows', count(*),
-            'canonical_eligible_quarter_rows', count(*) filter (where canonical_eligible),
-            'quarantined_quarter_rows', count(*) filter (where not canonical_eligible))
-    ) as record from {% raw %}{{ this }}{% endraw %}
-) to '{{ output | replace("'", "''") }}' (format json, array true)
-{% endset %}
-{{ config(post_hook=[export_query] if output else []) }}
+{% set canonical_sources = edinetdb_canonical_quarter_sources() %}
 
 with input as (
     {% if input %}

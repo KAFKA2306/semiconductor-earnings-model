@@ -67,7 +67,24 @@ with inputs as (
     group by l.ordinal, l.leg, l.facts is null
 )
 {% if metric in ('revenue', 'inventory') %}
-select ordinal, fact, signatures, issue_code from classified
+select c.ordinal, c.fact, c.signatures, c.issue_code,
+    case when c.issue_code is null then json_object(
+        'event_id', i.evidence->'event_id',
+        'company_id', i.evidence->'company_id',
+        'ticker', i.evidence->'ticker',
+        {% if metric == 'revenue' %}'cik', i.evidence->'cik',{% endif %}
+        'accession_number', i.accession,
+        'period_end', i.report_date, 'document_type', i.form,
+        'metric', '{{ "inventory_net" if metric == "inventory" else "revenue" }}',
+        'value', c.fact->'val', 'unit', 'USD', 'taxonomy', 'us-gaap',
+        'concept', c.fact->'tag', 'frame', c.fact->'frame',
+        'fiscal_year', c.fact->'fy', 'fiscal_period', c.fact->'fp', 'filed', c.fact->'filed',
+        'source', i.evidence->'source'->'source',
+        'source_url', i.evidence->'source'->'source_url',
+        {% if metric == 'revenue' %}'source_kind', i.evidence->'source'->'kind',{% endif %}
+        'verification', 'exact accession + exact form + exact period end + USD + {{ "standard us-gaap taxonomy" if metric == "revenue" else "us-gaap InventoryNet" }}'
+    ) end as record
+from classified c join inputs i using (ordinal)
 {% elif metric == 'capex' %}
 , finished as (
 select ordinal, fact, signatures,
@@ -117,7 +134,29 @@ from matched
 )
 {% endif %}
 {% if has_duration %}
-select f.*, case
+select f.ordinal, list_filter([
+    {% if metric == 'capex' %}
+    case when f.issue_code is not null then json_merge_patch(
+        json_object('code', f.issue_code, 'event_id', i.evidence->'event_id', 'accession_number', i.accession),
+        case when f.issue_code = 'AMBIGUOUS_STANDARD_CAPEX_FACT' then json_object('facts', f.signatures) else '{}'::json end
+    ) end
+    {% else %}
+    {% for leg, concept in (('ocf', 'NetCashProvidedByUsedInOperatingActivities'), ('capex', 'PaymentsToAcquirePropertyPlantAndEquipment')) %}
+    case when f.{{ leg }}_issue is not null then json_merge_patch(
+        json_object('code', f.{{ leg }}_issue, 'event_id', i.evidence->'event_id',
+            'accession_number', i.accession, 'concept', '{{ concept }}'),
+        case when f.{{ leg }}_issue = 'AMBIGUOUS_FCF_INPUT_FACT' then json_object('facts', f.{{ leg }}_signatures) else '{}'::json end
+    ) end,
+    {% endfor %}
+    case when f.period_issue is not null then json_merge_patch(
+        json_object('code', f.period_issue, 'event_id', i.evidence->'event_id', 'accession_number', i.accession),
+        case when f.period_issue = 'FCF_INPUT_PERIOD_MISMATCH' then json_object(
+            'operating_cash_flow_period', json_object('start', f.ocf->'start', 'end', f.ocf->'end'),
+            'capex_period', json_object('start', f.capex->'start', 'end', f.capex->'end')
+        ) else '{}'::json end
+    ) end
+    {% endif %}
+    ], lambda issue: issue is not null) as issues, case
     {% if metric == 'capex' %}
     when f.issue_code is null then json_object(
     {% else %}
@@ -161,7 +200,7 @@ select f.*, case
         'filed', f.ocf->'filed',
         {% endif %}
         'source', 'SEC Company Facts API',
-        'source_url', i.evidence->'source_url',
+        'source_url', i.evidence->'source'->'source_url',
         {% if metric == 'capex' %}
         'verification', 'live <=24h event + exact accession + exact form + exact period end + one unambiguous duration + USD + us-gaap PaymentsToAcquirePropertyPlantAndEquipment'
         {% else %}

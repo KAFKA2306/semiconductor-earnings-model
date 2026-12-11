@@ -4,6 +4,7 @@
     'cf_operating', 'cf_investing', 'cf_financing', 'gross_profit', 'sga', 'capex'] %}
 {% set stock = ['total_assets', 'net_assets', 'total_liabilities', 'total_equity',
     'shareholders_equity', 'cash', 'bps'] %}
+{% set canonical_sources = edinetdb_canonical_quarter_sources() %}
 {% set export_query %}
 copy (
     with companies as (
@@ -29,13 +30,18 @@ copy (
                 where not json_exists(q.record, '$.quarantine_reason')
                 order by field_group, position
             )
-        ) order by ordinal) as quarterly
+        ) order by ordinal) as quarterly,
+            count(*) as total, count(*) filter (where canonical_eligible) as eligible
         from {% raw %}{{ ref('stg_edinetdb__investor2_kioxia_quarters') }}{% endraw %} q group by company_ordinal
     ), annual_records as (
         select company_ordinal, list(record order by fiscal_year) as annual
         from {% raw %}{{ this }}{% endraw %} group by company_ordinal
     )
-    select coalesce(list(json_merge_patch(company, json_object(
+    select [{% for source in canonical_sources %}'{{ source }}'{{ ',' if not loop.last }}{% endfor %}]::varchar[] as allowlisted_source_types,
+        json_object('fetched_quarter_rows', coalesce(sum(q.total), 0),
+            'canonical_eligible_quarter_rows', coalesce(sum(q.eligible), 0),
+            'quarantined_quarter_rows', coalesce(sum(q.total - q.eligible), 0)) as counts,
+        coalesce(list(json_merge_patch(company, json_object(
             'quarterly', coalesce(q.quarterly, []),
             'annual_derived_from_quarters', coalesce(a.annual, [])
         )) order by c.company_ordinal), []) as companies,

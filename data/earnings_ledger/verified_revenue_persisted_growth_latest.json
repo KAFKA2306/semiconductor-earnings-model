@@ -1,8 +1,8 @@
 {
   "schema_version": "verified-revenue-persisted-growth.v1",
-  "run_at": "2026-12-08T19:27:10.188041Z",
-  "eligible_metrics_total": 14,
-  "calculated_growth_total": 22,
+  "run_at": "2026-12-10T21:01:30.645248Z",
+  "eligible_metrics_total": 15,
+  "calculated_growth_total": 24,
   "growth": [
     {
       "event_id": "eaf7cce59f6f7acaabe282cc",
@@ -443,6 +443,46 @@
       "actuals_ledger": "data/earnings_ledger/verified_revenue_actuals.ndjson",
       "verification": "current and prior values were joined from the persisted verified revenue actual ledger; this comparator performs no network access",
       "yoy_percent": 44.6788
+    },
+    {
+      "event_id": "a7e2fabf1ce4bd988cbef9ec",
+      "company_id": "nvidia",
+      "ticker": "NVDA",
+      "metric": "revenue",
+      "growth_type": "QoQ",
+      "current_value": 115844000000,
+      "prior_value": 96221000000,
+      "unit": "USD",
+      "current_period_start": "2026-07-27",
+      "current_period_end": "2026-10-25",
+      "prior_period_start": "2026-04-27",
+      "prior_period_end": "2026-07-26",
+      "taxonomy": "us-gaap",
+      "concept": "Revenues",
+      "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001045810.json",
+      "actuals_ledger": "data/earnings_ledger/verified_revenue_actuals.ndjson",
+      "verification": "current and prior values were joined from the persisted verified revenue actual ledger; this comparator performs no network access",
+      "qoq_percent": 20.3937
+    },
+    {
+      "event_id": "a7e2fabf1ce4bd988cbef9ec",
+      "company_id": "nvidia",
+      "ticker": "NVDA",
+      "metric": "revenue",
+      "growth_type": "YoY",
+      "current_value": 115844000000,
+      "prior_value": 57006000000,
+      "unit": "USD",
+      "current_period_start": "2026-07-27",
+      "current_period_end": "2026-10-25",
+      "prior_period_start": "2025-07-28",
+      "prior_period_end": "2025-10-26",
+      "taxonomy": "us-gaap",
+      "concept": "Revenues",
+      "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001045810.json",
+      "actuals_ledger": "data/earnings_ledger/verified_revenue_actuals.ndjson",
+      "verification": "current and prior values were joined from the persisted verified revenue actual ledger; this comparator performs no network access",
+      "yoy_percent": 103.2137
     }
   ],
   "not_calculated": [

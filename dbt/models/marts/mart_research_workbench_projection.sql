@@ -145,7 +145,7 @@ with canonical_rows as (
     ) amounts
 ), financial_workbench as (
     select o.value->>'id' as id,
-        json_object('order', o.key::bigint, 'row', fields.row) as record
+        json_object('order', o.key::bigint, 'row', fields.row, 'raw', o.value) as record
     from financial_snapshot, lateral json_each(document, '$.views.latest_actuals') o
     join identity_rows i on i.kind = 'financial_identity' and i.id = o.value->>'id'
     cross join lateral (
@@ -195,7 +195,7 @@ with canonical_rows as (
 
 ), disclosure_workbench as (
     select kind.row_type || '_row' as kind, l.id,
-        json_object('order', l.source_order, 'row', fields.row) as record
+        json_object('order', l.source_order, 'row', fields.row, 'raw', l.source_row) as record
     from linked_records l
     join (values ('projects', 'project'), ('evidence', 'evidence'))
         kind(record_kind, row_type) on l.kind = kind.record_kind
@@ -257,7 +257,7 @@ with canonical_rows as (
         where field_value is not null
     ) fields
 ), facility_workbench as (
-    select l.id, json_object('order', l.source_order, 'row', fields.row) as record
+    select l.id, json_object('order', l.source_order, 'row', fields.row, 'raw', l.source_row) as record
     from linked_records l
     join identity_rows i on i.kind = l.identity_kind and i.id = l.id
     cross join lateral (
@@ -357,7 +357,7 @@ with canonical_rows as (
         map(['id', 'type'], [to_json(c.id), '"company"'::json]),
         c.record::map(varchar, json),
         provenance.fields
-    ))) as record
+    )), 'raw', src.issuer) as record
     from issuer_source src join company_records c on c.id = src.entity_id
     cross join lateral (
         select coalesce(map_from_entries(list(struct_pack(key := name, value := value) order by position)),
@@ -476,7 +476,7 @@ from (
         end end as dataset, content::json as document
     from read_text([
         '{{ var("repo_root") | replace("'", "''") }}/data/registry/entities.json',
-        {% for dataset in ['projects', 'facilities', 'customer-commitments', 'orders-backlog', 'facts'] %}
+        {% for dataset in ['projects', 'events', 'facilities', 'customer-commitments', 'orders-backlog', 'facts'] %}
         '{{ var("repo_root") | replace("'", "''") }}/site/public/api/v2/{{ dataset }}/index.json'{% if not loop.last %},{% endif %}
         {% endfor %}
     ])

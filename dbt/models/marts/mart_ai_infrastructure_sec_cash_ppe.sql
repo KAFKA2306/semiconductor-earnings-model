@@ -2,10 +2,37 @@
 {% set sources = var('ai_infrastructure_sec_companyfacts', []) %}
 {% set concept = var('ai_infrastructure_sec_concept', '') | replace("'", "''") %}
 {% set export_path = var('ai_infrastructure_sec_export', '') %}
-{{ config(post_hook=[
-    "copy (select company_ordinal, list(record order by period_end, annual_order, quarter) as records from {{ this }} group by company_ordinal order by company_ordinal) to '"
-    ~ (export_path | replace("'", "''")) ~ "' (format json, array true)"
-] if export_path else []) }}
+{% set export_query %}
+copy (
+    with companies as (
+        select company_ordinal, ticker, source_sha256
+        from read_ndjson('{{ context | replace("'", "''") }}',
+            columns = {company_ordinal: 'INTEGER', ticker: 'VARCHAR', source_sha256: 'VARCHAR'})
+    ), counts as (
+        select company_ordinal, count(*) as observations
+        from {% raw %}{{ this }}{% endraw %} group by company_ordinal
+    ), issues as (
+        select first(c.ticker || ': only ' || coalesce(n.observations, 0) ||
+            ' complete quarterly cash-PP&E observations' order by c.company_ordinal)
+            filter (where coalesce(n.observations, 0) < 4) as issue
+        from companies c left join counts n using (company_ordinal)
+    )
+    select case when (select issue from issues) is not null then error((select issue from issues))
+        else json_object(
+            'schema_version', 'ai-infrastructure-sec-cash-ppe.v2',
+            'publisher', 'U.S. Securities and Exchange Commission',
+            'source_api', 'SEC Company Facts',
+            'concept', '{{ concept }}',
+            'concept_id', '{{ var("ai_infrastructure_sec_concept_id", "") | replace("'", "''") }}',
+            'company_count', count(distinct record->>'ticker'),
+            'observations', coalesce(list(record order by company_ordinal, period_end, annual_order, quarter), []),
+            'source_hashes', (select to_json(map(list(ticker order by company_ordinal),
+                list(source_sha256 order by company_ordinal))) from companies)
+        ) end as publication
+    from {% raw %}{{ this }}{% endraw %}
+) to '{{ export_path | replace("'", "''") }}' (format json, array true)
+{% endset %}
+{{ config(post_hook=[export_query] if export_path else []) }}
 
 with input as (
     {% if context %}

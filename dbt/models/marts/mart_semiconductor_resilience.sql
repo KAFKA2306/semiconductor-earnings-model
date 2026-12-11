@@ -45,8 +45,10 @@ with input as (
     select null::json as doc where false
     {% endif %}
 ), source_metadata as (
-    select key as entity_id, value as metadata
-    from input, lateral json_each(doc, '$.company_sources')
+    select (item.value->'entity')->>'id' as entity_id, item.value as metadata,
+        min(item.key::bigint) over (partition by entity_id) as ordinal
+    from input, lateral json_each(doc) item
+    qualify row_number() over (partition by entity_id order by item.key::bigint desc) = 1
 ), policy(ordinal, metric, annual, tags) as (
     values
         (0, 'revenue', true, []::varchar[]),
@@ -62,7 +64,7 @@ with input as (
     {{ sec_companyfacts_us_gaap(sec_paths) }}
 ), requests as (
     select entity_id, metric, annual, metadata->>'path' as path,
-        case when metric = 'revenue' then [metadata->>'revenue_tag'] else tags end as tags
+        case when metric = 'revenue' then [(metadata->'entity')->>'revenue_tag'] else tags end as tags
     from source_metadata cross join policy
 ), equivalents as (
     select ['RevenueFromContractWithCustomerExcludingAssessedTax', 'Revenues', 'SalesRevenueNet'] as revenue,
@@ -186,7 +188,7 @@ select 'scenario_definition', null, null, scenario_ordinal, json_object(
     'capital_expenditure_reduction', capex_reduction, 'description', description)
 from scenarios
 union all
-select 'registry_entity', entity_id, (metadata->>'ordinal')::bigint, null, metadata->'entity'
+select 'registry_entity', entity_id, ordinal, null, metadata->'entity'
 from source_metadata
 union all
 select 'tag', s.entity_id, null, p.ordinal, json_object('metric', p.metric, 'tag', w.tag)
@@ -207,7 +209,7 @@ select 'public_year', p.entity_id, p.year_ordinal, null, json_object(
         'fiscal_period', p.{{ metric }}->'fp', 'filed', p.{{ metric }}->'filed',
         'accession', p.{{ metric }}->'accn',
         'source_url', 'https://www.sec.gov/Archives/edgar/data/' ||
-            (s.metadata->>'cik')::bigint || '/' ||
+            ((s.metadata->'entity')->>'cik')::bigint || '/' ||
             replace(coalesce(p.{{ metric }}->>'accn', error('Missing SEC accession')), '-', '') ||
             '/' || (p.{{ metric }}->>'accn') || '-index.html',
         'source_api_url', s.metadata->'url', 'source_kind', 'SEC EDGAR Companyfacts / 10-K',

@@ -8,21 +8,19 @@ import subprocess
 from datetime import date, timedelta
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from typing import Any, Iterable, Sequence
+from typing import Any, Sequence
 
 HORIZON_DAYS = {"1m": 30, "3m": 91, "6m": 182, "12m": 365}
 
 
-def attach_forward_returns(
-    factor_rows: Iterable[dict[str, Any]],
-    price_rows: Iterable[dict[str, Any]],
-    horizons: dict[str, int] | None = None,
-    max_price_lag_days: int = 7,
-) -> list[dict[str, Any]]:
-    factors = list(factor_rows)
+def calculate_factor_statistics(
+    factors: Sequence[dict[str, Any]], prices: Sequence[dict[str, Any]],
+    horizons: dict[str, int], bins: int, min_cross_section: int,
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]], dict[str, int]]:
     if not factors:
-        return []
-    # Prices enter through stdin; compilation and its logs never see the raw market data.
+        return [], [], dict.fromkeys(("attached_row_count", "factor_count", "test_count",
+                                     "rows_without_start_price", "rows_with_any_forward_return"), 0)
+    # Neither raw market prices nor the DuckDB tables are written to disk.
     script = """
 import pathlib
 import sys
@@ -33,58 +31,37 @@ target = pathlib.Path(sys.argv[1])
 data = sys.stdin.read()
 result = dbtRunner().invoke(["--quiet", "compile", "--profiles-dir", ".",
         "--target-path", str(target), "--log-path", str(target),
-        "--select", "int_factor_forward_returns", "--vars", sys.argv[2]])
+        "--select", "int_factor_forward_returns", "mart_factor_lab_statistics", "--vars", sys.argv[2]])
 if not result.success:
-    raise RuntimeError("dbt could not compile factor forward returns")
-query, = target.glob("compiled/*/models/intermediate/int_factor_forward_returns.sql")
+    raise RuntimeError("dbt could not compile factor research models")
+
+def query(model):
+    path, = target.glob("compiled/*/models/*/" + model + ".sql")
+    return path.read_text(encoding="utf-8").strip().removesuffix(";")
+
 with duckdb.connect(":memory:", config={"temp_directory": ""}) as db:
     db.execute("create temporary table factor_return_input as select ?::json as doc", [data])
-    sql = query.read_text(encoding="utf-8").strip().removesuffix(";")
-    result = db.execute("select coalesce(to_json(list(record order by ordinal)), '[]') from (" + sql + ") x").fetchone()[0]
-    (target / "forward-returns.json").write_text(result, encoding="utf-8")
+    db.execute("create temporary table factor_statistics_input as select json_object("
+        "'horizons', ?::json, 'rows', coalesce(to_json(list(record order by ordinal)), '[]'::json)) as doc from ("
+        + query("int_factor_forward_returns") + ") x", [sys.argv[3]])
+    result = db.execute("select to_json(list(struct_pack(kind := kind, record := record) "
+        "order by kind, factor_name, item_order, ordinal)) from (" + query("mart_factor_lab_statistics") + ") x").fetchone()[0]
+    (target / "statistics.json").write_text(result, encoding="utf-8")
 """
-    with TemporaryDirectory(prefix="factor-returns-") as temp:
+    with TemporaryDirectory(prefix="factor-statistics-") as temp:
         work = Path(temp)
         result = subprocess.run(
             ["uv", "run", "--no-project", "--with", "dbt-duckdb==1.11.0", "python", "-c", script,
-             str(work), json.dumps({"factor_returns_in_memory": True, "factor_returns_max_lag": max_price_lag_days})],
+             str(work), json.dumps({"factor_returns_in_memory": True, "factor_statistics_in_memory": True,
+                                    "factor_statistics_bins": bins, "factor_statistics_min_cross_section": min_cross_section}),
+             json.dumps(list(horizons))],
             cwd=Path(__file__).resolve().parents[1] / "dbt", text=True, capture_output=True,
-            input=json.dumps({"factors": factors, "prices": list(price_rows), "horizons": horizons or HORIZON_DAYS},
-                             ensure_ascii=False),
+            input=json.dumps({"factors": factors, "prices": prices, "horizons": horizons}, ensure_ascii=False),
             env={**os.environ, "SEMICON_DBT_DATABASE": str(work / "compile.duckdb")},
         )
         if result.returncode:
-            raise RuntimeError(f"Factor return calculation failed:\n{result.stdout}{result.stderr}")
-        return json.loads((work / "forward-returns.json").read_text(encoding="utf-8"))
-
-
-def factor_statistics(attached: list[dict[str, Any]], horizons: dict[str, int], bins: int,
-                      min_cross_section: int) -> tuple[list[dict[str, Any]], list[dict[str, Any]], dict[str, int]]:
-    if not attached:
-        return [], [], dict.fromkeys(("attached_row_count", "factor_count", "test_count",
-                                     "rows_without_start_price", "rows_with_any_forward_return"), 0)
-    with TemporaryDirectory(prefix="factor-statistics-") as temp:
-        work = Path(temp)
-        source, output = work / "derived-input.json", work / "statistics.json"
-        source.write_text(json.dumps({"horizons": list(horizons), "rows": [
-            {key: row[key] for key in ("entity_id", "factor_name", "as_of", "known_at", "age_days", "unit",
-                                     "source_type", "value", "forward_returns", "evidence_ids", "missing_reason")
-             if key in row}
-            for row in attached
-        ]}, ensure_ascii=False), encoding="utf-8")
-        result = subprocess.run(
-            ["uv", "run", "--no-project", "--with", "dbt-duckdb==1.11.0", "dbt", "run",
-             "--profiles-dir", ".", "--target-path", str(work), "--log-path", str(work),
-             "--select", "mart_factor_lab_statistics", "--vars", json.dumps({
-                 "factor_statistics_input": str(source), "factor_statistics_export": str(output),
-                 "factor_statistics_bins": bins, "factor_statistics_min_cross_section": min_cross_section,
-             })],
-            cwd=Path(__file__).resolve().parents[1] / "dbt", text=True, capture_output=True,
-            env={**os.environ, "SEMICON_DBT_DATABASE": str(work / "statistics.duckdb")},
-        )
-        if result.returncode:
-            raise RuntimeError(f"Factor statistics calculation failed:\n{result.stdout}{result.stderr}")
-        rows = json.loads(output.read_text(encoding="utf-8"))
+            raise RuntimeError(f"Factor research calculation failed:\n{result.stdout}{result.stderr}")
+        rows = json.loads((work / "statistics.json").read_text(encoding="utf-8"))
     audit, = (row["record"] for row in rows if row["kind"] == "audit")
     return ([row["record"] for row in rows if row["kind"] == "test"],
             [row["record"] for row in rows if row["kind"] == "normalized"], audit)
@@ -98,8 +75,7 @@ def build_factor_lab(
     min_cross_section: int = 3,
 ) -> dict[str, Any]:
     horizons = horizons or HORIZON_DAYS
-    attached = attach_forward_returns(factor_rows, price_rows, horizons=horizons)
-    tests, normalized, audit = factor_statistics(attached, horizons, bins, min_cross_section)
+    tests, normalized, audit = calculate_factor_statistics(factor_rows, price_rows, horizons, bins, min_cross_section)
     payload = {
         "schema_version": "factor-lab.v1",
         "methodology": {

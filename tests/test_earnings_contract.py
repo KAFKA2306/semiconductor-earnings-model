@@ -131,7 +131,7 @@ class TestBasis:
         assert any(issue["code"] == "DERIVED_METRIC_INPUT_PROVENANCE_INCOMPLETE" for issue in result["issues"])
 
     def test_10k_does_not_auto_label_metrics_gaap(self):
-        item = contract.classify_event(event("10-K"))
+        item, = contract.audit_accounting_basis([event("10-K")])["items"]
         assert item["event_accounting_context"] == "US_GAAP_PRIMARY_FINANCIAL_STATEMENTS_PRESENT"
         assert item["automatic_gaap_metric_use"] is False
         assert item["metric_level_basis_required"] is True

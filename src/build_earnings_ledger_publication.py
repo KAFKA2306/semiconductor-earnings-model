@@ -7,7 +7,7 @@ import os
 import re
 import subprocess
 import sys
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Any
@@ -184,29 +184,6 @@ def iso(dt: datetime) -> str:
     return dt.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
 
 
-def require_source_coverage(registry: dict[str, Any], audit: dict[str, Any]) -> None:
-    sources = registry.get("sources")
-    if not isinstance(sources, list) or not sources:
-        raise RuntimeError("source registry must contain sources")
-    source_ids = [source.get("id") for source in sources]
-    if any(not isinstance(source_id, str) or not source_id for source_id in source_ids) or len(source_ids) != len(set(source_ids)):
-        raise RuntimeError("source registry ids must be unique and non-empty")
-
-    statuses = audit.get("source_status")
-    if not isinstance(statuses, list):
-        raise RuntimeError("audit source_status must be a list")
-    by_source: dict[str, dict[str, Any]] = {}
-    for item in statuses:
-        source_id = item.get("source_id")
-        if source_id in by_source:
-            raise RuntimeError(f"duplicate audit source status: {source_id}")
-        by_source[source_id] = item
-    if set(by_source) != set(source_ids):
-        raise RuntimeError("audit source_status must cover registry sources exactly")
-    if any(item.get("status") == "error" for item in by_source.values()):
-        raise RuntimeError("cannot persist source cursor from failed source collection")
-
-
 def build_source_state(
     registry: dict[str, Any],
     audit: dict[str, Any],
@@ -222,39 +199,39 @@ def build_source_state(
     if not run_at_raw or state.get("last_run_at") != run_at_raw:
         raise RuntimeError("ledger audit/state run binding mismatch")
     run_at = parse_dt(str(run_at_raw))
-    require_source_coverage(registry, audit)
 
-    input_rows = []
+    buckets: dict[str, list[dict[str, Any]]] = {}
     for disposition, rows in (("accepted", accepted), ("rejected", rejected)):
+        validated = buckets[disposition] = []
         for row in rows:
             event_id = row.get("event_id")
             published_at = row.get("published_at")
             if not event_id or not published_at:
                 raise RuntimeError("ledger row missing event_id/published_at")
             published = parse_dt(str(published_at))
-            if published > run_at + timedelta(minutes=5):
-                raise RuntimeError(f"future published_at in ledger row: {event_id}")
             adapter, company_id = row.get("source_adapter"), row.get("company_id")
             if not adapter or not company_id:
                 raise RuntimeError("ledger row missing source_adapter/company_id")
-            input_rows.append({
-                "adapter": adapter,
+            validated.append({
+                "source_adapter": adapter,
                 "company_id": company_id,
                 "event_id": str(event_id),
                 "published_at": iso(published),
-                "disposition": disposition,
             })
     output_sources = []
     with TemporaryDirectory(prefix="earnings-source-state-") as temp:
         work = Path(temp)
         source, output = work / "sources.json", work / "result.json"
         source.write_text(json.dumps({
-            "sources": registry["sources"], "source_status": audit["source_status"], "rows": input_rows,
+            "sources": registry.get("sources"), "source_status": audit.get("source_status"),
+            "ledgers": buckets, "run_at": iso(run_at),
         }), encoding="utf-8")
         _dbt_export("mart_earnings_source_state", work,
                     earnings_source_state_input=str(source), earnings_source_state_export=str(output))
         for item in load_json(output):
             record = item["record"]
+            if item["kind"] == "invalid":
+                raise RuntimeError(record["reason"])
             if item["kind"] == "unmapped":
                 raise RuntimeError(
                     "ledger row cannot be mapped to exactly one source: "
@@ -374,57 +351,35 @@ def parse_coherence_timestamp(value: object, *, field: str) -> datetime:
     return parsed.astimezone(timezone.utc)
 
 
-def coherence_count(value: object) -> dict[str, int | str] | None:
-    return {"value": int(value), "label": str(value)} if isinstance(value, int) else None
-
-
 def audit_run_coherence(ledger: Path = LEDGER) -> dict:
-    issues: list[str] = []
-    artifacts: list[dict] = []
+    inputs: list[dict] = []
     payloads: dict[str, dict] = {}
-
     for name in COHERENCE_ARTIFACTS:
+        item = {"name": name}
+        inputs.append(item)
         path = ledger / name
         if not path.is_file():
-            issues.append(f"MISSING_ARTIFACT:{name}")
+            item["read_issue"] = f"MISSING_ARTIFACT:{name}"
             continue
         try:
-            payload = json.loads(path.read_text(encoding="utf-8"))
+            payload = load_json(path)
         except (OSError, json.JSONDecodeError) as exc:
-            issues.append(f"INVALID_JSON:{name}:{type(exc).__name__}")
+            item["read_issue"] = f"INVALID_JSON:{name}:{type(exc).__name__}"
             continue
         payloads[name] = payload
-
         status = payload.get("status", payload.get("audit_status"))
-        artifact_issues = payload.get("issues", [])
-        schema_version = payload.get("schema_version")
-        if status != "PASS":
-            issues.append(f"NON_PASS_STATUS:{name}:{status}")
-        if not isinstance(artifact_issues, list):
-            issues.append(f"INVALID_ISSUES_FIELD:{name}")
-        elif artifact_issues:
-            issues.append(f"ARTIFACT_HAS_ISSUES:{name}:{len(artifact_issues)}")
-        if not isinstance(schema_version, str) or not schema_version:
-            issues.append(f"MISSING_SCHEMA_VERSION:{name}")
-
-        artifacts.append(
-            {
-                "artifact": name,
-                "schema_version": schema_version,
-                "status": status,
-                "issues_total": len(artifact_issues) if isinstance(artifact_issues, list) else None,
-            }
-        )
+        item.update(status=status, status_label=str(status), issues=payload.get("issues", []),
+                    schema_version=payload.get("schema_version"))
 
     ledger_audit = payloads.get("audit_latest.json")
     publication = payloads.get("publication_latest.json")
-    state: dict[str, Any] = {"run_bound": [], "max_skew_seconds": MAX_RUN_SKEW_SECONDS}
+    state: dict[str, Any] = {"artifacts": inputs, "run_bound": [], "max_skew_seconds": MAX_RUN_SKEW_SECONDS}
     if ledger_audit is not None:
         ledger_run_at_raw = ledger_audit.get("run_at")
         try:
             ledger_run_at = parse_coherence_timestamp(ledger_run_at_raw, field="audit_latest.json.run_at")
         except (TypeError, ValueError) as exc:
-            issues.append(f"INVALID_LEDGER_RUN_AT:{exc}")
+            state["run_at_error"] = f"INVALID_LEDGER_RUN_AT:{exc}"
         else:
             state["ledger_run_at"] = ledger_run_at.isoformat()
             for name in RUN_BOUND:
@@ -440,18 +395,18 @@ def audit_run_coherence(ledger: Path = LEDGER) -> dict:
         if publication is not None:
             source_run_at = publication.get("generated_from_run_at")
             state["publication"] = {
-                "accepted": coherence_count(ledger_audit.get("accepted_events_total")),
-                "source_total": coherence_count(publication.get(
-                    "ledger_accepted_events_total",
-                    publication.get("events_total", publication.get("accepted_events_total")),
-                )),
-                "published": coherence_count(publication.get("accepted_events_total")),
-                "expired": coherence_count(publication.get("expired_events_total", 0)),
+                "accepted": ledger_audit.get("accepted_events_total"),
+                "reported": {key: publication[key] for key in (
+                    "ledger_accepted_events_total", "events_total",
+                    "accepted_events_total", "expired_events_total",
+                ) if key in publication},
                 "ledger_run_at": ledger_run_at_raw if isinstance(ledger_run_at_raw, str) and ledger_run_at_raw else None,
                 "source_run_at": source_run_at if isinstance(source_run_at, str) and source_run_at else None,
             }
 
-    if state["run_bound"] or "publication" in state:
+    issues = [row["read_issue"] for row in inputs] if not payloads else []
+    artifacts = []
+    if payloads:
         with TemporaryDirectory(prefix="earnings-coherence-") as temp:
             work = Path(temp)
             source, output = work / "runs.json", work / "issues.json"
@@ -460,7 +415,11 @@ def audit_run_coherence(ledger: Path = LEDGER) -> dict:
                 "mart_earnings_run_coherence", work,
                 earnings_coherence_input=str(source), earnings_coherence_export=str(output),
             )
-            issues.extend(row["issue"] for row in json.loads(output.read_text(encoding="utf-8")))
+            for row in load_json(output):
+                if row["issue"] is not None:
+                    issues.append(row["issue"])
+                if row["artifact_row"] is not None:
+                    artifacts.append(row["artifact_row"])
 
     return {
         "schema_version": "earnings-run-coherence-audit.v2",

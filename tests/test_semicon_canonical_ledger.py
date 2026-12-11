@@ -3,7 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from src.build_api_v2 import build_project_analysis
-from src.export_google_sheets import GENERATED_TABS, apply_projection, build_projection
+from src.io.api import GENERATED_TABS, apply_projection, build_projection
 from src.ingest_google_sheets import build_import, classify_sheet, persist_import
 from src.infrastructure_ledger import DERIVED_METRICS, dedupe_or_conflict, write_json
 from src.validate_canonical import validate, validate_round_trip, validate_source_round_trip
@@ -62,6 +62,38 @@ def test_null_is_not_zero_and_derived_does_not_enter_canonical(tmp_path: Path):
     assert not any(f["metric"] in DERIVED_METRICS for f in facts)
 
 
+def test_explicit_financial_metric_does_not_read_wide_columns(tmp_path: Path):
+    source = snapshot()
+    source["sheets"] = [{"name": "Financials", "rows": [
+        ["entity_id", "metric", "value", "capex_mm", "currency", "period_start", "period_end",
+         "fiscal_year", "source_url", "source_doc_id", "native_concept"],
+        ["US:AAA", "Net Sales", 12, 45, "USD", "2025-01-01", "2025-12-31",
+         2025, "https://example.com/ir", "ir-1", "Revenue"],
+    ]}]
+    report, payload = build_import(source, root=empty_root(tmp_path))
+    fact, = payload["facts"]
+    assert report["invalid_rows"] == 0
+    assert (fact["metric"], fact["value"], fact["unit"]) == ("revenue", 12, "USD")
+
+
+def test_missing_event_id_preserves_project_and_replays_without_duplication(tmp_path: Path):
+    root = empty_root(tmp_path)
+    source = snapshot()
+    project_sheet = next(sheet for sheet in source["sheets"] if sheet["name"] == "CapEx_Projects")
+    project_sheet["rows"][1][1] = None
+    report, payload = build_import(source, root=root)
+    event, = payload["events"]
+    project, = payload["projects"]
+    assert report["invalid_rows"] == 0
+    assert event["event_id"].startswith("event:")
+    assert project["event_id"] == event["event_id"]
+    assert project["project_id"] == "P1"
+    persist_import(source, payload, root=root)
+    report, replay = build_import(source, root=root)
+    assert report["conflicts"] == 0 and report["invalid_rows"] == 0
+    assert replay["events"] == payload["events"]
+
+
 def test_duplicate_adds_provenance_but_conflict_stops():
     base = {
         "fact_id": "f1", "entity_id": "US:AAA", "metric": "revenue", "value": 100, "unit": "USD_million",
@@ -79,6 +111,8 @@ def test_round_trip_and_validation(tmp_path: Path):
     root = empty_root(tmp_path)
     report, payload = build_import(snapshot(), root=root)
     assert report["conflicts"] == 0 and report["invalid_rows"] == 0
+    facility_source, = payload["facilities"][0]["provenance"]
+    assert (facility_source["sheet_name"], facility_source["source_row"]) == ("Facilities", 2)
     persist_import(snapshot(), payload, root=root)
     build_project_analysis(root)
     projection = build_projection(root)

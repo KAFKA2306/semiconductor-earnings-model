@@ -8,7 +8,7 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
-from src.export_google_sheets import build_projection
+from src.io.api import build_projection
 from src.ingest_google_sheets import DEFAULT_SPREADSHEET_ID, build_import, parse_xlsx_bytes
 from src.infrastructure_ledger import (
     BACKLOG_OBSERVATION_FIELDS,

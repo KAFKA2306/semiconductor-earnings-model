@@ -8,12 +8,33 @@ with eligible as (
         ('sk-hynix','SK hynix','buyer'), ('JP:285A','キオクシア','buyer'),
         ('samsung-electronics','Samsung Electronics','buyer'), ('US:MU','Micron','buyer')
     ) t(entity_id, company, side)
+), source_observations as (
+    select *, coalesce(nand_equipment_revenue_share_pct, nand_new_equipment_sales_share_pct) as nand_revenue_share_pct
+    from {{ ref('stg_infrastructure_ledger__orders_backlog') }}
+), observations as (
+    select * exclude (nand_new_equipment_sales_share_pct, nand_equipment_revenue_share_pct, nand_revenue_share_pct)
+    from source_observations
+    union all
+    select * exclude (nand_new_equipment_sales_share_pct, nand_equipment_revenue_share_pct, nand_revenue_share_pct) replace (
+        record_id || ':nand_calculated' as record_id,
+        'nand' as end_market,
+        (value * nand_revenue_share_pct / 100)::decimal(24, 6) as value,
+        'calculated' as basis,
+        case when nand_equipment_revenue_share_pct is null then
+            'SPE新規装置売上の概算。開示合計×丸め表示のNAND構成比（受注・受注残ではない）'
+            else definition || 'からNAND向け売上を概算。開示合計×丸め表示のNAND構成比（受注・受注残ではない）'
+        end as definition
+    )
+    from source_observations
+    where metric = 'equipment_revenue' and basis = 'reported'
+        and nand_revenue_share_pct between 0 and 100
 ), editions as (
     select *, date_trunc('quarter', period_end)::date as quarter,
-        metric in ('equipment_backlog', 'capex_commitment') as is_balance_metric,
+        metric in ('equipment_backlog', 'capex_commitment') as is_equipment_balance,
+        metric in ('equipment_backlog', 'capex_commitment', 'capital_asset_commitment') as is_balance_metric,
         struct_pack(entity := entity_id, side := side, segment := segment,
             end_market := end_market, frequency := frequency, currency := currency, unit := unit) as reporting_scope
-    from {{ ref('stg_infrastructure_ledger__orders_backlog') }}
+    from observations
     where quality_flag = 'primary_source_extracted'
         and metric is not null and (value is not null or null_reason = 'not_disclosed') and source_url is not null and published_at is not null
         and period_end is not null and definition is not null and source_locator is not null
@@ -49,7 +70,7 @@ with eligible as (
     left join usable annual on o.reporting_scope = annual.reporting_scope
         and o.metric = annual.metric and o.definition = annual.definition and o.quarter = annual.quarter + interval '1 year'
 ), interpreted as (
-    select b.* exclude (reporting_scope),
+    select b.* exclude (reporting_scope, is_equipment_balance),
         b.value::double / display_divisor as display_value,
         b.previous_plan::double / display_divisor as display_previous_plan,
         coalesce(b.is_balance_metric and b.frequency = 'quarter', false) as opening_balance_applicable,
@@ -87,12 +108,13 @@ with eligible as (
         select case when b.currency in ('JPY', 'KRW') then 100 else 1 end as display_divisor
     ) display_scale
 ), latest_quarter as (
-    select max(quarter) as quarter from comparisons where frequency = 'quarter' and value is not null
+    select max(quarter) as quarter from comparisons
+    where frequency = 'quarter' and value is not null and (is_equipment_balance or metric = 'new_orders')
 ), coverage as (
     select e.entity_id, e.company, e.side, l.quarter,
-        count(*) filter (where c.value is not null and c.is_balance_metric) > 0 as observed_balance,
-        count(*) filter (where c.value is not null and c.is_balance_metric and c.end_market = 'nand') > 0 as observed_nand,
-        count(*) filter (where (c.is_balance_metric or c.metric = 'new_orders')
+        count(*) filter (where c.value is not null and c.is_equipment_balance) > 0 as observed_balance,
+        count(*) filter (where c.value is not null and c.is_equipment_balance and c.end_market = 'nand') > 0 as observed_nand,
+        count(*) filter (where (c.is_equipment_balance or c.metric = 'new_orders')
             and c.end_market = 'nand' and c.value is not null and c.previous_quarter is not null) > 0 as comparable_nand
     from eligible e cross join latest_quarter l
     left join comparisons c on c.entity_id = e.entity_id and c.quarter = l.quarter

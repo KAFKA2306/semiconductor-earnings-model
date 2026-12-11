@@ -11,11 +11,59 @@ export function getStaticPaths() {
 const { company } = Astro.props;
 const base = import.meta.env.BASE_URL;
 const facts = [['revenue', '売上高'], ['operating_income', '営業利益']];
+type BreakdownRow = { concept: string; label: string; current: number; prior: number; delta: number;
+  current_source: string; prior_source: string };
+type Breakdown = { fiscal_period: string; currency: 'USD'; unit: 'USD M'; accounting_standard: string; scope: string;
+  current_period: { start: string; end: string }; prior_period: { start: string; end: string };
+  source: { form: '10-Q'; filed: string; accession: string; filing_index_url: string };
+  market_revenue: BreakdownRow[]; segment_operating_income: BreakdownRow[]; data_center_share_of_growth_pct: number | null };
+const breakdowns: Breakdown[] = company.earnings_breakdowns ?? [];
+const million = new Intl.NumberFormat('ja-JP', { maximumFractionDigits: 0 });
+const delta = new Intl.NumberFormat('ja-JP', { signDisplay: 'exceptZero', maximumFractionDigits: 0 });
+
 ---
 <EarningsLayout title={company.name + 'の四半期決算 | 半導体決算'} description={company.name + 'の四半期売上高、営業利益、SEC提出書類。'}>
   <a class="back" href={base + 'earnings/'}>← 企業別決算へ</a>
   <PageHeading title={company.name} detail={company.ticker} description="四半期の売上高・営業利益と、元の提出書類を確認する。" />
   <FinancialStatements companyId={company.id} />
+  {breakdowns.map(b => (
+    <section class="history" aria-labelledby={'breakdown-' + b.source.accession}
+      data-earnings-breakdown={b.source.accession}>
+      <h2 id={'breakdown-' + b.source.accession}>{b.fiscal_period}：どこで売上と営業利益が増えたか</h2>
+      <p class="muted">{b.scope}・{b.accounting_standard}・100万米ドル（{b.unit}）。当期 {b.current_period.start}〜{b.current_period.end}、
+        前年同期 {b.prior_period.start}〜{b.prior_period.end}。用途別売上の前年値は同じ10-Qの組替え後。</p>
+      {b.data_center_share_of_growth_pct !== null && (
+        <p>連結増収の <strong>{b.data_center_share_of_growth_pct.toFixed(1)}%</strong> が Data Center の増収です。これは売上の内訳であり、AIだけの寄与ではありません。</p>
+      )}
+      {([
+        ['用途別売上', b.market_revenue],
+        ['報告セグメント別営業利益と連結への調整', b.segment_operating_income],
+      ] as const).map(([label, rows]) => (
+        <div class="table-panel">
+          <table class="earnings-table">
+            <caption>{label}</caption>
+            <thead><tr>
+              <th scope="col">項目</th><th scope="col" class="num">前年同期</th>
+              <th scope="col" class="num">当期</th><th scope="col" class="num">前年差</th>
+            </tr></thead>
+            <tbody>{rows.map(row => (
+              <tr data-breakdown-concept={row.concept}>
+                <th scope="row" class:list={{ 'breakdown-detail': ['hyperscale', 'acie'].includes(row.concept) }}>{row.label}</th>
+                <td class="num"><a href={row.prior_source}>{million.format(row.prior)}</a></td>
+                <td class="num"><a href={row.current_source}>{million.format(row.current)}</a></td>
+                <td class="num" data-negative={row.delta < 0 || undefined}>{delta.format(row.delta)}</td>
+              </tr>
+            ))}</tbody>
+          </table>
+        </div>
+      ))}
+      <p class="muted">出典：<a href={b.source.filing_index_url}>{b.source.form}（提出 {b.source.filed}、{b.source.accession}）</a>。
+        各数値から提出書類の該当箇所へ移動できます。</p>
+      <p>Data Center は用途区分、Compute &amp; Networking は報告セグメントです。Data Center 単独の営業利益と、
+        特定顧客の設備投資・発注が当期の売上にいくらつながったかは、この開示では確認できません。</p>
+    </section>
+  ))}
+
   {company.quarters.length ? (
     <section class="history" aria-labelledby="history-heading">
       <h2 id="history-heading">四半期の実績</h2>
@@ -58,6 +106,8 @@ const facts = [['revenue', '売上高'], ['operating_income', '営業利益']];
   .back { display: inline-block; margin-bottom: .9rem; }
   .history { margin-top: 1.65rem; }
   .history p { margin: .3rem 0 .8rem; font-size: .9rem; }
+  .breakdown-detail { padding-inline-start: 1.35rem; }
+  .history caption { text-align: left; font-weight: 600; margin-block: .65rem .25rem; }
   .history td small a { display: inline-block; margin-inline-end: .25rem; padding-block: .2rem; }
   @media (max-width: 540px) {
     .history td small time { display: block; }

@@ -1,23 +1,23 @@
 {
   "schema_version": "earnings-ledger-publication.v1",
-  "generated_from_run_at": "2026-12-09T21:11:54.049076Z",
+  "generated_from_run_at": "2026-12-10T21:25:53.057632Z",
   "audit_status": "PASS",
   "accepted_events_total": 1,
-  "ledger_accepted_events_total": 36,
-  "expired_events_total": 35,
-  "rejected_events_total": 819,
+  "ledger_accepted_events_total": 38,
+  "expired_events_total": 37,
+  "rejected_events_total": 829,
   "unsupported_or_disabled_sources": [
     "sk-hynix",
     "samsung-electronics"
   ],
   "events": [
     {
-      "event_id": "065789d0dc10dfd8b5fdf231",
-      "company_id": "synopsys",
-      "company_name": "Synopsys",
-      "document_type": "8-K",
-      "published_at": "2026-12-08T21:19:16Z",
-      "source_url": "https://www.sec.gov/Archives/edgar/data/883241/000119312526491035/0001193125-26-491035-index.html",
+      "event_id": "a7e2fabf1ce4bd988cbef9ec",
+      "company_id": "nvidia",
+      "company_name": "NVIDIA",
+      "document_type": "10-Q",
+      "published_at": "2026-12-09T21:41:29Z",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000101/0001045810-26-000101-index.html",
       "freshness": "PASS"
     }
   ],

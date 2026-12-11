@@ -114,3 +114,152 @@ from ({{ companies }}) company, lateral json_each(
         {% do run_query(query) %}
     {% endfor %}
 {% endmacro %}
+
+{% macro export_google_sheets_tables(source, output, aliases, derived_metrics) %}
+    {% set query %}
+        copy (
+            with fields as (
+                select sheet.key::bigint as sheet, sheet.value->>'name' as sheet_name,
+                    data_row.key::bigint + 2 as source_row, header.key::bigint as column_number,
+                    json_extract_string(header.value, '$') as column_name,
+                    json_extract(data_row.value, '/' || header.key) as cell
+                from read_text('{{ source | replace("'", "''") }}'),
+                    lateral json_each(content::json) sheet,
+                    lateral json_each(sheet.value->'cells') data_row,
+                    lateral json_each(sheet.value->'headers') header
+                where (json_extract_string(header.value, '$')) <> ''
+            ), unique_fields as (
+                select sheet, sheet_name, source_row, column_name, min(column_number) as first_column,
+                    last(cell order by column_number) as cell
+                from fields
+                group by sheet, sheet_name, source_row, column_name
+            ), rows as (
+                select sheet, sheet_name, source_row,
+                    to_json(map(list(column_name order by first_column), list(cell order by first_column))) as row
+                from unique_fields
+                group by sheet, sheet_name, source_row
+                having count(*) filter (where cell is not null and cell <> 'null'::json) > 0
+            ), wide_financials as (
+                select f.sheet, f.source_row,
+                    list(struct_pack(header := f.column_name, metric := a.value->>'$', raw := f.cell)
+                        order by f.first_column) as facts
+                from unique_fields f
+                join rows r using (sheet, source_row)
+                join json_each('{{ aliases | tojson | replace("'", "''") }}'::json) a on a.key = f.column_name
+                where f.sheet_name in ('financials', 'annual_financials', 'latest_capex')
+                    and r.row->>'metric' is null and f.cell is not null and f.cell <> 'null'::json
+                    and not list_contains(from_json('{{ derived_metrics | tojson | replace("'", "''") }}', '["VARCHAR"]'),
+                        a.value->>'$')
+                group by f.sheet, f.source_row
+            )
+            select sheet, source_row, row, facts,
+                coalesce(nullif(row->'company_name', 'null'::json), nullif(row->'security_name', 'null'::json),
+                    row->'name') as company_name,
+                case when sheet_name in ('index_membership', 'us_index_master') then json_object(
+                    'index_name', coalesce(nullif(row->'index_name', 'null'::json), row->'index'),
+                    'security_ticker_or_code', coalesce(nullif(row->'security_ticker_or_code', 'null'::json),
+                        nullif(row->'ticker', 'null'::json), row->'security_code'),
+                    'security_name', row->'security_name',
+                    'source_url', coalesce(nullif(row->'source_url', 'null'::json), nullif(row->'url', 'null'::json),
+                        nullif(row->'original_source_url', 'null'::json), row->'source'),
+                    'verification_status', row->'verification_status'
+                ) end as membership
+            from rows left join wide_financials using (sheet, source_row)
+            order by sheet, source_row
+        ) to '{{ output | replace("'", "''") }}' (format json, array true)
+    {% endset %}
+    {% do run_query(query) %}
+{% endmacro %}
+
+{% macro export_merged_earnings_ledger(source, output) %}
+    {% set query %}
+        copy (
+            with batches as (
+                select batch.key::integer as batch, item.key::bigint as ordinal, item.value as record,
+                    case when json_type(item.value, '$.event_id') = 'VARCHAR' then item.value->>'event_id'
+                         else error('Missing or invalid earnings event_id') end as event_id
+                from read_text('{{ source | replace("'", "''") }}') source,
+                    lateral json_each(content::json) batch, lateral json_each(batch.value) item
+            ), eligible as (
+                select *, batch < 2 as accepted
+                from batches
+                where batch < 3 or not exists (
+                    select 1 from batches prior where prior.batch < 2 and prior.event_id = batches.event_id
+                )
+            ), merged as (
+                select accepted, event_id,
+                    first(record order by batch desc, ordinal desc) as record,
+                    min(row(batch, ordinal)) as first_position
+                from eligible
+                group by accepted, event_id
+            )
+            select coalesce(list(record order by first_position) filter (where accepted), []) as accepted,
+                coalesce(list(record order by first_position) filter (where not accepted), []) as rejected
+            from merged
+        ) to '{{ output | replace("'", "''") }}' (format json, array true)
+    {% endset %}
+    {% do run_query(query) %}
+{% endmacro %}
+
+{% macro edinetdb_canonical_quarter_sources() %}
+    {{ return(['edinet_annual', 'edinet_quarterly', 'quarterly_disclosure']) }}
+{% endmacro %}
+
+{% macro export_revenue_lineage(source, output) %}
+    {% set query %}
+        copy (
+            with input as (
+                select * from read_json('{{ source | replace("'", "''") }}', columns = {
+                    events: 'JSON[]', proofs: 'JSON[]',
+                    metrics: 'STRUCT(key JSON, label VARCHAR, record JSON)[]'})
+            ), events as (
+                select entry->'event_id' as key, entry as event
+                from input, unnest(events) with ordinality e(entry, ordinal)
+                qualify row_number() over (partition by entry->'event_id' order by ordinal desc) = 1
+            ), proofs as (
+                select entry->'event_id' as key, entry as proof
+                from input, unnest(proofs) with ordinality p(entry, ordinal)
+                qualify row_number() over (partition by entry->'event_id' order by ordinal desc) = 1
+            ), metrics as (
+                select entry.*, ordinal - 1 as idx,
+                    row_number() over (partition by entry.key order by ordinal) as occurrence
+                from input, unnest(metrics) with ordinality m(entry, ordinal)
+            ), joined as (
+                select m.*, e.event, p.proof from metrics m
+                left join events e on m.key = e.key left join proofs p on m.key = p.key
+            ), comparable as (
+                select * from joined where key is not null and occurrence = 1 and event is not null
+            ), issues as (
+                select 'DUPLICATE_OR_MISSING_EVENT_ID:' || label as issue
+                from joined where key is null or occurrence > 1
+                union all
+                select 'METRIC_WITHOUT_ACCEPTED_EVENT:' || label
+                from joined where key is not null and occurrence = 1 and event is null
+                union all
+                select unnest(list_transform(list_filter([
+                    case when (event->>'freshness') is distinct from 'PASS' then 'METRIC_EVENT_NOT_FRESH' end,
+                    case when (event->>'source_adapter') is distinct from 'sec_edgar' then 'METRIC_EVENT_NOT_SEC' end,
+                    case when coalesce(event->>'document_type', '') not in ('10-K', '10-Q')
+                        then 'METRIC_EVENT_FORM_NOT_ALLOWED' end,
+                    case when (record->>'metric') is distinct from 'revenue' or (record->>'unit') is distinct from 'USD'
+                        or (record->>'taxonomy') is distinct from 'us-gaap' then 'UNSAFE_METRIC_CONTRACT' end,
+                    case when (proof->>'status') is distinct from 'PASS' then 'MISSING_PASS_EVIDENCE'
+                        when coalesce(proof->'company_id', 'null'::json) <> coalesce(event->'company_id', 'null'::json)
+                          or coalesce(proof->'document_type', 'null'::json) <> coalesce(event->'document_type', 'null'::json)
+                        then 'EVIDENCE_EVENT_MISMATCH' end
+                ], lambda issue: issue is not null), lambda issue: issue || ':' || label))
+                from comparable
+                union all
+                select 'METRIC_EVENT_MISMATCH:' || label || ':' || field
+                from comparable, unnest(['company_id', 'ticker', 'accession_number', 'document_type', 'period_end']) f(field)
+                where coalesce(json_extract(record, '/' || field), 'null'::json) <>
+                    coalesce(json_extract(event, '/' || case when field = 'period_end' then 'report_date' else field end), 'null'::json)
+            )
+            select (select count(*) from metrics) as checked_metrics_total,
+                (select coalesce(list(idx order by idx), []) from comparable) as source_url_indices,
+                coalesce(list(issue), []) as issues
+            from issues
+        ) to '{{ output | replace("'", "''") }}' (format json, array true)
+    {% endset %}
+    {% do run_query(query) %}
+{% endmacro %}

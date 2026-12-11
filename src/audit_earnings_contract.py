@@ -6,6 +6,7 @@ import argparse
 import json
 import os
 import re
+import sys
 import urllib.parse
 from collections import Counter
 from collections.abc import Callable
@@ -47,94 +48,27 @@ CONSENSUS_OUTPUT = LEDGER_DIR / "consensus_separation_audit_latest.json"
 PUBLIC = ROOT / "site" / "public" / "api" / "v1" / "earnings-ledger" / "index.json"
 
 
-def classify_event(row: dict[str, Any]) -> dict[str, Any]:
-    """Classify only what the primary filing type can support without inference.
-
-    This is deliberately an event-level gate, not a metric classifier. Form 10-K and
-    10-Q contain primary US-GAAP financial statements, but other sections can discuss
-    non-GAAP measures. Item 2.02 earnings materials can contain both GAAP and non-GAAP
-    measures under Regulation G. Form 20-F filers may use IFRS as issued by the IASB or
-    US GAAP, so the form alone cannot determine the accounting basis.
-    """
-
-    event_id = str(row.get("event_id") or "")
-    if not event_id:
-        raise ValueError("missing event_id")
-
-    adapter = row.get("source_adapter")
-    document_type = str(row.get("document_type") or "")
-
-    base = {
-        "event_id": event_id,
-        "company_id": row.get("company_id"),
-        "document_type": document_type,
-        "source_adapter": adapter,
-        "metric_level_basis_required": True,
-    }
-
-    if adapter != "sec_edgar":
-        return {
-            **base,
-            "event_accounting_context": "UNVERIFIED_PRIMARY_SOURCE_BASIS",
-            "automatic_gaap_metric_use": False,
-            "reason": "No deterministic accounting-basis rule is implemented for this source adapter.",
-        }
-
-    if document_type in {"10-K", "10-Q"}:
-        return {
-            **base,
-            "event_accounting_context": "US_GAAP_PRIMARY_FINANCIAL_STATEMENTS_PRESENT",
-            "automatic_gaap_metric_use": False,
-            "reason": "The filing contains primary US-GAAP financial statements, but individual extracted metrics still require statement/XBRL provenance before being labeled GAAP.",
-        }
-
-    if document_type in {"8-K", "6-K"}:
-        return {
-            **base,
-            "event_accounting_context": "MIXED_OR_UNVERIFIED_EARNINGS_MATERIAL",
-            "automatic_gaap_metric_use": False,
-            "reason": "Earnings materials may contain both GAAP and non-GAAP measures; classify each metric only from explicit primary-source labeling or reconciliation.",
-        }
-
-    if document_type == "20-F":
-        return {
-            **base,
-            "event_accounting_context": "ACCOUNTING_BASIS_UNVERIFIED_FROM_FORM",
-            "automatic_gaap_metric_use": False,
-            "reason": "Form 20-F alone does not establish whether the financial statements use IFRS as issued by the IASB or US GAAP.",
-        }
-
-    raise ValueError(f"unsupported SEC earnings document_type: {document_type!r}")
-
-
 def audit_accounting_basis(events: list[dict[str, Any]]) -> dict[str, Any]:
-    items: list[dict[str, Any]] = []
-    issues: list[dict[str, Any]] = []
-    seen: set[str] = set()
-
-    for row in events:
-        try:
-            item = classify_event(row)
-        except ValueError as exc:
-            issues.append({"code": "UNCLASSIFIED_ACCOUNTING_BASIS", "event_id": row.get("event_id"), "detail": str(exc)})
-            continue
-
-        event_id = item["event_id"]
-        if event_id in seen:
-            issues.append({"code": "DUPLICATE_ACCOUNTING_BASIS_EVENT", "event_id": event_id})
-            continue
-        seen.add(event_id)
-        items.append(item)
-
-    items.sort(key=lambda item: item["event_id"])
+    """Audit filing-level context separately from metric-level evidence."""
+    with TemporaryDirectory(prefix="earnings-event-basis-") as directory:
+        work = Path(directory)
+        source, output = work / "events.ndjson", work / "report.json"
+        with source.open("w", encoding="utf-8") as stream:
+            for ordinal, event in enumerate(events):
+                document_type = str(event.get("document_type") or "")
+                stream.write(json.dumps({
+                    "ordinal": ordinal, "event_id": str(event.get("event_id") or ""),
+                    "document_type": document_type, "document_repr": repr(document_type), "record": event,
+                }, ensure_ascii=False) + "\n")
+        _export_ledger_model("mart_verified_metric_accounting_basis", work,
+                             event_basis_input=str(source), event_basis_export=str(output))
+        report, = json.loads(output.read_text(encoding="utf-8"))
     return {
         "schema_version": "earnings-accounting-basis-audit.v1",
         "run_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
         "events_total": len(events),
-        "classified_events_total": len(items),
-        "items": items,
-        "issues": issues,
-        "status": "PASS" if not issues else "FAIL",
+        **report,
+        "status": "PASS" if not report["issues"] else "FAIL",
         "contract": "Never infer GAAP/non-GAAP at metric level from filing type alone; explicit primary-source metric provenance is required.",
         "primary_rules": [
             "SEC Regulation G / non-GAAP financial measures",
@@ -143,13 +77,16 @@ def audit_accounting_basis(events: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
-def _export_ledger_model(model: str, work: Path, **variables: str) -> None:
-    if __package__:
-        from .build_earnings_ledger_publication import _dbt_export
-    else:
-        from build_earnings_ledger_publication import _dbt_export
+def _run_dbt_audit(work: Path, *command: str) -> None:
+    if not __package__ and str(ROOT) not in sys.path:
+        sys.path.insert(0, str(ROOT))
+    from src.io.api import run_dbt
 
-    _dbt_export(model, work, **variables)
+    run_dbt(work, *command, stdout=sys.stderr, env={"DBT_SEND_ANONYMOUS_USAGE_STATS": "false"})
+
+
+def _export_ledger_model(model: str, work: Path, **variables: str) -> None:
+    _run_dbt_audit(work, "run", "--select", model, "--vars", json.dumps(variables))
 
 
 def audit_semantic_duplicates(events: list[dict[str, Any]]) -> dict[str, Any]:
@@ -296,32 +233,6 @@ def _artifact_issue(path: str, code: str, detail: str | None = None, event_id: A
     return issue
 
 
-def _metric_basis_item(artifact: str, event_id: str, metric: dict[str, Any]) -> tuple[dict | None, dict | None]:
-    def reject(code: str, detail: str | None = None) -> tuple[None, dict]:
-        return None, _artifact_issue(artifact, code, detail=detail, event_id=event_id)
-
-    item = {"artifact": artifact, "event_id": event_id, "metric": metric["metric"]}
-    if artifact in RAW_METRIC_ARTIFACTS:
-        taxonomy, concept = metric.get("taxonomy"), metric.get("concept")
-        if taxonomy != "us-gaap" or not isinstance(concept, str) or not concept.strip():
-            return reject("RAW_METRIC_NOT_BOUND_TO_US_GAAP_XBRL")
-        declared = metric.get("accounting_basis")
-        if declared not in (None, "us-gaap-xbrl-fact"):
-            return reject("RAW_METRIC_ACCOUNTING_BASIS_CONFLICT", f"unexpected accounting_basis={declared!r}")
-        return {**item, "accounting_basis": "us-gaap-xbrl-fact", "taxonomy": taxonomy, "concept": concept}, None
-
-    if metric.get("accounting_basis") != "derived-non-gaap":
-        return reject("DERIVED_METRIC_MISSING_NON_GAAP_LABEL")
-    inputs = metric.get("inputs")
-    if (not isinstance(inputs, dict) or set(inputs) != {"operating_cash_flow", "capital_expenditures"}
-        or any(not isinstance(source, dict) or source.get("taxonomy") != "us-gaap"
-               or not str(source.get("concept") or "").strip() for source in inputs.values())):
-        return reject("DERIVED_METRIC_INPUT_PROVENANCE_INCOMPLETE")
-    if not str(metric.get("derivation") or "").strip():
-        return reject("DERIVED_METRIC_DERIVATION_MISSING")
-    return {**item, "accounting_basis": "derived-non-gaap", "inputs": sorted(inputs)}, None
-
-
 def audit_metric_basis(payloads: dict[str, dict[str, Any]]) -> dict[str, Any]:
     rows: list[dict[str, Any]] = []
     expected = {**RAW_METRIC_ARTIFACTS, **DERIVED_METRIC_ARTIFACTS}
@@ -349,8 +260,19 @@ def audit_metric_basis(payloads: dict[str, dict[str, Any]]) -> dict[str, Any]:
                 rows.append({"issue": _artifact_issue(artifact, "INVALID_METRIC_IDENTITY",
                     detail=f"expected metric={expected_metric!r}, got {metric_name!r}", event_id=event_id or None)})
                 continue
-            item, issue = _metric_basis_item(artifact, event_id, metric)
-            rows.append({"artifact": artifact, "event_id": event_id, "metric": metric_name, "item": item, "issue": issue})
+            concept = metric.get("concept")
+            inputs = metric.get("inputs")
+            rows.append({
+                "artifact": artifact, "event_id": event_id, "metric": metric_name,
+                "is_raw": artifact in RAW_METRIC_ARTIFACTS, "source": metric,
+                "raw_concept": concept.strip() if isinstance(concept, str) else "",
+                # Preserve the existing text and error formatting at the JSON boundary.
+                "input_concepts": {key: str(value.get("concept") or "").strip()
+                                   for key, value in inputs.items() if isinstance(value, dict)}
+                                   if isinstance(inputs, dict) else {},
+                "derivation": str(metric.get("derivation") or "").strip(),
+                "basis_repr": repr(metric.get("accounting_basis")),
+            })
 
     report: dict[str, Any] = {"metrics_audited_total": 0, "items": [], "issues": []}
     if rows:
@@ -1092,60 +1014,41 @@ def run_event_audit(audit: Callable, output: Path) -> int:
 
 
 def audit_verified_revenue_lineage(events_path: Path, metrics_path: Path, evidence_path: Path) -> dict:
-    events = {row.get("event_id"): row for row in load_ndjson(events_path)}
+    events = load_ndjson(events_path)
     metrics_doc = json.loads(metrics_path.read_text(encoding="utf-8"))
     evidence_doc = json.loads(evidence_path.read_text(encoding="utf-8"))
-    evidence = {row.get("event_id"): row for row in evidence_doc.get("evidence", [])}
-    issues: list[str] = []
-    checked = 0
-
-    if metrics_doc.get("status") != "PASS" or metrics_doc.get("issues"):
-        issues.append("VERIFIED_METRICS_NOT_PASS")
-    if evidence_doc.get("status") != "PASS" or evidence_doc.get("issues"):
-        issues.append("EVIDENCE_NOT_PASS")
-
-    seen: set[str] = set()
-    for metric in metrics_doc.get("metrics", []):
-        checked += 1
-        event_id = metric.get("event_id")
-        if not event_id or event_id in seen:
-            issues.append(f"DUPLICATE_OR_MISSING_EVENT_ID:{event_id}")
-            continue
-        seen.add(event_id)
-        event = events.get(event_id)
-        proof = evidence.get(event_id)
-        if not event:
-            issues.append(f"METRIC_WITHOUT_ACCEPTED_EVENT:{event_id}")
-            continue
-        if event.get("freshness") != "PASS":
-            issues.append(f"METRIC_EVENT_NOT_FRESH:{event_id}")
-        if event.get("source_adapter") != "sec_edgar":
-            issues.append(f"METRIC_EVENT_NOT_SEC:{event_id}")
-        if event.get("document_type") not in {"10-K", "10-Q"}:
-            issues.append(f"METRIC_EVENT_FORM_NOT_ALLOWED:{event_id}")
-        for key in ("company_id", "ticker", "accession_number", "document_type"):
-            if metric.get(key) != event.get(key):
-                issues.append(f"METRIC_EVENT_MISMATCH:{event_id}:{key}")
-        if metric.get("period_end") != event.get("report_date"):
-            issues.append(f"METRIC_EVENT_MISMATCH:{event_id}:period_end")
-        if metric.get("metric") != "revenue" or metric.get("unit") != "USD" or metric.get("taxonomy") != "us-gaap":
-            issues.append(f"UNSAFE_METRIC_CONTRACT:{event_id}")
-        source_url = metric.get("source_url", "")
-        parsed = urlparse(source_url)
+    metrics = metrics_doc.get("metrics", [])
+    issues = {
+        code for document, code in
+        ((metrics_doc, "VERIFIED_METRICS_NOT_PASS"), (evidence_doc, "EVIDENCE_NOT_PASS"))
+        if document.get("status") != "PASS" or document.get("issues")
+    }
+    with TemporaryDirectory(prefix="earnings-revenue-lineage-") as directory:
+        work = Path(directory)
+        source, output = work / "input.json", work / "report.json"
+        source.write_text(json.dumps({
+            "events": events, "proofs": evidence_doc.get("evidence", []),
+            "metrics": [{"key": row.get("event_id") or None, "label": str(row.get("event_id")), "record": row}
+                        for row in metrics],
+        }), encoding="utf-8")
+        _run_dbt_audit(work, "run-operation", "export_revenue_lineage", "--args", json.dumps({
+            "source": str(source), "output": str(output),
+        }))
+        report, = json.loads(output.read_text(encoding="utf-8"))
+    issues.update(report["issues"])
+    for index in report["source_url_indices"]:
+        metric = metrics[index]
+        parsed = urlparse(metric.get("source_url", ""))
         if parsed.scheme != "https" or parsed.netloc != "data.sec.gov" or not parsed.path.startswith("/api/xbrl/companyfacts/CIK"):
-            issues.append(f"NON_PRIMARY_METRIC_SOURCE:{event_id}")
-        if not proof or proof.get("status") != "PASS":
-            issues.append(f"MISSING_PASS_EVIDENCE:{event_id}")
-        elif proof.get("company_id") != event.get("company_id") or proof.get("document_type") != event.get("document_type"):
-            issues.append(f"EVIDENCE_EVENT_MISMATCH:{event_id}")
-
+            issues.add(f"NON_PRIMARY_METRIC_SOURCE:{metric.get('event_id')}")
+    checked = report["checked_metrics_total"]
     if metrics_doc.get("verified_metrics_total") != checked:
-        issues.append("VERIFIED_METRIC_COUNT_MISMATCH")
+        issues.add("VERIFIED_METRIC_COUNT_MISMATCH")
 
     return {
         "schema_version": "verified-revenue-lineage-audit.v1",
         "checked_metrics_total": checked,
-        "issues": sorted(set(issues)),
+        "issues": sorted(issues),
         "status": "PASS" if not issues else "FAIL",
         "contract": "Every persisted SEC revenue metric must trace to the same fresh accepted 10-K/10-Q event and PASS primary-source evidence; mismatches fail closed.",
     }

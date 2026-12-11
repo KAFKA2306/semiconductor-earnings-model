@@ -3,31 +3,56 @@
 {% set export_path = var('ai_infrastructure_view_export', '') %}
 {% set export_query %}
 copy (
-    select json_object(
-        'schema_version', 'ai-infrastructure-view.v2',
-        'comparison_rule', 'Only observations with the same concept_id, unit and compatible period definition may be compared. SEC PaymentsToAcquirePropertyPlantAndEquipment is cash PP&E and is not interchangeable with company-reported total CapEx.',
-        'observations', coalesce(list(record order by ordinal) filter (where kind = 'observation'), [])
-    ) as publication, first(record) filter (where kind = 'coverage') as coverage
-    from {% raw %}{{ this }}{% endraw %}
+    with outputs as (
+        select json_object(
+            'schema_version', 'ai-infrastructure-view.v2',
+            'comparison_rule', 'Only observations with the same concept_id, unit and compatible period definition may be compared. SEC PaymentsToAcquirePropertyPlantAndEquipment is cash PP&E and is not interchangeable with company-reported total CapEx.',
+            'observations', coalesce(list(record order by ordinal) filter (where kind = 'observation'), [])
+        ) as publication, first(record) filter (where kind = 'coverage') as coverage
+        from {% raw %}{{ this }}{% endraw %}
+    )
+    select publication, case
+        when (coverage->>'company_count')::integer < 10
+            or not list_has_all((coverage->'domains')::varchar[], ['compute', 'memory', 'network', 'power'])
+        then error(format('coverage incomplete: companies={}, domains=[{}]',
+            coverage->>'company_count',
+            coalesce(array_to_string(list_transform((coverage->'domains')::varchar[], lambda d: '''' || d || ''''), ', '), '')))
+        else coverage end as coverage
+    from outputs
 ) to '{{ export_path | replace("'", "''") }}' (format json, array true)
 {% endset %}
 {{ config(post_hook=[
     export_query
 ] if export_path else []) }}
 
-with input as (
+with documents as (
     {% if manual_path and regulatory_path %}
-    select e.value as record from read_text('{{ manual_path | replace("'", "''") }}'),
-        lateral json_each(content::json->'observations') e
+    select 0 as source_ordinal, content::json as document
+    from read_text('{{ manual_path | replace("'", "''") }}')
     union all
-    select e.value as record from read_text('{{ regulatory_path | replace("'", "''") }}'),
-        lateral json_each(content::json->'observations') e
+    select 1, content::json
+    from read_text('{{ regulatory_path | replace("'", "''") }}')
     {% else %}
-    select null::json as record where false
+    select null::integer as source_ordinal, null::json as document where false
     {% endif %}
+), input as (
+    select source_ordinal, entry.id as source_row, entry.value as record
+    from documents, lateral json_each(
+        case when json_type(document, '$.observations') = 'ARRAY' then document->'observations'
+             else error('AI infrastructure input requires an observations array') end
+    ) entry
 ), observations as (
-    select record, record->>'entity' as company, record->>'period_end' as period_end,
-        record->>'concept_id' as concept, record->>'id' as id, record->>'value_type' as value_type,
+    select record, source_ordinal, source_row,
+        record->>'entity' as company, record->>'period_end' as period_end,
+        record->>'concept_id' as concept, record->>'value_type' as value_type,
+        case when json_type(record, '$.id') = 'VARCHAR' then record->>'id' end as id,
+        case
+            when record->>'sec_concept' = 'PaymentsToAcquirePropertyPlantAndEquipment'
+                and concept is distinct from 'cash_paid_for_property_plant_equipment'
+                then id || ': SEC cash PP&E must not use a total-capex concept'
+            when concept = 'capital_expenditures' and record->>'source_tier' = 'primary_regulatory'
+                then id || ': primary regulatory cash-flow fact cannot be total CapEx'
+        end as issue,
         case concept
             when 'data_center_compute_revenue' then 'compute'
             when 'data_center_networking_revenue' then 'network'
@@ -40,7 +65,11 @@ with input as (
 ), domains as (
     select domain, count(*) as observations from observations group by domain
 ), coverage as (
-    select json_object(
+    select case
+        when count(id) <> count(*) then error('AI infrastructure observation id is missing or not a string')
+        when count(distinct id) <> count(*) then error('duplicate AI infrastructure observation id')
+        when count(issue) > 0 then error(first(issue order by source_ordinal, source_row) filter (where issue is not null))
+        else json_object(
         'observation_count', count(*),
         'company_count', count(distinct company),
         'companies', coalesce(list(distinct company order by company), []),
@@ -51,7 +80,7 @@ with input as (
         'domains', (select coalesce(list(domain order by domain), []) from domains),
         'domain_counts', (select coalesce(to_json(map(list(domain order by domain), list(observations order by domain))),
             '{}'::json) from domains)
-    ) as record
+    ) end as record
     from observations
 )
 select 'observation' as kind, row_number() over (order by period_end, company, concept, id) as ordinal, record

@@ -311,7 +311,10 @@ def validate_provenance(record: dict[str, Any]) -> list[str]:
     return errors
 
 
-BACKLOG_NUMERIC_FIELDS = ("value", "new_orders_gross", "backlog_consumed", "cancellations", "fx_scope_adjustment")
+BACKLOG_NUMERIC_FIELDS = (
+    "value", "new_orders_gross", "backlog_consumed", "cancellations", "fx_scope_adjustment",
+    "nand_new_equipment_sales_share_pct", "nand_equipment_revenue_share_pct",
+)
 BACKLOG_OBSERVATION_FIELDS = (
     "company", "side", "metric", "end_market", "frequency", "period_start", "period_end",
     "published_at", "unit", "basis", "definition", "source_locator", *BACKLOG_NUMERIC_FIELDS,

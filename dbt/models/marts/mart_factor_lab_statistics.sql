@@ -6,7 +6,9 @@
 ] if output else []) }}
 
 with input as (
-    {% if path %}
+    {% if var('factor_statistics_in_memory', false) %}
+    select doc from factor_statistics_input
+    {% elif path %}
     select content::json as doc from read_text('{{ path | replace("'", "''") }}')
     {% else %}
     select '{}'::json as doc

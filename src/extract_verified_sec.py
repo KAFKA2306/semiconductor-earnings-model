@@ -155,7 +155,7 @@ STANDARD_CONTRACTS = {
 
 
 def standard_result(
-    event: dict[str, Any], payload: dict[str, Any], result: dict[str, Any], metric: str,
+    event: dict[str, Any], result: dict[str, Any],
 ) -> tuple[dict[str, Any] | None, list[dict[str, Any]]]:
     event_id = str(event["event_id"])
     accession = str(event["accession_number"])
@@ -167,47 +167,14 @@ def standard_result(
         if code == "NO_MATCHING_REVENUE_DURATION":
             issue["document_type"] = form
         return None, [issue]
-    chosen = result["fact"]
-    source_url = SEC_COMPANYFACTS_URL.format(cik=int(event["cik"]))
-    source = payload.get("_canonical_source") if metric == "revenue" else None
-    if not isinstance(source, dict):
-        source = {"kind": "api", "source": "SEC Company Facts API", "source_url": source_url}
-    details = {
-        "event_id": event_id,
-        "company_id": event.get("company_id"),
-        "ticker": event.get("ticker"),
-    }
-    if metric == "revenue":
-        details["cik"] = int(event["cik"])
-    details.update({
-        "accession_number": accession,
-        "period_end": str(event["report_date"]),
-        "document_type": form,
-        "metric": "inventory_net" if metric == "inventory" else metric,
-        "value": chosen["val"],
-        "unit": "USD",
-        "taxonomy": "us-gaap",
-        "concept": chosen["tag"],
-        "frame": chosen.get("frame"),
-        "fiscal_year": chosen.get("fy"),
-        "fiscal_period": chosen.get("fp"),
-        "filed": chosen.get("filed"),
-        "source": source["source"],
-        "source_url": source["source_url"],
-    })
-    if metric == "revenue":
-        details["source_kind"] = source["kind"]
-    details["verification"] = "exact accession + exact form + exact period end + USD + " + (
-        "standard us-gaap taxonomy" if metric == "revenue" else "us-gaap InventoryNet"
-    )
-    return details, []
+    return result["record"], []
 
 
 def extract_single_standard(event: dict[str, Any], payload: dict[str, Any], metric: str):
     row, issues = sec_event_input(event, payload, metric)
     if row is None:
         return None, issues
-    return standard_result(event, payload, derive_sec_facts({0: row}, metric=metric)[0], metric)
+    return standard_result(event, derive_sec_facts({0: row}, metric=metric)[0])
 
 
 def extract_event_revenue(event: dict[str, Any], payload: dict[str, Any]):
@@ -224,7 +191,7 @@ def audit_standard(events: list[dict[str, Any]], payloads_by_cik: dict[int, dict
     for result in derive_sec_facts(inputs, metric=metric):
         ordinal = result["ordinal"]
         event = events[ordinal]
-        fact, issues = standard_result(event, payloads_by_cik[int(event["cik"])], result, metric)
+        fact, issues = standard_result(event, result)
         if issues:
             issues_by_event[ordinal] = issues
         else:
@@ -239,38 +206,6 @@ def audit_standard(events: list[dict[str, Any]], payloads_by_cik: dict[int, dict
         "issues": issues,
         "status": "PASS" if not issues else "FAIL",
         "contract": STANDARD_CONTRACTS[metric],
-    }
-
-
-def audit_capex(events: list[dict[str, Any]], payloads_by_cik: dict[int, dict[str, Any]], now: datetime) -> dict[str, Any]:
-    now = now.astimezone(timezone.utc)
-    inputs, issues_by_event, eligible, stale = collect_sec_inputs(events, payloads_by_cik, now, metric="capex")
-    metrics = []
-    for result in derive_sec_facts(inputs, metric="capex"):
-        ordinal = result["ordinal"]
-        event = events[ordinal]
-        if code := result["issue_code"]:
-            issue = {
-                "code": code, "event_id": str(event["event_id"]),
-                "accession_number": str(event["accession_number"]),
-            }
-            if code == "AMBIGUOUS_STANDARD_CAPEX_FACT":
-                issue["facts"] = ordered_signatures(result["signatures"])
-            issues_by_event[ordinal] = [issue]
-        else:
-            metrics.append(result["record"])
-    issues = [issue for ordinal in sorted(issues_by_event) for issue in issues_by_event[ordinal]]
-    return {
-        "schema_version": "verified-sec-capex.v1",
-        "run_at": iso(now),
-        "freshness_gate_hours": FRESHNESS_HOURS,
-        "eligible_events_total": eligible,
-        "stale_events_skipped_total": stale,
-        "verified_metrics_total": len(metrics),
-        "metrics": metrics,
-        "issues": issues,
-        "status": "PASS" if not issues else "FAIL",
-        "contract": "Only live <=24h SEC 10-K/10-Q us-gaap PaymentsToAcquirePropertyPlantAndEquipment facts matching exact accession, form, period end, one unambiguous duration and USD are persisted. Missing, stale, future, malformed or conflicting values never become metrics.",
     }
 
 
@@ -359,11 +294,14 @@ def sec_event_input(event: dict[str, Any], payload: dict[str, Any], metric: str)
     tags = tag_sets.get(metric, (CAPEX_CONCEPT,))
     row = {"accession": accession, "report_date": period_end, "form": form,
            "facts": sec_facts(payload, tags, metric)}
-    if metric in {"capex", "fcf"}:
-        row["evidence"] = {
-            "event_id": event_id, "company_id": event.get("company_id"), "ticker": event.get("ticker"),
-            "source_url": SEC_COMPANYFACTS_URL.format(cik=int(event["cik"])),
-        }
+    cik = int(event["cik"])
+    source = payload.get("_canonical_source") if metric == "revenue" else None
+    if not isinstance(source, dict):
+        source = {"kind": "api", "source": "SEC Company Facts API", "source_url": SEC_COMPANYFACTS_URL.format(cik=cik)}
+    row["evidence"] = {
+        "event_id": event_id, "company_id": event.get("company_id"), "ticker": event.get("ticker"),
+        "cik": cik, "source": source,
+    }
     if metric == "fcf":
         row["ocf_facts"] = sec_facts(payload, (OCF_CONCEPT,), metric)
     return row, []
@@ -407,34 +345,29 @@ def collect_sec_inputs(
     return inputs, issues_by_event, eligible, stale
 
 
-def audit_fcf(events: list[dict[str, Any]], payloads_by_cik: dict[int, dict[str, Any]], now: datetime) -> dict[str, Any]:
+DURATION_CONTRACTS = {
+    "capex": "Only live <=24h SEC 10-K/10-Q us-gaap PaymentsToAcquirePropertyPlantAndEquipment facts matching exact accession, form, period end, one unambiguous duration and USD are persisted. Missing, stale, future, malformed or conflicting values never become metrics.",
+    "fcf": "FCF is a derived non-GAAP metric. Persist it only when live <=24h SEC 10-K/10-Q Company Facts provides one unambiguous USD us-gaap operating-cash-flow fact and one unambiguous USD us-gaap PP&E acquisition fact for the exact same accession, form, period start and period end. Missing, stale, future, malformed, mismatched or conflicting inputs never become metrics.",
+}
+
+
+def audit_durations(events: list[dict[str, Any]], payloads_by_cik: dict[int, dict[str, Any]],
+                    now: datetime, *, metric: str) -> dict[str, Any]:
     now = now.astimezone(timezone.utc)
-    inputs, issues_by_event, eligible, stale = collect_sec_inputs(events, payloads_by_cik, now, metric="fcf")
+    inputs, issues_by_event, eligible, stale = collect_sec_inputs(events, payloads_by_cik, now, metric=metric)
     metrics = []
-    for result in derive_sec_facts(inputs, metric="fcf"):
-        ordinal = result["ordinal"]
-        event = events[ordinal]
-        context = {"event_id": str(event["event_id"]), "accession_number": str(event["accession_number"])}
-        failures = []
-        for leg, concept in (("ocf", OCF_CONCEPT), ("capex", CAPEX_CONCEPT)):
-            if code := result[f"{leg}_issue"]:
-                issue = {"code": code, **context, "concept": concept}
-                if code == "AMBIGUOUS_FCF_INPUT_FACT":
-                    issue["facts"] = ordered_signatures(result[f"{leg}_signatures"])
-                failures.append(issue)
-        if code := result["period_issue"]:
-            issue = {"code": code, **context}
-            if code == "FCF_INPUT_PERIOD_MISMATCH":
-                issue["operating_cash_flow_period"] = {k: result["ocf"][k] for k in ("start", "end")}
-                issue["capex_period"] = {k: result["capex"][k] for k in ("start", "end")}
-            failures.append(issue)
-        if failures:
-            issues_by_event[ordinal] = failures
+    for result in derive_sec_facts(inputs, metric=metric):
+        if failures := result["issues"]:
+            for issue in failures:
+                if "facts" in issue:
+                    # Keep exact JSON numeric ordering, including integers above 2**53.
+                    issue["facts"] = ordered_signatures(issue["facts"])
+            issues_by_event[result["ordinal"]] = failures
         else:
             metrics.append(result["record"])
     issues = [issue for ordinal in sorted(issues_by_event) for issue in issues_by_event[ordinal]]
     return {
-        "schema_version": "verified-sec-fcf.v1",
+        "schema_version": f"verified-sec-{metric}.v1",
         "run_at": iso(now),
         "freshness_gate_hours": FRESHNESS_HOURS,
         "eligible_events_total": eligible,
@@ -443,8 +376,16 @@ def audit_fcf(events: list[dict[str, Any]], payloads_by_cik: dict[int, dict[str,
         "metrics": metrics,
         "issues": issues,
         "status": "PASS" if not issues else "FAIL",
-        "contract": "FCF is a derived non-GAAP metric. Persist it only when live <=24h SEC 10-K/10-Q Company Facts provides one unambiguous USD us-gaap operating-cash-flow fact and one unambiguous USD us-gaap PP&E acquisition fact for the exact same accession, form, period start and period end. Missing, stale, future, malformed, mismatched or conflicting inputs never become metrics.",
+        "contract": DURATION_CONTRACTS[metric],
     }
+
+
+def audit_capex(events: list[dict[str, Any]], payloads_by_cik: dict[int, dict[str, Any]], now: datetime) -> dict[str, Any]:
+    return audit_durations(events, payloads_by_cik, now, metric="capex")
+
+
+def audit_fcf(events: list[dict[str, Any]], payloads_by_cik: dict[int, dict[str, Any]], now: datetime) -> dict[str, Any]:
+    return audit_durations(events, payloads_by_cik, now, metric="fcf")
 
 
 def main() -> int:

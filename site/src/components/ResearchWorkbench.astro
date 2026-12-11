@@ -8,18 +8,8 @@ const { view = 'projects' } = Astro.props;
 const cwd = process.cwd();
 const root = cwd.endsWith('site') ? path.resolve(cwd, '..') : cwd;
 const read = (p) => JSON.parse(fs.readFileSync(path.join(root, p), 'utf8'));
-const readOptional = (p, fallback) => {
-  const file = path.join(root, p);
-  return fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : fallback;
-};
 const base = import.meta.env.BASE_URL;
 const buildSha = import.meta.env.PUBLIC_BUILD_SHA || 'local';
-
-const entitiesDoc = read('site/public/api/v2/entities/index.json');
-const projectsDoc = read('site/public/api/v2/projects/index.json');
-const eventsDoc = read('site/public/api/v2/events/index.json');
-const facilitiesDoc = read('site/public/api/v2/facilities/index.json');
-const financialDoc = readOptional('site/public/api/v3/financial-database/index.json', {entities:[],views:{latest_actuals:[]},audit:{counts:{}}});
 
 const projection = read('site/public/data/workbench-projection.json');
 const summary = projection.find(row => row.kind === 'workbench_summary')?.record;
@@ -30,12 +20,12 @@ const equipmentScopes = projection.filter(row => row.kind === 'equipment_order_s
 const equipmentBreadth = projection.filter(row => row.kind === 'equipment_order_breadth').map(row => row.record);
 const equipmentMetrics = {
   equipment_backlog: '装置受注残', reported_backlog: '会社公表の受注残（製品・サービス）', new_orders: '新規受注', equipment_revenue: '装置売上', rpo: '残存履行義務（RPO）',
-  capex_commitment: '設備投資契約残', capex_cash: '設備投資支出',
+  capex_commitment: '設備投資契約残', capital_asset_commitment: '有形・無形資産の取得契約残', capex_cash: '設備投資支出',
   capex_plan: '設備投資計画', billings: '装置販売額',
 };
 const equipmentFrequency = { quarter: '四半期', half_year: '半期', annual: '通期' };
 const equipmentSides = { supplier: '装置メーカー', buyer: '半導体メーカー', industry: '業界統計' };
-const equipmentMarket = { compound_semiconductors: '化合物半導体', assembly: '後工程', nand: 'NAND', unknown: '用途内訳なし' };
+const equipmentMarket = { all: '全用途', compound_semiconductors: '化合物半導体', assembly: '後工程', nand: 'NAND', unknown: '用途内訳なし' };
 const equipmentInterpretation = {
   balance_down_cash_up: '残高減・支出増。内訳未収録・減少要因不明',
   backlog_movement_unreconciled: '要因内訳なし',
@@ -51,30 +41,22 @@ const equipmentComparison = {
 const equipmentBasis = { reported: '開示値', calculated: '算定値', guidance: '会社予想' };
 const activityProjection = projection.filter(row => row.kind === 'activity');
 
-const entities = entitiesDoc.entities || [];
-const projects = projectsDoc.projects || [];
-const events = eventsDoc.events || [];
-const facilities = facilitiesDoc.facilities || [];
-const projectedRows = (kind, sourceRows) => {
+const projectedRows = (kind, expectedCount) => {
   const rows = projection.filter(row => row.kind === kind);
-  if (rows.length !== sourceRows.length) throw new Error('Incomplete dbt workbench projection: ' + kind);
-  return rows.map(({record}) => ({...record.row, raw: sourceRows[record.order]}));
+  if (expectedCount !== null && rows.length !== expectedCount) throw new Error('Incomplete dbt workbench projection: ' + kind);
+  return rows.map(({record}) => ({...record.row, raw: record.raw}));
 };
-const projectRows = projectedRows('project_row', projects);
-const evidenceRows = projectedRows('evidence_row', events);
-const companyRows = projectedRows('company_row', entities);
+const projectRows = projectedRows('project_row', summary.projects);
+const evidenceRows = projectedRows('evidence_row', summary.events);
+const companyRows = projectedRows('company_row', summary.entities);
 
 const capacityRows = projection.filter(row => row.kind === 'capacity_project').map(({id, record}) => {
   const row = projectRows[record.order];
   if (!row || row.id !== id) throw new Error('Unknown dbt capacity project: ' + id);
   return row;
 });
-const facilityRows = projection.filter(row => row.kind === 'facility_row')
-  .map(({record}) => ({...record.row, raw: facilities[record.order]}));
-
-const financialActuals = financialDoc.views?.latest_actuals || [];
-const financialRows = projection.filter(row => row.kind === 'financial_row')
-  .map(({record}) => ({...record.row, raw: financialActuals[record.order]}));
+const facilityRows = projectedRows('facility_row', summary.facilities);
+const financialRows = projectedRows('financial_row', null);
 if (activityProjection.length !== evidenceRows.length) throw new Error('Incomplete dbt activity projection');
 const activityRows = activityProjection.map(({id, record}) => {
   const row = evidenceRows[record.source_order];
@@ -211,7 +193,7 @@ const hrefFor = (key) => base + key + '/';
     {view === 'capacity' && (
       <section class="wb-grid-panel" id="equipment-orders" aria-labelledby="equipment-orders-heading">
         <h2 id="equipment-orders-heading">製造装置の受注残と設備投資</h2>
-        <p>期末残高・新規受注・支出は別系列。RPOは商業上の受注残ではない。設備支出・装置売上を納入消化とみなさない。開示された内訳がそろう場合だけ残高変動を照合する。</p>
+        <p>期末残高・新規受注・支出は別系列。RPOは商業上の受注残ではない。設備支出・装置売上を納入消化とみなさない。有形・無形資産の合算は設備投資契約残の社数に含めない。開示された内訳がそろう場合だけ残高変動を照合する。</p>
         <p><a href={base + 'api/v2/orders-backlog/index.json'}>受注・契約残の既存API（原データ）</a>：{summary.backlog}件。件数は残高ではない。</p>
         {equipmentScopes.map((scope) => (
           <p>{equipmentSides[scope.side]}：四半期末残高 {scope.observed}／{scope.targets}社

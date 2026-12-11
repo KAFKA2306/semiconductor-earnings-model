@@ -54,8 +54,21 @@ select ordinal, row_number() over (order by entity, metric, observed_date, sourc
         and ordinal >= {{ 'null' if first_new is none else first_new | int }}) over () as new_sia_count
 from merged
 {% else %}
+, sia_sales as (
+    select try_cast(observed_date as date) as day, try_cast(record->>'value' as double) as value
+    from merged
+    where entity = 'WORLD:semiconductors' and metric = 'monthly_sales_usd_bn_3mma'
+      and source_id = 'sia_wsts_monthly_sales'
+)
 select *, row_number() over (
     partition by series order by observed_date desc, entity, metric, source_id, ordinal
 ) = 1 as is_latest
-from merged
+from merged as m
+where m.series <> 'WORLD:semiconductors::monthly_sales_mom_pct'
+    or exists (
+        select 1 from sia_sales as c
+        join sia_sales as p on p.day = c.day - interval '1 month'
+        where c.day = try_cast(m.observed_date as date) and p.value <> 0
+          and abs(try_cast(m.record->>'value' as double) - (c.value / p.value - 1) * 100) < 0.00000001
+    )
 {% endif %}

@@ -25,7 +25,7 @@
 
 1. **取得**。一次資料・許諾済みのデータから、粒度、期間、単位、観測方法、出典を保存する。[取得元](data-sources.md)
 2. **変換**。dbtで実績・会社予想・市場予想・推計を分ける。欠測は欠損値、競合は根拠付きで保持する。[計算の意味](methodology.md)
-3. **配布**。公開条件を満たした結果を配る。決算の読み取りは `DataPlatformService` を経由してREST・CLI・[MCP](mcp.md)へ渡す。インフラの派生結果は `data/derived/` に置き、`src/build_api_v2.py` と `src/export_google_sheets.py` が配布する。[品質と訂正](data-quality.md)
+3. **配布**。公開条件を満たした結果を配る。決算の読み取りは `DataPlatformService` を経由してREST・CLI・[MCP](mcp.md)へ渡す。インフラの派生結果は `data/derived/` に置き、`src/build_api_v2.py` と `src.io.api google-sheets` が配布する。[品質と訂正](data-quality.md)
 
 dbtの実行は `mise run dbt`、設計仕様と台帳の生成は `mise run docs`。[開発手順](development.md)
 
