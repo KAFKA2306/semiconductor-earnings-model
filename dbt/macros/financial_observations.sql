@@ -195,6 +195,9 @@ from ({{ companies }}) company, lateral json_each(
                     'orders_received', coalesce(nullif(row->'orders_received', 'null'::json), row->'orders'),
                     'order_backlog', coalesce(nullif(row->'order_backlog', 'null'::json), row->'backlog')
                 )) else row end as row, facts,
+                coalesce(identity.explicit_id, case when identity.prefix is not null then identity.ticker end)
+                    as entity_value,
+                case when identity.explicit_id is null then coalesce(identity.prefix, '') else '' end as entity_prefix,
                 case when sheet_name = 'capacity_metrics' then
                     not regexp_matches(lower(replace(coalesce(row->>'metric', ''), chr(304), 'i' || chr(775))),
                         'utilization|yield|allocation')
@@ -217,6 +220,17 @@ from ({{ companies }}) company, lateral json_each(
                 ) end as membership
             from rows left join financials using (sheet, source_row)
             left join project_events using (sheet, source_row)
+            cross join lateral (
+                select coalesce(nullif(rows.row->'entity_id', 'null'::json),
+                        nullif(rows.row->'issuer_id', 'null'::json), nullif(rows.row->'company_id', 'null'::json))
+                        as explicit_id,
+                    coalesce(nullif(rows.row->'ticker', 'null'::json), nullif(rows.row->'security_ticker_or_code', 'null'::json),
+                        nullif(rows.row->'security_code', 'null'::json), nullif(rows.row->'code', 'null'::json)) as ticker,
+                    case
+                        when upper(rows.row->>'country') in ('JP', 'JAPAN') then 'JP:'
+                        when upper(rows.row->>'country') in ('US', 'USA', 'UNITED STATES') then 'US:'
+                    end as prefix
+            ) identity
             order by sheet, source_row
         ) to '{{ output | replace("'", "''") }}' (format json, array true)
     {% endset %}
