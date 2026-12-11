@@ -152,6 +152,52 @@ jobs:
             pattern = re.escape(pattern).replace(r"\*\*/", "(?:.*/)?").replace(r"\*\*", ".*").replace(r"\*", "[^/]*").replace(r"\?", "[^/]")
             return re.fullmatch(pattern, item) is not None
 
+        WORKFLOW = ".github/workflows/hf-bucket-smoke.yml"
+        CI_SAFETY = {"actions-safety", "dependency-vuln", "secret-guard", "secret-scan-gitleaks"}
+        LOCAL_JOBS = {
+            "data-platform-standard": {"data-platform-standard"},
+            "design-check": {"design-check"},
+            "pages-build": {"design-check", "pages"},
+        }
+
+        def job_blocks(text):
+            header, marker, body = text.partition("\njobs:\n")
+            keys = list(re.finditer(r"^  ([a-z][a-z0-9-]*):[ \t]*$", body, re.MULTILINE))
+            if not marker or not keys or keys[0].start() != 0 or re.search(r"^[^ \n#]", body, re.MULTILINE):
+                return None
+            names = [match[1] for match in keys]
+            if len(set(names)) != len(names):
+                return None
+            return header, {name: body[match.start():end] for name, match, end in zip(
+                names, keys, [m.start() for m in keys[1:]] + [len(body)], strict=True
+            )}
+
+        def local_workflow_checks(event):
+            # Only narrow known read-only validation job edits. Routing, permissions at
+            # workflow scope, deploy or unfamiliar structure keep ordinary broad coverage.
+            pr = event["pull_request"]
+            base, head = pr["base"]["sha"], pr["head"]["sha"]
+            merge_base = subprocess.run(["git", "merge-base", base, head], capture_output=True, text=True)
+            if merge_base.returncode:
+                return None
+            versions = []
+            for rev in (merge_base.stdout.strip(), head):
+                blob = subprocess.run(["git", "show", f"{rev}:{WORKFLOW}"], capture_output=True, text=True)
+                if blob.returncode or (blocks := job_blocks(blob.stdout)) is None:
+                    return None
+                versions.append(blocks)
+            (old_header, old), (new_header, new) = versions
+            if old_header != new_header or old.keys() != new.keys():
+                return None
+            touched = {key for key in old if old[key] != new[key]}
+            if not touched or not touched <= LOCAL_JOBS.keys():
+                return None
+            marker = "\n    steps:\n"
+            if any(marker not in old[key] or marker not in new[key]
+                   or old[key].split(marker, 1)[0] != new[key].split(marker, 1)[0] for key in touched):
+                return None  # A job's permissions or dependency graph changed; keep broad checks.
+            return CI_SAFETY | set().union(*(LOCAL_JOBS[key] for key in touched))
+
         def changed(event, name):
             if name == "pull_request":
                 pr = event["pull_request"]
@@ -197,8 +243,10 @@ jobs:
         tag = ref.removeprefix("refs/tags/") if ref.startswith("refs/tags/") else ""
         changes = changed(event, name)
         task = event.get("inputs", {}).get("task") or "hf-bucket-smoke"
+        checks = local_workflow_checks(event) if name == "pull_request" and changes and WORKFLOW in changes else None
+        ordinary_changes = [path for path in changes if path != WORKFLOW] if checks is not None else changes
         routes = {
-            key: applies(rule, event, name, branch, tag, changes, task, key)
+            key: applies(rule, event, name, branch, tag, changes if checks and key in checks else ordinary_changes, task, key)
             for key, rule in json.loads(os.environ["ROUTES"]).items()
         }
         if name != "pull_request" and ref == "refs/heads/main" and routes["market-positioning-update"]:

@@ -1,9 +1,27 @@
 {
   "schema_version": "verified-metric-accounting-basis-audit.v1",
-  "run_at": "2026-12-11T04:27:22.996487Z",
+  "run_at": "2026-12-11T23:21:49.156423Z",
   "artifacts_expected_total": 4,
-  "metrics_audited_total": 30,
+  "metrics_audited_total": 34,
   "items": [
+    {
+      "artifact": "verified_capex_latest.json",
+      "event_id": "8bc8397931119b3beec389e7",
+      "metric": "capital_expenditures",
+      "accounting_basis": "us-gaap-xbrl-fact",
+      "taxonomy": "us-gaap",
+      "concept": "PaymentsToAcquirePropertyPlantAndEquipment"
+    },
+    {
+      "artifact": "verified_fcf_latest.json",
+      "event_id": "8bc8397931119b3beec389e7",
+      "metric": "free_cash_flow",
+      "accounting_basis": "derived-non-gaap",
+      "inputs": [
+        "capital_expenditures",
+        "operating_cash_flow"
+      ]
+    },
     {
       "artifact": "verified_inventory_latest.json",
       "event_id": "110d99434de9ce74bdd7a88d",
@@ -71,6 +89,14 @@
     {
       "artifact": "verified_inventory_latest.json",
       "event_id": "893c606bb5169a68452985f2",
+      "metric": "inventory_net",
+      "accounting_basis": "us-gaap-xbrl-fact",
+      "taxonomy": "us-gaap",
+      "concept": "InventoryNet"
+    },
+    {
+      "artifact": "verified_inventory_latest.json",
+      "event_id": "8bc8397931119b3beec389e7",
       "metric": "inventory_net",
       "accounting_basis": "us-gaap-xbrl-fact",
       "taxonomy": "us-gaap",
@@ -191,6 +217,14 @@
     {
       "artifact": "verified_revenue_latest.json",
       "event_id": "893c606bb5169a68452985f2",
+      "metric": "revenue",
+      "accounting_basis": "us-gaap-xbrl-fact",
+      "taxonomy": "us-gaap",
+      "concept": "RevenueFromContractWithCustomerExcludingAssessedTax"
+    },
+    {
+      "artifact": "verified_revenue_latest.json",
+      "event_id": "8bc8397931119b3beec389e7",
       "metric": "revenue",
       "accounting_basis": "us-gaap-xbrl-fact",
       "taxonomy": "us-gaap",
