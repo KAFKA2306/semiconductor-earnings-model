@@ -43,6 +43,7 @@ from src.io.api import run_dbt
 
 DEFAULT_SPREADSHEET_ID = "1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ"
 ROOT = Path(__file__).resolve().parents[1]
+ProjectEventRow = tuple[int, dict[str, Any], str | None, bool, bool, bool]
 
 SHEET_CLASSIFICATION = {
     "readme": "metadata",
@@ -454,9 +455,9 @@ def _make_fact(entity_id: str | None, metric: str, value: Any, unit: Any, period
     }
 
 
-def _event_and_project_records(name: str, rows: list[tuple[int, dict[str, Any], str | None, bool]], snapshot: dict[str, Any], invalid: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+def _event_and_project_records(name: str, rows: list[ProjectEventRow], snapshot: dict[str, Any], invalid: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     events, projects = [], []
-    for source_row, row, event_type, is_project in rows:
+    for source_row, row, event_type, is_project, emit_event, emit_project in rows:
         entity_id = _entity_id(row)
         if entity_id is None or event_type is None:
             invalid.append({"sheet": name, "row": source_row, "errors": ["missing entity_id or recognized event_type"], "record": row})
@@ -478,14 +479,15 @@ def _event_and_project_records(name: str, rows: list[tuple[int, dict[str, Any], 
             "quality_flag": _get(row, "quality_flag") or "imported_unverified",
             "provenance": [provenance],
         }
-        events.append(event)
+        if emit_event:
+            events.append(event)
 
         if is_project:
             project_id = str(_get(row, "project_id") or event_id.replace("event:", "project:"))
             low = coerce_number(_get(row, "amount_low_local_mm", "capex_plan_low", "capex_plan"))
             high = coerce_number(_get(row, "amount_high_local_mm", "capex_plan_high", "capex_plan"))
             currency = _get(row, "currency")
-            projects.append({
+            project = {
                 "project_id": project_id, "event_id": event_id, "event_type": event_type,
                 "entity_id": entity_id, "project_name": _get(row, "project_name", "project") or event_id,
                 "product": _get(row, "product", "business_or_process"), "technology": _get(row, "technology"),
@@ -507,7 +509,9 @@ def _event_and_project_records(name: str, rows: list[tuple[int, dict[str, Any], 
                 "debt": coerce_number(_get(row, "debt")), "customer_deposit": coerce_number(_get(row, "customer_deposit", "prepayment")),
                 "status": event["status"], "source_system": source_system, "source_doc_id": source_doc_id,
                 "source_url": source_url, "quality_flag": event["quality_flag"], "provenance": [provenance],
-            })
+            }
+            if emit_project:
+                projects.append(project)
     return events, projects
 
 
@@ -739,7 +743,7 @@ def _backlog_records(name: str, rows: list[tuple[int, dict[str, Any]]], snapshot
 def _workbook_tables(sheets: list[dict[str, Any]]) -> tuple[
     dict[int, list[tuple[int, dict[str, Any]]]], dict[tuple[int, int], dict[str, Any]],
     dict[int, dict[int, list[dict[str, Any]]]],
-    dict[int, list[tuple[int, dict[str, Any], str | None, bool]]],
+    dict[int, list[ProjectEventRow]],
 ]:
     tables = []
     for sheet in sheets:
@@ -765,12 +769,13 @@ def _workbook_tables(sheets: list[dict[str, Any]]) -> tuple[
     rows: dict[int, list[tuple[int, dict[str, Any]]]] = defaultdict(list)
     memberships: dict[tuple[int, int], dict[str, Any]] = {}
     wide_facts: dict[int, dict[int, list[dict[str, Any]]]] = defaultdict(dict)
-    project_events: dict[int, list[tuple[int, dict[str, Any], str | None, bool]]] = defaultdict(list)
+    project_events: dict[int, list[ProjectEventRow]] = defaultdict(list)
     for item in items:
         sheet, source_row, row = item["sheet"], item["source_row"], item["row"]
         rows[sheet].append((source_row, row))
         if event := item["project_event"]:
-            project_events[sheet].append((source_row, row, event["event_type"], event["is_project"]))
+            project_events[sheet].append((source_row, row, event["event_type"], event["is_project"],
+                                          event["emit_event"], event["emit_project"]))
         if facts := item["facts"]:
             wide_facts[sheet][source_row] = facts
         if membership := item["membership"]:
@@ -787,10 +792,6 @@ def build_import(snapshot: dict[str, Any], *, root: Path = ROOT) -> tuple[dict[s
     conflicts: list[dict[str, Any]] = []
     sheets = snapshot.get("sheets") or []
     table_rows, membership_rows, financial_rows, project_events = _workbook_tables(sheets)
-    has_project_lifecycle = any(
-        normalize_header(sheet.get("name", "")) == "project_lifecycle"
-        for sheet in sheets
-    )
 
     legacy = load_json(root / "data/primary/entities.json", {"entities": []}) or {"entities": []}
     registry_existing = load_json(root / "data/registry/entities.json", {"entities": []}) or {"entities": []}
@@ -862,22 +863,10 @@ def build_import(snapshot: dict[str, Any], *, root: Path = ROOT) -> tuple[dict[s
                 entities_by_id[entity_id] = _merge_entities(current, shell, conflicts)
         elif normalized in {"financials", "annual_financials", "latest_capex"}:
             facts.extend(_fact_records(name, rows, financial_rows.get(sheet_index, {}), snapshot, invalid))
-        elif normalized in {"capex_events", "capex_plans", "project_capex"}:
+        elif normalized in {"capex_events", "capex_plans", "project_capex", "capex_projects", "project_lifecycle"}:
             e, p = _event_and_project_records(name, project_events.get(sheet_index, []), snapshot, invalid)
             events.extend(e)
             projects.extend(p)
-        elif normalized == "capex_projects":
-            # In regenerated canonical views, CapEx_Projects owns project state
-            # only when a dedicated Project_Lifecycle tab is present. Legacy
-            # workbooks without that tab still use CapEx_Projects as the shared
-            # event+project source.
-            e, p = _event_and_project_records(name, project_events.get(sheet_index, []), snapshot, invalid)
-            if not has_project_lifecycle:
-                events.extend(e)
-            projects.extend(p)
-        elif normalized == "project_lifecycle":
-            e, _ = _event_and_project_records(name, project_events.get(sheet_index, []), snapshot, invalid)
-            events.extend(e)
         elif normalized == "facilities":
             facilities.extend(_facility_records(name, rows, snapshot, invalid))
         elif normalized in {"demand_commitments", "customer_commitments"}:
