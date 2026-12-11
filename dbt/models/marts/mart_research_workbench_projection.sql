@@ -376,7 +376,8 @@ with canonical_rows as (
             case kind when 'project_row' then 0 when 'evidence_row' then 1 else 2 end,
             (record->>'order')::bigint),
         'source_kind', kind,
-        'source_order', (record->>'order')::bigint
+        'source_order', (record->>'order')::bigint,
+        'row_ref', kind || ':' || id
     ) as record
     from (
         select kind, id, record from disclosure_workbench
@@ -429,10 +430,11 @@ select 'company' as kind, id, record from company_records
 union all
 select 'company_row', id, record from company_workbench
 union all
-select 'activity', id, json_object('change_type', change_type, 'order', activity_order, 'source_order', source_order)
+select 'activity', id, json_object('change_type', change_type, 'order', activity_order, 'source_order', source_order,
+    'row_ref', 'evidence_row:' || id)
 from classified
 union all
-select 'capacity_project', d.id, json_object('order', (d.record->>'order')::bigint)
+select 'capacity_project', d.id, json_object('order', (d.record->>'order')::bigint, 'row_ref', 'project_row:' || d.id)
 from disclosure_workbench d
 where d.kind = 'project_row'
   and exists (

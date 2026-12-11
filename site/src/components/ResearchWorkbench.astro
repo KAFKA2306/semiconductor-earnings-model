@@ -39,39 +39,39 @@ const equipmentComparison = {
   not_collected: '比較期未収録', not_disclosed: '当期未開示', previous_not_disclosed: '比較期未開示', zero_base: '比較期ゼロ（増減率算出不可）', comparable: '比較可能',
 };
 const equipmentBasis = { reported: '開示値', calculated: '算定値', guidance: '会社予想' };
-const activityProjection = projection.filter(row => row.kind === 'activity');
-
-const projectedRows = (kind, expectedCount) => {
-  const rows = projection.filter(row => row.kind === kind);
-  if (expectedCount !== null && rows.length !== expectedCount) throw new Error('Incomplete dbt workbench projection: ' + kind);
-  return rows.map(({record}) => ({...record.row, raw: record.raw}));
+const projected = (kind) => projection.filter(row => row.kind === kind);
+const viewSources = new Map();
+const projectedRows = (kind, expectedCount = null) => {
+  const entries = projected(kind);
+  if (expectedCount !== null && entries.length !== expectedCount) throw new Error('Incomplete dbt workbench projection: ' + kind);
+  return entries.map(({id, record}) => {
+    const row = {...record.row, raw: record.raw};
+    const key = kind + ':' + id;
+    if (row.id !== id || viewSources.has(key)) throw new Error('Invalid dbt workbench row: ' + key);
+    viewSources.set(key, row);
+    return row;
+  });
 };
+const viewSourceKinds = {capacity_project: 'project_row', activity: 'evidence_row'};
+const resolveView = (kind, entries, expectedCount = null) => {
+  if (expectedCount !== null && entries.length !== expectedCount) throw new Error('Incomplete dbt workbench projection: ' + kind);
+  return entries.map(({id, record}) => {
+    const sourceKind = viewSourceKinds[kind] ?? record.source_kind;
+    const row = viewSources.get(record.row_ref);
+    if (!row || record.row_ref !== sourceKind + ':' + id) throw new Error('Invalid dbt workbench reference: ' + kind + ':' + id);
+    return kind === 'activity' ? {...row, change_type: record.change_type} : row;
+  });
+};
+
 const projectRows = projectedRows('project_row', summary.projects);
 const evidenceRows = projectedRows('evidence_row', summary.events);
 const companyRows = projectedRows('company_row', summary.entities);
-
-const capacityRows = projection.filter(row => row.kind === 'capacity_project').map(({id, record}) => {
-  const row = projectRows[record.order];
-  if (!row || row.id !== id) throw new Error('Unknown dbt capacity project: ' + id);
-  return row;
-});
 const facilityRows = projectedRows('facility_row', summary.facilities);
-const financialRows = projectedRows('financial_row', null);
-if (activityProjection.length !== evidenceRows.length) throw new Error('Incomplete dbt activity projection');
-const activityRows = activityProjection.map(({id, record}) => {
-  const row = evidenceRows[record.source_order];
-  if (!row || row.id !== id) throw new Error('Unknown dbt activity: ' + id);
-  return {...row, change_type: record.change_type};
-});
-const qualitySources = {project_row: projectRows, evidence_row: evidenceRows, facility_row: facilityRows};
-const qualityProjection = projection.filter(row => row.kind === 'quality_row');
-if (qualityProjection.length !== projectRows.length + evidenceRows.length + facilityRows.length)
-  throw new Error('Incomplete dbt quality projection');
-const qualityRows = qualityProjection.map(({id, record}) => {
-  const row = qualitySources[record.source_kind]?.[record.source_order];
-  if (!row || row.id !== id) throw new Error('Unknown dbt quality row: ' + id);
-  return row;
-});
+const financialRows = projectedRows('financial_row');
+const capacityRows = resolveView('capacity_project', projected('capacity_project'));
+const activityProjection = projected('activity');
+const activityRows = resolveView('activity', activityProjection, evidenceRows.length);
+const qualityRows = resolveView('quality_row', projected('quality_row'), projectRows.length + evidenceRows.length + facilityRows.length);
 const columns = {
   projects: [
     {key:'select',label:'',width:34},{key:'company',label:'Company'},{key:'project_name',label:'Project'},
