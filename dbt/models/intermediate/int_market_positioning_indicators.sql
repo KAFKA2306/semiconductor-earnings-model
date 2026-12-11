@@ -9,12 +9,12 @@ with candidates as (
 {% endif %}
 ), input as (
     select candidates.* replace (
-        {% if var('market_merge_source', false) %}s.source_order as ordinal, {% endif %}
+        {% if var('market_positioning_in_memory', false) %}s.source_order as ordinal, {% endif %}
         coalesce(
         try_strptime(day, ['%Y-%m-%d', '%Y%m%d', '%Y/%m/%d'])::date::varchar,
         error('unsupported date: ' || day)) as day)
     from candidates
-    {% if var('market_merge_source', false) %}
+    {% if var('market_positioning_in_memory', false) %}
     join market_source_selection s using (ordinal)
     {% endif %}
     where value is not null and ((entity like 'JPX:%' and metric in ('margin_long_balance_shares', 'margin_short_balance_shares',

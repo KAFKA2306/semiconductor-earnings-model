@@ -13,7 +13,7 @@ copy (
 {{ config(post_hook=[publication] if output else []) }}
 
 with incoming as (
-{% if var('market_merge_source', false) %}
+{% if var('market_positioning_in_memory', false) %}
     select (j.value->>'ordinal')::bigint as ordinal, j.value->>'entity' as entity,
         j.value->>'metric' as metric, j.value->>'observed_date' as observed_date,
         j.value->>'source_id' as source_id
@@ -47,7 +47,7 @@ with incoming as (
         partition by entity, metric, observed_date, source_id order by ordinal desc
     ) = 1
 )
-{% if var('market_merge_source', false) %}
+{% if var('market_positioning_in_memory', false) %}
 {% set first_new = var('market_first_new_ordinal', none) %}
 select ordinal, row_number() over (order by entity, metric, observed_date, source_id) as source_order,
     count(*) filter (where source_id = 'sia_wsts_monthly_sales'

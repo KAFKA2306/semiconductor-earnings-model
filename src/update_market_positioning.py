@@ -247,8 +247,7 @@ def parse_sia_monthly_sales(text: str, *, source_url: str, fetched_at: str) -> l
 
 
 def calculate_market_positioning(
-    observations: Sequence[Mapping[str, Any]], *, fetched_at: str, merge_source: bool,
-    first_new_ordinal: int | None = None,
+    observations: Sequence[Mapping[str, Any]], *, fetched_at: str, first_new_ordinal: int,
 ) -> tuple[list[Mapping[str, Any]], list[dict[str, Any]], int]:
     candidates = [
         {"entity": item.get("entity"), "metric": item.get("metric"),
@@ -266,40 +265,31 @@ import duckdb
 from dbt.cli.main import dbtRunner
 
 work = pathlib.Path(sys.argv[1])
-merge_source = sys.argv[2] == "1"
-models = ["int_market_positioning_indicators"]
-if merge_source:
-    models.append("int_market_positioning_publication")
 compiled = dbtRunner().invoke(["--quiet", "compile", "--profiles-dir", ".",
     "--target-path", str(work), "--log-path", str(work),
-    "--vars", json.dumps({"market_positioning_in_memory": True, "market_merge_source": merge_source,
-        "market_first_new_ordinal": json.loads(sys.argv[3])}),
-    "--select", *models])
+    "--vars", json.dumps({"market_positioning_in_memory": True,
+        "market_first_new_ordinal": int(sys.argv[2])}),
+    "--select", "int_market_positioning_indicators", "int_market_positioning_publication"])
 if not compiled.success:
     raise RuntimeError("dbt could not compile market positioning indicators")
 query, = work.glob("compiled/*/models/intermediate/int_market_positioning_indicators.sql")
 with duckdb.connect(":memory:", config={"temp_directory": ""}) as db:
     db.execute("create temporary table market_positioning_input as select ?::json as doc", [sys.stdin.read()])
-    indices = []
-    new_sia_count = 0
-    if merge_source:
-        publication, = work.glob("compiled/*/models/intermediate/int_market_positioning_publication.sql")
-        selection = publication.read_text(encoding="utf-8").strip().removesuffix(";")
-        db.execute("create temporary table market_source_selection as " + selection)
-        selected = db.execute(
-            "select ordinal, new_sia_count from market_source_selection order by source_order"
-        ).fetchall()
-        indices = [row[0] for row in selected]
-        if selected:
-            new_sia_count = selected[0][1]
+    publication, = work.glob("compiled/*/models/intermediate/int_market_positioning_publication.sql")
+    selection = publication.read_text(encoding="utf-8").strip().removesuffix(";")
+    db.execute("create temporary table market_source_selection as " + selection)
+    selected = db.execute(
+        "select ordinal, new_sia_count from market_source_selection order by source_order"
+    ).fetchall()
     results = db.execute(query.read_text(encoding="utf-8")).fetchone()[0]
     print("\\n__MARKET_INDICATORS_JSON__")
-    print(json.dumps({"indices": indices, "rows": json.loads(results), "new_sia_count": new_sia_count}))
+    print(json.dumps({"indices": [row[0] for row in selected], "rows": json.loads(results),
+    "new_sia_count": selected[0][1] if selected else 0}))
 """
     with TemporaryDirectory(prefix="market-positioning-") as temp:
         root = Path(temp)
         result = subprocess.run(
-            ["uv", "run", "--no-project", "--with", "dbt-duckdb==1.11.0", "python", "-c", script, str(root), "1" if merge_source else "0", json.dumps(first_new_ordinal)],
+            ["uv", "run", "--no-project", "--with", "dbt-duckdb==1.11.0", "python", "-c", script, str(root), str(first_new_ordinal)],
             cwd=Path(__file__).resolve().parents[1] / "dbt", text=True, capture_output=True,
             input=json.dumps(candidates, ensure_ascii=False),
             env={**os.environ, "SEMICON_DBT_DATABASE": str(root / "compile.duckdb")},
@@ -320,10 +310,6 @@ with duckdb.connect(":memory:", config={"temp_directory": ""}) as db:
             row["frequency"], "derived",
         ))
     return [observations[i] for i in computed["indices"]], output_rows, computed["new_sia_count"]
-
-
-def build_derived_observations(observations: Sequence[Mapping[str, Any]], *, fetched_at: str) -> list[dict[str, Any]]:
-    return calculate_market_positioning(observations, fetched_at=fetched_at, merge_source=False)[1]
 
 
 def merge_public_observations(observations: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
@@ -735,7 +721,7 @@ def main() -> int:
         item for item in existing if item.get("source_id") == "derived_market_positioning"
     ]
     source_for_calculation, new_derived, new_sia_count = calculate_market_positioning(
-        [*existing_source, *all_new], fetched_at=fetched_at, merge_source=True,
+        [*existing_source, *all_new], fetched_at=fetched_at,
         first_new_ordinal=len(existing_source),
     )
     sia_state = next(state for state in states if state["source"] == "sia_wsts")
