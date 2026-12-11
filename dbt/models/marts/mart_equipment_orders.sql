@@ -5,6 +5,7 @@ with eligible as (
         ('JP:8035','東京エレクトロン','supplier'), ('JP:7735','SCREEN','supplier'),
         ('JP:6857','アドバンテスト','supplier'), ('JP:6146','ディスコ','supplier'),
         ('DE:AIXA','AIXTRON','supplier'), ('NL:BESI','Besi','supplier'), ('HK:0522','ASMPT','supplier'), ('US:ACLS','Axcelis','supplier'),
+        ('JP:6266','タツモ','supplier'),
         ('sk-hynix','SK hynix','buyer'), ('JP:285A','キオクシア','buyer'),
         ('samsung-electronics','Samsung Electronics','buyer'), ('US:MU','Micron','buyer')
     ) t(entity_id, company, side)
