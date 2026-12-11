@@ -97,19 +97,6 @@ FINANCIAL_METRIC_ALIASES = {
     "cash": "cash", "cash_mm": "cash", "debt": "debt", "debt_mm": "debt",
 }
 
-EVENT_TYPE_MAP = {
-    "expansion": "capacity_expansion", "capacity expansion": "capacity_expansion",
-    "capacity_expansion": "capacity_expansion", "new factory": "new_factory",
-    "new_factory": "new_factory", "production start": "production_start",
-    "production_start": "production_start", "qualification": "qualification",
-    "long term agreement": "long_term_agreement", "long-term agreement": "long_term_agreement",
-    "lta": "long_term_agreement", "customer commitment": "customer_commitment",
-    "customer_commitment": "customer_commitment", "prepayment": "prepayment",
-    "delay": "delay", "annual capex guidance": "capex_plan",
-    "committed capex": "capex_plan", "capex plan": "capex_plan", "capex_plan": "capex_plan",
-    "capex avoidance": "capex_avoidance", "capex_avoidance": "capex_avoidance",
-}
-
 
 def classify_sheet(name: str, headers: list[Any] | None = None) -> str:
     normalized = normalize_header(name)
@@ -467,21 +454,10 @@ def _make_fact(entity_id: str | None, metric: str, value: Any, unit: Any, period
     }
 
 
-def _standard_event_type(value: Any) -> str | None:
-    if value is None:
-        return None
-    text = str(value).strip().lower()
-    mapped = EVENT_TYPE_MAP.get(text, normalize_header(text))
-    return mapped if mapped in CANONICAL_EVENT_TYPES else None
-
-
-def _event_and_project_records(name: str, rows: list[tuple[int, dict[str, Any]]], snapshot: dict[str, Any], invalid: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+def _event_and_project_records(name: str, rows: list[tuple[int, dict[str, Any], str | None, bool]], snapshot: dict[str, Any], invalid: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     events, projects = [], []
-    for source_row, row in rows:
+    for source_row, row, event_type, is_project in rows:
         entity_id = _entity_id(row)
-        event_type = _standard_event_type(_get(row, "event_type", "type"))
-        if event_type is None and normalize_header(name) in {"capex_plans", "project_capex", "capex_events"}:
-            event_type = "capex_plan"
         if entity_id is None or event_type is None:
             invalid.append({"sheet": name, "row": source_row, "errors": ["missing entity_id or recognized event_type"], "record": row})
             continue
@@ -504,7 +480,7 @@ def _event_and_project_records(name: str, rows: list[tuple[int, dict[str, Any]]]
         }
         events.append(event)
 
-        if event_type in {"capex_plan", "capacity_expansion", "new_factory", "capex_avoidance", "production_start"}:
+        if is_project:
             project_id = str(_get(row, "project_id") or event_id.replace("event:", "project:"))
             low = coerce_number(_get(row, "amount_low_local_mm", "capex_plan_low", "capex_plan"))
             high = coerce_number(_get(row, "amount_high_local_mm", "capex_plan_high", "capex_plan"))
@@ -763,6 +739,7 @@ def _backlog_records(name: str, rows: list[tuple[int, dict[str, Any]]], snapshot
 def _workbook_tables(sheets: list[dict[str, Any]]) -> tuple[
     dict[int, list[tuple[int, dict[str, Any]]]], dict[tuple[int, int], dict[str, Any]],
     dict[int, dict[int, list[dict[str, Any]]]],
+    dict[int, list[tuple[int, dict[str, Any], str | None, bool]]],
 ]:
     tables = []
     for sheet in sheets:
@@ -773,23 +750,27 @@ def _workbook_tables(sheets: list[dict[str, Any]]) -> tuple[
             "cells": [[blank_to_none(value) for value in row] for row in raw[1:]],
         })
     if not any(table["cells"] for table in tables):
-        return {}, {}, {}
+        return {}, {}, {}, {}
     with TemporaryDirectory(prefix="sheets-tables-") as temp:
         work = Path(temp)
         source, output = work / "workbook.json", work / "tables.json"
         source.write_text(json.dumps(tables, ensure_ascii=False), encoding="utf-8")
         run_dbt(work, "run-operation", "export_google_sheets_tables", "--args",
                 json.dumps({"source": str(source), "output": str(output),
-                            "aliases": FINANCIAL_METRIC_ALIASES, "derived_metrics": sorted(DERIVED_METRICS)}),
+                            "aliases": FINANCIAL_METRIC_ALIASES, "derived_metrics": sorted(DERIVED_METRICS),
+                            "event_types": sorted(CANONICAL_EVENT_TYPES)}),
                 stdout=sys.stderr,
                 env={"DBT_SEND_ANONYMOUS_USAGE_STATS": "false"})
         items = json.loads(output.read_text(encoding="utf-8"))
     rows: dict[int, list[tuple[int, dict[str, Any]]]] = defaultdict(list)
     memberships: dict[tuple[int, int], dict[str, Any]] = {}
     wide_facts: dict[int, dict[int, list[dict[str, Any]]]] = defaultdict(dict)
+    project_events: dict[int, list[tuple[int, dict[str, Any], str | None, bool]]] = defaultdict(list)
     for item in items:
         sheet, source_row, row = item["sheet"], item["source_row"], item["row"]
         rows[sheet].append((source_row, row))
+        if event := item["project_event"]:
+            project_events[sheet].append((source_row, row, event["event_type"], event["is_project"]))
         if facts := item["facts"]:
             wide_facts[sheet][source_row] = facts
         if membership := item["membership"]:
@@ -798,14 +779,14 @@ def _workbook_tables(sheets: list[dict[str, Any]]) -> tuple[
                 "company_name": item["company_name"],
                 "membership": membership,
             }
-    return rows, memberships, wide_facts
+    return rows, memberships, wide_facts, project_events
 
 
 def build_import(snapshot: dict[str, Any], *, root: Path = ROOT) -> tuple[dict[str, Any], dict[str, Any]]:
     invalid: list[dict[str, Any]] = []
     conflicts: list[dict[str, Any]] = []
     sheets = snapshot.get("sheets") or []
-    table_rows, membership_rows, financial_rows = _workbook_tables(sheets)
+    table_rows, membership_rows, financial_rows, project_events = _workbook_tables(sheets)
     has_project_lifecycle = any(
         normalize_header(sheet.get("name", "")) == "project_lifecycle"
         for sheet in sheets
@@ -882,7 +863,7 @@ def build_import(snapshot: dict[str, Any], *, root: Path = ROOT) -> tuple[dict[s
         elif normalized in {"financials", "annual_financials", "latest_capex"}:
             facts.extend(_fact_records(name, rows, financial_rows.get(sheet_index, {}), snapshot, invalid))
         elif normalized in {"capex_events", "capex_plans", "project_capex"}:
-            e, p = _event_and_project_records(name, rows, snapshot, invalid)
+            e, p = _event_and_project_records(name, project_events.get(sheet_index, []), snapshot, invalid)
             events.extend(e)
             projects.extend(p)
         elif normalized == "capex_projects":
@@ -890,12 +871,12 @@ def build_import(snapshot: dict[str, Any], *, root: Path = ROOT) -> tuple[dict[s
             # only when a dedicated Project_Lifecycle tab is present. Legacy
             # workbooks without that tab still use CapEx_Projects as the shared
             # event+project source.
-            e, p = _event_and_project_records(name, rows, snapshot, invalid)
+            e, p = _event_and_project_records(name, project_events.get(sheet_index, []), snapshot, invalid)
             if not has_project_lifecycle:
                 events.extend(e)
             projects.extend(p)
         elif normalized == "project_lifecycle":
-            e, _ = _event_and_project_records(name, rows, snapshot, invalid)
+            e, _ = _event_and_project_records(name, project_events.get(sheet_index, []), snapshot, invalid)
             events.extend(e)
         elif normalized == "facilities":
             facilities.extend(_facility_records(name, rows, snapshot, invalid))
