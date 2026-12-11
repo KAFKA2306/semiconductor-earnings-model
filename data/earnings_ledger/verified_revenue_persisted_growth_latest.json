@@ -1,8 +1,8 @@
 {
   "schema_version": "verified-revenue-persisted-growth.v1",
-  "run_at": "2026-12-11T04:26:18.455591Z",
-  "eligible_metrics_total": 15,
-  "calculated_growth_total": 24,
+  "run_at": "2026-12-11T23:20:41.310736Z",
+  "eligible_metrics_total": 16,
+  "calculated_growth_total": 25,
   "growth": [
     {
       "event_id": "eaf7cce59f6f7acaabe282cc",
@@ -483,6 +483,26 @@
       "actuals_ledger": "data/earnings_ledger/verified_revenue_actuals.ndjson",
       "verification": "current and prior values were joined from the persisted verified revenue actual ledger; this comparator performs no network access",
       "yoy_percent": 103.2137
+    },
+    {
+      "event_id": "8bc8397931119b3beec389e7",
+      "company_id": "applied-materials",
+      "ticker": "AMAT",
+      "metric": "revenue",
+      "growth_type": "YoY",
+      "current_value": 34446000000,
+      "prior_value": 28368000000,
+      "unit": "USD",
+      "current_period_start": "2025-10-27",
+      "current_period_end": "2026-10-25",
+      "prior_period_start": "2024-10-28",
+      "prior_period_end": "2025-10-26",
+      "taxonomy": "us-gaap",
+      "concept": "RevenueFromContractWithCustomerExcludingAssessedTax",
+      "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000006951.json",
+      "actuals_ledger": "data/earnings_ledger/verified_revenue_actuals.ndjson",
+      "verification": "current and prior values were joined from the persisted verified revenue actual ledger; this comparator performs no network access",
+      "yoy_percent": 21.4255
     }
   ],
   "not_calculated": [
@@ -513,6 +533,11 @@
     },
     {
       "event_id": "9c5d305ebf216a7c1a6c5b8f",
+      "growth_type": "QoQ",
+      "reason": "CURRENT_FACT_NOT_STANDALONE_QUARTER"
+    },
+    {
+      "event_id": "8bc8397931119b3beec389e7",
       "growth_type": "QoQ",
       "reason": "CURRENT_FACT_NOT_STANDALONE_QUARTER"
     }
