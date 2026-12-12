@@ -59,6 +59,7 @@ tags:
 ### データを再利用する
 
 - [AI需要の月次データ](https://kafka2306.github.io/semiconductor-earnings-model/data/ai-demand-monthly.json)：OpenAIの売上と年換算、OpenRouterの利用量と推計支出、モデル別の観測を別系列で収録。 `ai_capability_observations` にはAnthropicのAECI、推定された年間上昇幅、2028年末のシナリオ別到達ケース割合を収録。期間日は公表スナップショット日（2026年12月10日、初回指数の測定版は12月4日）であり、予測対象日ではない。シナリオ割合は発生確率や半導体需要・株価の予測ではない。指数、利用量、設備投資、財務は別系列として比較する。
+  - `ai_investment_bridge`：5年間の条件付き試算。AECI上昇→過去のタスク時間換算→仮定した仕事量弾力性→計算支出（仕事量×仕事当たり計算量÷1ドル当たり計算能力）→半導体売上（支出×ハードウェア比率の変化×供給者取り分の変化）→利益・EPS（純利益率・非AI利益・株数）→指数価格（EPS倍率×PER倍率）を計算する。NASDAQ-100のAI関連利益は半導体支出と同一視せず独立入力とする。3ケースは仮定の感度分析であり、実際の指数構成・利益比率・市場予想・確率・期待リターンではない。SOXが上回るための計算支出、仕事量、AECIの条件付き損益分岐も出力する。配当・費用・為替・構成銘柄入替は未反映。実際の指数順位は、各入力を同時点の一次資料で検証できるまで未判定とする。
 - [信用需給・デレバレッジAPI](https://kafka2306.github.io/semiconductor-earnings-model/api/v1/market-positioning/index.json)
 - [Financial Database v3 JSON](https://kafka2306.github.io/semiconductor-earnings-model/api/v3/financial-database/index.json)
 - [Analytical Star Schema](https://kafka2306.github.io/semiconductor-earnings-model/api/v3/financial-database/star-schema.json)

@@ -4,6 +4,7 @@
 -- depends_on: {{ ref('mart_openrouter_model_tokens_monthly') }}
 -- depends_on: {{ ref('mart_vercel_model_monthly_share') }}
 -- depends_on: {{ ref('mart_ai_subscription_retention') }}
+-- depends_on: {{ ref('mart_ai_investment_bridge') }}
 {{ config(materialized='view', post_hook=[
     "copy (select 'ai-demand-monthly.v1' as schema_version, "
     ~ "(select list(x order by month) from {{ this }} x) as monthly_comparison, "
@@ -14,6 +15,7 @@
     ~ "(select list(x order by published_on, population, product, metric) from {{ ref('mart_ai_subscription_retention') }} x) as subscription_retention, "
     ~ "(select list(x order by period_end, entity, metric, basis, source_url) from {{ ref('stg_ai_demand_archive__observations') }} x "
     ~ "where scope = 'ai_capability_aeci') as ai_capability_observations, "
+    ~ "(select list(x order by scenario) from {{ ref('mart_ai_investment_bridge') }} x) as ai_investment_bridge, "
     ~ "(select list(x order by scope, period_start, entity, metric, unit, basis, source_url) from {{ ref('stg_ai_demand_archive__observations') }} x "
     ~ "where period_kind = 'month' and scope <> 'openrouter_public') as other_monthly_observations) to '"
     ~ (export_path | replace("'", "''")) ~ "' (format json)"
