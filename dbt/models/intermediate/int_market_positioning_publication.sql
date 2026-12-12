@@ -48,7 +48,19 @@ incoming as (
       then error('J-Quants source rows cannot enter market positioning publication')
       when json_exists(record, '$.entity') and json_exists(record, '$.metric')
         and json_exists(record, '$.observed_date') and json_exists(record, '$.source_id')
-      then true else error('market positioning observation is missing a publication key') end
+      then case when not json_exists(record, '$.weekly_release') then true
+        when coalesce(
+            record->>'source_id' = 'frb_h10_usdjpy'
+            and record->>'metric' = 'usd_jpy_ny_noon'
+            and record->>'unit' = 'JPY_per_USD'
+            and try_cast(record->>'$.weekly_release.date' as date) > try_cast(record->>'observed_date' as date)
+            and record->>'$.weekly_release.source_url' =
+                'https://www.federalreserve.gov/releases/h10/' ||
+                strftime(try_cast(record->>'$.weekly_release.date' as date), '%Y%m%d') || '/'
+            and try_cast(record->>'$.weekly_release.rate_as_published' as decimal(16, 6)) = try_cast(record->>'value' as decimal(16, 6)),
+            false
+        ) then true else error('H.10 dated-release evidence is inconsistent with the observation') end
+      else error('market positioning observation is missing a publication key') end
 {% else %}
     select null::bigint as ordinal, null::varchar as entity, null::varchar as metric,
         null::varchar as observed_date, null::varchar as source_id, null::json as record where false

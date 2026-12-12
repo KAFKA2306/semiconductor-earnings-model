@@ -79,6 +79,7 @@ SIA公式リリースで対象月・年・世界売上額（十億米ドル）�
 - 正準台帳: `data/market_positioning/observations.json`（J-Quantsの生データは保存せず、派生指標だけを保存）
 - 取得状態: `data/market_positioning/collection_state.json`
 - 情報源台帳: `data/market_positioning/source_registry.json`
+- FRB H.10の`observed_date`はNY正午の観測日、`snapshot_release_date`は取得元の累積表の版。週報原表の値と一致した観測だけに、`weekly_release`（週報公表日・原表の値・原表URL）を付ける。過去検証では取得版の日付を初回公表日に代用せず、週報未照合の行は公表日不明として扱う。本項は訂正前の版を復元するものではない。
 - 公開API: `site/public/api/v1/market-positioning/index.json`
 
 ## CI

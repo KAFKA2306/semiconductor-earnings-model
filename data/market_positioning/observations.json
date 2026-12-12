@@ -4255,7 +4255,12 @@
       "source_snapshot_sha256": "13d4c6d91b52964faee094a692bba6f3356637aad6aa1d96122b24523864105a",
       "source_url": "https://www.federalreserve.gov/releases/h10/Hist/dat00_ja.htm",
       "unit": "JPY_per_USD",
-      "value": 159.28
+      "value": 159.28,
+      "weekly_release": {
+        "date": "2026-11-30",
+        "rate_as_published": "159.2800",
+        "source_url": "https://www.federalreserve.gov/releases/h10/20261130/"
+      }
     },
     {
       "entity": "US:FRB:H10",
@@ -4274,7 +4279,12 @@
       "source_snapshot_sha256": "13d4c6d91b52964faee094a692bba6f3356637aad6aa1d96122b24523864105a",
       "source_url": "https://www.federalreserve.gov/releases/h10/Hist/dat00_ja.htm",
       "unit": "JPY_per_USD",
-      "value": 159.15
+      "value": 159.15,
+      "weekly_release": {
+        "date": "2026-11-30",
+        "rate_as_published": "159.1500",
+        "source_url": "https://www.federalreserve.gov/releases/h10/20261130/"
+      }
     },
     {
       "entity": "US:FRB:H10",
@@ -4293,7 +4303,12 @@
       "source_snapshot_sha256": "13d4c6d91b52964faee094a692bba6f3356637aad6aa1d96122b24523864105a",
       "source_url": "https://www.federalreserve.gov/releases/h10/Hist/dat00_ja.htm",
       "unit": "JPY_per_USD",
-      "value": 158.71
+      "value": 158.71,
+      "weekly_release": {
+        "date": "2026-11-30",
+        "rate_as_published": "158.7100",
+        "source_url": "https://www.federalreserve.gov/releases/h10/20261130/"
+      }
     },
     {
       "entity": "US:FRB:H10",
@@ -4312,7 +4327,12 @@
       "source_snapshot_sha256": "13d4c6d91b52964faee094a692bba6f3356637aad6aa1d96122b24523864105a",
       "source_url": "https://www.federalreserve.gov/releases/h10/Hist/dat00_ja.htm",
       "unit": "JPY_per_USD",
-      "value": 159.52
+      "value": 159.52,
+      "weekly_release": {
+        "date": "2026-11-30",
+        "rate_as_published": "159.5200",
+        "source_url": "https://www.federalreserve.gov/releases/h10/20261130/"
+      }
     },
     {
       "entity": "US:FRB:H10",
@@ -4331,7 +4351,12 @@
       "source_snapshot_sha256": "13d4c6d91b52964faee094a692bba6f3356637aad6aa1d96122b24523864105a",
       "source_url": "https://www.federalreserve.gov/releases/h10/Hist/dat00_ja.htm",
       "unit": "JPY_per_USD",
-      "value": 159.74
+      "value": 159.74,
+      "weekly_release": {
+        "date": "2026-12-07",
+        "rate_as_published": "159.7400",
+        "source_url": "https://www.federalreserve.gov/releases/h10/20261207/"
+      }
     },
     {
       "entity": "US:FRB:H10",
@@ -4350,7 +4375,12 @@
       "source_snapshot_sha256": "13d4c6d91b52964faee094a692bba6f3356637aad6aa1d96122b24523864105a",
       "source_url": "https://www.federalreserve.gov/releases/h10/Hist/dat00_ja.htm",
       "unit": "JPY_per_USD",
-      "value": 160.46
+      "value": 160.46,
+      "weekly_release": {
+        "date": "2026-12-07",
+        "rate_as_published": "160.4600",
+        "source_url": "https://www.federalreserve.gov/releases/h10/20261207/"
+      }
     },
     {
       "entity": "US:FRB:H10",
@@ -4369,7 +4399,12 @@
       "source_snapshot_sha256": "13d4c6d91b52964faee094a692bba6f3356637aad6aa1d96122b24523864105a",
       "source_url": "https://www.federalreserve.gov/releases/h10/Hist/dat00_ja.htm",
       "unit": "JPY_per_USD",
-      "value": 160.95
+      "value": 160.95,
+      "weekly_release": {
+        "date": "2026-12-07",
+        "rate_as_published": "160.9500",
+        "source_url": "https://www.federalreserve.gov/releases/h10/20261207/"
+      }
     },
     {
       "entity": "US:FRB:H10",
@@ -4388,7 +4423,12 @@
       "source_snapshot_sha256": "13d4c6d91b52964faee094a692bba6f3356637aad6aa1d96122b24523864105a",
       "source_url": "https://www.federalreserve.gov/releases/h10/Hist/dat00_ja.htm",
       "unit": "JPY_per_USD",
-      "value": 160.87
+      "value": 160.87,
+      "weekly_release": {
+        "date": "2026-12-07",
+        "rate_as_published": "160.8700",
+        "source_url": "https://www.federalreserve.gov/releases/h10/20261207/"
+      }
     },
     {
       "entity": "US:FRB:H10",
@@ -4407,7 +4447,12 @@
       "source_snapshot_sha256": "13d4c6d91b52964faee094a692bba6f3356637aad6aa1d96122b24523864105a",
       "source_url": "https://www.federalreserve.gov/releases/h10/Hist/dat00_ja.htm",
       "unit": "JPY_per_USD",
-      "value": 160.55
+      "value": 160.55,
+      "weekly_release": {
+        "date": "2026-12-07",
+        "rate_as_published": "160.5500",
+        "source_url": "https://www.federalreserve.gov/releases/h10/20261207/"
+      }
     },
     {
       "canonical_snapshot_sha256": "65073f84832f8d167b8975698bafa9b649483eaa5f18c1abffd1bd1759ba28cf",
