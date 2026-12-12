@@ -5,6 +5,7 @@ import hashlib
 import json
 import tempfile
 from collections import Counter
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
@@ -91,8 +92,11 @@ def _signature(record_type: str, row: dict[str, Any]) -> tuple[Any, ...]:
     raise KeyError(record_type)
 
 
-def validate_round_trip(root: Path = ROOT) -> dict[str, Any]:
-    projection = build_projection(root)
+def validate_round_trip(
+    root: Path = ROOT, *, projection: dict[str, list[list[Any]]] | None = None,
+) -> dict[str, Any]:
+    if projection is None:
+        projection = build_projection(root)
     snapshot = _projection_snapshot(projection)
     original = {
         "fact": load_jsonl(root / "data/canonical/facts.jsonl"),
@@ -155,14 +159,17 @@ def _norm(value: Any) -> str | None:
     return None if value is None else str(value)
 
 
-def validate_source_round_trip(root: Path = ROOT) -> dict[str, Any]:
+def validate_source_round_trip(
+    root: Path = ROOT, *, projection: dict[str, list[list[Any]]] | None = None,
+) -> dict[str, Any]:
     matches = sorted((root / "data/raw/google_sheets_import" / DEFAULT_SPREADSHEET_ID).glob("*/source.xlsx"))
     if not matches:
         return {"status": "FAIL", "errors": ["archived source.xlsx not found"], "checks": {}}
 
     source_path = matches[-1]
     snapshot = {"sheets": read_xlsx_sheets(source_path.read_bytes())}
-    projection = build_projection(root)
+    if projection is None:
+        projection = build_projection(root)
     errors: list[str] = []
     checks: dict[str, int] = {}
 
@@ -310,6 +317,14 @@ def validate_source_round_trip(root: Path = ROOT) -> dict[str, Any]:
     }
 
 
+def validation_results(root: Path, *, with_round_trip: bool) -> Iterator[dict[str, Any]]:
+    yield validate(root)
+    if with_round_trip:
+        projection = build_projection(root)
+        yield validate_round_trip(root, projection=projection)
+        yield validate_source_round_trip(root, projection=projection)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--root", type=Path, default=ROOT)
@@ -319,15 +334,12 @@ def main() -> int:
     mode.add_argument("--source-round-trip-only", action="store_true")
     args = parser.parse_args()
     if args.round_trip_only:
-        checks = (validate_round_trip,)
+        results = (validate_round_trip(args.root),)
     elif args.source_round_trip_only:
-        checks = (validate_source_round_trip,)
-    elif args.with_round_trip:
-        checks = (validate, validate_round_trip, validate_source_round_trip)
+        results = (validate_source_round_trip(args.root),)
     else:
-        checks = (validate,)
-    for check in checks:
-        result = check(args.root)
+        results = validation_results(args.root, with_round_trip=args.with_round_trip)
+    for result in results:
         print(json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True))
         if result["status"] != "PASS":
             return 1
