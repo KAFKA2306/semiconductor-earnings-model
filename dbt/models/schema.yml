@@ -374,3 +374,25 @@ models:
     config:
       meta:
         grain: 観測の最新開示版1行、または最新四半期の企業別収録有無・指標別増減社数1行
+
+  - name: mart_sp500_company_quarter
+    description: IVV保有銘柄を発行体単位に統合し、SEC原本から同じ提出書類・タグ・単位の前年同期と直近単独四半期の実績を比較する。欠損は明示し、累計や年次値で補わない。
+    config:
+      meta:
+        grain: 発行体 × 財務指標
+    columns:
+      - name: issuer_key
+        data_tests: [not_null]
+      - name: metric
+        data_tests: [not_null]
+      - name: status
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [matched, ambiguous, unmatched, missing_sec_original, missing_periodic_filing, missing_discrete_current, missing_comparable_prior, comparable]
+  - name: mart_sp500_bottom_up
+    description: 発行体の比較可能な実績だけを業種と全体に積み上げ、銘柄・発行体・保有比率の収録状況を示す。決算期混在のIVV代理集計であり指数の公式利益成長率ではない。
+    config:
+      meta:
+        grain: 財務指標 × 業種または全体

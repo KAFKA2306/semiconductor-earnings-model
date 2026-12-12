@@ -27,3 +27,7 @@ run = [
   'cd dbt && uv run --no-project --with "dbt-duckdb==1.11.0" dbt parse --profiles-dir .',
   'node --experimental-strip-types src/reference_catalog.ts',
 ]
+
+[tasks.sp500]
+description = "Acquire IVV/SEC originals and build bottom-up financial tables without LLMs"
+run = "uv run --no-project python -m src.io.get"
