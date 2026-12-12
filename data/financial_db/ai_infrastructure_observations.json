@@ -225,6 +225,17 @@
     ],
     "contracts": [
       {
+        "company": "NVIDIA",
+        "kind": "credit_guarantee_maximum_exposure",
+        "scope": "consolidated",
+        "as_of": "2026-10-25",
+        "published_on": "2026-12-09",
+        "amount_usd_m": 118000,
+        "source_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000101/nvda-20261025.htm",
+        "source_locator": "Notes to Condensed Consolidated Financial Statements, maximum gross exposure related to guarantees",
+        "context_note": "最大総エクスポージャー。SB Energy向け105,000百万米ドルを含む。確定損失・保証履行額・支払予定額ではない。"
+      },
+      {
         "company": "Microsoft",
         "kind": "rpo",
         "scope": "commercial",

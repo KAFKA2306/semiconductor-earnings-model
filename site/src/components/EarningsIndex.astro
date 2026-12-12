@@ -50,7 +50,7 @@ const labels: Record<string, string> = {
   rsi_baseline: '基準ケース',
   rsi_constant_compute_elasticity: '計算資源の増加が能力に及ぼす効果は一定',
   rsi_rising_compute_elasticity: '計算資源の増加が能力に及ぼす効果は強まる',
-  rpo: '残存履行義務（RPO）', uncommenced_lease: '未開始リース', purchase_commitment: '購入契約',
+  rpo: '残存履行義務（RPO）', uncommenced_lease: '未開始リース', purchase_commitment: '購入契約', credit_guarantee_maximum_exposure: '信用保証の最大エクスポージャー',
   commercial: '商用', consolidated: '全社', property_and_equipment: '設備',
   material_purchase_commitments: '重要な購入契約', noncancelable_contractual_commitments: '取消不能契約',
   next_12_months: '次の12か月', calendar_2027: '2027年（暦年）',
@@ -197,11 +197,11 @@ const analysis = [
         </div>
         <p class="table-note muted">半導体の供給側は<a href={base + "earnings/nvidia/"}>NVIDIAの市場別売上とセグメント利益</a>を参照。Data Centerの売上に、別の範囲で開示された営業利益は対応させません。</p>
       </> : null}
-      <h3>契約：売上計上見込みと支払予定を分ける</h3>
-      <p class="table-note muted">単位：100万米ドル（USD M）。RPOは入金ではありません。リースと購入契約は複数年・用途混在で、半導体発注額ではありません。</p>
+      <h3>契約・保証：売上計上見込み、支払予定、信用リスクを分ける</h3>
+      <p class="table-note muted">単位：100万米ドル（USD M）。RPOは入金ではありません。リースと購入契約は複数年・用途混在で、半導体発注額ではありません。保証上限は確定損失や支払予定ではありません。</p>
       <ul>{evidence.contracts.map(row => <li>
         {row.company}（{row.as_of}、{labels[row.scope] ?? row.scope}）{labels[row.kind] ?? row.kind} {usd.format(row.amount_usd_m)}
-        {row.expected_revenue_next_12m_usd_m != null ? <> · 12か月以内に売上計上見込み 約{usd.format(row.expected_revenue_next_12m_usd_m)}（{row.revenue_next_12m_pct}%）</> :
+        {row.kind === 'credit_guarantee_maximum_exposure' ? <> · 保証上限（確定損失ではない）</> : row.expected_revenue_next_12m_usd_m != null ? <> · 12か月以内に売上計上見込み 約{usd.format(row.expected_revenue_next_12m_usd_m)}（{row.revenue_next_12m_pct}%）</> :
           row.cash_payment_due_usd_m != null && row.payment_window ? <> · {labels[row.payment_window] ?? row.payment_window}の支払予定 {usd.format(row.cash_payment_due_usd_m)}</> : <> · 支払時期別の金額は未収録</>}
         {' · '}<a href={row.source_url} title={row.source_locator}>提出書類</a>
       </li>)}</ul>

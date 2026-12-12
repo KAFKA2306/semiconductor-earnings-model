@@ -140,9 +140,13 @@ with documents as (
                             ((next_payment is null and record->>'payment_window' is null)
                             or (next_payment between 0 and amount
                                 and nullif(record->>'payment_window', '') is not null))
+                        when kind = 'credit_guarantee_maximum_exposure'
+                        then recognition_pct is null and next_payment is null and record->>'payment_window' is null
                         else false end, false)
                     then error('Invalid AI contract date, scope, or cash vs revenue basis')
-                else json_merge_patch(record, json_object('unit', 'USD M', 'value_type', 'disclosed_commitment',
+                else json_merge_patch(record, json_object('unit', 'USD M', 'value_type',
+                    case when kind = 'credit_guarantee_maximum_exposure' then 'disclosed_maximum_exposure'
+                         else 'disclosed_commitment' end,
                     'expected_revenue_next_12m_usd_m', (amount * recognition_pct / 100)::decimal(20, 3)))
                 end
             else case

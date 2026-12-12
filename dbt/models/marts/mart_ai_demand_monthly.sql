@@ -22,6 +22,7 @@
     ~ "(select list(record order by scenario) from {{ ref('mart_ai_investment_bridge') }} where kind = 'combined') as ai_combined_investment_sensitivity, "
     ~ "(select list(record order by scenario) from {{ ref('mart_ai_investment_bridge') }} where kind = 'index_comparison') as index_comparison, "
     ~ "(select list(record order by scenario) from {{ ref('mart_ai_investment_bridge') }} where kind = 'portfolio_sensitivity') as portfolio_sensitivity, "
+    ~ "(select list(record order by scenario) from {{ ref('mart_ai_investment_bridge') }} where kind = 'drawdown_sensitivity') as drawdown_sensitivity, "
     ~ "(select list(record order by scenario) from {{ ref('mart_ai_investment_bridge') }} where kind = 'investment_observation') as investment_observation, "
     ~ "(select list(x order by scope, period_start, entity, metric, unit, basis, source_url) from {{ ref('stg_ai_demand_archive__observations') }} x "
     ~ "where period_kind = 'month' and scope <> 'openrouter_public') as other_monthly_observations) to '"

@@ -195,6 +195,25 @@ combined as (
         'illustrative_weights_not_optimized; no personal balance stored; excludes dividends, FX, other costs and rebalancing' as basis
     from fund_comparison where illustrative_weight_pct > 0
     having sum(illustrative_weight_pct) = 100 and count(*) = count(illustrative_fee_adjusted_price_multiple)
+),
+drawdown_sensitivity as (
+    -- An assumed prior drawdown, not an observed SOXX/SOX price or a probability.
+    select scenario, -40.0 as assumed_prior_drawdown_pct,
+        eps_multiple, pe_multiple,
+        eps_multiple * pe_multiple as price_multiple_from_current,
+        round(100 * (eps_multiple * pe_multiple - 1), 6) as price_change_from_current_pct,
+        round(100 * (0.6 * eps_multiple * pe_multiple - 1), 6) as price_change_from_assumed_peak_pct,
+        round(100 * (1.0 / 0.6 - 1), 6) as recovery_required_pct,
+        1.0 / (0.6 * pe_multiple) as eps_multiple_required_to_recover_peak,
+        'illustrative_not_calibrated' as evidence_status,
+        'No actual earnings or valuation attribution; excludes dividends, fees, FX and index changes.' as basis
+    from (values
+        ('stress_eps_down_40_pe_down_20', 0.6, 0.8),
+        ('stress_eps_down_20_pe_down_20', 0.8, 0.8),
+        ('stress_unchanged', 1.0, 1.0),
+        ('stress_eps_up_30', 1.3, 1.0),
+        ('stress_eps_up_50_pe_up_20', 1.5, 1.2)
+    ) s(scenario, eps_multiple, pe_multiple)
 )
 
 select 'digital' as kind, scenario, to_json(d) as record from digital d
@@ -208,3 +227,6 @@ union all
 select 'portfolio_sensitivity', 'illustrative_60_25_15', to_json(p) from portfolio p
 union all
 select 'investment_observation', scope || ':' || entity || ':' || metric || ':' || period_end::varchar || ':' || source_url, to_json(o) from market_observations o
+
+union all
+select 'drawdown_sensitivity', scenario, to_json(d) from drawdown_sensitivity d

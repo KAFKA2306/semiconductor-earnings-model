@@ -2,13 +2,13 @@ version: 2
 
 models:
   - name: mart_ai_investment_bridge
-    description: AI知能・計算支出・物理的成果・指数利益・価格リターンの仮定感度と、物理的成果による追加利益で指数順位が逆転する境界を一つのモデルで計算する。実測の予測ではない。
+    description: AI知能・計算支出・物理的成果・指数利益・価格リターンの仮定感度と、指数順位が逆転する境界および仮定した40%下落後のEPS・PER変化による回復条件を計算する。実測や予測ではない。
     columns:
       - name: scenario
-        description: デジタル、物理、両者の組み合わせを識別する一意のシナリオ名。
+        description: シナリオ・比較指数・観測を識別する一意の名前。
         data_tests: [not_null, unique]
       - name: kind
-        description: デジタル、物理、統合の区分。
+        description: デジタル、物理、統合、指数比較、観測、下落後の感度などの区分。
         data_tests: [not_null]
       - name: record
         description: 仮定、計算結果、未較正状態を含むJSON。
