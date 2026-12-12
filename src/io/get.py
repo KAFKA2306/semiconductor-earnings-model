@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""SEC EDGAR bulk-first acquisition, normalization, and deterministic audit."""
+"""Acquire and verify source-bound SEC EDGAR data."""
 from __future__ import annotations
 
 import argparse
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -13,11 +14,13 @@ import urllib.error
 import urllib.request
 import zipfile
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
 from functools import lru_cache
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from typing import Any, Callable
+from typing import Any, Callable, TextIO
+
+ROOT = Path(__file__).resolve().parents[2]
 
 ARCHIVES = {
     "companyfacts": "https://www.sec.gov/Archives/edgar/daily-index/xbrl/companyfacts.zip",
@@ -32,6 +35,18 @@ API_URLS = {
 }
 
 
+def run_sec_model(
+    work: Path, model: str, variables: dict[str, Any], database: str, *, stdout: TextIO | None = None,
+) -> None:
+    subprocess.run(
+        ["uv", "run", "--no-project", "--with", "dbt-duckdb==1.11.0", "dbt", "run",
+         "--profiles-dir", ".", "--target-path", str(work), "--log-path", str(work),
+         "--select", model, "--vars", json.dumps(variables)],
+        cwd=ROOT / "dbt", stdout=stdout, check=True,
+        env={**os.environ, "SEMICON_DBT_DATABASE": str(work / f"{database}.duckdb")},
+    )
+
+
 def canonical_json(value: Any) -> bytes:
     return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
 
@@ -41,11 +56,8 @@ def sha256_bytes(data: bytes) -> str:
 
 
 def sha256_path(path: Path) -> str:
-    digest = hashlib.sha256()
     with path.open("rb") as handle:
-        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
+        return hashlib.file_digest(handle, "sha256").hexdigest()
 
 
 def utc_now() -> str:
@@ -194,13 +206,7 @@ def normalized_snapshot(
                              sec_bulk_files=files, sec_bulk_export=str(output))
         else:
             variables["sec_bulk_cached"] = str(destination.absolute())
-        subprocess.run(
-            ["uv", "run", "--no-project", "--with", "dbt-duckdb==1.11.0", "dbt", "run",
-             "--profiles-dir", ".", "--target-path", str(work), "--log-path", str(work),
-             "--select", "stg_sec_edgar__bulk_records", "--vars", json.dumps(variables)],
-            cwd=Path(__file__).resolve().parents[1] / "dbt", stdout=sys.stderr,
-            env={**os.environ, "SEMICON_DBT_DATABASE": str(work / "bulk.duckdb")}, check=True,
-        )
+        run_sec_model(work, "stg_sec_edgar__bulk_records", variables, "bulk", stdout=sys.stderr)
         summary, = json.loads(counts.read_text(encoding="utf-8"))
         if not refresh:
             return summary["issuer_count"], summary["record_count"], sha256_path(destination)
@@ -504,8 +510,7 @@ def collect_ai_infrastructure(user_agent: str) -> dict[str, Any]:
                 path, _ = companyfacts_file(str(cik), user_agent, work, timeout=60)
                 path = path.resolve()
                 paths.append(str(path))
-                with path.open("rb") as source:
-                    sha256 = hashlib.file_digest(source, "sha256").hexdigest()
+                sha256 = sha256_path(path)
                 port.write(json.dumps({
                     "company_ordinal": ordinal, "ticker": ticker, "entity": entity,
                     "cik": f"{cik:010d}", "source_url": API_URLS["companyfacts"].format(cik=cik),
@@ -519,18 +524,12 @@ def collect_ai_infrastructure(user_agent: str) -> dict[str, Any]:
             "ai_infrastructure_sec_concept_id": CASH_PPE_CONCEPT_ID,
             "ai_infrastructure_sec_export": str(output),
         }
-        subprocess.run(
-            ["uv", "run", "--no-project", "--with", "dbt-duckdb==1.11.0", "dbt", "run",
-             "--profiles-dir", ".", "--target-path", str(work), "--log-path", str(work),
-             "--select", "mart_ai_infrastructure_sec_cash_ppe", "--vars", json.dumps(variables)],
-            cwd=Path(__file__).resolve().parents[1] / "dbt",
-            env={**os.environ, "SEMICON_DBT_DATABASE": str(work / "infrastructure.duckdb")}, check=True,
-        )
+        run_sec_model(work, "mart_ai_infrastructure_sec_cash_ppe", variables, "infrastructure")
         result, = json.loads(output.read_text(encoding="utf-8"))
     return result["publication"]
 
 def acquire_ai_infrastructure(argv: list[str]) -> None:
-    parser = argparse.ArgumentParser(prog="python -m src.sec_bulk ai-infrastructure")
+    parser = argparse.ArgumentParser(prog="python -m src.io.get sec-ai-infrastructure")
     parser.add_argument("--output", type=Path, default=Path("data/financial_db/ai_infrastructure_sec_cash_ppe.json"))
     args = parser.parse_args(argv)
     payload = collect_ai_infrastructure(os.environ.get("SEC_USER_AGENT", ""))
@@ -541,17 +540,14 @@ def acquire_ai_infrastructure(argv: list[str]) -> None:
     print(f"wrote {len(payload['observations'])} observations across {payload['company_count']} companies")
 
 
-def main() -> None:
-    if sys.argv[1:2] == ["ai-infrastructure"]:
-        acquire_ai_infrastructure(sys.argv[2:])
-        return
-    parser = argparse.ArgumentParser()
+def acquire_archive(argv: list[str]) -> None:
+    parser = argparse.ArgumentParser(prog="python -m src.io.get sec-archive")
     parser.add_argument("archive", choices=sorted(ARCHIVES))
     parser.add_argument("--registry", type=Path, default=Path("data/earnings_ledger/source_registry.json"))
     parser.add_argument("--output-dir", type=Path, default=Path("data/sec_bulk"))
     parser.add_argument("--user-agent", required=True)
     parser.add_argument("--api-fallback", action="store_true", help="Use per-CIK API only if bulk returns HTTP 403")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
 
     materialize = materialize_auto if args.api_fallback else materialize_archive
     manifest = materialize(
@@ -563,5 +559,434 @@ def main() -> None:
     print(json.dumps(manifest, sort_keys=True))
 
 
+LEDGER_DIR = ROOT / "data" / "earnings_ledger"
+EVENTS_PATH = LEDGER_DIR / "events.ndjson"
+
+
+SEC_COMPANYFACTS_URL = API_URLS["companyfacts"]
+SEC_COMPANYFACTS_BULK_URL = ARCHIVES["companyfacts"]
+SEC_BULK_COMPANYFACTS_DIR = ROOT / "data" / "sec_bulk" / "companyfacts" / "selected"
+REVENUE_TAGS = (
+    "RevenueFromContractWithCustomerExcludingAssessedTax",
+    "Revenues",
+    "SalesRevenueNet",
+)
+INVENTORY_CONCEPT = "InventoryNet"
+OCF_CONCEPT = "NetCashProvidedByUsedInOperatingActivities"
+CAPEX_CONCEPT = CASH_PPE_CONCEPT
+ELIGIBLE_FORMS = {"10-K", "10-Q"}
+FRESHNESS_HOURS = 24
+SEC_CALENDAR_DAY = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
+
+
+def iso_now() -> str:
+    return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+
+
+def load_ndjson(path: Path) -> list[dict[str, Any]]:
+    if not path.exists():
+        return []
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+
+
+def parse_dt(value: str) -> datetime:
+    raw = value.strip()
+    if raw.endswith("Z"):
+        raw = raw[:-1] + "+00:00"
+    dt = datetime.fromisoformat(raw)
+    if dt.tzinfo is None:
+        raise ValueError(f"timezone missing: {value}")
+    return dt.astimezone(timezone.utc)
+
+
+def iso(dt: datetime) -> str:
+    return dt.astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
+
+
+def is_live_event(event: dict[str, Any], now: datetime) -> tuple[bool, dict[str, Any] | None]:
+    event_id = event.get("event_id")
+    try:
+        published = parse_dt(str(event["published_at"]))
+    except (KeyError, TypeError, ValueError) as exc:
+        return False, {"code": "INVALID_PUBLISHED_AT", "event_id": event_id, "detail": str(exc)}
+    if published > now:
+        return False, {"code": "FUTURE_PUBLISHED_AT", "event_id": event_id}
+    if now - published > timedelta(hours=FRESHNESS_HOURS):
+        return False, None
+    return True, None
+
+
+def companyfacts_contains_accession(payload: dict[str, Any], accession: str) -> bool:
+    facts = payload.get("facts")
+    if not isinstance(facts, dict):
+        return False
+    for taxonomy in facts.values():
+        if not isinstance(taxonomy, dict):
+            continue
+        for concept in taxonomy.values():
+            if not isinstance(concept, dict):
+                continue
+            units = concept.get("units")
+            if not isinstance(units, dict):
+                continue
+            for observations in units.values():
+                if not isinstance(observations, list):
+                    continue
+                if any(isinstance(fact, dict) and fact.get("accn") == accession for fact in observations):
+                    return True
+    return False
+
+
+def materialized_source(cik: int, bulk_dir: Path, bulk_path: Path) -> dict[str, Any]:
+    manifest_path = bulk_dir.parent / "manifest.json"
+    if manifest_path.exists():
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        if manifest.get("source_mode") == "api_subset_fallback":
+            return {
+                "kind": "api_subset_fallback",
+                "source": "SEC Company Facts API bounded subset fallback",
+                "source_url": SEC_COMPANYFACTS_URL.format(cik=cik),
+                "local_path": bulk_path.as_posix(),
+                "bulk_http_status": manifest.get("bulk_http_status"),
+            }
+    return {
+        "kind": "bulk",
+        "source": "SEC Company Facts bulk ZIP",
+        "source_url": SEC_COMPANYFACTS_BULK_URL,
+        "local_path": bulk_path.as_posix(),
+    }
+
+
+def load_companyfacts(
+    cik: int,
+    user_agent: str,
+    *,
+    required_accessions: set[str] | None = None,
+    bulk_dir: Path = SEC_BULK_COMPANYFACTS_DIR,
+) -> dict[str, Any]:
+    """Prefer the materialized base and use the per-CIK API only as a freshness delta."""
+    bulk_path = bulk_dir / f"CIK{cik:010d}.json"
+    if bulk_path.exists():
+        payload = json.loads(bulk_path.read_text(encoding="utf-8"))
+        missing = sorted(
+            accession
+            for accession in (required_accessions or set())
+            if not companyfacts_contains_accession(payload, accession)
+        )
+        if not missing:
+            payload["_canonical_source"] = materialized_source(cik, bulk_dir, bulk_path)
+            return payload
+
+    payload = request_json(SEC_COMPANYFACTS_URL.format(cik=cik), user_agent)
+    payload["_canonical_source"] = {
+        "kind": "api_freshness_delta",
+        "source": "SEC Company Facts API freshness delta",
+        "source_url": SEC_COMPANYFACTS_URL.format(cik=cik),
+    }
+    return payload
+
+
+STANDARD_CONTRACTS = {
+    "revenue": "Only standard SEC us-gaap Company Facts revenue facts matching exact accession, form, period end and USD are persisted; an accepted materialized base is preferred and the per-CIK API is used only when a required accession is not yet present.",
+    "inventory": "Only SEC us-gaap InventoryNet facts matching exact accession, form, period end and USD are persisted. Missing or conflicting values fail closed; inferred inventory values are never saved.",
+}
+
+
+def standard_result(
+    event: dict[str, Any], result: dict[str, Any],
+) -> tuple[dict[str, Any] | None, list[dict[str, Any]]]:
+    event_id = str(event["event_id"])
+    accession = str(event["accession_number"])
+    form = str(event["document_type"])
+    if code := result["issue_code"]:
+        issue = {"code": code, "event_id": event_id, "accession_number": accession}
+        if code.startswith("AMBIGUOUS_"):
+            issue["values"] = sorted(row["value"] for row in result["signatures"])
+        if code == "NO_MATCHING_REVENUE_DURATION":
+            issue["document_type"] = form
+        return None, [issue]
+    return result["record"], []
+
+
+def extract_single_standard(event: dict[str, Any], payload: dict[str, Any], metric: str):
+    row, issues = sec_event_input(event, payload, metric)
+    if row is None:
+        return None, issues
+    return standard_result(event, derive_sec_facts({0: row}, metric=metric)[0])
+
+
+def extract_event_revenue(event: dict[str, Any], payload: dict[str, Any]):
+    return extract_single_standard(event, payload, "revenue")
+
+
+def extract_event_inventory(event: dict[str, Any], payload: dict[str, Any]):
+    return extract_single_standard(event, payload, "inventory")
+
+
+def audit_standard(events: list[dict[str, Any]], payloads_by_cik: dict[int, dict[str, Any]], metric: str):
+    inputs, issues_by_event, eligible, _ = collect_sec_inputs(events, payloads_by_cik, None, metric=metric)
+    metrics = []
+    for result in derive_sec_facts(inputs, metric=metric):
+        ordinal = result["ordinal"]
+        event = events[ordinal]
+        fact, issues = standard_result(event, result)
+        if issues:
+            issues_by_event[ordinal] = issues
+        else:
+            metrics.append(fact)
+    issues = [issue for ordinal in sorted(issues_by_event) for issue in issues_by_event[ordinal]]
+    return {
+        "schema_version": f"verified-sec-{metric}.v1",
+        "run_at": iso_now(),
+        "eligible_events_total": eligible,
+        "verified_metrics_total": len(metrics),
+        "metrics": metrics,
+        "issues": issues,
+        "status": "PASS" if not issues else "FAIL",
+        "contract": STANDARD_CONTRACTS[metric],
+    }
+
+
+def sec_facts(
+    payload: dict[str, Any], concept_names: tuple[str, ...], metric: str,
+) -> list[dict[str, Any]] | None:
+    concepts = payload.get("facts", {}).get("us-gaap", {})
+    rows = []
+    has_concept = metric == "revenue"
+    for tag in concept_names:
+        concept = concepts.get(tag)
+        if not isinstance(concept, dict):
+            continue
+        has_concept = True
+        for fact in concept.get("units", {}).get("USD", []):
+            value = fact.get("val")
+            start, end = fact.get("start"), fact.get("end")
+            if not isinstance(value, (int, float)) or (metric == "fcf" and isinstance(value, bool)):
+                continue
+            if metric in {"fcf", "capex"} and not (isinstance(start, str) and isinstance(end, str)):
+                continue
+            legacy_dates = {}
+            if metric != "inventory" and not (
+                isinstance(start, str) and isinstance(end, str)
+                and SEC_CALENDAR_DAY.fullmatch(start) and SEC_CALENDAR_DAY.fullmatch(end)
+            ):
+                # Preserve accepted legacy ISO week dates, compact dates and timestamps.
+                try:
+                    parse = date.fromisoformat if metric == "revenue" else lambda v: datetime.fromisoformat(v).date()
+                    legacy_dates = {"start_date": parse(str(start)).isoformat(), "end_date": parse(str(end)).isoformat()}
+                except ValueError:
+                    legacy_dates = {"start_date": None, "end_date": None}
+            # Keep exact Python numeric equality without rounding large integers to doubles.
+            value_key = (
+                str(int(value)) if isinstance(value, bool) or (isinstance(value, float) and value.is_integer())
+                else str(value)
+            )
+            rows.append({
+                "tag": tag, "accn": fact.get("accn"), "form": fact.get("form"),
+                "start": start, "end": end, "has_start": "start" in fact,
+                "frame": fact.get("frame"), "fy": fact.get("fy"), "fp": fact.get("fp"),
+                **legacy_dates, "val": value,
+                "value_text": str(value), "value_key": value_key, "filed": fact.get("filed"),
+            })
+    return rows if has_concept else None
+
+
+def ordered_signatures(facts: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return sorted(facts, key=lambda fact: (fact["start"], fact["end"], fact["value"]))
+
+
+def derive_sec_facts(rows: dict[int, dict[str, Any]], *, metric: str) -> list[dict[str, Any]]:
+    if not rows:
+        return []
+    with TemporaryDirectory(prefix="verified-sec-facts-") as temp:
+        root = Path(temp)
+        source = root / "inputs.ndjson"
+        output = root / "metrics.json"
+        with source.open("w", encoding="utf-8") as port:
+            for ordinal, row in rows.items():
+                port.write(json.dumps({"ordinal": ordinal, **row}) + "\n")
+        run_sec_model(root, "mart_verified_sec_facts", {
+            "verified_sec_facts_input": str(source),
+            "verified_sec_facts_export": str(output),
+            "verified_sec_facts_metric": metric,
+        }, "sec_facts", stdout=sys.stderr)
+        derived = json.loads(output.read_text(encoding="utf-8"))
+    if [result["ordinal"] for result in derived] != list(rows):
+        raise ValueError("dbt SEC facts output ordinal does not match the supplied events")
+    return derived
+
+
+def sec_event_input(event: dict[str, Any], payload: dict[str, Any], metric: str):
+    event_id = str(event.get("event_id") or "")
+    accession = str(event.get("accession_number") or "")
+    period_end = str(event.get("report_date") or "")
+    form = str(event.get("document_type") or "")
+    if not (event_id and accession and period_end):
+        return None, [{"code": "MISSING_EVENT_XBRL_KEY", "event_id": event_id or None}]
+    if form not in ELIGIBLE_FORMS:
+        return None, []
+    tag_sets = {"revenue": REVENUE_TAGS, "inventory": (INVENTORY_CONCEPT,)}
+    tags = tag_sets.get(metric, (CAPEX_CONCEPT,))
+    row = {"accession": accession, "report_date": period_end, "form": form,
+           "facts": sec_facts(payload, tags, metric)}
+    cik = int(event["cik"])
+    source = payload.get("_canonical_source") if metric == "revenue" else None
+    if not isinstance(source, dict):
+        source = {"kind": "api", "source": "SEC Company Facts API", "source_url": SEC_COMPANYFACTS_URL.format(cik=cik)}
+    row["evidence"] = {
+        "event_id": event_id, "company_id": event.get("company_id"), "ticker": event.get("ticker"),
+        "cik": cik, "source": source,
+    }
+    if metric == "fcf":
+        row["ocf_facts"] = sec_facts(payload, (OCF_CONCEPT,), metric)
+    return row, []
+
+
+def collect_sec_inputs(
+    events: list[dict[str, Any]], payloads_by_cik: dict[int, dict[str, Any]], now: datetime | None, *, metric: str,
+) -> tuple[dict[int, dict[str, Any]], dict[int, list[dict[str, Any]]], int, int]:
+    inputs: dict[int, dict[str, Any]] = {}
+    issues_by_event: dict[int, list[dict[str, Any]]] = {}
+    eligible = 0
+    stale = 0
+    for ordinal, event in enumerate(events):
+        if event.get("source_adapter") != "sec_edgar" or event.get("freshness") != "PASS":
+            continue
+        if event.get("document_type") not in ELIGIBLE_FORMS:
+            continue
+        if now is not None:
+            live, freshness_issue = is_live_event(event, now)
+            if freshness_issue is not None:
+                issues_by_event[ordinal] = [freshness_issue]
+                continue
+            if not live:
+                stale += 1
+                continue
+        eligible += 1
+        try:
+            cik = int(event["cik"])
+        except (KeyError, TypeError, ValueError):
+            issues_by_event[ordinal] = [{"code": "INVALID_SEC_CIK", "event_id": event.get("event_id")}]
+            continue
+        payload = payloads_by_cik.get(cik)
+        if payload is None:
+            issues_by_event[ordinal] = [{"code": "MISSING_COMPANYFACTS_PAYLOAD", "event_id": event.get("event_id"), "cik": cik}]
+            continue
+        row, issues = sec_event_input(event, payload, metric)
+        if issues:
+            issues_by_event[ordinal] = issues
+        if row is not None:
+            inputs[ordinal] = row
+    return inputs, issues_by_event, eligible, stale
+
+
+DURATION_CONTRACTS = {
+    "capex": "Only live <=24h SEC 10-K/10-Q us-gaap PaymentsToAcquirePropertyPlantAndEquipment facts matching exact accession, form, period end, one unambiguous duration and USD are persisted. Missing, stale, future, malformed or conflicting values never become metrics.",
+    "fcf": "FCF is a derived non-GAAP metric. Persist it only when live <=24h SEC 10-K/10-Q Company Facts provides one unambiguous USD us-gaap operating-cash-flow fact and one unambiguous USD us-gaap PP&E acquisition fact for the exact same accession, form, period start and period end. Missing, stale, future, malformed, mismatched or conflicting inputs never become metrics.",
+}
+
+
+def audit_durations(events: list[dict[str, Any]], payloads_by_cik: dict[int, dict[str, Any]],
+                    now: datetime, *, metric: str) -> dict[str, Any]:
+    now = now.astimezone(timezone.utc)
+    inputs, issues_by_event, eligible, stale = collect_sec_inputs(events, payloads_by_cik, now, metric=metric)
+    metrics = []
+    for result in derive_sec_facts(inputs, metric=metric):
+        if failures := result["issues"]:
+            for issue in failures:
+                if "facts" in issue:
+                    # Keep exact JSON numeric ordering, including integers above 2**53.
+                    issue["facts"] = ordered_signatures(issue["facts"])
+            issues_by_event[result["ordinal"]] = failures
+        else:
+            metrics.append(result["record"])
+    issues = [issue for ordinal in sorted(issues_by_event) for issue in issues_by_event[ordinal]]
+    return {
+        "schema_version": f"verified-sec-{metric}.v1",
+        "run_at": iso(now),
+        "freshness_gate_hours": FRESHNESS_HOURS,
+        "eligible_events_total": eligible,
+        "stale_events_skipped_total": stale,
+        "verified_metrics_total": len(metrics),
+        "metrics": metrics,
+        "issues": issues,
+        "status": "PASS" if not issues else "FAIL",
+        "contract": DURATION_CONTRACTS[metric],
+    }
+
+
+def audit_capex(events: list[dict[str, Any]], payloads_by_cik: dict[int, dict[str, Any]], now: datetime) -> dict[str, Any]:
+    return audit_durations(events, payloads_by_cik, now, metric="capex")
+
+
+def audit_fcf(events: list[dict[str, Any]], payloads_by_cik: dict[int, dict[str, Any]], now: datetime) -> dict[str, Any]:
+    return audit_durations(events, payloads_by_cik, now, metric="fcf")
+
+
+def verify_companyfacts(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(prog="python -m src.io.get sec-verify")
+    parser.add_argument("metric", choices=("revenue", "inventory", "capex", "fcf"))
+    metric = parser.parse_args(argv).metric
+    now = datetime.now(timezone.utc)
+    events = load_ndjson(EVENTS_PATH)
+    user_agent = os.environ.get("SEC_USER_AGENT", "")
+    required_by_cik: dict[int, set[str]] = {}
+    for event in events:
+        if event.get("source_adapter") != "sec_edgar" or event.get("freshness") != "PASS":
+            continue
+        if event.get("document_type") not in ELIGIBLE_FORMS:
+            continue
+        if metric in {"capex", "fcf"}:
+            live, issue = is_live_event(event, now)
+            if issue is not None or not live:
+                continue
+        try:
+            cik = int(event["cik"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        if metric == "revenue":
+            accession = str(event.get("accession_number") or "")
+            if accession:
+                required_by_cik.setdefault(cik, set()).add(accession)
+        else:
+            required_by_cik.setdefault(cik, set())
+
+    if metric == "revenue":
+        payloads = {
+            cik: load_companyfacts(cik, user_agent, required_accessions=accessions)
+            for cik, accessions in sorted(required_by_cik.items())
+        }
+        result = audit_standard(events, payloads, "revenue")
+    else:
+        payloads = {
+            cik: request_json(SEC_COMPANYFACTS_URL.format(cik=cik), user_agent)
+            for cik in required_by_cik
+        }
+        if metric == "inventory":
+            result = audit_standard(events, payloads, "inventory")
+        else:
+            audit = audit_capex if metric == "capex" else audit_fcf
+            result = audit(events, payloads, now)
+
+    output = LEDGER_DIR / f"verified_{metric}_latest.json"
+    output.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps(result, ensure_ascii=False))
+    return 0 if result["status"] == "PASS" else 1
+
+
+
+def main() -> int | None:
+    commands = {
+        "sec-archive": acquire_archive,
+        "sec-ai-infrastructure": acquire_ai_infrastructure,
+        "sec-verify": verify_companyfacts,
+    }
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("command", choices=commands)
+    argv = sys.argv[1:]
+    command = parser.parse_args(argv[:1]).command
+    return commands[command](argv[1:])
+
+
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

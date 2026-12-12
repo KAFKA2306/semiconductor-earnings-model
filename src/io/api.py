@@ -20,7 +20,7 @@ from tempfile import TemporaryDirectory
 from typing import Any, TextIO, TypedDict
 
 from src.infrastructure_ledger import load_json, load_jsonl
-from src.sec_bulk import API_URLS, companyfacts_file, request_json
+from src.io.get import API_URLS, companyfacts_file, request_json
 
 SEC_COMPANYFACTS = API_URLS["companyfacts"]
 SEC_SUBMISSIONS = API_URLS["submissions"]

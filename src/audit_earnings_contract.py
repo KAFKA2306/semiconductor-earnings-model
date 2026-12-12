@@ -16,12 +16,7 @@ from tempfile import TemporaryDirectory
 from typing import Any
 from urllib.parse import parse_qs, urlparse
 
-try:
-    from src.sec_bulk import API_URLS as SEC_API_URLS, request_json
-except ModuleNotFoundError as exc:
-    if exc.name != "src":
-        raise
-    from sec_bulk import API_URLS as SEC_API_URLS, request_json
+from src.io.get import API_URLS as SEC_API_URLS, request_json
 
 ROOT = Path(__file__).resolve().parents[1]
 LEDGER_DIR = ROOT / "data" / "earnings_ledger"
