@@ -15,7 +15,7 @@ const snapshotDate = new Intl.DateTimeFormat('ja-JP', {
 }).format(new Date(generatedAt));
 const marketApi = 'api/v1/market-positioning/index.json';
 type MarketCoverage = { label: string; status: string; reason: string; source_url?: string; source_link_label?: string; terms_url?: string };
-type MarketSnapshot = { latest: Record<string, { value: number; observed_date: string; source_url: string; reference_time?: string; reference_timezone?: string }>; comparison_coverage?: MarketCoverage[] };
+type MarketSnapshot = { latest: Record<string, { value: number; observed_date: string; source_url: string; reference_time?: string; reference_timezone?: string; weekly_release?: { date: string; source_url: string } }>; comparison_coverage?: MarketCoverage[] };
 const marketPath = path.resolve(process.cwd(), 'public', marketApi);
 const market: MarketSnapshot | null = fs.existsSync(marketPath) ? JSON.parse(fs.readFileSync(marketPath, 'utf8')) : null;
 const treasury = [
@@ -138,7 +138,7 @@ const analysis = [
         <p>米国10年国債利回り（{label}）：{observation ? <><strong>{observation.value.toFixed(2)}%</strong> <time datetime={observation.observed_date}>{observation.observed_date}</time> <small>米東部時間15:30頃・<a href={observation.source_url}>米財務省</a></small></> : '未収録'}</p>
       ))}
       <p>米国10年債の名目−実質差：{treasurySpread ? <><strong>{treasurySpread.value.toFixed(2)}ポイント</strong> <time datetime={treasurySpread.observed_date}>{treasurySpread.observed_date}</time> <small>同日の利回り差。物価予想だけでなく流動性なども反映。<a href={treasurySpread.source_url}>米財務省</a></small></> : '未収録'}</p>
-      <p>ドル円（NY正午）：{fx ? <><strong>{fx.value.toFixed(2)}円/ドル</strong> <time datetime={fx.observed_date}>{fx.observed_date}</time> <small>日銀17時・米株終値時点とは別。<a href={fx.source_url}>FRB H.10</a></small></> : '未収録'}</p>
+      <p>ドル円（NY正午）：{fx ? <><strong>{fx.value.toFixed(2)}円/ドル</strong> <time datetime={fx.observed_date}>{fx.observed_date}</time> <small>{fx.weekly_release ? <>週報公表：<a href={fx.weekly_release.source_url}><time datetime={fx.weekly_release.date}>{fx.weekly_release.date}</time></a>。 </> : <>当時の週報の公表日は未照合。 </>}日銀17時・米株終値時点とは別。<a href={fx.source_url}>FRB H.10</a></small></> : '未収録'}</p>
       <details>
         <summary>市場指標・世界半導体売上の収録状況と参照元</summary>
         {market?.comparison_coverage?.map(item => <p>
