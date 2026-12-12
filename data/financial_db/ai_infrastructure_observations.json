@@ -10,41 +10,6 @@
     ]
   },
   "investment_evidence": {
-    "capability_scenarios": [
-      {
-        "assumption": "constant_compute_elasticity",
-        "scenario_share_pct": 44,
-        "indicator": "AECI",
-        "threshold": 300,
-        "target_date": "2028-12-31",
-        "published_on": "2026-12-10",
-        "pacing": "no_additional_pacing",
-        "source_url": "https://www.anthropic.com/research/working-papers/2026-04/recursive-self-improvement-and-the-pace-of-ai-progress.pdf#page=5",
-        "source_locator": "Figure 2, first two panels; combined share in abstract"
-      },
-      {
-        "assumption": "rising_compute_elasticity",
-        "scenario_share_pct": 94,
-        "indicator": "AECI",
-        "threshold": 300,
-        "target_date": "2028-12-31",
-        "published_on": "2026-12-10",
-        "pacing": "no_additional_pacing",
-        "source_url": "https://www.anthropic.com/research/working-papers/2026-04/recursive-self-improvement-and-the-pace-of-ai-progress.pdf#page=5",
-        "source_locator": "Figure 2, first two panels; combined share in abstract"
-      },
-      {
-        "assumption": "combined_grid",
-        "scenario_share_pct": 69,
-        "indicator": "AECI",
-        "threshold": 300,
-        "target_date": "2028-12-31",
-        "published_on": "2026-12-10",
-        "pacing": "no_additional_pacing",
-        "source_url": "https://www.anthropic.com/research/working-papers/2026-04/recursive-self-improvement-and-the-pace-of-ai-progress.pdf#page=5",
-        "source_locator": "Figure 2, first two panels; combined share in abstract"
-      }
-    ],
     "contracts": [
       {
         "company": "Microsoft",

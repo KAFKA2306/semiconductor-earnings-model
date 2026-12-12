@@ -13,7 +13,6 @@ copy (
                 'totals', coalesce(list(record order by ordinal) filter (where kind = 'cloud_cash_flow_total'), [])
             ),
             'investment_evidence', json_object(
-                'capability_scenarios', coalesce(list(record order by ordinal) filter (where kind = 'capability_scenarios'), []),
                 'contracts', coalesce(list(record order by ordinal) filter (where kind = 'contracts'), []),
                 'operator_costs', coalesce(list(record order by ordinal) filter (where kind = 'operator_costs'), [])
             )
@@ -96,7 +95,7 @@ with documents as (
 ), investment_input as (
     select layer, entry.value as record
     from documents
-    cross join (values ('capability_scenarios'), ('contracts'), ('operator_costs')) layers(layer)
+    cross join (values ('contracts'), ('operator_costs')) layers(layer)
     cross join lateral json_each(case
         when not json_exists(document, '$.investment_evidence') then '[]'::json
         when json_type(document->'investment_evidence'->layer) = 'ARRAY'
@@ -111,15 +110,12 @@ with documents as (
         (record->>'amount_usd_m')::bigint as amount,
         (record->>'revenue_next_12m_pct')::decimal(7, 3) as recognition_pct,
         (record->>'cash_payment_due_usd_m')::bigint as next_payment,
-        (record->>'scenario_share_pct')::decimal(7, 3) as scenario_pct,
         (record->>'compute_and_infrastructure_usd_m')::bigint as compute_cost,
         (record->>'personnel_usd_m')::bigint as personnel_cost
     from investment_input
 ), investment_keys as (
     select *,
         case layer
-            when 'capability_scenarios' then
-                json_array(record->'indicator', record->'threshold', record->'target_date', record->'pacing', record->'assumption')
             when 'contracts' then json_array(company, kind, scope, as_of)
             when 'operator_costs' then json_array(company, scope, period_start, period_end)
         end as grain
@@ -132,15 +128,6 @@ with documents as (
             when published_on is null or not coalesce(starts_with(record->>'source_url', 'https://'), false)
                 or nullif(trim(record->>'source_locator'), '') is null
                 then error('AI investment evidence requires publication date and primary source locator')
-            when layer = 'capability_scenarios' then case
-                when coalesce(scenario_pct between 0 and 100
-                    and (record->>'threshold')::integer > 0
-                    and (record->>'target_date')::date >= published_on
-                    and nullif(record->>'indicator', '') is not null
-                    and nullif(record->>'pacing', '') is not null
-                    and nullif(record->>'assumption', '') is not null, false)
-                    then json_merge_patch(record, json_object('value_type', 'simulation_share'))
-                else error('Invalid AI capability scenario') end
             when layer = 'contracts' then case
                 when not coalesce(nullif(company, '') is not null and nullif(scope, '') is not null
                     and as_of <= published_on and amount >= 0 and
