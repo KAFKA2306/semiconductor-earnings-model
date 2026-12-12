@@ -20,7 +20,7 @@ from tempfile import TemporaryDirectory
 from typing import Any, TextIO, TypedDict
 
 from src.infrastructure_ledger import load_json, load_jsonl
-from src.io.get import API_URLS, companyfacts_file, request_json
+from src.io.get import API_URLS, companyfacts_file, request_json, run_source_dbt
 
 SEC_COMPANYFACTS = API_URLS["companyfacts"]
 SEC_SUBMISSIONS = API_URLS["submissions"]
@@ -58,12 +58,7 @@ ANNUAL_METRICS = {
 def run_dbt(
     work: Path, *command: str, stdout: TextIO | None = None, env: dict[str, str] | None = None,
 ) -> None:
-    subprocess.run(
-        ["uv", "run", "--no-project", "--with", "dbt-duckdb==1.11.0", "dbt", *command,
-         "--profiles-dir", ".", "--target-path", str(work), "--log-path", str(work)],
-        cwd=ROOT / "dbt", check=True, stdout=stdout,
-        env={**os.environ, **(env or {}), "SEMICON_DBT_DATABASE": str(work / "quarters.duckdb")},
-    )
+    run_source_dbt(work, *command, database="quarters", stdout=stdout, env=env)
 
 
 def build_primary_companies(
