@@ -29,6 +29,7 @@ type CloudAmounts = { period_start: string; period_end: string; operating_cash_f
 type CloudRow = CloudAmounts & { company: string; cash_flow_source_url: string; lease_recognition_source_url: string | null; noncash_finance_lease_assets: number | null; noncash_operating_lease_assets: number | null };
 type Sourced = { source_url: string; source_locator: string; published_on: string };
 type InvestmentEvidence = {
+  bottom_up_earnings?: (Sourced & { company: string; scope: string; period_start: string; period_end: string; prior_start: string; prior_end: string; revenue_usd_m: number; prior_revenue_usd_m: number; operating_income_usd_m: number | null; prior_operating_income_usd_m: number | null })[];
   contracts: (Sourced & { company: string; kind: string; scope: string; as_of: string; amount_usd_m: number; revenue_next_12m_pct?: number; expected_revenue_next_12m_usd_m?: number; payment_window?: string; cash_payment_due_usd_m?: number })[];
   operator_costs: (Sourced & { company: string; period_start: string; period_end: string; compute_and_infrastructure_usd_m: number; personnel_usd_m: number; compute_to_personnel_ratio?: number })[];
 };
@@ -181,6 +182,21 @@ const analysis = [
       <h3>能力：観測・推定・将来シナリオ</h3>
       <p class="table-note muted">割合は2028年末までに能力指数300を超えた試算ケースの割合で、実測や発生確率ではありません。全件は<a href={base + capabilityApi}>AI需要の既存データ（JSON）</a>に収録します。</p>
       <ul>{capability.filter(row => Object.hasOwn(labels, row.entity)).map(row => <li>{labels[row.entity]}：<strong>{row.value}{row.unit === 'pct' ? '%' : row.unit === 'point_per_year' ? '点／年' : '点'}</strong> · <a href={row.source_url}>一次資料 {row.period_end}</a></li>)}</ul>
+      {evidence.bottom_up_earnings?.length ? <>
+        <h3>企業開示から見る：売上増は営業利益に届いたか</h3>
+        <p class="table-note muted">同じ企業・事業の前年同期と比較（100万米ドル）。AWSとGoogle Cloudは事業全体、Azureは製品別売上のみ。どれもAI単独の利益ではなく、指数利益にも合算しません。</p>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="企業開示の売上と営業利益">
+          <table aria-label="企業別の売上と営業利益">
+            <thead><tr><th scope="col">事業と対象期間</th><th scope="col">売上（前年 → 当年）</th><th scope="col">営業利益（前年 → 当年）</th></tr></thead>
+            <tbody>{evidence.bottom_up_earnings.map(row => <tr>
+              <th scope="row">{row.company} / {row.scope}<br /><a href={row.source_url} title={row.source_locator}>{row.prior_end} → {row.period_end}の提出書類</a></th>
+              <td class="num">{usd.format(row.prior_revenue_usd_m)} → {usd.format(row.revenue_usd_m)}</td>
+              <td class="num">{row.prior_operating_income_usd_m === null || row.operating_income_usd_m === null ? 'この範囲では非開示' : `${usd.format(row.prior_operating_income_usd_m)} → ${usd.format(row.operating_income_usd_m)}`}</td>
+            </tr>)}</tbody>
+          </table>
+        </div>
+        <p class="table-note muted">半導体の供給側は<a href={base + "earnings/nvidia/"}>NVIDIAの市場別売上とセグメント利益</a>を参照。Data Centerの売上に、別の範囲で開示された営業利益は対応させません。</p>
+      </> : null}
       <h3>契約：売上計上見込みと支払予定を分ける</h3>
       <p class="table-note muted">単位：100万米ドル（USD M）。RPOは入金ではありません。リースと購入契約は複数年・用途混在で、半導体発注額ではありません。</p>
       <ul>{evidence.contracts.map(row => <li>
