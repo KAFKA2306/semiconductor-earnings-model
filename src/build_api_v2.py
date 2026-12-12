@@ -133,16 +133,10 @@ def nonempty_lines(text: str) -> list[str]:
     return [line for line in text.splitlines() if line.strip()]
 
 
-def line_count(path: Path) -> int:
-    if not path.exists():
-        return 0
-    return len(nonempty_lines(path.read_text(encoding="utf-8")))
-
-
-def semantic_sha256(text: str) -> str:
+def semantic_sha256(lines: list[str]) -> str:
     """Hash JSONL records by parsed value, ignoring whitespace-only formatting changes."""
     records = []
-    for line in nonempty_lines(text):
+    for line in lines:
         value = json.loads(line)
         records.append(json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":")))
     payload = "\n".join(records).encode("utf-8")
@@ -168,12 +162,17 @@ def collect_semantic_diff(root: Path) -> dict:
     for path in sorted((root / "data/canonical").glob("*.jsonl")):
         rel = path.relative_to(root).as_posix()
         current_text = path.read_text(encoding="utf-8")
-        current = line_count(path)
+        current_lines = nonempty_lines(current_text)
+        current = len(current_lines)
+        current_hash = semantic_sha256(current_lines)
         baseline = baseline_text(root, rel)
-        baseline_rows = None if baseline is None else len(nonempty_lines(baseline))
+        baseline_rows, baseline_hash = None, None
+        if baseline == current_text:
+            baseline_rows, baseline_hash = current, current_hash
+        elif baseline is not None:
+            baseline_lines = nonempty_lines(baseline)
+            baseline_rows, baseline_hash = len(baseline_lines), semantic_sha256(baseline_lines)
         delta = None if baseline_rows is None else current - baseline_rows
-        current_hash = semantic_sha256(current_text)
-        baseline_hash = None if baseline is None else semantic_sha256(baseline)
         table_changed = baseline_hash is None or current_hash != baseline_hash
         changed = changed or table_changed
         tables[path.stem] = {
