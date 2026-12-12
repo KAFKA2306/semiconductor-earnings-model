@@ -10,6 +10,59 @@
     ]
   },
   "investment_evidence": {
+    "bottom_up_earnings": [
+      {
+        "company": "Amazon",
+        "scope": "AWS",
+        "scope_type": "reportable_segment",
+        "period_start": "2026-07-01",
+        "period_end": "2026-09-30",
+        "prior_start": "2025-07-01",
+        "prior_end": "2025-09-30",
+        "published_on": "2026-10-30",
+        "unit": "USD M",
+        "revenue_usd_m": 45984,
+        "prior_revenue_usd_m": 33006,
+        "operating_income_usd_m": 17773,
+        "prior_operating_income_usd_m": 11434,
+        "source_url": "https://www.sec.gov/Archives/edgar/data/1018724/000101872426000040/R24.htm",
+        "source_locator": "Segment Information, AWS net sales and operating income, Three Months Ended"
+      },
+      {
+        "company": "Alphabet",
+        "scope": "Google Cloud",
+        "scope_type": "reportable_segment",
+        "period_start": "2026-07-01",
+        "period_end": "2026-09-30",
+        "prior_start": "2025-07-01",
+        "prior_end": "2025-09-30",
+        "published_on": "2026-10-29",
+        "unit": "USD M",
+        "revenue_usd_m": 30709,
+        "prior_revenue_usd_m": 15157,
+        "operating_income_usd_m": 11121,
+        "prior_operating_income_usd_m": 3594,
+        "source_url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000084/R37.htm",
+        "source_locator": "Schedule of Segment Information by Segment, Google Cloud, Three Months Ended"
+      },
+      {
+        "company": "Microsoft",
+        "scope": "Azure",
+        "scope_type": "product_or_service",
+        "period_start": "2026-07-01",
+        "period_end": "2026-09-30",
+        "prior_start": "2025-07-01",
+        "prior_end": "2025-09-30",
+        "published_on": "2026-10-28",
+        "unit": "USD M",
+        "revenue_usd_m": 33165,
+        "prior_revenue_usd_m": 22384,
+        "operating_income_usd_m": null,
+        "prior_operating_income_usd_m": null,
+        "source_url": "https://www.sec.gov/Archives/edgar/data/789019/000119312526436133/msft-20260930.htm",
+        "source_locator": "Revenue classified by significant product and service offerings, Azure, Three Months Ended"
+      }
+    ],
     "contracts": [
       {
         "company": "Microsoft",
