@@ -67,3 +67,7 @@ The live workbook has 10 tabs and 328 non-header rows: 142 issuer rows, 162 inde
 Google's XLSX export is not byte-stable, so import identity uses a semantic content hash. Current semantic SHA-256 is `a5ab21206c397dcf7d7603bb32c0a8e7cd6636d2b4efedbe3d88ff5c8a79a8dd`; the archived XLSX binary SHA-256 is `101e506d876da0b8794722dd4d99116c2ab91def1c6ed1d44bf6b8a24f631d90`.
 
 The handoff names `semiconductor_capex_database_v0_4.xlsx` with 19 tabs, but the exact binary is not available in the current container or accessible file library. Data existing only there is not fabricated. `data/raw/import_sources.json` records it as missing until the exact workbook can be archived and replayed.
+
+### 先端パッケージの開示
+DNP久喜とTOPPAN AST第2期の投資計画は、`projects` と `capex` の既存APIで読む。予定として収録し、投資実績・稼働実績・量産受注へは換算しない。
+`data/ai-demand-monthly.json` の `semicon_packaging_evidence` では、装置の一回の受注とその受注を含む累計、企業全体の能力目標、開発仕様、生産開始予定を別指標として収録する。観測日は発表日。重複加算せず、NANDの受注母集団や指数の利益予想には入れない。出典本文で裏づけられない展示の口頭数値・取材推測は対象外。

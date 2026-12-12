@@ -6461,6 +6461,40 @@
       "name": "xAI",
       "provenance": [],
       "role": "model-lab"
+    },
+    {
+      "id": "JP:7912",
+      "entity_id": "JP:7912",
+      "name": "大日本印刷",
+      "company_name": "大日本印刷",
+      "ticker": "7912",
+      "country": "JP",
+      "currency": "JPY",
+      "role": "materials-and-substrates",
+      "provenance": [
+        {
+          "source_url": "https://www.dnp.co.jp/news/detail/20178844_1587.html",
+          "source_locator": "発表企業",
+          "doc_id": "urlsha256:aab4f7967c4e2bce7f74b2fcc50a7572d1aeef63205ce36715bb6cf6fedf95e2"
+        }
+      ]
+    },
+    {
+      "id": "JP:7911",
+      "entity_id": "JP:7911",
+      "name": "TOPPANホールディングス",
+      "company_name": "TOPPANホールディングス",
+      "ticker": "7911",
+      "country": "JP",
+      "currency": "JPY",
+      "role": "materials-and-substrates",
+      "provenance": [
+        {
+          "source_url": "https://www.holdings.toppan.com/ja/news/2026/12/newsrelease261208_1.html",
+          "source_locator": "発表企業・グループ",
+          "doc_id": "urlsha256:b3948ff39a2cd8002903ba1e8453134d6ee2f4fc96645afb0449f41f16049ded"
+        }
+      ]
     }
   ],
   "schema_version": "semiconductor-entity-registry.v2",
