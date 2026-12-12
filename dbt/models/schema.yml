@@ -1,6 +1,19 @@
 version: 2
 
 models:
+  - name: mart_ai_investment_bridge
+    description: AI知能・計算支出・物理的成果・指数利益・価格リターンの仮定感度と、物理的成果による追加利益で指数順位が逆転する境界を一つのモデルで計算する。実測の予測ではない。
+    columns:
+      - name: scenario
+        description: デジタル、物理、両者の組み合わせを識別する一意のシナリオ名。
+        data_tests: [not_null, unique]
+      - name: kind
+        description: デジタル、物理、統合の区分。
+        data_tests: [not_null]
+      - name: record
+        description: 仮定、計算結果、未較正状態を含むJSON。
+        data_tests: [not_null]
+
   - name: mart_research_workbench_projection
     description: 公開データから企業別の案件件数、生産能力一覧の対象、開示の分類と順序、案件・開示・施設・財務行の企業情報を生成する。
     meta:
