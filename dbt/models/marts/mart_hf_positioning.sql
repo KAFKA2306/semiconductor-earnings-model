@@ -25,14 +25,32 @@ with observations as (
         partition by source_id, entity, metric, period_end, period_precision
         order by published_date desc, source_tier, source_url
     ) = 1
+), paired as (
+    select n.*, g.value_pct as paired_gross_pct,
+        g.source_url as paired_gross_source_url, g.source_tier as paired_gross_source_tier,
+        g.raw_sha256 as paired_gross_raw_sha256, g.published_date as paired_gross_published_date,
+        case when g.value_pct is not null then greatest(n.published_date, g.published_date) end as long_short_known_date,
+        case when g.value_pct < abs(n.value_pct) then error('gross leverage below absolute net leverage')
+            else (g.value_pct + n.value_pct) / 2 end as long_leverage_pct,
+        (g.value_pct - n.value_pct) / 2 as short_leverage_pct,
+        (g.reported_wow_pp + n.reported_wow_pp) / 2 as long_reported_wow_pp,
+        (g.reported_wow_pp - n.reported_wow_pp) / 2 as short_reported_wow_pp
+    from known n
+    left join known g on n.metric = 'net_leverage' and g.metric = 'gross_leverage'
+        and n.source_id = g.source_id and n.entity = g.entity
+        and n.period_end = g.period_end and n.period_precision = g.period_precision
 ), history as (
     select *, lag(value_pct) over series as previous_value_pct,
         lag(period_end) over series as previous_period_end,
-        lag(source_url) over series as previous_source_url
-    from known
+        lag(source_url) over series as previous_source_url,
+        lag(long_leverage_pct) over series as previous_long_leverage_pct,
+        lag(short_leverage_pct) over series as previous_short_leverage_pct
+    from paired
     window series as (partition by source_id, entity, metric, period_precision order by period_end)
 )
 select *, value_pct - previous_value_pct as change_pp,
     date_diff('day', previous_period_end, period_end) as elapsed_days,
+    long_leverage_pct - previous_long_leverage_pct as long_change_pp,
+    short_leverage_pct - previous_short_leverage_pct as short_change_pp,
     source_tier = 'primary' and raw_sha256 is not null as has_primary_receipt
 from history

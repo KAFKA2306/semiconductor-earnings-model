@@ -115,6 +115,8 @@ Goldman Sachsの[11月23日収録の一次資料](https://www.goldmansachs.com/i
 
 許諾された入力CSVをリポジトリ外に置き、通常公開用とは別のローカルDBに `mart_hf_positioning` を構築する。CSV列はモデルのread_csv定義を正本とする。二次報道にはsource_tier=secondary、原本未取得の場合はraw_sha256を空欄とする。期間粒度・対象・指標・提供元が同じ系列内でのみ前回差を計算する。報告された週次差と観測間の差を区別する。公表日の上限を指定して後知恵を排除する。欠損をゼロにせず、低いポジションだけでSOXの底を判定しない。
 
+ネットの行に、同じ提供元・対象・観測期間・粒度の通常グロスが存在する場合だけ、ロング=(グロス+ネット)/2、ショート=(グロス−ネット)/2を付ける。β調整後と通常系列は混ぜない。両入力の公表日・出典を保持し、遅い方の公表日以降にのみ利用できる。観測間差と両入力の報告週次差からの計算は別列にする。残高比率の変化は新規購入額・売却額ではない。
+
 ```bash
 cd dbt
 SEMICON_DBT_DATABASE=/absolute/private/hf.duckdb uv run --no-project --with 'dbt-duckdb==1.11.0' dbt run --profiles-dir . --select mart_hf_positioning --vars '{"hf_positioning_private_csv":"/absolute/private/hf.csv","hf_positioning_as_of":"2026-12-12"}'
