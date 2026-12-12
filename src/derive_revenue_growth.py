@@ -364,10 +364,7 @@ def audit_growth(doc: dict[str, Any]) -> dict[str, Any]:
 
 
 def collect_companyfacts(metrics_doc: dict[str, Any]) -> dict[str, dict[str, Any]]:
-    if __package__:
-        from .extract_verified_sec import request_json
-    else:
-        from extract_verified_sec import request_json
+    from src.io.get import request_json
 
     user_agent = os.environ.get("SEC_USER_AGENT", "")
     payloads: dict[str, dict[str, Any]] = {}

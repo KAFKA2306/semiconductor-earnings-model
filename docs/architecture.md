@@ -23,7 +23,7 @@
 
 ## 取得から公開まで
 
-1. **取得**。一次資料・許諾済みのデータから、粒度、期間、単位、観測方法、出典を保存する。[取得元](data-sources.md)
+1. **取得**。一次資料・許諾済みのデータから、粒度、期間、単位、観測方法、出典を保存する。SEC EDGARの取得・照合の入口は `python -m src.io.get`。[取得元](data-sources.md)
 2. **変換**。dbtで実績・会社予想・市場予想・推計を分ける。欠測は欠損値、競合は根拠付きで保持する。[計算の意味](methodology.md)
 3. **配布**。公開条件を満たした結果を配る。決算の読み取りは `DataPlatformService` を経由してREST・CLI・[MCP](mcp.md)へ渡す。インフラの派生結果は `data/derived/` に置き、`src/io/api.py` と `src.io.api google-sheets` が配布する。[品質と訂正](data-quality.md)
 

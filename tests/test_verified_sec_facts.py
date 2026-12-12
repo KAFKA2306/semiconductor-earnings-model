@@ -1,7 +1,7 @@
 from datetime import datetime, timedelta, timezone
 
 
-from src import extract_verified_sec as sec
+from src.io import get as sec
 
 
 def quarterly_event(published_at, /, **overrides):
