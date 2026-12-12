@@ -6495,6 +6495,23 @@
           "doc_id": "urlsha256:b3948ff39a2cd8002903ba1e8453134d6ee2f4fc96645afb0449f41f16049ded"
         }
       ]
+    },
+    {
+      "id": "sk-hynix",
+      "entity_id": "sk-hynix",
+      "name": "SK hynix Inc.",
+      "company_name": "SK hynix Inc.",
+      "ticker": "000660",
+      "country": "KR",
+      "currency": "KRW",
+      "role": "memory-manufacturer",
+      "provenance": [
+        {
+          "source_url": "https://www.sec.gov/Archives/edgar/data/2120882/000119312526339011/d140960d6k.htm",
+          "source_locator": "Form 6-K、Registrant",
+          "doc_id": "sec:0001193125-26-339011"
+        }
+      ]
     }
   ],
   "schema_version": "semiconductor-entity-registry.v2",
