@@ -12,7 +12,7 @@ from src.ontology_actions import (
     OntologyActionExecutor,
 )
 from src.data_platform import DataPlatformService
-import src.data_platform_rest as rest_api
+import src.data_platform as rest_api
 from src.ontology_runtime import OntologyRuntime
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -135,7 +135,7 @@ def test_rest_action_endpoint_requires_bearer_token(
 ) -> None:
     root = action_root(tmp_path)
     enable_actions(monkeypatch)
-    monkeypatch.setattr(rest_api, "_service", DataPlatformService(root))
+    monkeypatch.setattr(rest_api, "_SERVICE", DataPlatformService(root))
 
     payload = {
         "action_type": "supersedeObservation",

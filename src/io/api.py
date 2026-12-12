@@ -1066,6 +1066,188 @@ def publish_google_sheets(args: argparse.Namespace) -> None:
     print(json.dumps(summary, ensure_ascii=False, sort_keys=True, indent=2))
 
 
+def build_canonical_api(root: Path = ROOT, *, orders_only: bool = False, site: bool = False) -> dict[str, int]:
+    output = root / "site/public/api/v2"
+    canonical = root / "data/canonical"
+    source_files = {path.stem: str(path.resolve()) for path in canonical.glob("*.jsonl")}
+    entity_registry = root / "data/registry/entities.json"
+    with TemporaryDirectory(prefix="canonical-api-") as temp:
+        work = Path(temp)
+        export = work / "datasets.json"
+        market_input = root / "data/market_positioning/observations.json"
+        market_output = work / "market-positioning.json"
+        selectors = ["+mart_canonical_api_publication"]
+        market_vars = {}
+        if site:
+            selectors.append("int_market_positioning_publication")
+            market_vars = {
+                "market_publication_snapshot": True,
+                "market_publication_input": str(market_input.resolve(strict=True)),
+                "market_publication_export": str(market_output),
+            }
+        run_dbt(work, "run", "--select", *selectors, "--vars", json.dumps({
+            "canonical_source_files": source_files,
+            "canonical_entity_registry": str(entity_registry.resolve()) if entity_registry.exists() else "",
+            "canonical_verified_export": str(export), "canonical_site_export": site,
+            "canonical_orders_only": orders_only, "repo_root": str(root.resolve()), **market_vars,
+        }))
+        publications = json.loads(export.read_text(encoding="utf-8"))
+        if site:
+            market, = json.loads(market_output.read_text(encoding="utf-8"))
+            write_json(root / "site/public/api/v1/market-positioning/index.json", {
+                **market,
+                "comparison_coverage": json.loads((market_input.parent / "source_registry.json").read_text(encoding="utf-8")).get("comparison_coverage", []),
+                "methodology_url": "https://github.com/KAFKA2306/semiconductor-earnings-model/blob/main/docs/market-positioning-pipeline.md",
+            })
+
+    counts: dict[str, int] = {}
+    for row in publications:
+        write_json(output / row["path"], row["payload"])
+        counts[row["path"]] = row["record_count"]
+    return counts
+
+
+
+def build_project_analysis(root: Path = ROOT) -> dict[str, int]:
+    with TemporaryDirectory(prefix="capex-analysis-") as work:
+        export = Path(work) / "capex-project-analysis.json"
+        run_dbt(Path(work), "run", "--select", "+mart_capex_project_analysis", "--vars", json.dumps({
+            "repo_root": str(root.resolve()), "capex_project_analysis_export": str(export),
+        }))
+        payloads, = json.loads(export.read_text(encoding="utf-8"))
+
+    project_count = payloads.pop("project_count")
+    for name, payload in payloads.items():
+        write_json(root / "data/derived" / f"{name}.json", payload)
+    return {
+        "projects": project_count, "economics": project_count, "earnings_inputs": project_count,
+        "facts": len(load_jsonl(root / "data/canonical/facts.jsonl")),
+    }
+
+
+_PUBLICATION_WATCH_ROOTS = [
+    "data/raw/google_sheets_import",
+    "data/raw/company_ir",
+    "data/canonical",
+    "data/derived",
+    "data/conflicts",
+]
+
+
+def _file_sha256(path: Path) -> str:
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def collect_file_status(root: Path) -> dict:
+    files = []
+    for rel in _PUBLICATION_WATCH_ROOTS:
+        base = root / rel
+        if not base.exists():
+            continue
+        for path in sorted(p for p in base.rglob("*") if p.is_file()):
+            stat = path.stat()
+            files.append({
+                "path": path.relative_to(root).as_posix(),
+                "sha256": _file_sha256(path),
+                "bytes": stat.st_size,
+                "mtime_utc": datetime.fromtimestamp(stat.st_mtime, timezone.utc).isoformat(),
+            })
+    digest = hashlib.sha256(
+        "\n".join(f"{f['path']}\t{f['sha256']}" for f in files).encode()
+    ).hexdigest()
+    return {
+        "schema_version": 1,
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "tree_sha256": digest,
+        "file_count": len(files),
+        "files": files,
+    }
+
+
+def nonempty_lines(text: str) -> list[str]:
+    return [line for line in text.splitlines() if line.strip()]
+
+
+def semantic_sha256(lines: list[str]) -> str:
+    """Hash JSONL records by parsed value, ignoring whitespace-only formatting changes."""
+    records = []
+    for line in lines:
+        value = json.loads(line)
+        records.append(json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":")))
+    payload = "\n".join(records).encode("utf-8")
+    return hashlib.sha256(payload).hexdigest()
+
+
+def baseline_text(root: Path, rel: str) -> str | None:
+    result = subprocess.run(
+        ["git", "show", f"HEAD:{rel}"],
+        cwd=root,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if result.returncode != 0:
+        return None
+    return result.stdout
+
+
+def collect_semantic_diff(root: Path) -> dict:
+    tables = {}
+    changed = False
+    for path in sorted((root / "data/canonical").glob("*.jsonl")):
+        rel = path.relative_to(root).as_posix()
+        current_text = path.read_text(encoding="utf-8")
+        current_lines = nonempty_lines(current_text)
+        current = len(current_lines)
+        current_hash = semantic_sha256(current_lines)
+        baseline = baseline_text(root, rel)
+        baseline_rows, baseline_hash = None, None
+        if baseline == current_text:
+            baseline_rows, baseline_hash = current, current_hash
+        elif baseline is not None:
+            baseline_lines = nonempty_lines(baseline)
+            baseline_rows, baseline_hash = len(baseline_lines), semantic_sha256(baseline_lines)
+        delta = None if baseline_rows is None else current - baseline_rows
+        table_changed = baseline_hash is None or current_hash != baseline_hash
+        changed = changed or table_changed
+        tables[path.stem] = {
+            "baseline_rows": baseline_rows,
+            "current_rows": current,
+            "delta_rows": delta,
+            "baseline_semantic_sha256": baseline_hash,
+            "current_semantic_sha256": current_hash,
+            "semantic_change": table_changed,
+        }
+    return {
+        "schema_version": 2,
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "semantic_change": changed,
+        "tables": tables,
+    }
+
+
+def write_publication_metadata(root: Path) -> None:
+    for filename, payload in (
+        ("canonical-ledger-status.json", collect_file_status(root)),
+        ("canonical-semantic-diff.json", collect_semantic_diff(root)),
+    ):
+        out = root / "data" / "audit" / filename
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        print(out.relative_to(root))
+
+
+def publish_canonical_api(args: argparse.Namespace) -> None:
+    if args.analysis_only:
+        print(build_project_analysis(args.root))
+        return
+    if not args.metadata_only:
+        print(build_canonical_api(args.root, orders_only=args.orders_only, site=args.site))
+    if args.with_metadata or args.metadata_only:
+        write_publication_metadata(args.root)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     modes = parser.add_subparsers(dest="dataset", required=True)
@@ -1087,6 +1269,15 @@ def main() -> None:
     company_files = modes.add_parser("company-files", help="Materialize company files and flat facts from the published indexes.")
     company_files.add_argument("--output", type=Path, default=ROOT / "site/public/api/v1")
     company_files.set_defaults(handler=publish_company_files, user_agent=None)
+    canonical = modes.add_parser("canonical", help="Publish canonical ledger and project analysis datasets.")
+    canonical.add_argument("--root", type=Path, default=ROOT)
+    mode = canonical.add_mutually_exclusive_group()
+    mode.add_argument("--analysis-only", action="store_true")
+    mode.add_argument("--orders-only", action="store_true")
+    mode.add_argument("--site", action="store_true")
+    mode.add_argument("--with-metadata", action="store_true")
+    mode.add_argument("--metadata-only", action="store_true")
+    canonical.set_defaults(handler=publish_canonical_api)
     database = modes.add_parser("financial-database", help="Publish JSON, SQLite, and the Kioxia annual analysis.")
     mode = database.add_mutually_exclusive_group()
     mode.add_argument("--with-star", action="store_true", help="Publish the database and its analysis tables")
