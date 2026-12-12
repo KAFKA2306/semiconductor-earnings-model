@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-11T09:44:35+00:00",
-  "new_observations": 236,
+  "generated_at": "2026-12-12T01:59:10+00:00",
+  "new_observations": 0,
   "schema_version": "1.0.0",
   "sources": [
     {
@@ -33,7 +33,7 @@
       "observations": 232,
       "snapshot_release_date": "2026-12-07",
       "source": "frb_h10_usdjpy",
-      "source_snapshot_sha256": "8b3a35f283472daec60a8aa3a3d31c8ea1a1bdf9a6a0ccb7a0840eb2ca2bf933",
+      "source_snapshot_sha256": "fb6151255b939d1ecaaff358a764102573019a99c24094fee215cca52c559b67",
       "status": "ok"
     }
   ],
