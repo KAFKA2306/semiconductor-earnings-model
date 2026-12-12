@@ -12,6 +12,86 @@
   "investment_evidence": {
     "bottom_up_earnings": [
       {
+        "company": "UnitedHealth Group",
+        "scope": "UnitedHealthcare",
+        "scope_type": "reportable_segment",
+        "business_sector": "healthcare",
+        "period_basis": "calendar_quarter",
+        "period_start": "2026-07-01",
+        "period_end": "2026-09-30",
+        "prior_start": "2025-07-01",
+        "prior_end": "2025-09-30",
+        "published_on": "2026-11-03",
+        "unit": "USD M",
+        "revenue_usd_m": 86330,
+        "prior_revenue_usd_m": 87070,
+        "operating_income_usd_m": 2831,
+        "prior_operating_income_usd_m": 1805,
+        "source_url": "https://www.sec.gov/Archives/edgar/data/731766/000073176626000266/R24.htm",
+        "source_locator": "Note 8: Segment Financial Information, UnitedHealthcare, three months ended",
+        "context_note": "部門収益に投資・その他収益を含む。Optumや全社の数値と重ねて足さない。"
+      },
+      {
+        "company": "Intuitive Surgical",
+        "scope": "全社",
+        "scope_type": "consolidated",
+        "published_on": "2026-10-21",
+        "revenue_usd_m": 3048.7,
+        "prior_revenue_usd_m": 2505.1,
+        "operating_income_usd_m": 592.6,
+        "prior_operating_income_usd_m": 759.7,
+        "source_url": "https://www.sec.gov/Archives/edgar/data/1035267/000103526726000071/isrg-20260930.htm",
+        "source_locator": "Part I Item 1: Condensed Consolidated Statements of Comprehensive Income; Antitrust Litigation",
+        "context_note": "当期の営業利益に訴訟和解費用4億5,000万ドルを含む。",
+        "business_sector": "healthcare",
+        "period_basis": "calendar_quarter",
+        "period_start": "2026-07-01",
+        "period_end": "2026-09-30",
+        "prior_start": "2025-07-01",
+        "prior_end": "2025-09-30",
+        "unit": "USD M"
+      },
+      {
+        "company": "Eli Lilly",
+        "scope": "Mounjaro",
+        "scope_type": "product_or_service",
+        "published_on": "2026-10-29",
+        "revenue_usd_m": 10723,
+        "prior_revenue_usd_m": 6515,
+        "operating_income_usd_m": null,
+        "prior_operating_income_usd_m": null,
+        "source_url": "https://www.sec.gov/Archives/edgar/data/59478/000005947826000108/R29.htm",
+        "source_locator": "Part I Item 2: Results of Operations, Revenue by Product, three months ended",
+        "context_note": "製品別の売上。全社の税引前利益をこの製品の営業利益に使わない。",
+        "business_sector": "healthcare",
+        "period_basis": "calendar_quarter",
+        "period_start": "2026-07-01",
+        "period_end": "2026-09-30",
+        "prior_start": "2025-07-01",
+        "prior_end": "2025-09-30",
+        "unit": "USD M"
+      },
+      {
+        "company": "AMD",
+        "scope": "Data Center",
+        "scope_type": "reportable_segment",
+        "business_sector": "semiconductor",
+        "period_basis": "issuer_fiscal_quarter",
+        "period_start": "2026-06-28",
+        "period_end": "2026-09-26",
+        "prior_start": "2025-06-29",
+        "prior_end": "2025-09-27",
+        "published_on": "2026-11-04",
+        "unit": "USD M",
+        "revenue_usd_m": 8546,
+        "prior_revenue_usd_m": 4341,
+        "operating_income_usd_m": 2882,
+        "prior_operating_income_usd_m": 1074,
+        "source_url": "https://www.sec.gov/Archives/edgar/data/2488/000000248826000191/amd-20260926.htm",
+        "source_locator": "Note 4: Segment Reporting, Data Center, three months ended; fiscal quarter starts follow the Q2 dates",
+        "context_note": null
+      },
+      {
         "company": "Amazon",
         "scope": "AWS",
         "scope_type": "reportable_segment",
@@ -26,7 +106,10 @@
         "operating_income_usd_m": 17773,
         "prior_operating_income_usd_m": 11434,
         "source_url": "https://www.sec.gov/Archives/edgar/data/1018724/000101872426000040/R24.htm",
-        "source_locator": "Segment Information, AWS net sales and operating income, Three Months Ended"
+        "source_locator": "Segment Information, AWS net sales and operating income, Three Months Ended",
+        "business_sector": "cloud",
+        "period_basis": "calendar_quarter",
+        "context_note": null
       },
       {
         "company": "Alphabet",
@@ -43,7 +126,10 @@
         "operating_income_usd_m": 11121,
         "prior_operating_income_usd_m": 3594,
         "source_url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000084/R37.htm",
-        "source_locator": "Schedule of Segment Information by Segment, Google Cloud, Three Months Ended"
+        "source_locator": "Schedule of Segment Information by Segment, Google Cloud, Three Months Ended",
+        "business_sector": "cloud",
+        "period_basis": "calendar_quarter",
+        "context_note": null
       },
       {
         "company": "Microsoft",
@@ -60,7 +146,10 @@
         "operating_income_usd_m": null,
         "prior_operating_income_usd_m": null,
         "source_url": "https://www.sec.gov/Archives/edgar/data/789019/000119312526436133/msft-20260930.htm",
-        "source_locator": "Revenue classified by significant product and service offerings, Azure, Three Months Ended"
+        "source_locator": "Revenue classified by significant product and service offerings, Azure, Three Months Ended",
+        "business_sector": "cloud",
+        "period_basis": "calendar_quarter",
+        "context_note": null
       }
     ],
     "contracts": [
