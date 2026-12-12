@@ -128,9 +128,83 @@ combined as (
         'illustrative_not_calibrated' as evidence_status,
         'insufficient_evidence_for_actual_index_ranking' as investment_decision_status
     from digital d cross join physical p
+), market_observations as (
+    select * from {{ ref('stg_ai_demand_archive__observations') }}
+    where scope in ('investment_index_valuation', 'investment_fund_terms')
+), market_latest as (
+    select * from market_observations
+    qualify dense_rank() over (partition by scope, entity, metric, unit order by period_end desc) = 1
+), market as (
+    select entity as index_id,
+        case when count(distinct value) filter (where metric = 'forward_pe') = 1
+            then max(value) filter (where metric = 'forward_pe') end as forward_pe,
+        max(period_end) filter (where metric = 'forward_pe') as valuation_date,
+        string_agg(distinct source_url, ' | ' order by source_url) filter (where metric = 'forward_pe') as valuation_source_url,
+        max(value) filter (where metric = 'forward_pe_10y_average') as forward_pe_10y_average,
+        max(value) filter (where metric = 'forward_pe_5y_average') as forward_pe_5y_average,
+        max(value) filter (where metric = 'eps_yoy') as quarterly_eps_yoy_pct,
+        max(period_end) filter (where metric = 'eps_yoy') as eps_period_end,
+        max(value) filter (where metric = 'dividend_yield') as dividend_yield_pct
+    from market_latest where scope = 'investment_index_valuation' group by entity
+), funds as (
+    select entity as fund_id, max(value) filter (where metric = 'management_fee_bps') as fee_bps,
+        max(value) filter (where metric = 'nisa_growth_issuer_eligible') as issuer_nisa_growth_eligible,
+        string_agg(distinct source_url, ' | ' order by source_url) as fund_source_urls
+    from market_latest where scope = 'investment_fund_terms' group by entity
+), candidates as (
+    select * from (values
+        ('NDX','nissay_nasdaq100',18.0,20.0,60.0,'AI development and monetization'),
+        ('SOX','nissay_sox',22.0,20.0,25.0,'AI compute supply'),
+        ('ACWI','emaxis_slim_acwi',10.0,15.0,15.0,'Global economy including physical applications'),
+        ('SPX',null,12.0,18.0,0.0,'Broad US economy; comparison only'),
+        ('RUT',null,null,null,null,'US small companies'),
+        ('ACWI_EX_US',null,null,null,null,'Global ex-US diversification'),
+        ('EM_IMI',null,null,null,null,'Emerging markets'),
+        ('NYGBIG',null,null,null,null,'AI and big data; not the STOXX AI fund benchmark'),
+        ('QGRD',null,null,null,null,'Grid infrastructure'),
+        ('NQCYBR',null,null,null,null,'Cybersecurity'),
+        ('CPQ',null,null,null,null,'Cloud computing'),
+        ('NSETM',null,null,null,null,'Critical materials'),
+        ('Q50',null,null,null,null,'Nasdaq next generation; valuation not obtained'),
+        ('STOXX_GLOBAL_AI',null,null,null,null,'AI fund candidate; benchmark valuation not obtained'),
+        ('ROBOTICS',null,null,null,null,'Theme requiring exact benchmark and fund verification'),
+        ('GENETIC_ENGINEERING',null,null,null,null,'Theme requiring exact benchmark and fund verification')
+    ) x(index_id,fund_id,illustrative_eps_cagr_pct,illustrative_terminal_pe,illustrative_weight_pct,exposure)
+), comparison as (
+    select c.*, m.forward_pe, m.valuation_date, m.valuation_source_url,
+        m.forward_pe_10y_average, m.forward_pe_5y_average, m.quarterly_eps_yoy_pct, m.eps_period_end,
+        m.dividend_yield_pct, f.fee_bps, f.issuer_nisa_growth_eligible, f.fund_source_urls,
+        5 as years,
+        pow(1 + c.illustrative_eps_cagr_pct / 100.0, 5) * c.illustrative_terminal_pe / nullif(m.forward_pe, 0)
+            as illustrative_gross_price_multiple,
+        'illustrative_assumptions_not_forecast' as scenario_status,
+        'missing_calibrated_earnings_forecasts_and_cross_index_method_alignment' as decision_status
+    from candidates c left join market m using(index_id) left join funds f using(fund_id)
+), fund_comparison as (
+    select *,
+        100 * (pow(illustrative_gross_price_multiple, 0.2) - 1) as illustrative_gross_price_cagr_pct,
+        illustrative_gross_price_multiple * pow(1 - fee_bps / 10000.0, 5) as illustrative_fee_adjusted_price_multiple,
+        100 * (pow(illustrative_fee_adjusted_price_multiple, 0.2) - 1) as illustrative_fee_adjusted_price_cagr_pct
+    from comparison
+), portfolio as (
+    select sum(illustrative_weight_pct) as weight_total_pct,
+        sum(illustrative_weight_pct * fee_bps / 100.0) as weighted_annual_fee_bps,
+        sum(illustrative_weight_pct / 100.0 * illustrative_fee_adjusted_price_multiple) as illustrative_terminal_multiple,
+        sum(illustrative_weight_pct * fee_bps / 100.0) / 10000.0 as annual_fee_per_initial_yen,
+        100 * (pow(illustrative_terminal_multiple, 0.2) - 1) as illustrative_annualized_price_return_pct,
+        'illustrative_weights_not_optimized; no personal balance stored; excludes dividends, FX, other costs and rebalancing' as basis
+    from fund_comparison where illustrative_weight_pct > 0
+    having sum(illustrative_weight_pct) = 100 and count(*) = count(illustrative_fee_adjusted_price_multiple)
 )
+
 select 'digital' as kind, scenario, to_json(d) as record from digital d
 union all
 select 'physical', scenario, to_json(p) from physical p
 union all
 select 'combined', digital_scenario || ':' || physical_scenario, to_json(c) from combined c
+union all
+select 'index_comparison', index_id, to_json(x) from fund_comparison x
+union all
+select 'portfolio_sensitivity', 'illustrative_60_25_15', to_json(p) from portfolio p
+union all
+select 'investment_observation', scope || ':' || entity || ':' || metric || ':' || period_end::varchar || ':' || source_url, to_json(o) from market_observations o

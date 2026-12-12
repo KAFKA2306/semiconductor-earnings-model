@@ -63,6 +63,7 @@ tags:
   - `ai_physical_outcome_observations`：薬の試験規模と到達段階、A-Labの合成実績、AlphaChipの設計採用を、各出典の公表版で記録。A-Labの36/57は[2026年1月19日訂正版](https://www.nature.com/articles/s41586-025-09992-y)に基づく著者報告。2026年の実験でも科学的に新規な素材数でもない。試験到達は承認・販売、合成成功は量産、設計採用は歩留まり改善を意味しない。
   - `ai_physical_outcome_sensitivity`：各工程の処理能力を同じ候補単位で比べ、最も小さい工程の処理量に、最終成果の通過率を掛ける。全工程の初期処理能力は同じ、通過率は初期50%、変化後も100%以下という説明用の仮定。`illustrative_contribution_profit_multiple` は成果量×正の単位貢献利益の試算で、固定費・設備投資・既存売上の代替・指数利益の帰属を含まない。
   - `ai_combined_investment_sensitivity`：デジタル需要3ケースと物理的成果4ケースを同じdbtモデルで結合。SOX・NASDAQ-100の価格倍率差を埋める追加EPS倍率、物理的成果の利益増分当たりに必要な相対的な株価寄与を出力する。追加EPSは既にデジタル側の利益に含めた分を除き、初期EPSで割る。実際の産業別利益配分は未取得なので、順位は確定しない。
+  - `index_comparison` / `investment_observation` / `portfolio_sensitivity`：指数提供者の予想PER（Nasdaq 2026年12月2日、MSCI 11月30日）、配当利回り、過去平均、四半期EPS伸び、投資信託の信託報酬（bp）、NISA対象表示を一次資料と観測日別に保存。比較に用いた5年EPS成長率・終点PER・60/25/15の配分は独立した説明用仮定。未取得の指数や投信はnull、NYGBIGとSTOXXの異なる指数を混同しない。費用は年率乗算し、配当・為替・その他費用を除く価格感度を出力。個人資産額を公開しない。指数間の方法・基準日・将来EPS予測の不一致は未解決で、投資順位を確定しない。
 - [信用需給・デレバレッジAPI](https://kafka2306.github.io/semiconductor-earnings-model/api/v1/market-positioning/index.json)
 - [Financial Database v3 JSON](https://kafka2306.github.io/semiconductor-earnings-model/api/v3/financial-database/index.json)
 - [Analytical Star Schema](https://kafka2306.github.io/semiconductor-earnings-model/api/v3/financial-database/star-schema.json)
