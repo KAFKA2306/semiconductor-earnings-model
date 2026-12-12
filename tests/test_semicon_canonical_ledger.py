@@ -247,6 +247,13 @@ def test_duplicate_adds_provenance_but_conflict_stops():
     _, _, conflicts = dedupe_or_conflict("fact", [base], [{**same, "value": 101}])
     assert len(conflicts) == 1 and "existing_priority=1" in conflicts[0].reason
 
+    first = {"doc_id": "brief", "source_url": "https://example.com/brief.pdf#page=11", "source_locator": "table"}
+    second = {"doc_id": "script", "source_url": "https://example.com/script.pdf#page=11", "source_locator": "transcript"}
+    existing = {"record_id": "b1", "provenance": [first, second]}
+    replay = {**existing, "provenance": [first]}
+    merged, dupes, conflicts = dedupe_or_conflict("backlog", [existing], [replay])
+    assert dupes == 1 and not conflicts and merged == [existing]
+
 
 def test_sheets_replay_preserves_first_native_archive(tmp_path: Path):
     orig = tmp_path / "original.xlsx"

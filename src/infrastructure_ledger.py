@@ -203,8 +203,11 @@ def provenance_identity(item: dict[str, Any]) -> tuple[Any, ...]:
     doc_id is deliberately excluded: an old importer may have used the Sheet
     row as a fallback document id while a newer importer can recover a stable
     primary-document id from the same source URL. That is a schema upgrade of
-    the same raw row, not a second provenance record.
+    the same raw row, not a second provenance record. Direct citations have
+    no import coordinates; their URL and locator identify the evidence.
     """
+    if item.get("source_url") and item.get("source_locator"):
+        return ("direct_citation", item["source_url"], item["source_locator"])
     return (
         item.get("import_source"),
         item.get("spreadsheet_id"),
