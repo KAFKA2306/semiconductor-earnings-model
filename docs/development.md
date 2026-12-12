@@ -65,8 +65,8 @@ uv run python -m pytest -q tests/test_semicon_canonical_ledger.py
 派生/APIを変更した場合:
 
 ```bash
-uv run python -m src.build_api_v2 --analysis-only
-uv run python -m src.build_api_v2
+uv run python -m src.io.api canonical --analysis-only
+uv run python -m src.io.api canonical
 ```
 
 ### Financial Database v3

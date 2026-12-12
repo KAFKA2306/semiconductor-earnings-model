@@ -11,7 +11,7 @@
 - tool catalog: `tools/list`
 - canonical domain service: `src/data_platform.py`
 
-実装: `src/mcp_server.py`
+実装: `src/data_platform.py`（`serve-mcp`）
 
 ## Tools
 
@@ -42,7 +42,7 @@ read系は `DataPlatformService` のdeterministic projectionを呼び、MCP側�
 公式SDK v2を一時environmentで起動する例:
 
 ```bash
-uv run --with "mcp>=2,<3" python -m src.mcp_server
+uv run --with "mcp>=2,<3" python -m src.data_platform serve-mcp
 ```
 
 標準bindは `127.0.0.1:8000`、endpointは `/mcp` です。

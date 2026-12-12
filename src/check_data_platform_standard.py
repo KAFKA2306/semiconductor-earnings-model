@@ -12,10 +12,8 @@ if str(ROOT) not in sys.path:
 
 from mcp import Client
 
-from src.data_platform import DataPlatformService
+from src.data_platform import PROTOCOL_VERSION, DataPlatformService, build_mcp_server, dispatch_rest
 from src.data_platform import execute as cli_execute
-from src.data_platform_rest import dispatch_rest
-from src.mcp_server import PROTOCOL_VERSION, mcp
 
 CONFIG_PATH = ROOT / "config" / "project.json"
 
@@ -67,7 +65,7 @@ def assert_envelope(record: dict, required_fields: set[str], root: Path) -> None
 
 
 async def check_mcp(protocol_version: str, cases: tuple[tuple[str, dict, dict], ...]) -> None:
-    async with Client(mcp, raise_exceptions=True) as client:
+    async with Client(build_mcp_server(), raise_exceptions=True) as client:
         assert client.protocol_version == PROTOCOL_VERSION == protocol_version
         assert client.server_capabilities.tools is not None
 
@@ -101,7 +99,7 @@ def main() -> None:
     for relative_path in EXPECTED_DOCS:
         assert (ROOT / relative_path).is_file(), relative_path
 
-    server_source = (ROOT / "src" / "mcp_server.py").read_text(encoding="utf-8")
+    server_source = (ROOT / "src" / "data_platform.py").read_text(encoding="utf-8")
     assert 'streamable_http_path="/mcp"' in server_source
     assert "stateless_http=True" in server_source
     for tool in EXPECTED_TOOLS:
