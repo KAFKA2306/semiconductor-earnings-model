@@ -195,6 +195,82 @@ combined as (
         'illustrative_weights_not_optimized; no personal balance stored; excludes dividends, FX, other costs and rebalancing' as basis
     from fund_comparison where illustrative_weight_pct > 0
     having sum(illustrative_weight_pct) = 100 and count(*) = count(illustrative_fee_adjusted_price_multiple)
+),
+-- Demand in calendar 2031; all future inputs are hypotheses, not company guidance.
+-- Power includes facility overhead and non-accelerator IT load (facility_to_chip_power).
+product_assumptions as (
+    select * from (values
+        ('bear',300.0,0.10,0.60,200.0,12000.0,4.0),
+        ('base',550.0,0.20,0.80,400.0,20000.0,6.0),
+        ('bull',1100.0,0.30,0.90,600.0,30000.0,8.0)
+    ) a(demand_scenario, facility_twh, stock_growth, hbm_attach_rate,
+        hbm_gb_per_attached_chip, accelerator_asp_usd, hbm_asp_usd_per_gb)
+), demand_stock as (
+    select *, 2031 as target_year, 1.0 as chip_kw, 0.70 as utilization,
+        1.5 as facility_to_chip_power, 4.0 as chip_lifetime_years,
+        facility_twh * 1e9 / (8760 * utilization * chip_kw * facility_to_chip_power) as installed_chips
+    from product_assumptions
+), demand_flow as (
+    select *, installed_chips / (1 + stock_growth) as prior_installed_chips,
+        installed_chips - prior_installed_chips + prior_installed_chips / chip_lifetime_years
+            as annual_chip_shipments,
+        annual_chip_shipments * hbm_attach_rate * hbm_gb_per_attached_chip as annual_hbm_gb,
+        annual_chip_shipments / 72.0 as rack_equivalents,
+        annual_chip_shipments * 2.0 / 70.0 as logic_wafer_starts,
+        annual_chip_shipments * chip_kw / 1e6 as annual_chip_nameplate_gw,
+        'https://www.iea.org/reports/key-questions-on-energy-and-ai/executive-summary' as context_source_url,
+        'https://docs.nvidia.com/reference-architectures/vera-rubin-nvl72-ai-factory/system-hardware' as architecture_source_url,
+        'scenario_not_forecast; steady age retirement proxy; 72 chips/rack, 2 dies/chip, 70 good dies/wafer assumed' as evidence_status
+    from demand_stock
+), manufacturing_capacity as (
+    select *,
+        logic_wafer_starts * 20.0 / (220 * 8760 * 0.68) as euv_tool_equivalents,
+        annual_chip_shipments * 120.0 / (3600 * 8760 * 0.70) as test_tool_equivalents
+    from demand_flow
+), product_markets as (
+    select demand_scenario, target_year, 'accelerator' as market_id, 'chip' as unit,
+        annual_chip_shipments as demand_quantity, accelerator_asp_usd as assumed_asp_usd,
+        'annual shipments' as quantity_basis from manufacturing_capacity
+    union all select demand_scenario, target_year, 'hbm', 'GB', annual_hbm_gb, hbm_asp_usd_per_gb,
+        'annual shipped memory; excludes non-AI memory' from manufacturing_capacity
+    union all select demand_scenario, target_year, 'package', 'package', annual_chip_shipments, 1000.0,
+        'one advanced package per accelerator assumed' from manufacturing_capacity
+    union all select demand_scenario, target_year, 'substrate', 'substrate', annual_chip_shipments, 300.0,
+        'one substrate per accelerator assumed' from manufacturing_capacity
+    union all select demand_scenario, target_year, 'logic_foundry', 'wafer', logic_wafer_starts, 20000.0,
+        'two dies per accelerator / 70 good dies per wafer' from manufacturing_capacity
+    union all select demand_scenario, target_year, 'euv', 'tool', euv_tool_equivalents, null,
+        'installed throughput equivalents for AI-related logic only; NOT annual tool sales' from manufacturing_capacity
+    union all select demand_scenario, target_year, 'test', 'tool', test_tool_equivalents, null,
+        'installed throughput equivalents; 120 seconds/device, serial test, 70% uptime assumed; NOT annual tool sales' from manufacturing_capacity
+), product_suppliers as (
+    select * from (values
+        ('accelerator','US:NVDA','NVIDIA','Rubin GPU',0.65,0.45,'https://www.nvidia.com/ja-jp/data-center/vera-rubin-nvl72/'),
+        ('accelerator','US:AMD','AMD','Instinct MI450X',0.15,0.25,'https://www.amd.com/en/products/accelerators/instinct/mi400/mi450x.html'),
+        ('accelerator','US:AVGO','Broadcom','Custom XPU',0.10,0.30,'https://www.broadcom.com/info/ai/3point5d'),
+        ('hbm',null,'SK hynix','HBM4',0.50,0.35,'https://news.skhynix.com/en/q2-2026-business-results/'),
+        ('hbm','US:MU','Micron','HBM4',0.25,0.35,'https://jp.micron.com/about/press/news/micron-in-high-volume-production-of-hbm4-designed-for-nvidia-vera-rubin-pcie-gen6-ssd-and-socamm2'),
+        ('hbm',null,'Samsung Electronics','HBM4',0.25,0.35,'https://news.samsung.com/global/samsung-ships-industry-first-commercial-hbm4-with-ultimate-performance-for-ai-computing'),
+        ('package','US:TSM','TSMC','CoWoS',0.75,0.35,'https://www.tsmc.com/english/dedicatedFoundry/technology/platform_HPC_tech_WLSI'),
+        ('substrate',null,'Ibiden','High-performance IC package substrates',0.30,0.20,'https://www.ibiden.com/company/2026/02/notice-regarding-capital-investment-plan-for-high-performance-ic-package-substrates.html'),
+        ('logic_foundry','US:TSM','TSMC','Advanced logic wafer fabrication',0.75,0.40,'https://www.tsmc.com/english/dedicatedFoundry/technology/platform_HPC_tech_WLSI'),
+        ('euv','US:ASML','ASML','TWINSCAN NXE:3800E',null,null,'https://www.asml.com/en/products/euv-lithography-systems/twinscan-nxe-3800e'),
+        ('test','JP:6857','Advantest','V93000 EXA Scale',null,null,'https://www.advantest.com/en/news/2026/20261117.html')
+    ) p(market_id, entity_id, company, product, assumed_capture_share, assumed_operating_margin, product_source_url)
+), product_market_values as (
+    select *, demand_quantity * assumed_asp_usd as implied_market_revenue_usd,
+        'illustrative; upstream revenue is embedded in downstream prices; do not sum markets' as evidence_status
+    from product_markets
+), product_sensitivity as (
+    select m.*, p.entity_id, p.company, p.product, p.assumed_capture_share, p.assumed_operating_margin,
+        p.product_source_url,
+        m.demand_quantity * p.assumed_capture_share as illustrative_company_quantity,
+        m.implied_market_revenue_usd * p.assumed_capture_share as illustrative_company_product_revenue_usd,
+        illustrative_company_product_revenue_usd * p.assumed_operating_margin as illustrative_company_product_operating_profit_usd,
+        null::double as verified_annual_supply_capacity,
+        null::double as company_product_free_cash_flow_usd,
+        'Product existence sourced; adoption, price, capture and margin are uncalibrated assumptions. Supply cap, issuer-wide EPS and FCF unresolved.' as decision_status
+    from product_market_values m join product_suppliers p using(market_id)
 )
 
 select 'digital' as kind, scenario, to_json(d) as record from digital d
@@ -208,3 +284,9 @@ union all
 select 'portfolio_sensitivity', 'illustrative_60_25_15', to_json(p) from portfolio p
 union all
 select 'investment_observation', scope || ':' || entity || ':' || metric || ':' || period_end::varchar || ':' || source_url, to_json(o) from market_observations o
+union all
+select 'product_demand', demand_scenario || ':2031', to_json(d) from manufacturing_capacity d
+union all
+select 'product_market', demand_scenario || ':' || market_id, to_json(m) from product_market_values m
+union all
+select 'product_supplier', demand_scenario || ':' || market_id || ':' || company, to_json(p) from product_sensitivity p
