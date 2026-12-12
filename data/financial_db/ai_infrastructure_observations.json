@@ -9,6 +9,144 @@
       "No undisclosed capacity, shipment or revenue is inferred."
     ]
   },
+  "investment_evidence": {
+    "contracts": [
+      {
+        "company": "Microsoft",
+        "kind": "rpo",
+        "scope": "commercial",
+        "as_of": "2026-09-30",
+        "published_on": "2026-10-28",
+        "amount_usd_m": 677000,
+        "revenue_next_12m_pct": 30,
+        "source_url": "https://www.sec.gov/Archives/edgar/data/789019/000119312526436133/msft-20260930.htm",
+        "source_locator": "Revenue, Remaining Performance Obligations"
+      },
+      {
+        "company": "Oracle",
+        "kind": "rpo",
+        "scope": "consolidated",
+        "as_of": "2026-08-31",
+        "published_on": "2026-09-11",
+        "amount_usd_m": 664000,
+        "revenue_next_12m_pct": 13,
+        "source_url": "https://www.sec.gov/Archives/edgar/data/1341439/000119312526389274/orcl-20260831.htm",
+        "source_locator": "Revenue Recognition, Remaining Performance Obligations"
+      },
+      {
+        "company": "Alphabet",
+        "kind": "uncommenced_lease",
+        "scope": "consolidated",
+        "as_of": "2026-09-30",
+        "published_on": "2026-10-29",
+        "amount_usd_m": 130500,
+        "source_url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000084/goog-20260930.htm",
+        "source_locator": "MD&A, Purchase Commitments and Other Contractual Obligations"
+      },
+      {
+        "company": "Amazon",
+        "kind": "uncommenced_lease",
+        "scope": "consolidated",
+        "as_of": "2026-09-30",
+        "published_on": "2026-10-30",
+        "amount_usd_m": 164922,
+        "payment_window": "calendar_2027",
+        "cash_payment_due_usd_m": 12448,
+        "source_url": "https://www.sec.gov/Archives/edgar/data/1018724/000101872426000040/amzn-20260930.htm",
+        "source_locator": "Note 4, Commitments, Leases not yet commenced"
+      },
+      {
+        "company": "Meta",
+        "kind": "uncommenced_lease",
+        "scope": "consolidated",
+        "as_of": "2026-09-30",
+        "published_on": "2026-10-22",
+        "amount_usd_m": 355730,
+        "source_url": "https://www.sec.gov/Archives/edgar/data/1326801/000162828026066773/meta-20260930.htm",
+        "source_locator": "Commitments and Contingencies, Leases"
+      },
+      {
+        "company": "Microsoft",
+        "kind": "uncommenced_lease",
+        "scope": "consolidated",
+        "as_of": "2026-09-30",
+        "published_on": "2026-10-28",
+        "amount_usd_m": 364600,
+        "source_url": "https://www.sec.gov/Archives/edgar/data/789019/000119312526436133/msft-20260930.htm",
+        "source_locator": "Leases, additional leases not yet commenced"
+      },
+      {
+        "company": "Oracle",
+        "kind": "uncommenced_lease",
+        "scope": "consolidated",
+        "as_of": "2026-08-31",
+        "published_on": "2026-09-11",
+        "amount_usd_m": 288000,
+        "source_url": "https://www.sec.gov/Archives/edgar/data/1341439/000119312526389274/orcl-20260831.htm",
+        "source_locator": "Leases and Other Commitments, additional lease commitments"
+      },
+      {
+        "company": "Alphabet",
+        "kind": "purchase_commitment",
+        "scope": "material_purchase_commitments",
+        "as_of": "2026-09-30",
+        "published_on": "2026-10-29",
+        "amount_usd_m": 924400,
+        "payment_window": "next_12_months",
+        "cash_payment_due_usd_m": 213400,
+        "source_url": "https://www.sec.gov/Archives/edgar/data/1652044/000165204426000084/goog-20260930.htm",
+        "source_locator": "MD&A, Purchase Commitments and Other Contractual Obligations"
+      },
+      {
+        "company": "Meta",
+        "kind": "purchase_commitment",
+        "scope": "noncancelable_contractual_commitments",
+        "as_of": "2026-09-30",
+        "published_on": "2026-10-22",
+        "amount_usd_m": 454520,
+        "payment_window": "calendar_2027",
+        "cash_payment_due_usd_m": 121410,
+        "source_url": "https://www.sec.gov/Archives/edgar/data/1326801/000162828026066773/meta-20260930.htm",
+        "source_locator": "Commitments and Contingencies, Contractual Commitments"
+      },
+      {
+        "company": "Amazon",
+        "kind": "purchase_commitment",
+        "scope": "property_and_equipment",
+        "as_of": "2026-09-30",
+        "published_on": "2026-10-30",
+        "amount_usd_m": 159640,
+        "payment_window": "calendar_2027",
+        "cash_payment_due_usd_m": 63900,
+        "source_url": "https://www.sec.gov/Archives/edgar/data/1018724/000101872426000040/amzn-20260930.htm",
+        "source_locator": "Note 4, Commitments, Property and equipment"
+      }
+    ],
+    "operator_costs": [
+      {
+        "company": "Anthropic",
+        "scope": "consolidated",
+        "period_start": "2025-01-01",
+        "period_end": "2025-09-30",
+        "published_on": "2026-11-19",
+        "compute_and_infrastructure_usd_m": 4381,
+        "personnel_usd_m": 1027,
+        "source_url": "https://www.sec.gov/Archives/edgar/data/2130357/000162828026074944/anthropicpbc-424b4.htm",
+        "source_locator": "Consolidated Statements of Operations Data, nine months ended September 30, 2025 and 2026"
+      },
+      {
+        "company": "Anthropic",
+        "scope": "consolidated",
+        "period_start": "2026-01-01",
+        "period_end": "2026-09-30",
+        "published_on": "2026-11-19",
+        "compute_and_infrastructure_usd_m": 18808,
+        "personnel_usd_m": 4863,
+        "source_url": "https://www.sec.gov/Archives/edgar/data/2130357/000162828026074944/anthropicpbc-424b4.htm",
+        "source_locator": "Consolidated Statements of Operations Data, nine months ended September 30, 2025 and 2026"
+      }
+    ]
+  },
   "cloud_cash_flow": [
     {
       "company": "Alphabet",
