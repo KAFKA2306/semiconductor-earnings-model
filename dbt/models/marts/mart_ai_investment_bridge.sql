@@ -53,8 +53,7 @@ with digital_assumptions as (
         break_even_compute_spend_multiple * compute_per_dollar_multiple / compute_per_work_multiple
             as break_even_work_volume_multiple
     from valuation
-)
-digital as (
+), digital as (
 select *,
     sox_price_cagr_pct - ndx_price_cagr_pct as sox_minus_ndx_price_cagr_pp,
     case when break_even_work_volume_multiple > 0 and work_elasticity_to_time_horizon > 0
@@ -77,8 +76,9 @@ physical_assumptions as (
     ) s(scenario, design_speed_multiple, physical_validation_capacity_multiple,
         deployment_capacity_multiple, conversion_yield_ratio)
 ), physical_inputs as (
-    select *, 1.0 as baseline_relative_design_capacity, 1.0 as baseline_relative_validation_capacity,
-        1.0 as baseline_relative_deployment_capacity, 1.0 as unit_net_profit_ratio
+    select *, 0.5 as baseline_conversion_rate,
+        1.0 as baseline_relative_design_capacity, 1.0 as baseline_relative_validation_capacity,
+        1.0 as baseline_relative_deployment_capacity, 1.0 as positive_unit_contribution_ratio
     from physical_assumptions
 ), physical_capacity as (
     select *,
@@ -91,14 +91,17 @@ physical_assumptions as (
         least(design_capacity, validation_capacity, deployment_capacity) /
             least(baseline_relative_design_capacity, baseline_relative_validation_capacity,
                 baseline_relative_deployment_capacity) as pipeline_throughput_multiple,
-        least(design_capacity, validation_capacity, deployment_capacity) as limiting_capacity
+        least(design_capacity, validation_capacity, deployment_capacity) as limiting_capacity,
+        case when baseline_conversion_rate * conversion_yield_ratio between 0 and 1
+            then baseline_conversion_rate * conversion_yield_ratio end as scenario_conversion_rate
     from physical_capacity
-)
-physical as (
+), physical as (
 select *,
-    pipeline_throughput_multiple * conversion_yield_ratio as verified_deployed_outcome_multiple,
-    pipeline_throughput_multiple * conversion_yield_ratio * unit_net_profit_ratio as illustrative_profit_multiple,
-    case when design_capacity = limiting_capacity then true else false end as design_bottleneck,
+    pipeline_throughput_multiple * scenario_conversion_rate / nullif(baseline_conversion_rate, 0)
+        as illustrative_deployed_outcome_multiple,
+    illustrative_deployed_outcome_multiple * positive_unit_contribution_ratio
+        as illustrative_contribution_profit_multiple,
+    design_capacity = limiting_capacity as design_bottleneck,
     validation_capacity = limiting_capacity as validation_bottleneck,
     deployment_capacity = limiting_capacity as deployment_bottleneck,
     'illustrative_equal_initial_capacity_not_calibrated' as evidence_status,
@@ -108,7 +111,7 @@ from physical_output
 combined as (
     select d.scenario as digital_scenario, p.scenario as physical_scenario,
         d.years, d.aeci_gain_points, d.compute_spend_multiple,
-        p.verified_deployed_outcome_multiple, p.illustrative_profit_multiple,
+        p.illustrative_deployed_outcome_multiple, p.illustrative_contribution_profit_multiple,
         d.sox_eps_multiple, d.ndx_eps_multiple,
         d.sox_terminal_to_initial_pe, d.ndx_terminal_to_initial_pe,
         d.sox_price_multiple, d.ndx_price_multiple,
@@ -117,9 +120,9 @@ combined as (
             d.ndx_terminal_to_initial_pe) as ndx_extra_eps_multiple_to_tie_if_sox_extra_zero,
         greatest(0, (d.ndx_price_multiple - d.sox_price_multiple) /
             d.sox_terminal_to_initial_pe) as sox_extra_eps_multiple_to_tie_if_ndx_extra_zero,
-        case when p.illustrative_profit_multiple > 1 then
+        case when p.illustrative_contribution_profit_multiple > 1 then
             (d.sox_price_multiple - d.ndx_price_multiple) /
-                (p.illustrative_profit_multiple - 1)
+                (p.illustrative_contribution_profit_multiple - 1)
         end as ndx_minus_sox_required_price_capture_per_physical_profit_increment,
         'Additional EPS is measured relative to each index initial EPS and must exclude earnings already included in the digital scenario.' as incremental_profit_basis,
         'illustrative_not_calibrated' as evidence_status,
