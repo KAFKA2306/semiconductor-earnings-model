@@ -61,6 +61,7 @@ tags:
 - [AI需要の月次データ](https://kafka2306.github.io/semiconductor-earnings-model/data/ai-demand-monthly.json)：OpenAIの売上と年換算、OpenRouterの利用量と推計支出、モデル別の観測を別系列で収録。 `ai_capability_observations` にはAnthropicのAECI、推定された年間上昇幅、2028年末のシナリオ別到達ケース割合を収録。期間日は公表スナップショット日（2026年12月10日、初回指数の測定版は12月4日）であり、予測対象日ではない。シナリオ割合は発生確率や半導体需要・株価の予測ではない。指数、利用量、設備投資、財務は別系列として比較する。
   - `ai_investment_bridge`：5年間の条件付き試算。AECI上昇→過去のタスク時間換算→仮定した仕事量弾力性→計算支出（仕事量×仕事当たり計算量÷1ドル当たり計算能力）→半導体売上（支出×ハードウェア比率の変化×供給者取り分の変化）→利益・EPS（純利益率・非AI利益・株数）→指数価格（EPS倍率×PER倍率）を計算する。NASDAQ-100のAI関連利益は半導体支出と同一視せず独立入力とする。3ケースは仮定の感度分析であり、実際の指数構成・利益比率・市場予想・確率・期待リターンではない。SOXが上回るための計算支出、仕事量、AECIの条件付き損益分岐も出力する。配当・費用・為替・構成銘柄入替は未反映。実際の指数順位は、各入力を同時点の一次資料で検証できるまで未判定とする。
   - `ai_physical_outcome_observations`：創薬の臨床段階・期間・人数、材料の実験・合成件数、AI設計の製品世代などの実物に関する報告値。点の日付は資料公表日または取得時点のスナップショット日であり、成果の発生日とは限らない。`ai_physical_outcome_sensitivity`：設計・物理検証・承認/生産/展開の処理能力の最小値×成功率の相対変化で実現成果の倍率を比較し、単位利益の相対変化を掛ける。処理能力と個別案件の所要時間は別。全数値は独立した仮定であり、AI知能からの成長率や指数利益への寄与は未較正。
+  - `ai_combined_investment_sensitivity`：デジタル需要3ケースと物理的成果4ケースを同じdbtモデルで結合。SOX・NASDAQ-100の価格倍率差を埋める追加EPS倍率、物理的成果の利益増分当たりに必要な相対的な株価寄与を出力する。追加EPSは既にデジタル側の利益に含めた分を除き、初期EPSで割る。実際の産業別利益配分は未取得なので、順位は確定しない。
 - [信用需給・デレバレッジAPI](https://kafka2306.github.io/semiconductor-earnings-model/api/v1/market-positioning/index.json)
 - [Financial Database v3 JSON](https://kafka2306.github.io/semiconductor-earnings-model/api/v3/financial-database/index.json)
 - [Analytical Star Schema](https://kafka2306.github.io/semiconductor-earnings-model/api/v3/financial-database/star-schema.json)
