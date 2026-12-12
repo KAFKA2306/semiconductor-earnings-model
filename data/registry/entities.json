@@ -6514,6 +6514,23 @@
       ]
     },
     {
+      "id": "KR:086390",
+      "entity_id": "KR:086390",
+      "name": "UniTest（ユニテスト）",
+      "company_name": "UniTest（ユニテスト）",
+      "ticker": "086390",
+      "country": "KR",
+      "currency": "KRW",
+      "role": "semiconductor-equipment",
+      "provenance": [
+        {
+          "source_url": "https://dart.fss.or.kr/dsae001/selectPopup.ax?selectKey=00540447",
+          "source_locator": "企業概要の英文名・銘柄コード・決算月",
+          "doc_id": "dart:corp:00540447"
+        }
+      ]
+    },
+    {
       "id": "KR:110990",
       "entity_id": "KR:110990",
       "name": "DIT（디아이티）",
