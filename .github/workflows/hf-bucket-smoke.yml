@@ -452,7 +452,7 @@ jobs:
       run: uv run --with "dbt-duckdb==1.11.0" dbt build --profiles-dir .
     - name: Generate dbt lineage metadata
       working-directory: dbt
-      run: uv run --with "dbt-duckdb==1.11.0" dbt docs generate --profiles-dir .
+      run: uv run --with "dbt-duckdb==1.11.0" dbt docs generate --profiles-dir . --no-compile
     - name: Apply Sheets projection after all gates pass
       if: (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && steps.live-source-state.outputs.cache-hit != 'true'
       run: uv run python -m src.io.api google-sheets --spreadsheet-id "$CAPEX_SPREADSHEET_ID" --apply
@@ -513,7 +513,7 @@ jobs:
       run: uv run --with "dbt-duckdb==1.11.0" dbt build --profiles-dir .
     - name: Generate dbt docs and lineage metadata
       working-directory: dbt
-      run: uv run --with "dbt-duckdb==1.11.0" dbt docs generate --profiles-dir .
+      run: uv run --with "dbt-duckdb==1.11.0" dbt docs generate --profiles-dir . --no-compile
     - name: Upload dbt lineage evidence
       uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
       with:
@@ -2531,13 +2531,9 @@ jobs:
       with:
         python-version: '3.12'
     - name: Verify canonical earnings flow
-      run: python src/earnings_ledger.py --check-repository-contract
-    - name: Compile canonical ledger entry
-      run: python -m py_compile src/earnings_ledger.py
+      run: python -B src/earnings_ledger.py --check-repository-contract
     - name: Verify clean checkout
-      run: |
-        find . -type d -name __pycache__ -prune -exec rm -rf {} +
-        test -z "$(git status --porcelain --untracked-files=all)"
+      run: test -z "$(git status --porcelain --untracked-files=all)"
   sec-bulk-acceptance-contracts:
     name: contracts
     if: ${{ needs.route.outputs.sec-bulk-acceptance == 'true' }}
