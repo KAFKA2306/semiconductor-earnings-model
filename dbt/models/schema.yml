@@ -387,3 +387,9 @@ models:
     config:
       meta:
         grain: 観測の最新開示版1行、または最新四半期の企業別収録有無・指標別増減社数1行
+
+  - name: mart_hf_positioning
+    description: 私的分析用のHF観測を対象・指標・期間粒度・提供元ごとに比較し、判断時点以降の開示を除く。公開台帳には含めない。
+    config:
+      meta:
+        grain: 提供元 × 対象 × 指標 × 観測期間末 × 期間粒度

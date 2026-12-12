@@ -152,6 +152,13 @@
       "reason": "約40年の月次データと3か月移動平均。長期比較には同一版の原表を使用。転載許諾が未確認のため長期原表は未収録。",
       "source_url": "https://www.wsts.org/67/Historical-Billings-Report",
       "terms_url": "https://www.wsts.org/135/263/Disclosure"
+    },
+    {
+      "label": "HF：半導体エクスポージャー・ネット／グロスレバレッジ・売買",
+      "status": "permission_required",
+      "reason": "Goldman Sachs Prime Servicesの顧客サンプル。市場全体・13Fとは異なる。週次原報告書・再配布許諾は未確認。二次報道の値を公開正本に入れない。私的分析はmart_hf_positioningで観測期間、公表日、出典、前回比、報告された週次変化と順位を分離する。",
+      "source_url": "https://www.goldmansachs.com/insights/the-markets/how-hedge-funds-are-navigating-stock-market-volatility",
+      "terms_url": "https://www.goldmansachs.com/japan/terms-and-conditions-of-use"
     }
   ]
 }

@@ -108,3 +108,14 @@ export JQUANTS_API_KEY='...'
 export DATA_GO_KR_SERVICE_KEY='...'
 uv run python src/update_market_positioning.py --strict
 ```
+
+## HFポジション（私的分析）
+
+Goldman Sachsの[11月23日収録の一次資料](https://www.goldmansachs.com/insights/the-markets/how-hedge-funds-are-navigating-stock-market-volatility)と[7月22日収録の一次資料](https://www.goldmansachs.com/insights/the-markets/are-hedge-funds-still-bullish-on-ai-stocks)を参照する。12月3日基準の週次値は[12月7日報道](https://uk.investing.com/news/stock-market-news/hedge-funds-return-to-buying-global-stocks-after-fiveweek-pause-93CH-5021748)と[12月8日報道](https://www.tickmill.com/blog/institutional-insights-goldman-sachs-positioning-key-levels-update-81226)で確認可能だが、一次報告書は未取得。公開データには入れない。
+
+許諾された入力CSVをリポジトリ外に置き、通常公開用とは別のローカルDBに `mart_hf_positioning` を構築する。CSV列はモデルのread_csv定義を正本とする。二次報道にはsource_tier=secondary、原本未取得の場合はraw_sha256を空欄とする。期間粒度・対象・指標・提供元が同じ系列内でのみ前回差を計算する。報告された週次差と観測間の差を区別する。公表日の上限を指定して後知恵を排除する。欠損をゼロにせず、低いポジションだけでSOXの底を判定しない。
+
+```bash
+cd dbt
+SEMICON_DBT_DATABASE=/absolute/private/hf.duckdb uv run --no-project --with 'dbt-duckdb==1.11.0' dbt run --profiles-dir . --select mart_hf_positioning --vars '{"hf_positioning_private_csv":"/absolute/private/hf.csv","hf_positioning_as_of":"2026-12-12"}'
+```
