@@ -11,6 +11,7 @@ with totals as (
         count(*) as issuer_rows, count(cik) as mapped_issuers,
         sum(security_count) as securities,
         count(*) filter (where status = 'comparable') as comparable_issuers,
+        sum(known_weight_security_count) as known_weight_securities,
         sum(ivv_market_weight) as ivv_market_weight,
         sum(ivv_market_weight) filter (where status = 'comparable') as comparable_ivv_weight,
         sum(prior_value) filter (where status = 'comparable') as prior_usd,

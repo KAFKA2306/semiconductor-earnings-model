@@ -47,7 +47,7 @@ def holdings(raw: bytes, ticker_raw: bytes) -> tuple[str, list[dict]]:
     result = []
     for record in records[header + 1:]:
         row = dict(zip(records[header], record))
-        if row.get("Asset Class") != "Equity":
+        if row.get("Asset Class") != "Equity" or row.get("Type") != "EQUITY":
             continue
         ticker = row["Ticker"]
         candidates = tickers.get(ticker_key(ticker), set())
