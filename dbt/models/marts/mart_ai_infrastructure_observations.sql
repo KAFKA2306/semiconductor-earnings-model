@@ -11,6 +11,11 @@ copy (
             'cloud_cash_flow', json_object(
                 'rows', coalesce(list(record order by ordinal) filter (where kind = 'cloud_cash_flow_row'), []),
                 'totals', coalesce(list(record order by ordinal) filter (where kind = 'cloud_cash_flow_total'), [])
+            ),
+            'investment_evidence', json_object(
+                'capability_scenarios', coalesce(list(record order by ordinal) filter (where kind = 'capability_scenarios'), []),
+                'contracts', coalesce(list(record order by ordinal) filter (where kind = 'contracts'), []),
+                'operator_costs', coalesce(list(record order by ordinal) filter (where kind = 'operator_costs'), [])
             )
         ) as publication, first(record) filter (where kind = 'coverage') as coverage
         from {% raw %}{{ this }}{% endraw %}
@@ -88,6 +93,79 @@ with documents as (
     from cash_rows
     group by period_start, period_end
     having count(*) = 4
+), investment_input as (
+    select layer, entry.value as record
+    from documents
+    cross join (values ('capability_scenarios'), ('contracts'), ('operator_costs')) layers(layer)
+    cross join lateral json_each(case
+        when not json_exists(document, '$.investment_evidence') then '[]'::json
+        when json_type(document->'investment_evidence'->layer) = 'ARRAY'
+            then document->'investment_evidence'->layer
+        else error('Missing investment evidence array: ' || layer) end) entry
+    where source_ordinal = 0
+), investment_fields as (
+    select layer, record,
+        record->>'company' as company, record->>'kind' as kind, record->>'scope' as scope,
+        (record->>'as_of')::date as as_of, (record->>'published_on')::date as published_on,
+        (record->>'period_start')::date as period_start, (record->>'period_end')::date as period_end,
+        (record->>'amount_usd_m')::bigint as amount,
+        (record->>'revenue_next_12m_pct')::decimal(7, 3) as recognition_pct,
+        (record->>'cash_payment_due_usd_m')::bigint as next_payment,
+        (record->>'scenario_share_pct')::decimal(7, 3) as scenario_pct,
+        (record->>'compute_and_infrastructure_usd_m')::bigint as compute_cost,
+        (record->>'personnel_usd_m')::bigint as personnel_cost
+    from investment_input
+), investment_keys as (
+    select *,
+        case layer
+            when 'capability_scenarios' then
+                json_array(record->'indicator', record->'threshold', record->'target_date', record->'pacing', record->'assumption')
+            when 'contracts' then json_array(company, kind, scope, as_of)
+            when 'operator_costs' then json_array(company, scope, period_start, period_end)
+        end as grain
+    from investment_fields
+), investment_rows as (
+    select layer, row_number() over (partition by layer order by published_on, grain::varchar) as ordinal,
+        case
+            when count(*) over (partition by layer, grain::varchar, published_on) <> 1
+                then error('Duplicate AI investment evidence at ' || grain::varchar)
+            when published_on is null or not coalesce(starts_with(record->>'source_url', 'https://'), false)
+                or nullif(trim(record->>'source_locator'), '') is null
+                then error('AI investment evidence requires publication date and primary source locator')
+            when layer = 'capability_scenarios' then case
+                when coalesce(scenario_pct between 0 and 100
+                    and (record->>'threshold')::integer > 0
+                    and (record->>'target_date')::date >= published_on
+                    and nullif(record->>'indicator', '') is not null
+                    and nullif(record->>'pacing', '') is not null
+                    and nullif(record->>'assumption', '') is not null, false)
+                    then json_merge_patch(record, json_object('value_type', 'simulation_share'))
+                else error('Invalid AI capability scenario') end
+            when layer = 'contracts' then case
+                when not coalesce(nullif(company, '') is not null and nullif(scope, '') is not null
+                    and as_of <= published_on and amount >= 0 and
+                    case when kind = 'rpo'
+                        then recognition_pct between 0 and 100 and next_payment is null
+                            and record->>'payment_window' is null
+                        when kind in ('uncommenced_lease', 'purchase_commitment')
+                        then recognition_pct is null and
+                            ((next_payment is null and record->>'payment_window' is null)
+                            or (next_payment between 0 and amount
+                                and nullif(record->>'payment_window', '') is not null))
+                        else false end, false)
+                    then error('Invalid AI contract date, scope, or cash vs revenue basis')
+                else json_merge_patch(record, json_object('unit', 'USD M', 'value_type', 'disclosed_commitment',
+                    'expected_revenue_next_12m_usd_m', (amount * recognition_pct / 100)::decimal(20, 3)))
+                end
+            else case
+                when coalesce(nullif(company, '') is not null and nullif(scope, '') is not null
+                    and period_start <= period_end and period_end <= published_on
+                    and compute_cost >= 0 and personnel_cost >= 0, false)
+                    then json_merge_patch(record, json_object('unit', 'USD M', 'value_type', 'actual',
+                        'compute_to_personnel_ratio', round(compute_cost / nullif(personnel_cost, 0), 3)))
+                else error('Invalid AI operator cost period or amount') end
+        end as record
+    from investment_keys
 ), observations as (
     select record, source_ordinal, source_row,
         record->>'entity' as company, record->>'period_end' as period_end,
@@ -140,3 +218,5 @@ from cash_rows
 union all
 select 'cloud_cash_flow_total', row_number() over (order by cash_totals.period_end), to_json(cash_totals)
 from cash_totals
+union all
+select layer, ordinal, record from investment_rows

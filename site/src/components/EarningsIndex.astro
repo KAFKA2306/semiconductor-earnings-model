@@ -27,9 +27,26 @@ const fx = market?.latest['US:FRB:H10::usd_jpy_ny_noon'];
 const infrastructureApi = 'api/v1/ai-infrastructure/index.json';
 type CloudAmounts = { period_start: string; period_end: string; operating_cash_flow: number; cash_ppe_purchase: number; finance_lease_principal: number | null; cash_purchase_fcf: number; after_finance_lease_fcf: number | null };
 type CloudRow = CloudAmounts & { company: string; cash_flow_source_url: string; lease_recognition_source_url: string | null; noncash_finance_lease_assets: number | null; noncash_operating_lease_assets: number | null };
+type Sourced = { source_url: string; source_locator: string; published_on: string };
+type InvestmentEvidence = {
+  capability_scenarios: (Sourced & { assumption: string; target_date: string; indicator: string; threshold: number; scenario_share_pct: number })[];
+  contracts: (Sourced & { company: string; kind: string; scope: string; as_of: string; amount_usd_m: number; revenue_next_12m_pct?: number; expected_revenue_next_12m_usd_m?: number; payment_window?: string; cash_payment_due_usd_m?: number })[];
+  operator_costs: (Sourced & { company: string; period_start: string; period_end: string; compute_and_infrastructure_usd_m: number; personnel_usd_m: number; compute_to_personnel_ratio?: number })[];
+};
 const infrastructurePath = path.resolve(process.cwd(), 'public', infrastructureApi);
-const cloud: { rows: CloudRow[]; totals: (CloudAmounts & { company_count: number })[] } | undefined =
-  fs.existsSync(infrastructurePath) ? JSON.parse(fs.readFileSync(infrastructurePath, 'utf8')).cloud_cash_flow : undefined;
+const infrastructure: { cloud_cash_flow?: { rows: CloudRow[]; totals: (CloudAmounts & { company_count: number })[] }; investment_evidence?: InvestmentEvidence } | undefined =
+  fs.existsSync(infrastructurePath) ? JSON.parse(fs.readFileSync(infrastructurePath, 'utf8')) : undefined;
+const cloud = infrastructure?.cloud_cash_flow;
+const evidence = infrastructure?.investment_evidence;
+const labels: Record<string, string> = {
+  constant_compute_elasticity: '計算資源の増加が能力に及ぼす効果は一定',
+  rising_compute_elasticity: '計算資源の増加が能力に及ぼす効果は強まる', combined_grid: '上記2群の合算',
+  rpo: '残存履行義務（RPO）', uncommenced_lease: '未開始リース', purchase_commitment: '購入契約',
+  commercial: '商用', consolidated: '全社', property_and_equipment: '設備',
+  material_purchase_commitments: '重要な購入契約', noncancelable_contractual_commitments: '取消不能契約',
+  next_12_months: '次の12か月', calendar_2027: '2027年（暦年）',
+};
+const usd = new Intl.NumberFormat('ja-JP');
 const cfFormat = new Intl.NumberFormat('ja-JP', { signDisplay: 'exceptZero' });
 const cf = (n: number | null) => n === null ? '未収録' : cfFormat.format(n);
 const period = (d: CloudAmounts) => `${d.period_start}〜${d.period_end}`;
@@ -151,6 +168,23 @@ const analysis = [
     </details>
     <p class="table-note muted">営業CFに設備の現金購入（支出はマイナス）を足し、開示済みのファイナンス・リース元本支払いを加えた場合も併記。営業CFに含まれる家賃・利息は二重に引きません。非現金のリース資産や前払はこの計算に混ぜず、未収録はゼロにしません。</p>
     <p class="table-note muted">分類変更を含む会社予想はこの実績表とは別です。<a href="https://www.microsoft.com/en-us/Investor/events/fy-2026/earnings-fy-2026-q4">Microsoftの予想説明</a> · <a href={base + infrastructureApi}>一次資料つきデータ（JSON）</a></p>
+    {evidence && <details id="ai-investment-evidence">
+      <summary>AI能力の伸びは、売上と現金に届いているか</summary>
+      <h3>能力：減速策を追加しない場合の試算</h3>
+      <p class="table-note muted">下の割合はモデルの試算ケースのうち閾値を超えた割合で、実測や発生確率ではありません。</p>
+      <ul>{evidence.capability_scenarios.map(row => <li>{labels[row.assumption] ?? row.assumption}：{row.target_date}までに{row.indicator} {row.threshold}超が <strong>{row.scenario_share_pct}%</strong> · <a href={row.source_url} title={row.source_locator}>論文 {row.published_on}</a></li>)}</ul>
+      <h3>契約：売上計上見込みと支払予定を分ける</h3>
+      <p class="table-note muted">単位：100万米ドル（USD M）。RPOは入金ではありません。リースと購入契約は複数年・用途混在で、半導体発注額ではありません。</p>
+      <ul>{evidence.contracts.map(row => <li>
+        {row.company}（{row.as_of}、{labels[row.scope] ?? row.scope}）{labels[row.kind] ?? row.kind} {usd.format(row.amount_usd_m)}
+        {row.expected_revenue_next_12m_usd_m != null ? <> · 12か月以内に売上計上見込み 約{usd.format(row.expected_revenue_next_12m_usd_m)}（{row.revenue_next_12m_pct}%）</> :
+          row.cash_payment_due_usd_m != null && row.payment_window ? <> · {labels[row.payment_window] ?? row.payment_window}の支払予定 {usd.format(row.cash_payment_due_usd_m)}</> : <> · 支払時期別の金額は未収録</>}
+        {' · '}<a href={row.source_url} title={row.source_locator}>提出書類</a>
+      </li>)}</ul>
+      <h3>費用：計算費と人件費の実績</h3>
+      <p class="table-note muted">全社費用であり、研究専用の費用ではありません。</p>
+      <ul>{evidence.operator_costs.map(row => <li>{row.company}（{row.period_start}〜{row.period_end}）計算・インフラ {usd.format(row.compute_and_infrastructure_usd_m)}、人件費 {usd.format(row.personnel_usd_m)}（100万米ドル） · <a href={row.source_url} title={row.source_locator}>目論見書</a></li>)}</ul>
+    </details>}
   </section> : null}
 </EarningsLayout>
 
