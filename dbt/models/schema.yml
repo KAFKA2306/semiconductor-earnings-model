@@ -393,3 +393,22 @@ models:
     config:
       meta:
         grain: 提供元 × 対象 × 指標 × 観測期間末 × 期間粒度
+
+  - name: mart_semiconductor_company_research_coverage
+    description: Issue 336の研究対象と既存SOX履歴の企業を残し、企業ID・SEC売上・設備投資・受注残の収録状況を比較する。現行SOX所属や企業の非開示を推定しない。
+    config:
+      meta:
+        grain: 研究対象キーにつき1行
+    columns:
+      - name: research_key
+        data_tests: [not_null, unique]
+      - name: identity_status
+        data_tests: [not_null]
+      - name: current_sox_membership_status
+        data_tests: [not_null]
+      - name: sec_revenue_coverage
+        data_tests: [not_null]
+      - name: capex_coverage
+        data_tests: [not_null]
+      - name: orders_coverage
+        data_tests: [not_null]
