@@ -23,7 +23,7 @@ const equipmentMetrics = {
   capex_commitment: '設備投資契約残', capital_asset_commitment: '有形・無形資産の取得契約残', capex_cash: '設備投資支出',
   capex_plan: '設備投資計画', billings: '装置販売額',
 };
-const equipmentFrequency = { quarter: '四半期', half_year: '半期', annual: '通期' };
+const equipmentFrequency = { quarter: '四半期', half_year: '半期', annual: '通期', contract: '個別契約' };
 const equipmentSides = { supplier: '装置メーカー', buyer: '半導体メーカー', industry: '業界統計' };
 const equipmentMarket = { all: '全用途', compound_semiconductors: '化合物半導体', assembly: '後工程', nand: 'NAND', nand_pcram: 'NAND/PCRAM合算', unknown: '用途内訳なし' };
 const equipmentInterpretation = {
@@ -211,7 +211,7 @@ const hrefFor = (key) => base + key + '/';
           <table class="wb-table">
             <caption>原通貨・原単位での比較。未収録は開示有無未確認、未開示とは区別する。0は明示されたゼロ。納入・取消・延期・調整の未収録値をゼロ補完しない。算定残差は不明。</caption>
             <thead><tr>
-              <th scope="col">企業・立場</th><th scope="col">指標・開示範囲</th><th scope="col">用途</th><th scope="col">対象期末</th>
+              <th scope="col">企業・立場</th><th scope="col">指標・開示範囲</th><th scope="col">用途</th><th scope="col">対象期末・契約日</th>
               <th scope="col">公開日</th><th scope="col">原通貨・単位</th><th class="num" scope="col">金額（原単位）</th>
               <th scope="col">期首残（前四半期末）</th><th scope="col">期末残</th><th scope="col">新規受注・発注</th><th scope="col">納入消化</th><th scope="col">取消</th><th scope="col">延期</th><th scope="col">為替・範囲調整</th><th scope="col">不明残差</th>
               <th class="num" scope="col">前四半期比</th><th class="num" scope="col">前年比</th><th scope="col">増減の根拠</th><th scope="col">一次資料</th>

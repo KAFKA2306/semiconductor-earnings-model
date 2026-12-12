@@ -6512,6 +6512,23 @@
           "doc_id": "sec:0001193125-26-339011"
         }
       ]
+    },
+    {
+      "id": "KR:110990",
+      "entity_id": "KR:110990",
+      "name": "DIT（디아이티）",
+      "company_name": "DIT（디아이티）",
+      "ticker": "110990",
+      "country": "KR",
+      "currency": "KRW",
+      "role": "semiconductor-equipment",
+      "provenance": [
+        {
+          "source_url": "https://kind.krx.co.kr/external/2026/04/21/000116/20260421000195/00634.htm",
+          "source_locator": "1. 발행회사에 관한 사항（発行会社・上場区分・銘柄コード）",
+          "doc_id": "krx:20260421000195"
+        }
+      ]
     }
   ],
   "schema_version": "semiconductor-entity-registry.v2",
