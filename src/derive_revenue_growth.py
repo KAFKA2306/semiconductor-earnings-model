@@ -6,7 +6,6 @@ from __future__ import annotations
 import argparse
 import json
 import os
-import re
 from datetime import date, datetime, timezone
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -25,7 +24,6 @@ LINEAGE_PATH = LEDGER_DIR / "verified_revenue_lineage_audit_latest.json"
 ACTUALS_PATH = LEDGER_DIR / "verified_revenue_actuals.ndjson"
 MANIFEST_PATH = LEDGER_DIR / "verified_revenue_actuals_manifest.json"
 DURATION_OUTPUT = LEDGER_DIR / "verified_revenue_growth_duration_audit_latest.json"
-SEC_CALENDAR_DAY = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
 GROWTH_OUTPUTS = {
     "persisted": LEDGER_DIR / "verified_revenue_persisted_growth_latest.json",
     "yoy": LEDGER_DIR / "verified_revenue_growth_latest.json",
@@ -62,7 +60,7 @@ def project_actuals(metrics: list[tuple[dict[str, Any], list[dict[str, Any]]]]) 
                         "metric_ordinal": metric_ordinal, "row_ordinal": row_ordinal,
                         "company_id": metric.get("company_id"), "concept": metric.get("concept"),
                         "ticker": metric.get("ticker"), "source_url": str(metric.get("source_url") or ""),
-                        **sec_date_overrides(row), "value_key": str(value_key),
+                        "value_key": str(value_key),
                         "fact": row,
                     }) + "\n")
         _dbt_export(
@@ -127,18 +125,6 @@ def sec_fact_date(value: Any) -> date | None:
         return None
 
 
-def sec_date_overrides(row: dict[str, Any]) -> dict[str, dict[str, str | None]]:
-    # DuckDB parses standard dates; retain the previous ISO forms and rejection rules.
-    overrides: dict[str, str | None] = {}
-    for field in ("start", "end"):
-        value = row.get(field)
-        if isinstance(value, str) and SEC_CALENDAR_DAY.fullmatch(value):
-            continue
-        parsed = sec_fact_date(value)
-        overrides[f"{field}_date"] = parsed.isoformat() if parsed else None
-    return {"date_overrides": overrides} if overrides else {}
-
-
 def sec_metric_is_eligible(metric: dict[str, Any], growth_type: str) -> bool:
     source_url = metric.get("source_url")
     if not isinstance(source_url, str):
@@ -184,7 +170,7 @@ def select_sec_periods(
             for row in units if isinstance(units, list) else ():
                 facts.append({
                     "company_id": company, "concept": concept, "unit": "USD", "source_url": source_url,
-                    **sec_date_overrides(row), "raw": row,
+                    "raw": row,
                 })
     if available:
         for row in select_periods(available, facts, live_sec=True):
