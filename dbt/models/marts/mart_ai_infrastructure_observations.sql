@@ -156,10 +156,11 @@ with documents as (
     from investment_keys
 ), bottom_up_input as (
     select unnest(entry.value::struct(
-        company varchar, scope varchar, scope_type varchar, period_start date, period_end date,
-        prior_start date, prior_end date, published_on date, unit varchar, revenue_usd_m bigint,
-        prior_revenue_usd_m bigint, operating_income_usd_m bigint, prior_operating_income_usd_m bigint,
-        source_url varchar, source_locator varchar
+        company varchar, scope varchar, scope_type varchar, business_sector varchar, period_basis varchar,
+        period_start date, period_end date, prior_start date, prior_end date, published_on date, unit varchar,
+        revenue_usd_m decimal(24,3), prior_revenue_usd_m decimal(24,3),
+        operating_income_usd_m decimal(24,3), prior_operating_income_usd_m decimal(24,3),
+        source_url varchar, source_locator varchar, context_note varchar
     ))
     from documents, lateral json_each(case
         when not json_exists(document, '$.investment_evidence.bottom_up_earnings') then '[]'::json
@@ -168,7 +169,9 @@ with documents as (
         else error('bottom_up_earnings must be an array') end) entry
     where source_ordinal = 0
 ), bottom_up as (
-    select *, revenue_usd_m - prior_revenue_usd_m as revenue_delta_usd_m,
+    select * replace (coalesce(business_sector, 'cloud') as business_sector,
+        coalesce(period_basis, 'calendar_quarter') as period_basis),
+        revenue_usd_m - prior_revenue_usd_m as revenue_delta_usd_m,
         operating_income_usd_m - prior_operating_income_usd_m as operating_income_delta_usd_m,
         round(100.0 * operating_income_usd_m / nullif(revenue_usd_m, 0), 2) as operating_margin_pct,
         round(100.0 * prior_operating_income_usd_m / nullif(prior_revenue_usd_m, 0), 2) as prior_operating_margin_pct,
@@ -176,11 +179,20 @@ with documents as (
     from bottom_up_input
     qualify case when count(*) over (partition by company, scope, period_end) = 1
         and coalesce(nullif(trim(company), '') is not null and nullif(trim(scope), '') is not null
-            and scope_type in ('reportable_segment', 'product_or_service') and unit = 'USD M'
-            and period_start = date_trunc('quarter', period_end)::date
-            and period_end = last_day(period_start + interval 2 month)
-            and prior_start = (period_start - interval 1 year)::date
-            and prior_end = (period_end - interval 1 year)::date
+            and scope_type in ('reportable_segment', 'product_or_service', 'consolidated') and unit = 'USD M'
+            and coalesce(business_sector, 'cloud') in ('cloud', 'semiconductor', 'healthcare')
+            and case coalesce(period_basis, 'calendar_quarter')
+                when 'calendar_quarter' then period_start = date_trunc('quarter', period_end)::date
+                    and period_end = last_day(period_start + interval 2 month)
+                    and prior_start = (period_start - interval 1 year)::date
+                    and prior_end = (period_end - interval 1 year)::date
+                when 'issuer_fiscal_quarter' then date_diff('day', period_start, period_end) between 80 and 100
+                    and date_diff('day', prior_start, prior_end) between 80 and 100
+                    and date_diff('day', prior_end, period_end) between 350 and 380
+                    and date_diff('day', prior_start, period_start) between 350 and 380
+                    and abs(date_diff('day', period_start, period_end)
+                        - date_diff('day', prior_start, prior_end)) <= 7
+                else false end
             and published_on >= period_end and revenue_usd_m > 0 and prior_revenue_usd_m > 0
             and (operating_income_usd_m is null) = (prior_operating_income_usd_m is null)
             and starts_with(source_url, 'https://www.sec.gov/Archives/edgar/data/')
