@@ -1898,8 +1898,6 @@ jobs:
     - edinetdb-quota-owner-sync
     - factor-lab-update-refresh
     - investor2-kioxia-universe-snapshot
-    outputs:
-      publication_commit: ${{ steps.commit.outputs.publication_commit }}
     permissions:
       contents: write
     runs-on: ubuntu-latest
@@ -1924,7 +1922,6 @@ jobs:
         DATA_GO_KR_SERVICE_KEY: ${{ secrets.DATA_GO_KR_SERVICE_KEY }}
       run: uv run python src/update_market_positioning.py --strict
     - name: Commit ledger changes
-      id: commit
       if: github.event_name != 'pull_request'
       run: |
         set -euo pipefail
@@ -1940,7 +1937,6 @@ jobs:
           git pull --rebase origin main
           git push origin HEAD:main
         fi
-        printf 'publication_commit=%s\n' "$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
     concurrency:
       group: ${{ github.ref == 'refs/heads/main' && 'earnings-ledger-main-writers' || format('semiconductor-market-positioning-update-{0}', github.ref) }}
       cancel-in-progress: false
@@ -2183,18 +2179,12 @@ jobs:
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
     - name: Select the market snapshot for Pages
-      if: needs.route.outputs.pages == 'true'
-      env:
-        MARKET_RESULT: ${{ needs.market-positioning-update.result }}
-        MARKET_REVISION: ${{ needs.market-positioning-update.outputs.publication_commit }}
+      if: needs.route.outputs.pages == 'true' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
       run: |
         set -euo pipefail
         snapshot=data/market_positioning/observations.json
-        if [[ "$MARKET_RESULT" == success && "$GITHUB_REF" == refs/heads/main && "$GITHUB_EVENT_NAME" != pull_request ]]; then
-          [[ "$MARKET_REVISION" =~ ^[0-9a-f]{40}$ ]]
-          git fetch --no-tags --depth=1 origin "$MARKET_REVISION"
-          git show "$MARKET_REVISION:$snapshot" > "$snapshot"
-        fi
+        git fetch --no-tags --depth=1 origin refs/heads/main
+        git show "FETCH_HEAD:$snapshot" > "$snapshot"
     - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d
       if: needs.route.outputs.pages == 'true'
     - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78
