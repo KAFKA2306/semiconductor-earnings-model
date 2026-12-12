@@ -3,9 +3,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import os
 import re
-import subprocess
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -14,6 +12,8 @@ from typing import Any
 from urllib.parse import urlsplit, urlunsplit
 
 ROOT = Path(__file__).resolve().parents[1]
+if not __package__:
+    sys.path.insert(0, str(ROOT))
 LEDGER = ROOT / "data" / "earnings_ledger"
 PUBLIC = ROOT / "site" / "public" / "api" / "v1" / "earnings-ledger" / "index.json"
 SNAPSHOT = LEDGER / "publication_latest.json"
@@ -87,13 +87,12 @@ def parse_timestamp(value: str, field: str) -> datetime:
 
 
 def _dbt_export(model: str, work: Path, **variables: str | bool) -> None:
-    subprocess.run(
-        ["uv", "run", "--no-project", "--with", "dbt-duckdb==1.11.0", "dbt", "run",
-         "--profiles-dir", ".", "--target-path", str(work), "--log-path", str(work),
-         "--select", model, "--vars", json.dumps(variables)],
-        cwd=ROOT / "dbt", check=True, stdout=sys.stderr,
-        env={**os.environ, "SEMICON_DBT_DATABASE": str(work / "publication.duckdb"),
-             "DBT_SEND_ANONYMOUS_USAGE_STATS": "false"},
+    from src.io.get import run_source_dbt
+
+    run_source_dbt(
+        work, "run", "--select", model, "--vars", json.dumps(variables),
+        database="publication", stdout=sys.stderr,
+        env={"DBT_SEND_ANONYMOUS_USAGE_STATS": "false"},
     )
 
 
