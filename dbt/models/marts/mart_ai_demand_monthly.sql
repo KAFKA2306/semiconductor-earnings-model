@@ -12,6 +12,8 @@
     ~ "(select list(x order by month desc, total_tokens desc nulls last, model_id, variant) from {{ ref('mart_openrouter_model_tokens_monthly') }} x) as openrouter_model_tokens, "
     ~ "(select list(x order by month desc, scope, metric, observed_day_mean_pct desc nulls last, model) from {{ ref('mart_vercel_model_monthly_share') }} x) as vercel_model_shares, "
     ~ "(select list(x order by published_on, population, product, metric) from {{ ref('mart_ai_subscription_retention') }} x) as subscription_retention, "
+    ~ "(select list(x order by period_end, entity, metric, basis, source_url) from {{ ref('stg_ai_demand_archive__observations') }} x "
+    ~ "where scope = 'ai_capability_aeci') as ai_capability_observations, "
     ~ "(select list(x order by scope, period_start, entity, metric, unit, basis, source_url) from {{ ref('stg_ai_demand_archive__observations') }} x "
     ~ "where period_kind = 'month' and scope <> 'openrouter_public') as other_monthly_observations) to '"
     ~ (export_path | replace("'", "''")) ~ "' (format json)"
