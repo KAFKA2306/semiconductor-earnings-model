@@ -70,4 +70,6 @@ The handoff names `semiconductor_capex_database_v0_4.xlsx` with 19 tabs, but the
 
 ### 先端パッケージの開示
 DNP久喜とTOPPAN AST第2期の投資計画は、`projects` と `capex` の既存APIで読む。予定として収録し、投資実績・稼働実績・量産受注へは換算しない。
-`data/ai-demand-monthly.json` の `semicon_packaging_evidence` では、装置の一回の受注とその受注を含む累計、企業全体の能力目標、開発仕様、生産開始予定を別指標として収録する。観測日は発表日。重複加算せず、NANDの受注母集団や指数の利益予想には入れない。出典本文で裏づけられない展示の口頭数値・取材推測は対象外。
+`data/ai-demand-monthly.json` の `semicon_packaging_evidence` では、装置の一回の受注とその受注を含む累計、企業全体の能力目標、開発仕様、生産開始予定、生産開始の会社説明を別指標として収録する。観測日は発表日。重複加算せず、NANDの受注母集団や指数の利益予想には入れない。出典本文で裏づけられない展示の口頭数値・取材推測は対象外。
+
+TSMCは[2026年7月16日の決算説明会](https://investor.tsmc.com/english/encrypt/files/encrypt_file/reports/2026-08/3e494f0c14dd0890f897aa044415e21d93486cc4/TSMC%202Q26%20Transcript.pdf#page=15)で、COUPEプラットフォームの生産を開始したと説明した。対象品種・数量・売上は示していないため、4月発表のCOUPE on substrateの生産開始予定とは分けて記録する。
