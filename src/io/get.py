@@ -7615,8 +7615,9 @@ def owner_run(args: argparse.Namespace) -> int:
     return 0
 
 
-def owner_parse_args() -> argparse.Namespace:
+def owner_parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
+        prog="python -m src.io.get edinetdb-quota-owner",
         description="Deduplicate EDINETDB requests and materialize consumer-only projections."
     )
     parser.add_argument("--plan", default=str(DEFAULT_PLAN))
@@ -7625,7 +7626,7 @@ def owner_parse_args() -> argparse.Namespace:
     parser.add_argument("--day")
     parser.add_argument("--plan-only", action="store_true")
     parser.add_argument("--force", action="store_true")
-    return parser.owner_parse_args()
+    return parser.parse_args(argv)
 
 
 # === Consolidated section: edinetdb_quota_guard ===
@@ -7828,8 +7829,9 @@ def guard_run(args: argparse.Namespace) -> int:
     return result
 
 
-def guard_parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+def guard_parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
+        prog="python -m src.io.get edinetdb-quota-guard",
         description="Fail-close quota guard for the shared EDINETDB quota "
     )
     parser.add_argument("--plan", default=str(DEFAULT_PLAN))
@@ -7840,7 +7842,7 @@ def guard_parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--day")
     parser.add_argument("--plan-only", action="store_true")
     parser.add_argument("--force", action="store_true")
-    return parser.guard_parse_args()
+    return parser.parse_args(argv)
 
 
 # === Consolidated section: investor2_kioxia_universe_snapshot ===
@@ -8366,14 +8368,7 @@ def _cmd_infrastructure_ledger(argv: list[str]) -> int:
 
 
 def _cmd_edinetdb_quota_owner(argv: list[str]) -> int:
-    parser = argparse.ArgumentParser(prog="python -m src.io.get edinetdb-quota-owner")
-    parser.add_argument("--plan", default=str(DEFAULT_PLAN))
-    parser.add_argument("--ledger", default=str(DEFAULT_LEDGER))
-    parser.add_argument("--projections", default=str(DEFAULT_PROJECTIONS))
-    parser.add_argument("--day")
-    parser.add_argument("--plan-only", action="store_true")
-    parser.add_argument("--force", action="store_true")
-    return owner_run(parser.parse_args(argv))
+    return owner_run(owner_parse_args(argv))
 
 
 def _cmd_edinetdb_quota_guard(argv: list[str]) -> int:

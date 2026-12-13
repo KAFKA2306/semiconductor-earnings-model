@@ -2936,8 +2936,9 @@ def build_bundle(
     return manifest
 
 
-def parse_args() -> argparse.Namespace:
+def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
+        prog="python -m src.io.api data-lake-bundle",
         description="Build an allow-listed central data lake bundle."
     )
     parser.add_argument("--config", default=str(DEFAULT_CONFIG))
@@ -2947,11 +2948,11 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument("--source-revision", required=True)
     parser.add_argument("--generated-at")
-    return parser.parse_args()
+    return parser.parse_args(argv)
 
 
-def main_data_lake_bundle(argv: list[str] | None = None) -> int:
-    args = parse_args()
+def main_data_lake_bundle(argv: Sequence[str] | None = None) -> int:
+    args = parse_args(argv)
     manifest = build_bundle(
         Path(args.config),
         Path(args.output),
@@ -3586,7 +3587,8 @@ class OntologyRuntime:
                 )
 
 
-def main_ontology_runtime(argv: list[str] | None = None) -> int:
+def main_ontology_runtime(argv: Sequence[str] | None = None) -> int:
+    argparse.ArgumentParser(prog="python -m src.io.api ontology-runtime").parse_args(argv)
     runtime = OntologyRuntime()
     definition = runtime.describe()
     snapshot = runtime.build_snapshot()
@@ -5348,7 +5350,8 @@ async def check_mcp(protocol_version: str, cases: tuple[tuple[str, dict, dict], 
             assert outcome.structured_content == expected, tool
 
 
-def main_check_data_platform_standard(argv: list[str] | None = None) -> int:
+def main_check_data_platform_standard(argv: Sequence[str] | None = None) -> int:
+    argparse.ArgumentParser(prog="python -m src.io.api check-data-platform").parse_args(argv)
     config = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))["data_platform_standard"]
     assert config["schema_version"] == "data-platform-standard.v1"
     assert config["protocol_version"] == "2026-07-28"
