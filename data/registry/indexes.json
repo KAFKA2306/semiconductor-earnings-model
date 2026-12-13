@@ -1,0 +1,35 @@
+{
+  "schema_version": "semiconductor-index-registry.v1",
+  "indexes": [
+    {
+      "id": "SOX",
+      "name": "PHLX Semiconductor Sector Index",
+      "official_overview_url": "https://indexes.nasdaq.com/Index/Overview/SOX",
+      "official_methodology_url": "https://indexes.nasdaq.com/docs/Methodology_SOX.pdf",
+      "as_of_date": "2026-12-11",
+      "component_count": 30,
+      "verified_member_names": 0,
+      "verified_member_weights": 0,
+      "membership_status": "official_component_count_confirmed_member_names_and_weights_not_verified",
+      "weighting_method": "modified_market_cap",
+      "weight_caps_percent": {
+        "largest_component": 12,
+        "second_largest_component": 10,
+        "third_largest_component": 8,
+        "remaining_components_max": 4
+      },
+      "rebalance_months": [
+        3,
+        6,
+        9,
+        12
+      ],
+      "reconstitution_months": [
+        9
+      ],
+      "aggregation_status": "official_weighted_aggregation_unavailable_without_verified_current_members_and_weights",
+      "research_universe_aggregation": "keep_company_level_rows; do_not_present_research_50_as_SOX_or_apply_unverified_weights",
+      "verification_note": "The official overview Quick Facts shows 30 components as of 2026-12-11. Current member names and constituent weights are not verified here; no third-party roster or weights are redistributed."
+    }
+  ]
+}

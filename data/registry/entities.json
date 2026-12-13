@@ -1485,29 +1485,10 @@
           "security_ticker_or_code": "ADI",
           "source_url": "https://equibles.com/indexes/nasdaq-100",
           "verification_status": "Needs current official check"
-        },
-        {
-          "as_of_date": "2026-09-04",
-          "index_name": "SOX",
-          "security_name": "Analog Devices Inc",
-          "security_ticker_or_code": "ADI",
-          "source_url": "https://www.getswoopr.com/stocks/indexes/us/phlx-semiconductor-sector-index/constituents/",
-          "verification_status": "Refresh required: 2026-09-21 effective reconstitution"
         }
       ],
       "name": "Analog Devices Inc",
       "provenance": [
-        {
-          "doc_id": "urlsha256:2b332ab7fbb54585b8449ec7f2a40ef4ca5b1e25c379114607c3e30da337058e",
-          "import_record_id": "gsheet:1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ:Index_Membership:118",
-          "import_source": "google_sheets",
-          "imported_at": "2026-09-22T00:42:49.545641Z",
-          "original_source_url": "https://www.getswoopr.com/stocks/indexes/us/phlx-semiconductor-sector-index/constituents/",
-          "raw_snapshot_sha256": "a5ab21206c397dcf7d7603bb32c0a8e7cd6636d2b4efedbe3d88ff5c8a79a8dd",
-          "sheet_name": "Index_Membership",
-          "source_row": 118,
-          "spreadsheet_id": "1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ"
-        },
         {
           "doc_id": "urlsha256:949f8ccbfb0dcfe0f4be465e983fef90ea4c5a0423e9f3195620bad0a5dd55e7",
           "import_record_id": "gsheet:1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ:Index_Membership:32",
@@ -1669,29 +1650,10 @@
           "security_ticker_or_code": "ALAB",
           "source_url": "https://equibles.com/indexes/nasdaq-100",
           "verification_status": "Needs current official check"
-        },
-        {
-          "as_of_date": "2026-09-04",
-          "index_name": "SOX",
-          "security_name": "Astera Labs Inc",
-          "security_ticker_or_code": "ALAB",
-          "source_url": "https://www.getswoopr.com/stocks/indexes/us/phlx-semiconductor-sector-index/constituents/",
-          "verification_status": "Refresh required: 2026-09-21 effective reconstitution"
         }
       ],
       "name": "Astera Labs Inc",
       "provenance": [
-        {
-          "doc_id": "urlsha256:2b332ab7fbb54585b8449ec7f2a40ef4ca5b1e25c379114607c3e30da337058e",
-          "import_record_id": "gsheet:1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ:Index_Membership:127",
-          "import_source": "google_sheets",
-          "imported_at": "2026-09-22T00:42:49.545641Z",
-          "original_source_url": "https://www.getswoopr.com/stocks/indexes/us/phlx-semiconductor-sector-index/constituents/",
-          "raw_snapshot_sha256": "a5ab21206c397dcf7d7603bb32c0a8e7cd6636d2b4efedbe3d88ff5c8a79a8dd",
-          "sheet_name": "Index_Membership",
-          "source_row": 127,
-          "spreadsheet_id": "1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ"
-        },
         {
           "doc_id": "urlsha256:949f8ccbfb0dcfe0f4be465e983fef90ea4c5a0423e9f3195620bad0a5dd55e7",
           "import_record_id": "gsheet:1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ:Index_Membership:56",
@@ -1831,29 +1793,10 @@
           "security_ticker_or_code": "AMAT",
           "source_url": "https://equibles.com/indexes/nasdaq-100",
           "verification_status": "Needs current official check"
-        },
-        {
-          "as_of_date": "2026-09-04",
-          "index_name": "SOX",
-          "security_name": "Applied Materials Inc",
-          "security_ticker_or_code": "AMAT",
-          "source_url": "https://www.getswoopr.com/stocks/indexes/us/phlx-semiconductor-sector-index/constituents/",
-          "verification_status": "Refresh required: 2026-09-21 effective reconstitution"
         }
       ],
       "name": "Applied Materials Inc",
       "provenance": [
-        {
-          "doc_id": "urlsha256:2b332ab7fbb54585b8449ec7f2a40ef4ca5b1e25c379114607c3e30da337058e",
-          "import_record_id": "gsheet:1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ:Index_Membership:112",
-          "import_source": "google_sheets",
-          "imported_at": "2026-09-22T00:42:49.545641Z",
-          "original_source_url": "https://www.getswoopr.com/stocks/indexes/us/phlx-semiconductor-sector-index/constituents/",
-          "raw_snapshot_sha256": "a5ab21206c397dcf7d7603bb32c0a8e7cd6636d2b4efedbe3d88ff5c8a79a8dd",
-          "sheet_name": "Index_Membership",
-          "source_row": 112,
-          "spreadsheet_id": "1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ"
-        },
         {
           "doc_id": "urlsha256:949f8ccbfb0dcfe0f4be465e983fef90ea4c5a0423e9f3195620bad0a5dd55e7",
           "import_record_id": "gsheet:1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ:Index_Membership:14",
@@ -1892,29 +1835,10 @@
           "security_ticker_or_code": "AMD",
           "source_url": "https://equibles.com/indexes/nasdaq-100",
           "verification_status": "Needs current official check"
-        },
-        {
-          "as_of_date": "2026-09-04",
-          "index_name": "SOX",
-          "security_name": "Advanced Micro Devices Inc",
-          "security_ticker_or_code": "AMD",
-          "source_url": "https://www.getswoopr.com/stocks/indexes/us/phlx-semiconductor-sector-index/constituents/",
-          "verification_status": "Refresh required: 2026-09-21 effective reconstitution"
         }
       ],
       "name": "Advanced Micro Devices Inc",
       "provenance": [
-        {
-          "doc_id": "urlsha256:2b332ab7fbb54585b8449ec7f2a40ef4ca5b1e25c379114607c3e30da337058e",
-          "import_record_id": "gsheet:1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ:Index_Membership:105",
-          "import_source": "google_sheets",
-          "imported_at": "2026-09-22T00:42:49.545641Z",
-          "original_source_url": "https://www.getswoopr.com/stocks/indexes/us/phlx-semiconductor-sector-index/constituents/",
-          "raw_snapshot_sha256": "a5ab21206c397dcf7d7603bb32c0a8e7cd6636d2b4efedbe3d88ff5c8a79a8dd",
-          "sheet_name": "Index_Membership",
-          "source_row": 105,
-          "spreadsheet_id": "1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ"
-        },
         {
           "doc_id": "urlsha256:949f8ccbfb0dcfe0f4be465e983fef90ea4c5a0423e9f3195620bad0a5dd55e7",
           "import_record_id": "gsheet:1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ:Index_Membership:6",
@@ -2081,29 +2005,10 @@
           "security_ticker_or_code": "ARM",
           "source_url": "https://equibles.com/indexes/nasdaq-100",
           "verification_status": "Needs current official check"
-        },
-        {
-          "as_of_date": "2026-09-04",
-          "index_name": "SOX",
-          "security_name": "Arm Holdings plc",
-          "security_ticker_or_code": "ARM",
-          "source_url": "https://www.getswoopr.com/stocks/indexes/us/phlx-semiconductor-sector-index/constituents/",
-          "verification_status": "Refresh required: 2026-09-21 effective reconstitution"
         }
       ],
       "name": "Arm Holdings plc",
       "provenance": [
-        {
-          "doc_id": "urlsha256:2b332ab7fbb54585b8449ec7f2a40ef4ca5b1e25c379114607c3e30da337058e",
-          "import_record_id": "gsheet:1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ:Index_Membership:130",
-          "import_source": "google_sheets",
-          "imported_at": "2026-09-22T00:42:49.545641Z",
-          "original_source_url": "https://www.getswoopr.com/stocks/indexes/us/phlx-semiconductor-sector-index/constituents/",
-          "raw_snapshot_sha256": "a5ab21206c397dcf7d7603bb32c0a8e7cd6636d2b4efedbe3d88ff5c8a79a8dd",
-          "sheet_name": "Index_Membership",
-          "source_row": 130,
-          "spreadsheet_id": "1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ"
-        },
         {
           "doc_id": "urlsha256:949f8ccbfb0dcfe0f4be465e983fef90ea4c5a0423e9f3195620bad0a5dd55e7",
           "import_record_id": "gsheet:1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ:Index_Membership:38",
@@ -2142,29 +2047,10 @@
           "security_ticker_or_code": "ASML",
           "source_url": "https://equibles.com/indexes/nasdaq-100",
           "verification_status": "Needs current official check"
-        },
-        {
-          "as_of_date": "2026-09-04",
-          "index_name": "SOX",
-          "security_name": "ASML Holding NV",
-          "security_ticker_or_code": "ASML",
-          "source_url": "https://www.getswoopr.com/stocks/indexes/us/phlx-semiconductor-sector-index/constituents/",
-          "verification_status": "Refresh required: 2026-09-21 effective reconstitution"
         }
       ],
       "name": "ASML Holding NV",
       "provenance": [
-        {
-          "doc_id": "urlsha256:2b332ab7fbb54585b8449ec7f2a40ef4ca5b1e25c379114607c3e30da337058e",
-          "import_record_id": "gsheet:1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ:Index_Membership:114",
-          "import_source": "google_sheets",
-          "imported_at": "2026-09-22T00:42:49.545641Z",
-          "original_source_url": "https://www.getswoopr.com/stocks/indexes/us/phlx-semiconductor-sector-index/constituents/",
-          "raw_snapshot_sha256": "a5ab21206c397dcf7d7603bb32c0a8e7cd6636d2b4efedbe3d88ff5c8a79a8dd",
-          "sheet_name": "Index_Membership",
-          "source_row": 114,
-          "spreadsheet_id": "1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ"
-        },
         {
           "doc_id": "urlsha256:949f8ccbfb0dcfe0f4be465e983fef90ea4c5a0423e9f3195620bad0a5dd55e7",
           "import_record_id": "gsheet:1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ:Index_Membership:34",
@@ -2203,29 +2089,10 @@
           "security_ticker_or_code": "AVGO",
           "source_url": "https://equibles.com/indexes/nasdaq-100",
           "verification_status": "Needs current official check"
-        },
-        {
-          "as_of_date": "2026-09-04",
-          "index_name": "SOX",
-          "security_name": "Broadcom Inc",
-          "security_ticker_or_code": "AVGO",
-          "source_url": "https://www.getswoopr.com/stocks/indexes/us/phlx-semiconductor-sector-index/constituents/",
-          "verification_status": "Refresh required: 2026-09-21 effective reconstitution"
         }
       ],
       "name": "Broadcom Inc",
       "provenance": [
-        {
-          "doc_id": "urlsha256:2b332ab7fbb54585b8449ec7f2a40ef4ca5b1e25c379114607c3e30da337058e",
-          "import_record_id": "gsheet:1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ:Index_Membership:107",
-          "import_source": "google_sheets",
-          "imported_at": "2026-09-22T00:42:49.545641Z",
-          "original_source_url": "https://www.getswoopr.com/stocks/indexes/us/phlx-semiconductor-sector-index/constituents/",
-          "raw_snapshot_sha256": "a5ab21206c397dcf7d7603bb32c0a8e7cd6636d2b4efedbe3d88ff5c8a79a8dd",
-          "sheet_name": "Index_Membership",
-          "source_row": 107,
-          "spreadsheet_id": "1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ"
-        },
         {
           "doc_id": "urlsha256:949f8ccbfb0dcfe0f4be465e983fef90ea4c5a0423e9f3195620bad0a5dd55e7",
           "import_record_id": "gsheet:1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ:Index_Membership:12",
@@ -2543,29 +2410,9 @@
       "company_name": "Coherent Corp",
       "entity_id": "US:COHR",
       "id": "US:COHR",
-      "index_membership": [
-        {
-          "as_of_date": "2026-09-04",
-          "index_name": "SOX",
-          "security_name": "Coherent Corp",
-          "security_ticker_or_code": "COHR",
-          "source_url": "https://www.getswoopr.com/stocks/indexes/us/phlx-semiconductor-sector-index/constituents/",
-          "verification_status": "Refresh required: 2026-09-21 effective reconstitution"
-        }
-      ],
+      "index_membership": [],
       "name": "Coherent Corp",
       "provenance": [
-        {
-          "doc_id": "urlsha256:2b332ab7fbb54585b8449ec7f2a40ef4ca5b1e25c379114607c3e30da337058e",
-          "import_record_id": "gsheet:1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ:Index_Membership:129",
-          "import_source": "google_sheets",
-          "imported_at": "2026-09-22T00:42:49.545641Z",
-          "original_source_url": "https://www.getswoopr.com/stocks/indexes/us/phlx-semiconductor-sector-index/constituents/",
-          "raw_snapshot_sha256": "a5ab21206c397dcf7d7603bb32c0a8e7cd6636d2b4efedbe3d88ff5c8a79a8dd",
-          "sheet_name": "Index_Membership",
-          "source_row": 129,
-          "spreadsheet_id": "1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ"
-        },
         {
           "doc_id": "gsheet:1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ:Issuer_Master:57",
           "import_record_id": "gsheet:1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ:Issuer_Master:57",
@@ -2667,29 +2514,9 @@
       "company_name": "Credo Technology Group Holding Ltd",
       "entity_id": "US:CRDO",
       "id": "US:CRDO",
-      "index_membership": [
-        {
-          "as_of_date": "2026-09-04",
-          "index_name": "SOX",
-          "security_name": "Credo Technology Group Holding Ltd",
-          "security_ticker_or_code": "CRDO",
-          "source_url": "https://www.getswoopr.com/stocks/indexes/us/phlx-semiconductor-sector-index/constituents/",
-          "verification_status": "Refresh required: 2026-09-21 effective reconstitution"
-        }
-      ],
+      "index_membership": [],
       "name": "Credo Technology Group Holding Ltd",
       "provenance": [
-        {
-          "doc_id": "urlsha256:2b332ab7fbb54585b8449ec7f2a40ef4ca5b1e25c379114607c3e30da337058e",
-          "import_record_id": "gsheet:1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ:Index_Membership:126",
-          "import_source": "google_sheets",
-          "imported_at": "2026-09-22T00:42:49.545641Z",
-          "original_source_url": "https://www.getswoopr.com/stocks/indexes/us/phlx-semiconductor-sector-index/constituents/",
-          "raw_snapshot_sha256": "a5ab21206c397dcf7d7603bb32c0a8e7cd6636d2b4efedbe3d88ff5c8a79a8dd",
-          "sheet_name": "Index_Membership",
-          "source_row": 126,
-          "spreadsheet_id": "1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ"
-        },
         {
           "doc_id": "gsheet:1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ:Issuer_Master:60",
           "import_record_id": "gsheet:1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ:Issuer_Master:60",
@@ -3083,29 +2910,9 @@
       "company_name": "Entegris Inc",
       "entity_id": "US:ENTG",
       "id": "US:ENTG",
-      "index_membership": [
-        {
-          "as_of_date": "2026-09-04",
-          "index_name": "SOX",
-          "security_name": "Entegris Inc",
-          "security_ticker_or_code": "ENTG",
-          "source_url": "https://www.getswoopr.com/stocks/indexes/us/phlx-semiconductor-sector-index/constituents/",
-          "verification_status": "Refresh required: 2026-09-21 effective reconstitution"
-        }
-      ],
+      "index_membership": [],
       "name": "Entegris Inc",
       "provenance": [
-        {
-          "doc_id": "urlsha256:2b332ab7fbb54585b8449ec7f2a40ef4ca5b1e25c379114607c3e30da337058e",
-          "import_record_id": "gsheet:1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ:Index_Membership:133",
-          "import_source": "google_sheets",
-          "imported_at": "2026-09-22T00:42:49.545641Z",
-          "original_source_url": "https://www.getswoopr.com/stocks/indexes/us/phlx-semiconductor-sector-index/constituents/",
-          "raw_snapshot_sha256": "a5ab21206c397dcf7d7603bb32c0a8e7cd6636d2b4efedbe3d88ff5c8a79a8dd",
-          "sheet_name": "Index_Membership",
-          "source_row": 133,
-          "spreadsheet_id": "1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ"
-        },
         {
           "doc_id": "gsheet:1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ:Issuer_Master:70",
           "import_record_id": "gsheet:1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ:Issuer_Master:70",
@@ -3371,29 +3178,9 @@
       "company_name": "GlobalFoundries Inc",
       "entity_id": "US:GFS",
       "id": "US:GFS",
-      "index_membership": [
-        {
-          "as_of_date": "2026-09-04",
-          "index_name": "SOX",
-          "security_name": "GlobalFoundries Inc",
-          "security_ticker_or_code": "GFS",
-          "source_url": "https://www.getswoopr.com/stocks/indexes/us/phlx-semiconductor-sector-index/constituents/",
-          "verification_status": "Refresh required: 2026-09-21 effective reconstitution"
-        }
-      ],
+      "index_membership": [],
       "name": "GlobalFoundries Inc",
       "provenance": [
-        {
-          "doc_id": "urlsha256:2b332ab7fbb54585b8449ec7f2a40ef4ca5b1e25c379114607c3e30da337058e",
-          "import_record_id": "gsheet:1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ:Index_Membership:111",
-          "import_source": "google_sheets",
-          "imported_at": "2026-09-22T00:42:49.545641Z",
-          "original_source_url": "https://www.getswoopr.com/stocks/indexes/us/phlx-semiconductor-sector-index/constituents/",
-          "raw_snapshot_sha256": "a5ab21206c397dcf7d7603bb32c0a8e7cd6636d2b4efedbe3d88ff5c8a79a8dd",
-          "sheet_name": "Index_Membership",
-          "source_row": 111,
-          "spreadsheet_id": "1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ"
-        },
         {
           "doc_id": "gsheet:1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ:Issuer_Master:77",
           "import_record_id": "gsheet:1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ:Issuer_Master:77",
@@ -3585,14 +3372,6 @@
           "security_ticker_or_code": "INTC",
           "source_url": "https://equibles.com/indexes/nasdaq-100",
           "verification_status": "Needs current official check"
-        },
-        {
-          "as_of_date": "2026-09-04",
-          "index_name": "SOX",
-          "security_name": "Intel Corporation",
-          "security_ticker_or_code": "INTC",
-          "source_url": "https://www.getswoopr.com/stocks/indexes/us/phlx-semiconductor-sector-index/constituents/",
-          "verification_status": "Refresh required: 2026-09-21 effective reconstitution"
         }
       ],
       "name": "Intel Corp",
@@ -3606,17 +3385,6 @@
           "raw_snapshot_sha256": "a5ab21206c397dcf7d7603bb32c0a8e7cd6636d2b4efedbe3d88ff5c8a79a8dd",
           "sheet_name": "Index_Membership",
           "source_row": 10,
-          "spreadsheet_id": "1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ"
-        },
-        {
-          "doc_id": "urlsha256:2b332ab7fbb54585b8449ec7f2a40ef4ca5b1e25c379114607c3e30da337058e",
-          "import_record_id": "gsheet:1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ:Index_Membership:106",
-          "import_source": "google_sheets",
-          "imported_at": "2026-09-22T00:42:49.545641Z",
-          "original_source_url": "https://www.getswoopr.com/stocks/indexes/us/phlx-semiconductor-sector-index/constituents/",
-          "raw_snapshot_sha256": "a5ab21206c397dcf7d7603bb32c0a8e7cd6636d2b4efedbe3d88ff5c8a79a8dd",
-          "sheet_name": "Index_Membership",
-          "source_row": 106,
           "spreadsheet_id": "1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ"
         },
         {
@@ -3810,29 +3578,10 @@
           "security_ticker_or_code": "KLAC",
           "source_url": "https://equibles.com/indexes/nasdaq-100",
           "verification_status": "Needs current official check"
-        },
-        {
-          "as_of_date": "2026-09-04",
-          "index_name": "SOX",
-          "security_name": "KLA Corp",
-          "security_ticker_or_code": "KLAC",
-          "source_url": "https://www.getswoopr.com/stocks/indexes/us/phlx-semiconductor-sector-index/constituents/",
-          "verification_status": "Refresh required: 2026-09-21 effective reconstitution"
         }
       ],
       "name": "KLA Corp",
       "provenance": [
-        {
-          "doc_id": "urlsha256:2b332ab7fbb54585b8449ec7f2a40ef4ca5b1e25c379114607c3e30da337058e",
-          "import_record_id": "gsheet:1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ:Index_Membership:115",
-          "import_source": "google_sheets",
-          "imported_at": "2026-09-22T00:42:49.545641Z",
-          "original_source_url": "https://www.getswoopr.com/stocks/indexes/us/phlx-semiconductor-sector-index/constituents/",
-          "raw_snapshot_sha256": "a5ab21206c397dcf7d7603bb32c0a8e7cd6636d2b4efedbe3d88ff5c8a79a8dd",
-          "sheet_name": "Index_Membership",
-          "source_row": 115,
-          "spreadsheet_id": "1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ"
-        },
         {
           "doc_id": "urlsha256:949f8ccbfb0dcfe0f4be465e983fef90ea4c5a0423e9f3195620bad0a5dd55e7",
           "import_record_id": "gsheet:1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ:Index_Membership:19",
@@ -3953,29 +3702,10 @@
           "security_ticker_or_code": "LRCX",
           "source_url": "https://equibles.com/indexes/nasdaq-100",
           "verification_status": "Needs current official check"
-        },
-        {
-          "as_of_date": "2026-09-04",
-          "index_name": "SOX",
-          "security_name": "Lam Research Corp",
-          "security_ticker_or_code": "LRCX",
-          "source_url": "https://www.getswoopr.com/stocks/indexes/us/phlx-semiconductor-sector-index/constituents/",
-          "verification_status": "Refresh required: 2026-09-21 effective reconstitution"
         }
       ],
       "name": "Lam Research Corp",
       "provenance": [
-        {
-          "doc_id": "urlsha256:2b332ab7fbb54585b8449ec7f2a40ef4ca5b1e25c379114607c3e30da337058e",
-          "import_record_id": "gsheet:1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ:Index_Membership:113",
-          "import_source": "google_sheets",
-          "imported_at": "2026-09-22T00:42:49.545641Z",
-          "original_source_url": "https://www.getswoopr.com/stocks/indexes/us/phlx-semiconductor-sector-index/constituents/",
-          "raw_snapshot_sha256": "a5ab21206c397dcf7d7603bb32c0a8e7cd6636d2b4efedbe3d88ff5c8a79a8dd",
-          "sheet_name": "Index_Membership",
-          "source_row": 113,
-          "spreadsheet_id": "1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ"
-        },
         {
           "doc_id": "urlsha256:949f8ccbfb0dcfe0f4be465e983fef90ea4c5a0423e9f3195620bad0a5dd55e7",
           "import_record_id": "gsheet:1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ:Index_Membership:16",
@@ -4055,29 +3785,10 @@
           "security_ticker_or_code": "MCHP",
           "source_url": "https://equibles.com/indexes/nasdaq-100",
           "verification_status": "Needs current official check"
-        },
-        {
-          "as_of_date": "2026-09-04",
-          "index_name": "SOX",
-          "security_name": "Microchip Technology Inc",
-          "security_ticker_or_code": "MCHP",
-          "source_url": "https://www.getswoopr.com/stocks/indexes/us/phlx-semiconductor-sector-index/constituents/",
-          "verification_status": "Refresh required: 2026-09-21 effective reconstitution"
         }
       ],
       "name": "Microchip Technology Inc",
       "provenance": [
-        {
-          "doc_id": "urlsha256:2b332ab7fbb54585b8449ec7f2a40ef4ca5b1e25c379114607c3e30da337058e",
-          "import_record_id": "gsheet:1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ:Index_Membership:122",
-          "import_source": "google_sheets",
-          "imported_at": "2026-09-22T00:42:49.545641Z",
-          "original_source_url": "https://www.getswoopr.com/stocks/indexes/us/phlx-semiconductor-sector-index/constituents/",
-          "raw_snapshot_sha256": "a5ab21206c397dcf7d7603bb32c0a8e7cd6636d2b4efedbe3d88ff5c8a79a8dd",
-          "sheet_name": "Index_Membership",
-          "source_row": 122,
-          "spreadsheet_id": "1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ"
-        },
         {
           "doc_id": "urlsha256:949f8ccbfb0dcfe0f4be465e983fef90ea4c5a0423e9f3195620bad0a5dd55e7",
           "import_record_id": "gsheet:1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ:Index_Membership:82",
@@ -4285,29 +3996,10 @@
           "security_ticker_or_code": "MPWR",
           "source_url": "https://equibles.com/indexes/nasdaq-100",
           "verification_status": "Needs current official check"
-        },
-        {
-          "as_of_date": "2026-09-04",
-          "index_name": "SOX",
-          "security_name": "Monolithic Power Systems Inc",
-          "security_ticker_or_code": "MPWR",
-          "source_url": "https://www.getswoopr.com/stocks/indexes/us/phlx-semiconductor-sector-index/constituents/",
-          "verification_status": "Refresh required: 2026-09-21 effective reconstitution"
         }
       ],
       "name": "Monolithic Power Systems Inc",
       "provenance": [
-        {
-          "doc_id": "urlsha256:2b332ab7fbb54585b8449ec7f2a40ef4ca5b1e25c379114607c3e30da337058e",
-          "import_record_id": "gsheet:1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ:Index_Membership:119",
-          "import_source": "google_sheets",
-          "imported_at": "2026-09-22T00:42:49.545641Z",
-          "original_source_url": "https://www.getswoopr.com/stocks/indexes/us/phlx-semiconductor-sector-index/constituents/",
-          "raw_snapshot_sha256": "a5ab21206c397dcf7d7603bb32c0a8e7cd6636d2b4efedbe3d88ff5c8a79a8dd",
-          "sheet_name": "Index_Membership",
-          "source_row": 119,
-          "spreadsheet_id": "1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ"
-        },
         {
           "doc_id": "urlsha256:949f8ccbfb0dcfe0f4be465e983fef90ea4c5a0423e9f3195620bad0a5dd55e7",
           "import_record_id": "gsheet:1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ:Index_Membership:68",
@@ -4346,29 +4038,10 @@
           "security_ticker_or_code": "MRVL",
           "source_url": "https://equibles.com/indexes/nasdaq-100",
           "verification_status": "Needs current official check"
-        },
-        {
-          "as_of_date": "2026-09-04",
-          "index_name": "SOX",
-          "security_name": "Marvell Technology Inc",
-          "security_ticker_or_code": "MRVL",
-          "source_url": "https://www.getswoopr.com/stocks/indexes/us/phlx-semiconductor-sector-index/constituents/",
-          "verification_status": "Refresh required: 2026-09-21 effective reconstitution"
         }
       ],
       "name": "Marvell Technology Inc",
       "provenance": [
-        {
-          "doc_id": "urlsha256:2b332ab7fbb54585b8449ec7f2a40ef4ca5b1e25c379114607c3e30da337058e",
-          "import_record_id": "gsheet:1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ:Index_Membership:108",
-          "import_source": "google_sheets",
-          "imported_at": "2026-09-22T00:42:49.545641Z",
-          "original_source_url": "https://www.getswoopr.com/stocks/indexes/us/phlx-semiconductor-sector-index/constituents/",
-          "raw_snapshot_sha256": "a5ab21206c397dcf7d7603bb32c0a8e7cd6636d2b4efedbe3d88ff5c8a79a8dd",
-          "sheet_name": "Index_Membership",
-          "source_row": 108,
-          "spreadsheet_id": "1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ"
-        },
         {
           "doc_id": "urlsha256:949f8ccbfb0dcfe0f4be465e983fef90ea4c5a0423e9f3195620bad0a5dd55e7",
           "import_record_id": "gsheet:1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ:Index_Membership:25",
@@ -4486,29 +4159,9 @@
       "company_name": "MACOM Technology Solutions Holdings Inc",
       "entity_id": "US:MTSI",
       "id": "US:MTSI",
-      "index_membership": [
-        {
-          "as_of_date": "2026-09-04",
-          "index_name": "SOX",
-          "security_name": "MACOM Technology Solutions Holdings Inc",
-          "security_ticker_or_code": "MTSI",
-          "source_url": "https://www.getswoopr.com/stocks/indexes/us/phlx-semiconductor-sector-index/constituents/",
-          "verification_status": "Refresh required: 2026-09-21 effective reconstitution"
-        }
-      ],
+      "index_membership": [],
       "name": "MACOM Technology Solutions Holdings Inc",
       "provenance": [
-        {
-          "doc_id": "urlsha256:2b332ab7fbb54585b8449ec7f2a40ef4ca5b1e25c379114607c3e30da337058e",
-          "import_record_id": "gsheet:1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ:Index_Membership:128",
-          "import_source": "google_sheets",
-          "imported_at": "2026-09-22T00:42:49.545641Z",
-          "original_source_url": "https://www.getswoopr.com/stocks/indexes/us/phlx-semiconductor-sector-index/constituents/",
-          "raw_snapshot_sha256": "a5ab21206c397dcf7d7603bb32c0a8e7cd6636d2b4efedbe3d88ff5c8a79a8dd",
-          "sheet_name": "Index_Membership",
-          "source_row": 128,
-          "spreadsheet_id": "1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ"
-        },
         {
           "doc_id": "gsheet:1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ:Issuer_Master:101",
           "import_record_id": "gsheet:1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ:Issuer_Master:101",
@@ -4536,29 +4189,10 @@
           "security_ticker_or_code": "MU",
           "source_url": "https://equibles.com/indexes/nasdaq-100",
           "verification_status": "Needs current official check"
-        },
-        {
-          "as_of_date": "2026-09-04",
-          "index_name": "SOX",
-          "security_name": "Micron Technology Inc",
-          "security_ticker_or_code": "MU",
-          "source_url": "https://www.getswoopr.com/stocks/indexes/us/phlx-semiconductor-sector-index/constituents/",
-          "verification_status": "Refresh required: 2026-09-21 effective reconstitution"
         }
       ],
       "name": "Micron Technology Inc",
       "provenance": [
-        {
-          "doc_id": "urlsha256:2b332ab7fbb54585b8449ec7f2a40ef4ca5b1e25c379114607c3e30da337058e",
-          "import_record_id": "gsheet:1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ:Index_Membership:109",
-          "import_source": "google_sheets",
-          "imported_at": "2026-09-22T00:42:49.545641Z",
-          "original_source_url": "https://www.getswoopr.com/stocks/indexes/us/phlx-semiconductor-sector-index/constituents/",
-          "raw_snapshot_sha256": "a5ab21206c397dcf7d7603bb32c0a8e7cd6636d2b4efedbe3d88ff5c8a79a8dd",
-          "sheet_name": "Index_Membership",
-          "source_row": 109,
-          "spreadsheet_id": "1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ"
-        },
         {
           "doc_id": "urlsha256:949f8ccbfb0dcfe0f4be465e983fef90ea4c5a0423e9f3195620bad0a5dd55e7",
           "import_record_id": "gsheet:1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ:Index_Membership:4",
@@ -4679,29 +4313,10 @@
           "security_ticker_or_code": "NVDA",
           "source_url": "https://equibles.com/indexes/nasdaq-100",
           "verification_status": "Needs current official check"
-        },
-        {
-          "as_of_date": "2026-09-04",
-          "index_name": "SOX",
-          "security_name": "NVIDIA Corporation",
-          "security_ticker_or_code": "NVDA",
-          "source_url": "https://www.getswoopr.com/stocks/indexes/us/phlx-semiconductor-sector-index/constituents/",
-          "verification_status": "Refresh required: 2026-09-21 effective reconstitution"
         }
       ],
       "name": "Nvidia Corp",
       "provenance": [
-        {
-          "doc_id": "urlsha256:2b332ab7fbb54585b8449ec7f2a40ef4ca5b1e25c379114607c3e30da337058e",
-          "import_record_id": "gsheet:1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ:Index_Membership:104",
-          "import_source": "google_sheets",
-          "imported_at": "2026-09-22T00:42:49.545641Z",
-          "original_source_url": "https://www.getswoopr.com/stocks/indexes/us/phlx-semiconductor-sector-index/constituents/",
-          "raw_snapshot_sha256": "a5ab21206c397dcf7d7603bb32c0a8e7cd6636d2b4efedbe3d88ff5c8a79a8dd",
-          "sheet_name": "Index_Membership",
-          "source_row": 104,
-          "spreadsheet_id": "1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ"
-        },
         {
           "doc_id": "urlsha256:949f8ccbfb0dcfe0f4be465e983fef90ea4c5a0423e9f3195620bad0a5dd55e7",
           "import_record_id": "gsheet:1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ:Index_Membership:2",
@@ -4732,29 +4347,9 @@
       "company_name": "Nova Ltd",
       "entity_id": "US:NVMI",
       "id": "US:NVMI",
-      "index_membership": [
-        {
-          "as_of_date": "2026-09-04",
-          "index_name": "SOX",
-          "security_name": "Nova Ltd",
-          "security_ticker_or_code": "NVMI",
-          "source_url": "https://www.getswoopr.com/stocks/indexes/us/phlx-semiconductor-sector-index/constituents/",
-          "verification_status": "Refresh required: 2026-09-21 effective reconstitution"
-        }
-      ],
+      "index_membership": [],
       "name": "Nova Ltd",
       "provenance": [
-        {
-          "doc_id": "urlsha256:2b332ab7fbb54585b8449ec7f2a40ef4ca5b1e25c379114607c3e30da337058e",
-          "import_record_id": "gsheet:1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ:Index_Membership:116",
-          "import_source": "google_sheets",
-          "imported_at": "2026-09-22T00:42:49.545641Z",
-          "original_source_url": "https://www.getswoopr.com/stocks/indexes/us/phlx-semiconductor-sector-index/constituents/",
-          "raw_snapshot_sha256": "a5ab21206c397dcf7d7603bb32c0a8e7cd6636d2b4efedbe3d88ff5c8a79a8dd",
-          "sheet_name": "Index_Membership",
-          "source_row": 116,
-          "spreadsheet_id": "1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ"
-        },
         {
           "doc_id": "gsheet:1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ:Issuer_Master:106",
           "import_record_id": "gsheet:1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ:Issuer_Master:106",
@@ -4782,29 +4377,10 @@
           "security_ticker_or_code": "NXPI",
           "source_url": "https://equibles.com/indexes/nasdaq-100",
           "verification_status": "Needs current official check"
-        },
-        {
-          "as_of_date": "2026-09-04",
-          "index_name": "SOX",
-          "security_name": "NXP Semiconductors NV",
-          "security_ticker_or_code": "NXPI",
-          "source_url": "https://www.getswoopr.com/stocks/indexes/us/phlx-semiconductor-sector-index/constituents/",
-          "verification_status": "Refresh required: 2026-09-21 effective reconstitution"
         }
       ],
       "name": "NXP Semiconductors NV",
       "provenance": [
-        {
-          "doc_id": "urlsha256:2b332ab7fbb54585b8449ec7f2a40ef4ca5b1e25c379114607c3e30da337058e",
-          "import_record_id": "gsheet:1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ:Index_Membership:121",
-          "import_source": "google_sheets",
-          "imported_at": "2026-09-22T00:42:49.545641Z",
-          "original_source_url": "https://www.getswoopr.com/stocks/indexes/us/phlx-semiconductor-sector-index/constituents/",
-          "raw_snapshot_sha256": "a5ab21206c397dcf7d7603bb32c0a8e7cd6636d2b4efedbe3d88ff5c8a79a8dd",
-          "sheet_name": "Index_Membership",
-          "source_row": 121,
-          "spreadsheet_id": "1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ"
-        },
         {
           "doc_id": "urlsha256:949f8ccbfb0dcfe0f4be465e983fef90ea4c5a0423e9f3195620bad0a5dd55e7",
           "import_record_id": "gsheet:1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ:Index_Membership:63",
@@ -4876,29 +4452,9 @@
       "company_name": "onsemi",
       "entity_id": "US:ON",
       "id": "US:ON",
-      "index_membership": [
-        {
-          "as_of_date": "2026-09-04",
-          "index_name": "SOX",
-          "security_name": "onsemi",
-          "security_ticker_or_code": "ON",
-          "source_url": "https://www.getswoopr.com/stocks/indexes/us/phlx-semiconductor-sector-index/constituents/",
-          "verification_status": "Refresh required: 2026-09-21 effective reconstitution"
-        }
-      ],
+      "index_membership": [],
       "name": "onsemi",
       "provenance": [
-        {
-          "doc_id": "urlsha256:2b332ab7fbb54585b8449ec7f2a40ef4ca5b1e25c379114607c3e30da337058e",
-          "import_record_id": "gsheet:1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ:Index_Membership:120",
-          "import_source": "google_sheets",
-          "imported_at": "2026-09-22T00:42:49.545641Z",
-          "original_source_url": "https://www.getswoopr.com/stocks/indexes/us/phlx-semiconductor-sector-index/constituents/",
-          "raw_snapshot_sha256": "a5ab21206c397dcf7d7603bb32c0a8e7cd6636d2b4efedbe3d88ff5c8a79a8dd",
-          "sheet_name": "Index_Membership",
-          "source_row": 120,
-          "spreadsheet_id": "1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ"
-        },
         {
           "doc_id": "gsheet:1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ:Issuer_Master:109",
           "import_record_id": "gsheet:1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ:Issuer_Master:109",
@@ -5254,29 +4810,10 @@
           "security_ticker_or_code": "QCOM",
           "source_url": "https://equibles.com/indexes/nasdaq-100",
           "verification_status": "Needs current official check"
-        },
-        {
-          "as_of_date": "2026-09-04",
-          "index_name": "SOX",
-          "security_name": "Qualcomm Inc",
-          "security_ticker_or_code": "QCOM",
-          "source_url": "https://www.getswoopr.com/stocks/indexes/us/phlx-semiconductor-sector-index/constituents/",
-          "verification_status": "Refresh required: 2026-09-21 effective reconstitution"
         }
       ],
       "name": "Qualcomm Inc",
       "provenance": [
-        {
-          "doc_id": "urlsha256:2b332ab7fbb54585b8449ec7f2a40ef4ca5b1e25c379114607c3e30da337058e",
-          "import_record_id": "gsheet:1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ:Index_Membership:123",
-          "import_source": "google_sheets",
-          "imported_at": "2026-09-22T00:42:49.545641Z",
-          "original_source_url": "https://www.getswoopr.com/stocks/indexes/us/phlx-semiconductor-sector-index/constituents/",
-          "raw_snapshot_sha256": "a5ab21206c397dcf7d7603bb32c0a8e7cd6636d2b4efedbe3d88ff5c8a79a8dd",
-          "sheet_name": "Index_Membership",
-          "source_row": 123,
-          "spreadsheet_id": "1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ"
-        },
         {
           "doc_id": "urlsha256:949f8ccbfb0dcfe0f4be465e983fef90ea4c5a0423e9f3195620bad0a5dd55e7",
           "import_record_id": "gsheet:1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ:Index_Membership:30",
@@ -5307,29 +4844,9 @@
       "company_name": "Qorvo Inc",
       "entity_id": "US:QRVO",
       "id": "US:QRVO",
-      "index_membership": [
-        {
-          "as_of_date": "2026-09-04",
-          "index_name": "SOX",
-          "security_name": "Qorvo Inc",
-          "security_ticker_or_code": "QRVO",
-          "source_url": "https://www.getswoopr.com/stocks/indexes/us/phlx-semiconductor-sector-index/constituents/",
-          "verification_status": "Refresh required: 2026-09-21 effective reconstitution"
-        }
-      ],
+      "index_membership": [],
       "name": "Qorvo Inc",
       "provenance": [
-        {
-          "doc_id": "urlsha256:2b332ab7fbb54585b8449ec7f2a40ef4ca5b1e25c379114607c3e30da337058e",
-          "import_record_id": "gsheet:1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ:Index_Membership:125",
-          "import_source": "google_sheets",
-          "imported_at": "2026-09-22T00:42:49.545641Z",
-          "original_source_url": "https://www.getswoopr.com/stocks/indexes/us/phlx-semiconductor-sector-index/constituents/",
-          "raw_snapshot_sha256": "a5ab21206c397dcf7d7603bb32c0a8e7cd6636d2b4efedbe3d88ff5c8a79a8dd",
-          "sheet_name": "Index_Membership",
-          "source_row": 125,
-          "spreadsheet_id": "1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ"
-        },
         {
           "doc_id": "gsheet:1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ:Issuer_Master:119",
           "import_record_id": "gsheet:1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ:Issuer_Master:119",
@@ -5431,29 +4948,9 @@
       "company_name": "Rambus Inc",
       "entity_id": "US:RMBS",
       "id": "US:RMBS",
-      "index_membership": [
-        {
-          "as_of_date": "2026-09-04",
-          "index_name": "SOX",
-          "security_name": "Rambus Inc",
-          "security_ticker_or_code": "RMBS",
-          "source_url": "https://www.getswoopr.com/stocks/indexes/us/phlx-semiconductor-sector-index/constituents/",
-          "verification_status": "Refresh required: 2026-09-21 effective reconstitution"
-        }
-      ],
+      "index_membership": [],
       "name": "Rambus Inc",
       "provenance": [
-        {
-          "doc_id": "urlsha256:2b332ab7fbb54585b8449ec7f2a40ef4ca5b1e25c379114607c3e30da337058e",
-          "import_record_id": "gsheet:1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ:Index_Membership:131",
-          "import_source": "google_sheets",
-          "imported_at": "2026-09-22T00:42:49.545641Z",
-          "original_source_url": "https://www.getswoopr.com/stocks/indexes/us/phlx-semiconductor-sector-index/constituents/",
-          "raw_snapshot_sha256": "a5ab21206c397dcf7d7603bb32c0a8e7cd6636d2b4efedbe3d88ff5c8a79a8dd",
-          "sheet_name": "Index_Membership",
-          "source_row": 131,
-          "spreadsheet_id": "1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ"
-        },
         {
           "doc_id": "gsheet:1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ:Issuer_Master:122",
           "import_record_id": "gsheet:1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ:Issuer_Master:122",
@@ -5760,29 +5257,9 @@
       "company_name": "Skyworks Solutions Inc",
       "entity_id": "US:SWKS",
       "id": "US:SWKS",
-      "index_membership": [
-        {
-          "as_of_date": "2026-09-04",
-          "index_name": "SOX",
-          "security_name": "Skyworks Solutions Inc",
-          "security_ticker_or_code": "SWKS",
-          "source_url": "https://www.getswoopr.com/stocks/indexes/us/phlx-semiconductor-sector-index/constituents/",
-          "verification_status": "Refresh required: 2026-09-21 effective reconstitution"
-        }
-      ],
+      "index_membership": [],
       "name": "Skyworks Solutions Inc",
       "provenance": [
-        {
-          "doc_id": "urlsha256:2b332ab7fbb54585b8449ec7f2a40ef4ca5b1e25c379114607c3e30da337058e",
-          "import_record_id": "gsheet:1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ:Index_Membership:124",
-          "import_source": "google_sheets",
-          "imported_at": "2026-09-22T00:42:49.545641Z",
-          "original_source_url": "https://www.getswoopr.com/stocks/indexes/us/phlx-semiconductor-sector-index/constituents/",
-          "raw_snapshot_sha256": "a5ab21206c397dcf7d7603bb32c0a8e7cd6636d2b4efedbe3d88ff5c8a79a8dd",
-          "sheet_name": "Index_Membership",
-          "source_row": 124,
-          "spreadsheet_id": "1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ"
-        },
         {
           "doc_id": "gsheet:1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ:Issuer_Master:130",
           "import_record_id": "gsheet:1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ:Issuer_Master:130",
@@ -5810,29 +5287,10 @@
           "security_ticker_or_code": "TER",
           "source_url": "https://equibles.com/indexes/nasdaq-100",
           "verification_status": "Needs current official check"
-        },
-        {
-          "as_of_date": "2026-09-04",
-          "index_name": "SOX",
-          "security_name": "Teradyne Inc",
-          "security_ticker_or_code": "TER",
-          "source_url": "https://www.getswoopr.com/stocks/indexes/us/phlx-semiconductor-sector-index/constituents/",
-          "verification_status": "Refresh required: 2026-09-21 effective reconstitution"
         }
       ],
       "name": "Teradyne Inc",
       "provenance": [
-        {
-          "doc_id": "urlsha256:2b332ab7fbb54585b8449ec7f2a40ef4ca5b1e25c379114607c3e30da337058e",
-          "import_record_id": "gsheet:1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ:Index_Membership:132",
-          "import_source": "google_sheets",
-          "imported_at": "2026-09-22T00:42:49.545641Z",
-          "original_source_url": "https://www.getswoopr.com/stocks/indexes/us/phlx-semiconductor-sector-index/constituents/",
-          "raw_snapshot_sha256": "a5ab21206c397dcf7d7603bb32c0a8e7cd6636d2b4efedbe3d88ff5c8a79a8dd",
-          "sheet_name": "Index_Membership",
-          "source_row": 132,
-          "spreadsheet_id": "1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ"
-        },
         {
           "doc_id": "urlsha256:949f8ccbfb0dcfe0f4be465e983fef90ea4c5a0423e9f3195620bad0a5dd55e7",
           "import_record_id": "gsheet:1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ:Index_Membership:59",
@@ -5986,29 +5444,9 @@
       "company_name": "Taiwan Semiconductor Manufacturing Co",
       "entity_id": "US:TSM",
       "id": "US:TSM",
-      "index_membership": [
-        {
-          "as_of_date": "2026-09-04",
-          "index_name": "SOX",
-          "security_name": "Taiwan Semiconductor Manufacturing Co",
-          "security_ticker_or_code": "TSM",
-          "source_url": "https://www.getswoopr.com/stocks/indexes/us/phlx-semiconductor-sector-index/constituents/",
-          "verification_status": "Refresh required: 2026-09-21 effective reconstitution"
-        }
-      ],
+      "index_membership": [],
       "name": "Taiwan Semiconductor Manufacturing Co",
       "provenance": [
-        {
-          "doc_id": "urlsha256:2b332ab7fbb54585b8449ec7f2a40ef4ca5b1e25c379114607c3e30da337058e",
-          "import_record_id": "gsheet:1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ:Index_Membership:110",
-          "import_source": "google_sheets",
-          "imported_at": "2026-09-22T00:42:49.545641Z",
-          "original_source_url": "https://www.getswoopr.com/stocks/indexes/us/phlx-semiconductor-sector-index/constituents/",
-          "raw_snapshot_sha256": "a5ab21206c397dcf7d7603bb32c0a8e7cd6636d2b4efedbe3d88ff5c8a79a8dd",
-          "sheet_name": "Index_Membership",
-          "source_row": 110,
-          "spreadsheet_id": "1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ"
-        },
         {
           "doc_id": "gsheet:1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ:Issuer_Master:135",
           "import_record_id": "gsheet:1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ:Issuer_Master:135",
@@ -6077,29 +5515,10 @@
           "security_ticker_or_code": "TXN",
           "source_url": "https://equibles.com/indexes/nasdaq-100",
           "verification_status": "Needs current official check"
-        },
-        {
-          "as_of_date": "2026-09-04",
-          "index_name": "SOX",
-          "security_name": "Texas Instruments Inc",
-          "security_ticker_or_code": "TXN",
-          "source_url": "https://www.getswoopr.com/stocks/indexes/us/phlx-semiconductor-sector-index/constituents/",
-          "verification_status": "Refresh required: 2026-09-21 effective reconstitution"
         }
       ],
       "name": "Texas Instruments Inc",
       "provenance": [
-        {
-          "doc_id": "urlsha256:2b332ab7fbb54585b8449ec7f2a40ef4ca5b1e25c379114607c3e30da337058e",
-          "import_record_id": "gsheet:1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ:Index_Membership:117",
-          "import_source": "google_sheets",
-          "imported_at": "2026-09-22T00:42:49.545641Z",
-          "original_source_url": "https://www.getswoopr.com/stocks/indexes/us/phlx-semiconductor-sector-index/constituents/",
-          "raw_snapshot_sha256": "a5ab21206c397dcf7d7603bb32c0a8e7cd6636d2b4efedbe3d88ff5c8a79a8dd",
-          "sheet_name": "Index_Membership",
-          "source_row": 117,
-          "spreadsheet_id": "1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ"
-        },
         {
           "doc_id": "urlsha256:949f8ccbfb0dcfe0f4be465e983fef90ea4c5a0423e9f3195620bad0a5dd55e7",
           "import_record_id": "gsheet:1lClRXXTUW8-yJtC_PxwvzQ03llC08nW6ovMzQMk5XDQ:Index_Membership:23",
@@ -6546,8 +5965,567 @@
           "doc_id": "krx:20260421000195"
         }
       ]
+    },
+    {
+      "id": "KR:005930",
+      "entity_id": "KR:005930",
+      "name": "Samsung Electronics Co., Ltd.",
+      "company_name": "Samsung Electronics Co., Ltd.",
+      "ticker": "005930",
+      "country": "KR",
+      "currency": "KRW",
+      "role": "semiconductor-manufacturer",
+      "security_codes": [
+        "KRX:005930"
+      ],
+      "index_membership": [],
+      "provenance": [
+        {
+          "source_url": "https://www.samsung.com/global/ir/stock-information/listing-Info/",
+          "source_locator": "Korea Exchange listing: 005930",
+          "verification_status": "Official investor relations listing"
+        }
+      ]
+    },
+    {
+      "id": "US:LSCC",
+      "entity_id": "US:LSCC",
+      "name": "Lattice Semiconductor Corporation",
+      "company_name": "Lattice Semiconductor Corporation",
+      "ticker": "LSCC",
+      "country": "US",
+      "currency": "USD",
+      "role": "semiconductor-manufacturer",
+      "security_codes": [
+        "NASDAQ:LSCC"
+      ],
+      "index_membership": [],
+      "provenance": [
+        {
+          "source_url": "https://ir.latticesemi.com/investor-overview/shareholder-services/investor-faqs",
+          "source_locator": "Official investor FAQ, NASDAQ: LSCC",
+          "verification_status": "Official investor relations listing"
+        }
+      ]
+    },
+    {
+      "id": "US:SITM",
+      "entity_id": "US:SITM",
+      "name": "SiTime Corporation",
+      "company_name": "SiTime Corporation",
+      "ticker": "SITM",
+      "country": "US",
+      "currency": "USD",
+      "role": "semiconductor-manufacturer",
+      "security_codes": [
+        "NASDAQ:SITM"
+      ],
+      "index_membership": [],
+      "provenance": [
+        {
+          "source_url": "https://investor.sitime.com/investor-resources/investor-faqs/",
+          "source_locator": "Official investor FAQ, NASDAQ: SITM",
+          "verification_status": "Official investor relations listing"
+        }
+      ]
+    },
+    {
+      "id": "DE:IFX",
+      "entity_id": "DE:IFX",
+      "name": "Infineon Technologies AG",
+      "company_name": "Infineon Technologies AG",
+      "ticker": "IFX",
+      "country": "DE",
+      "currency": "EUR",
+      "role": "semiconductor-manufacturer",
+      "security_codes": [
+        "XETRA:IFX",
+        "OTCQX:IFNNY (ADS)"
+      ],
+      "index_membership": [],
+      "provenance": [
+        {
+          "source_url": "https://www.infineon.com/about/investor/infineon-share",
+          "source_locator": "Official share information: Xetra IFX and OTCQX ADS IFNNY",
+          "verification_status": "Official investor relations listing"
+        }
+      ]
+    },
+    {
+      "id": "FR:STMPA",
+      "entity_id": "FR:STMPA",
+      "name": "STMicroelectronics N.V.",
+      "company_name": "STMicroelectronics N.V.",
+      "ticker": "STMPA",
+      "country": "FR",
+      "currency": "EUR",
+      "role": "semiconductor-manufacturer",
+      "security_codes": [
+        "Euronext Paris:STMPA",
+        "NYSE:STM (ADS)"
+      ],
+      "index_membership": [],
+      "provenance": [
+        {
+          "source_url": "https://investors.st.com/resources/faqs",
+          "source_locator": "Official FAQ: NYSE STM and Euronext Paris STMPA",
+          "verification_status": "Official investor relations listing"
+        }
+      ]
+    },
+    {
+      "id": "US:TSEM",
+      "entity_id": "US:TSEM",
+      "name": "Tower Semiconductor Ltd.",
+      "company_name": "Tower Semiconductor Ltd.",
+      "ticker": "TSEM",
+      "country": "US",
+      "currency": "USD",
+      "role": "semiconductor-foundry",
+      "security_codes": [
+        "NASDAQ:TSEM",
+        "TASE:TSEM"
+      ],
+      "index_membership": [],
+      "provenance": [
+        {
+          "source_url": "https://ir.towersemi.com/",
+          "source_locator": "Official investor relations site, NASDAQ/TASE: TSEM",
+          "verification_status": "Official investor relations listing"
+        }
+      ]
+    },
+    {
+      "id": "HK:00981",
+      "entity_id": "HK:00981",
+      "name": "Semiconductor Manufacturing International Corporation",
+      "company_name": "Semiconductor Manufacturing International Corporation",
+      "ticker": "00981",
+      "country": "HK",
+      "currency": "HKD",
+      "role": "semiconductor-foundry",
+      "security_codes": [
+        "HKEX:00981",
+        "SSE:688981"
+      ],
+      "index_membership": [],
+      "provenance": [
+        {
+          "source_url": "https://www.hkexnews.hk/listedco/listconews/sehk/2026/0408/2026040801181.pdf",
+          "source_locator": "Official 2025 annual report: Hong Kong and Shanghai share listings",
+          "verification_status": "HKEX issuer filing"
+        }
+      ]
+    },
+    {
+      "id": "NL:ASM",
+      "entity_id": "NL:ASM",
+      "name": "ASM International N.V.",
+      "company_name": "ASM International N.V.",
+      "ticker": "ASM",
+      "country": "NL",
+      "currency": "EUR",
+      "role": "semiconductor-equipment",
+      "security_codes": [
+        "Euronext Amsterdam:ASM"
+      ],
+      "index_membership": [],
+      "provenance": [
+        {
+          "source_url": "https://www.asm.com/press-releases/3400458",
+          "source_locator": "Official release: common stock listed on Euronext Amsterdam as ASM",
+          "verification_status": "Official company release"
+        }
+      ]
+    },
+    {
+      "id": "US:Q",
+      "entity_id": "US:Q",
+      "name": "Qnity Electronics, Inc.",
+      "company_name": "Qnity Electronics, Inc.",
+      "ticker": "Q",
+      "cik": "2058873",
+      "country": "US",
+      "currency": "USD",
+      "role": "semiconductor-materials",
+      "security_codes": [
+        "NYSE:Q"
+      ],
+      "index_membership": [],
+      "provenance": [
+        {
+          "source_url": "https://ir.qnityelectronics.com/resources/faq",
+          "source_locator": "Official investor FAQ: NYSE ticker Q"
+        },
+        {
+          "source_url": "https://www.sec.gov/edgar/browse/?CIK=2058873",
+          "source_locator": "SEC registrant CIK 0002058873",
+          "verification_status": "SEC registrant"
+        }
+      ]
+    },
+    {
+      "id": "TW:3711",
+      "entity_id": "TW:3711",
+      "name": "ASE Technology Holding Co., Ltd.",
+      "company_name": "ASE Technology Holding Co., Ltd.",
+      "ticker": "3711",
+      "country": "TW",
+      "currency": "TWD",
+      "role": "semiconductor-assembly-test",
+      "security_codes": [
+        "TWSE:3711",
+        "NYSE:ASX (ADR)"
+      ],
+      "index_membership": [],
+      "provenance": [
+        {
+          "source_url": "https://www.aseglobal.com/about/",
+          "source_locator": "Official company profile: TWSE 3711 and NYSE ASX",
+          "verification_status": "Official company profile"
+        }
+      ]
+    },
+    {
+      "id": "US:AMKR",
+      "entity_id": "US:AMKR",
+      "name": "Amkor Technology, Inc.",
+      "company_name": "Amkor Technology, Inc.",
+      "ticker": "AMKR",
+      "country": "US",
+      "currency": "USD",
+      "role": "semiconductor-assembly-test",
+      "security_codes": [
+        "NASDAQ:AMKR"
+      ],
+      "index_membership": [],
+      "provenance": [
+        {
+          "source_url": "https://ir.amkor.com/shareholder-services/investor-faqs",
+          "source_locator": "Official investor FAQ, NASDAQ: AMKR",
+          "verification_status": "Official investor relations listing"
+        }
+      ]
+    },
+    {
+      "id": "TW:2454",
+      "entity_id": "TW:2454",
+      "name": "MediaTek Inc.",
+      "company_name": "MediaTek Inc.",
+      "ticker": "2454",
+      "country": "TW",
+      "currency": "TWD",
+      "role": "fabless-semiconductor",
+      "security_codes": [
+        "TWSE:2454"
+      ],
+      "index_membership": [],
+      "provenance": [
+        {
+          "source_url": "https://www.mediatek.com/investor-relations/investor-relations-faq",
+          "source_locator": "Official investor relations FAQ, TWSE: 2454",
+          "verification_status": "Official investor relations listing"
+        }
+      ]
     }
   ],
   "schema_version": "semiconductor-entity-registry.v2",
-  "source_policy": "Primary filings/IR outrank canonical existing records; imported spreadsheet values never overwrite conflicting primary data."
+  "source_policy": "Primary filings/IR outrank canonical existing records; imported spreadsheet values never overwrite conflicting primary data.",
+  "research_universes": [
+    {
+      "id": "semiconductor-research-50",
+      "name": "Issue #336 user-selected semiconductor research coverage",
+      "as_of_date": "2026-12-13",
+      "selection_status": "user_selected_research_scope_not_official_index_membership",
+      "source_url": "https://github.com/KAFKA2306/semiconductor-earnings-model/issues/336",
+      "members": [
+        {
+          "entity_id": "US:NVDA",
+          "value_chain_stage": "gpu_asic",
+          "classification_basis": "dominant_business_function_for_analysis_not_sec_financial_fact"
+        },
+        {
+          "entity_id": "US:AMD",
+          "value_chain_stage": "gpu_asic",
+          "classification_basis": "dominant_business_function_for_analysis_not_sec_financial_fact"
+        },
+        {
+          "entity_id": "US:INTC",
+          "value_chain_stage": "foundry",
+          "classification_basis": "dominant_business_function_for_analysis_not_sec_financial_fact"
+        },
+        {
+          "entity_id": "US:ARM",
+          "value_chain_stage": "gpu_asic",
+          "classification_basis": "dominant_business_function_for_analysis_not_sec_financial_fact"
+        },
+        {
+          "entity_id": "US:AVGO",
+          "value_chain_stage": "gpu_asic",
+          "classification_basis": "dominant_business_function_for_analysis_not_sec_financial_fact"
+        },
+        {
+          "entity_id": "US:QCOM",
+          "value_chain_stage": "gpu_asic",
+          "classification_basis": "dominant_business_function_for_analysis_not_sec_financial_fact"
+        },
+        {
+          "entity_id": "US:MRVL",
+          "value_chain_stage": "gpu_asic",
+          "classification_basis": "dominant_business_function_for_analysis_not_sec_financial_fact"
+        },
+        {
+          "entity_id": "US:ALAB",
+          "value_chain_stage": "gpu_asic",
+          "classification_basis": "dominant_business_function_for_analysis_not_sec_financial_fact"
+        },
+        {
+          "entity_id": "US:COHR",
+          "value_chain_stage": "optical_power_analog_eda",
+          "classification_basis": "dominant_business_function_for_analysis_not_sec_financial_fact"
+        },
+        {
+          "entity_id": "US:CRDO",
+          "value_chain_stage": "optical_power_analog_eda",
+          "classification_basis": "dominant_business_function_for_analysis_not_sec_financial_fact"
+        },
+        {
+          "entity_id": "US:MTSI",
+          "value_chain_stage": "optical_power_analog_eda",
+          "classification_basis": "dominant_business_function_for_analysis_not_sec_financial_fact"
+        },
+        {
+          "entity_id": "US:MU",
+          "value_chain_stage": "memory",
+          "classification_basis": "dominant_business_function_for_analysis_not_sec_financial_fact"
+        },
+        {
+          "entity_id": "JP:285A",
+          "value_chain_stage": "memory",
+          "classification_basis": "dominant_business_function_for_analysis_not_sec_financial_fact"
+        },
+        {
+          "entity_id": "US:SNDK",
+          "value_chain_stage": "memory",
+          "classification_basis": "dominant_business_function_for_analysis_not_sec_financial_fact"
+        },
+        {
+          "entity_id": "sk-hynix",
+          "value_chain_stage": "memory",
+          "classification_basis": "dominant_business_function_for_analysis_not_sec_financial_fact"
+        },
+        {
+          "entity_id": "US:TXN",
+          "value_chain_stage": "optical_power_analog_eda",
+          "classification_basis": "dominant_business_function_for_analysis_not_sec_financial_fact"
+        },
+        {
+          "entity_id": "US:ADI",
+          "value_chain_stage": "optical_power_analog_eda",
+          "classification_basis": "dominant_business_function_for_analysis_not_sec_financial_fact"
+        },
+        {
+          "entity_id": "US:NXPI",
+          "value_chain_stage": "optical_power_analog_eda",
+          "classification_basis": "dominant_business_function_for_analysis_not_sec_financial_fact"
+        },
+        {
+          "entity_id": "US:MPWR",
+          "value_chain_stage": "optical_power_analog_eda",
+          "classification_basis": "dominant_business_function_for_analysis_not_sec_financial_fact"
+        },
+        {
+          "entity_id": "US:MCHP",
+          "value_chain_stage": "optical_power_analog_eda",
+          "classification_basis": "dominant_business_function_for_analysis_not_sec_financial_fact"
+        },
+        {
+          "entity_id": "US:ON",
+          "value_chain_stage": "optical_power_analog_eda",
+          "classification_basis": "dominant_business_function_for_analysis_not_sec_financial_fact"
+        },
+        {
+          "entity_id": "US:LSCC",
+          "value_chain_stage": "gpu_asic",
+          "classification_basis": "dominant_business_function_for_analysis_not_sec_financial_fact"
+        },
+        {
+          "entity_id": "US:SITM",
+          "value_chain_stage": "optical_power_analog_eda",
+          "classification_basis": "dominant_business_function_for_analysis_not_sec_financial_fact"
+        },
+        {
+          "entity_id": "US:TSM",
+          "value_chain_stage": "foundry",
+          "classification_basis": "dominant_business_function_for_analysis_not_sec_financial_fact"
+        },
+        {
+          "entity_id": "US:GFS",
+          "value_chain_stage": "foundry",
+          "classification_basis": "dominant_business_function_for_analysis_not_sec_financial_fact"
+        },
+        {
+          "entity_id": "US:TSEM",
+          "value_chain_stage": "foundry",
+          "classification_basis": "dominant_business_function_for_analysis_not_sec_financial_fact"
+        },
+        {
+          "entity_id": "US:ASML",
+          "value_chain_stage": "equipment",
+          "classification_basis": "dominant_business_function_for_analysis_not_sec_financial_fact"
+        },
+        {
+          "entity_id": "US:KLAC",
+          "value_chain_stage": "equipment",
+          "classification_basis": "dominant_business_function_for_analysis_not_sec_financial_fact"
+        },
+        {
+          "entity_id": "US:AMAT",
+          "value_chain_stage": "equipment",
+          "classification_basis": "dominant_business_function_for_analysis_not_sec_financial_fact"
+        },
+        {
+          "entity_id": "US:LRCX",
+          "value_chain_stage": "equipment",
+          "classification_basis": "dominant_business_function_for_analysis_not_sec_financial_fact"
+        },
+        {
+          "entity_id": "US:TER",
+          "value_chain_stage": "equipment",
+          "classification_basis": "dominant_business_function_for_analysis_not_sec_financial_fact"
+        },
+        {
+          "entity_id": "JP:8035",
+          "value_chain_stage": "equipment",
+          "classification_basis": "dominant_business_function_for_analysis_not_sec_financial_fact"
+        },
+        {
+          "entity_id": "JP:6857",
+          "value_chain_stage": "equipment",
+          "classification_basis": "dominant_business_function_for_analysis_not_sec_financial_fact"
+        },
+        {
+          "entity_id": "JP:6146",
+          "value_chain_stage": "equipment",
+          "classification_basis": "dominant_business_function_for_analysis_not_sec_financial_fact"
+        },
+        {
+          "entity_id": "JP:7735",
+          "value_chain_stage": "equipment",
+          "classification_basis": "dominant_business_function_for_analysis_not_sec_financial_fact"
+        },
+        {
+          "entity_id": "JP:6920",
+          "value_chain_stage": "equipment",
+          "classification_basis": "dominant_business_function_for_analysis_not_sec_financial_fact"
+        },
+        {
+          "entity_id": "US:ENTG",
+          "value_chain_stage": "materials_substrates",
+          "classification_basis": "dominant_business_function_for_analysis_not_sec_financial_fact"
+        },
+        {
+          "entity_id": "JP:4063",
+          "value_chain_stage": "materials_substrates",
+          "classification_basis": "dominant_business_function_for_analysis_not_sec_financial_fact"
+        },
+        {
+          "entity_id": "JP:3436",
+          "value_chain_stage": "materials_substrates",
+          "classification_basis": "dominant_business_function_for_analysis_not_sec_financial_fact"
+        },
+        {
+          "entity_id": "US:SNPS",
+          "value_chain_stage": "optical_power_analog_eda",
+          "classification_basis": "dominant_business_function_for_analysis_not_sec_financial_fact"
+        },
+        {
+          "entity_id": "US:CDNS",
+          "value_chain_stage": "optical_power_analog_eda",
+          "classification_basis": "dominant_business_function_for_analysis_not_sec_financial_fact"
+        },
+        {
+          "entity_id": "KR:005930",
+          "value_chain_stage": "memory",
+          "classification_basis": "dominant_business_function_for_analysis_not_sec_financial_fact"
+        },
+        {
+          "entity_id": "DE:IFX",
+          "value_chain_stage": "optical_power_analog_eda",
+          "classification_basis": "dominant_business_function_for_analysis_not_sec_financial_fact"
+        },
+        {
+          "entity_id": "FR:STMPA",
+          "value_chain_stage": "optical_power_analog_eda",
+          "classification_basis": "dominant_business_function_for_analysis_not_sec_financial_fact"
+        },
+        {
+          "entity_id": "HK:00981",
+          "value_chain_stage": "foundry",
+          "classification_basis": "dominant_business_function_for_analysis_not_sec_financial_fact"
+        },
+        {
+          "entity_id": "NL:ASM",
+          "value_chain_stage": "equipment",
+          "classification_basis": "dominant_business_function_for_analysis_not_sec_financial_fact"
+        },
+        {
+          "entity_id": "US:Q",
+          "value_chain_stage": "materials_substrates",
+          "classification_basis": "dominant_business_function_for_analysis_not_sec_financial_fact"
+        },
+        {
+          "entity_id": "TW:3711",
+          "value_chain_stage": "assembly_test",
+          "classification_basis": "dominant_business_function_for_analysis_not_sec_financial_fact"
+        },
+        {
+          "entity_id": "US:AMKR",
+          "value_chain_stage": "assembly_test",
+          "classification_basis": "dominant_business_function_for_analysis_not_sec_financial_fact"
+        },
+        {
+          "entity_id": "TW:2454",
+          "value_chain_stage": "gpu_asic",
+          "classification_basis": "dominant_business_function_for_analysis_not_sec_financial_fact"
+        }
+      ],
+      "source_policy": "Rows are company-level research coverage, not verified SOX constituents. Publish facts only from SEC Company Facts, official issuer IR/filings, and allowlisted EDINET DB Kioxia projections; unpopulated fields remain typed nulls with an explicit state.",
+      "value_chain_stages": [
+        {
+          "id": "ai_cloud_hyperscaler",
+          "definition": "Cloud infrastructure buyers and operators; listed hyperscalers are outside the 50-company scope."
+        },
+        {
+          "id": "gpu_asic",
+          "definition": "Fabless GPU, CPU, FPGA, ASIC, connectivity, and application-processor designers."
+        },
+        {
+          "id": "memory",
+          "definition": "DRAM, NAND, and memory-device manufacturers."
+        },
+        {
+          "id": "foundry",
+          "definition": "Wafer fabrication and foundry services; integrated manufacturers are classified by their fabrication exposure."
+        },
+        {
+          "id": "equipment",
+          "definition": "Wafer-fabrication, inspection, lithography, and semiconductor test equipment."
+        },
+        {
+          "id": "materials_substrates",
+          "definition": "Process chemicals, silicon wafers, and semiconductor materials."
+        },
+        {
+          "id": "optical_power_analog_eda",
+          "definition": "Analog, power, optical, radio-frequency, and electronic-design automation suppliers."
+        },
+        {
+          "id": "assembly_test",
+          "definition": "Outsourced semiconductor assembly and test providers."
+        }
+      ],
+      "value_chain_stage_policy": "Single dominant function for company-level comparison. Stage assignment is an analytical classification, not a company-reported financial fact; the taxonomy includes cloud demanders that are outside this 50-company universe."
+    }
+  ]
 }

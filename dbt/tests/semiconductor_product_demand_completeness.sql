@@ -1,0 +1,115 @@
+{% set repo = var('repo_root') %}
+with demand as (
+    select * from {{ ref('mart_semiconductor_product_demand_inputs') }}
+), source_issuers as (
+    select issuer.value->>'id' as source_entity_id, upper(issuer.value->>'ticker') as ticker
+    from read_text('{{ repo }}/data/primary/semiconductor_entities.json') source,
+        lateral json_each(source.content::json, '$.entities') issuer
+), source_facts as (
+    select 'revenue' as metric_id, observation.value as record
+    from read_text('{{ repo }}/data/financial_db/micron_business_unit_revenue_fy2026.json') source,
+        lateral json_each(source.content::json, '$.observations') observation
+    union all
+    select 'operating_margin' as metric_id, observation.value as record
+    from read_text('{{ repo }}/data/financial_db/micron_business_unit_operating_margin_fy2026.json') source,
+        lateral json_each(source.content::json, '$.observations') observation
+), expected_facts as (
+    select
+        'US:' || issuer.ticker as entity_id,
+        fact.metric_id,
+        fact.record->>'segment' as product_or_segment,
+        try_cast(fact.record->>'value' as decimal(38, 8)) as metric_value,
+        fact.record->>'unit' as unit,
+        case when fact.metric_id = 'revenue' then fact.record->>'unit' end as currency,
+        try_cast(fact.record->>'period_end' as date) as period_end,
+        try_cast(fact.record->>'as_of' as date) as as_of_date,
+        fact.record->>'source_url' as source_url
+    from source_facts fact
+    join source_issuers issuer on issuer.source_entity_id = fact.record->>'entity_id'
+    where fact.record->>'value_type' = 'actual'
+      and fact.record->>'source_tier' = 'primary_company'
+      and fact.record->>'source_name' = 'Micron Technology, Inc.'
+      and (fact.record->>'source_url' like 'https://investors.micron.com/%'
+        or fact.record->>'source_url' like 'https://micron.gcs-web.com/%')
+      and nullif(trim(fact.record->>'segment'), '') is not null
+      and nullif(trim(fact.record->>'unit'), '') is not null
+      and try_cast(fact.record->>'value' as decimal(38, 8)) is not null
+    qualify row_number() over (
+        partition by issuer.ticker, fact.metric_id, fact.record->>'segment'
+        order by try_cast(fact.record->>'as_of' as date) desc,
+            try_cast(fact.record->>'period_end' as date) desc,
+            fact.record->>'source_url' desc
+    ) = 1
+), segment_facts as (
+    select * from demand
+    where demand_type = 'not_disclosed' and product_or_segment is not null
+), research_rows as (
+    select * from demand where demand_type in ('ai', 'non_ai')
+), violations as (
+    select 'research_scope_must_have_700_ai_non_ai_metric_rows' as issue
+    where (select count(*) from research_rows) <> 700
+    union all
+    select 'each_company_must_have_all_ai_non_ai_and_metric_combinations'
+    where exists (
+        select entity_id from research_rows group by entity_id
+        having count(*) <> 14 or count(distinct demand_type) <> 2 or count(distinct metric_id) <> 7
+    )
+    union all
+    select 'every_supported_metric_must_exist_for_all_50_companies_and_two_demand_types'
+    where exists (
+        select metric_id from research_rows group by metric_id
+        having count(*) <> 100 or count(distinct entity_id) <> 50 or count(distinct demand_type) <> 2
+    )
+    union all
+    select 'product_metric_taxonomy_must_be_explicit_and_complete'
+    where (select count(distinct metric_id) from research_rows) <> 7
+       or exists (select 1 from research_rows where metric_id not in
+           ('volume','asp','revenue','gross_margin','operating_margin','capex','fcf'))
+       or exists (select 1 from research_rows where expected_unit_type not in
+           ('reported_quantity','reported_currency_per_unit','reported_currency','ratio'))
+    union all
+    select 'ai_non_ai_source_pending_rows_must_not_publish_zero_placeholders'
+    where exists (
+        select 1 from research_rows
+        where disclosure_status <> 'non_sec_primary_pending'
+           or metric_value is not null or unit is not null or currency is not null
+           or period_start is not null or period_end is not null
+           or as_of_date is not null or source_url is not null
+    )
+    union all
+    select 'official_segment_facts_must_populate_the_segment_level_mart'
+    where (select count(*) from segment_facts) = 0
+       or (select count(*) from segment_facts) <> (select count(*) from expected_facts)
+       or (select count(*) from segment_facts where disclosure_status = 'covered') <> 8
+    union all
+    select 'official_segment_facts_must_match_the_latest_company_source_values'
+    where exists (
+        select 1 from expected_facts expected
+        left join segment_facts actual
+          on actual.entity_id = expected.entity_id
+         and actual.metric_id = expected.metric_id
+         and actual.product_or_segment = expected.product_or_segment
+         and actual.metric_value = expected.metric_value
+         and actual.unit = expected.unit
+         and actual.currency is not distinct from expected.currency
+         and actual.period_end = expected.period_end
+         and actual.as_of_date = expected.as_of_date
+         and actual.source_url = expected.source_url
+        where actual.entity_id is null
+    )
+    union all
+    select 'disclosed_segment_values_require_source_period_and_currency_or_ratio_units'
+    where exists (
+        select 1 from segment_facts
+        where disclosure_status <> 'covered'
+           or demand_classification_status <> 'ai_non_ai_attribution_not_supported_by_disclosed_segment'
+           or metric_value is null or nullif(unit, '') is null
+           or period_end is null or as_of_date is null or source_url is null
+           or (expected_unit_type = 'reported_currency' and (currency is null or currency <> unit))
+           or (expected_unit_type = 'ratio' and currency is not null)
+    )
+    union all
+    select 'ai_and_non_ai_demand_must_not_be_inferred_from_unmatched_segments'
+    where exists (select 1 from demand where demand_type in ('ai','non_ai') and product_or_segment is not null)
+)
+select issue from violations

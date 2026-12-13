@@ -39,6 +39,7 @@ SQLITE_PATH = OUTPUT_DIR / "financial.db"
 STAR_PATH = OUTPUT_DIR / "star-schema.json"
 SCHEMA_VERSION = "financial-star-schema.v1"
 INDUSTRY=ROOT/"data/financial_db/industry_entities.json"
+SEMICONDUCTOR_ENTITIES=ROOT/"data/primary/semiconductor_entities.json"
 NAND=ROOT/"data/financial_db/nand_kpi_observations.json"
 STATE=ROOT/"data/financial_db/nand_kpi_collection_state.json"
 MICRON_BU=ROOT/"data/financial_db/micron_business_unit_revenue_fy2026.json"
@@ -366,6 +367,32 @@ def load(path: Path) -> dict[str, Any]:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def register_semiconductor_research_entities(
+    entity_inputs: dict[str, list[dict[str, Any]]], entities: list[dict[str, Any]],
+) -> None:
+    """Keep registered issuers addressable when their current fact history is empty."""
+    known_ids = {
+        entity.get("id")
+        for records in entity_inputs.values()
+        for entity in records
+        if entity.get("id")
+    }
+    research_entities = entity_inputs.setdefault("research_entity", [])
+    for entity in entities:
+        entity_id = entity.get("id")
+        if not entity_id or entity_id in known_ids:
+            continue
+        research_entities.append({
+            "id": entity_id,
+            "name": entity.get("name") or entity.get("company_name"),
+            "ticker": entity.get("ticker"),
+            "cik": entity.get("cik"),
+            "role": entity.get("role"),
+            "class": "public",
+        })
+        known_ids.add(entity_id)
+
+
 def run_financial_models(
     inputs: dict[str, list[dict[str, Any]]],
 ) -> dict[str, Any]:
@@ -518,12 +545,13 @@ def write_sqlite(payload: dict[str, Any]) -> None:
 
 
 def publish_database() -> dict[str, Any]:
-    primary=load(PRIMARY_PATH); research=load(RESEARCH_PATH); catalog=load(CATALOG_PATH); manual=load(MANUAL_PATH); micron_bu=load(MICRON_BU); micron_bu_margin=load(MICRON_BU_MARGIN); industry=load(INDUSTRY); ledger=load(NAND); state=load(STATE) if STATE.exists() else {"schema_version":"nand-kpi-collection-state.v1","generated_at":None,"issues":[]}
+    primary=load(PRIMARY_PATH); research=load(RESEARCH_PATH); catalog=load(CATALOG_PATH); manual=load(MANUAL_PATH); micron_bu=load(MICRON_BU); micron_bu_margin=load(MICRON_BU_MARGIN); industry=load(INDUSTRY); semiconductor_registry=load(SEMICONDUCTOR_ENTITIES); ledger=load(NAND); state=load(STATE) if STATE.exists() else {"schema_version":"nand-kpi-collection-state.v1","generated_at":None,"issues":[]}
     entity_inputs = {
         "primary_entity": primary.get("companies", []),
         "research_entity": research.get("database", {}).get("entities", []),
         "industry_entity": industry.get("entities", []),
     }
+    register_semiconductor_research_entities(entity_inputs, semiconductor_registry.get("entities", []))
     research_db = research.get("database", {})
     metrics = research_db.get("derived_metrics", [])
     evaluations = research_db.get("evaluations", [])
@@ -538,7 +566,7 @@ def publish_database() -> dict[str, Any]:
         "audit_context": [{"generated_date": datetime.now(timezone.utc).date().isoformat()}],
     })
     audit = projection["audit"]
-    core={"schema_version":"financial-database.v3","extensions":["nand-operating-kpis.v1"],"source_api_hashes":{"primary":primary.get("snapshot_hash") or primary.get("content_hash"),"semiconductor_research":research.get("content_hash"),"metric_catalog":content_hash(catalog),"manual_observations":content_hash(manual),"micron_business_unit_revenue_fy2026":content_hash(micron_bu),"micron_business_unit_operating_margin_fy2026":content_hash(micron_bu_margin),"industry_entities":content_hash(industry),"nand_kpi_observations":content_hash(ledger),"nand_kpi_collection_state":content_hash(state)},"catalog":catalog,**projection,"derived_metrics":metrics,"evaluations":evaluations,"collection_state":{"nand_kpi":state}}
+    core={"schema_version":"financial-database.v3","extensions":["nand-operating-kpis.v1"],"source_api_hashes":{"primary":primary.get("snapshot_hash") or primary.get("content_hash"),"semiconductor_research":research.get("content_hash"),"semiconductor_entity_registry":content_hash(semiconductor_registry),"metric_catalog":content_hash(catalog),"manual_observations":content_hash(manual),"micron_business_unit_revenue_fy2026":content_hash(micron_bu),"micron_business_unit_operating_margin_fy2026":content_hash(micron_bu_margin),"industry_entities":content_hash(industry),"nand_kpi_observations":content_hash(ledger),"nand_kpi_collection_state":content_hash(state)},"catalog":catalog,**projection,"derived_metrics":metrics,"evaluations":evaluations,"collection_state":{"nand_kpi":state}}
     payload={**core,"generated_at":datetime.now(timezone.utc).isoformat(),"content_hash":content_hash(core),"sqlite_path":"financial.db"}
     if audit["status"]!="PASS": raise AssertionError(f"Financial database NAND audit failed: {audit['issues']}")
     write_json(JSON_PATH, payload)
@@ -754,6 +782,13 @@ def publish_financial_database(args: argparse.Namespace) -> None:
             encoding="utf-8",
         )
         return
+    if args.output is not None:
+        global OUTPUT_DIR, JSON_PATH, SQLITE_PATH, STAR_PATH
+        OUTPUT_DIR = args.output
+        JSON_PATH = OUTPUT_DIR / "index.json"
+        SQLITE_PATH = OUTPUT_DIR / "financial.db"
+        STAR_PATH = OUTPUT_DIR / "star-schema.json"
+        OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     if not args.star_only:
         publish_database()
     if args.star_only or args.with_star:
@@ -1308,8 +1343,8 @@ def main() -> None:
             sheets.error("--spreadsheet-id is required with --apply")
     if args.dataset == "quant-audit" and args.snapshot is not None and args.audit_output is None:
         quant.error("--snapshot requires --audit-output")
-    if args.dataset == "financial-database" and not args.annual_analysis and (args.input is not None or args.output is not None):
-        database.error("--input and --output require --annual-analysis")
+    if args.dataset == "financial-database" and not args.annual_analysis and args.input is not None:
+        database.error("--input requires --annual-analysis")
     if args.dataset in {"primary", "profit", "demand", "resilience"} and not getattr(args, "research_only", False) and not args.user_agent:
         raise SystemExit("SEC_USER_AGENT is required; do not use an unidentified or browser-shaped identity")
     args.handler(args)

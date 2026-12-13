@@ -22,6 +22,7 @@ select
     coalesce(annual.entity_id, quarterly.entity_id) as entity_id,
     coalesce(annual.ticker, quarterly.ticker) as ticker,
     annual.period_end as latest_annual_period_end,
+    annual.filed_date as latest_annual_filed_date,
     annual.fiscal_year as latest_annual_fiscal_year,
     annual.value as latest_annual_revenue,
     annual.unit as latest_annual_revenue_unit,

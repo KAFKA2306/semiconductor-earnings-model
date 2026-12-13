@@ -1,0 +1,132 @@
+{% set registry_path = var('repo_root') ~ '/data/registry/entities.json' %}
+{% set semiconductor_registry_path = var('repo_root') ~ '/data/primary/semiconductor_entities.json' %}
+{% set micron_revenue_path = var('repo_root') ~ '/data/financial_db/micron_business_unit_revenue_fy2026.json' %}
+{% set micron_margin_path = var('repo_root') ~ '/data/financial_db/micron_business_unit_operating_margin_fy2026.json' %}
+
+with registry as (
+    select content::json as document
+    from read_text('{{ registry_path | replace("'", "''") }}')
+), scope as (
+    select member.value->>'entity_id' as entity_id,
+        member.value->>'value_chain_stage' as value_chain_stage,
+        member.value->>'classification_basis' as classification_basis,
+        member.key::integer as scope_ordinal,
+        universe.value->>'id' as universe_id
+    from registry,
+        lateral json_each(document, '$.research_universes') universe,
+        lateral json_each(universe.value, '$.members') member
+    where universe.value->>'id' = 'semiconductor-research-50'
+), entities as (
+    select issuer.value as record
+    from registry, lateral json_each(document, '$.entities') issuer
+), source_issuers as (
+    select issuer.value->>'id' as source_entity_id,
+        upper(issuer.value->>'ticker') as ticker
+    from read_text('{{ semiconductor_registry_path | replace("'", "''") }}') source,
+        lateral json_each(source.content::json, '$.entities') issuer
+), demand_types as (
+    select * from (values ('ai'), ('non_ai')) as demand_group(kind)
+), product_metrics as (
+    select * from (values
+        ('volume', 'reported_quantity'),
+        ('asp', 'reported_currency_per_unit'),
+        ('revenue', 'reported_currency'),
+        ('gross_margin', 'ratio'),
+        ('operating_margin', 'ratio'),
+        ('capex', 'reported_currency'),
+        ('fcf', 'reported_currency')
+    ) as metric(metric_id, expected_unit_type)
+), source_segment_facts as (
+    select 'revenue' as metric_id, observation.value as record
+    from read_text('{{ micron_revenue_path | replace("'", "''") }}') source,
+        lateral json_each(source.content::json, '$.observations') observation
+    union all
+    select 'operating_margin' as metric_id, observation.value as record
+    from read_text('{{ micron_margin_path | replace("'", "''") }}') source,
+        lateral json_each(source.content::json, '$.observations') observation
+), normalized_segment_facts as (
+    select
+        issuer.ticker,
+        fact.metric_id,
+        fact.record->>'segment' as product_or_segment,
+        try_cast(fact.record->>'value' as decimal(38, 8)) as metric_value,
+        fact.record->>'unit' as unit,
+        case when fact.metric_id in ('revenue', 'capex', 'fcf')
+              and fact.record->>'unit' in ('USD', 'EUR', 'JPY', 'KRW', 'TWD', 'HKD')
+            then fact.record->>'unit' end as currency,
+        try_cast(fact.record->>'period_end' as date) as period_end,
+        try_cast(fact.record->>'as_of' as date) as as_of_date,
+        fact.record->>'source_url' as source_url
+    from source_segment_facts fact
+    join source_issuers issuer on issuer.source_entity_id = fact.record->>'entity_id'
+    where fact.record->>'value_type' = 'actual'
+      and fact.record->>'source_tier' = 'primary_company'
+      and fact.record->>'source_name' = 'Micron Technology, Inc.'
+      and (fact.record->>'source_url' like 'https://investors.micron.com/%'
+        or fact.record->>'source_url' like 'https://micron.gcs-web.com/%')
+      and nullif(trim(fact.record->>'segment'), '') is not null
+      and nullif(trim(fact.record->>'unit'), '') is not null
+      and try_cast(fact.record->>'value' as decimal(38, 8)) is not null
+), latest_segment_facts as (
+    select *
+    from normalized_segment_facts
+    qualify row_number() over (
+        partition by ticker, metric_id, product_or_segment
+        order by as_of_date desc, period_end desc, source_url desc
+    ) = 1
+), research_rows as (
+    select
+        scope.universe_id,
+        scope.scope_ordinal,
+        scope.entity_id,
+        scope.value_chain_stage,
+        scope.classification_basis,
+        coalesce(entity.record->>'company_name', entity.record->>'name') as company_name,
+        demand_types.kind as demand_type,
+        null::varchar as product_or_segment,
+        product_metrics.metric_id,
+        product_metrics.expected_unit_type,
+        null::decimal(38, 8) as metric_value,
+        null::varchar as unit,
+        null::varchar as currency,
+        null::date as period_start,
+        null::date as period_end,
+        null::date as as_of_date,
+        null::varchar as source_url,
+        'in_scope_demand_type_pending'::varchar as demand_classification_status,
+        'non_sec_primary_pending'::varchar as disclosure_status
+    from scope
+    join entities entity on entity.record->>'id' = scope.entity_id
+    cross join demand_types
+    cross join product_metrics
+), disclosed_segment_rows as (
+    select
+        scope.universe_id,
+        scope.scope_ordinal,
+        scope.entity_id,
+        scope.value_chain_stage,
+        scope.classification_basis,
+        coalesce(entity.record->>'company_name', entity.record->>'name') as company_name,
+        'not_disclosed'::varchar as demand_type,
+        fact.product_or_segment,
+        fact.metric_id,
+        case when fact.metric_id in ('gross_margin', 'operating_margin') then 'ratio'
+            when fact.metric_id = 'volume' then 'reported_quantity'
+            when fact.metric_id = 'asp' then 'reported_currency_per_unit'
+            else 'reported_currency' end as expected_unit_type,
+        fact.metric_value,
+        fact.unit,
+        fact.currency,
+        null::date as period_start,
+        fact.period_end,
+        fact.as_of_date,
+        fact.source_url,
+        'ai_non_ai_attribution_not_supported_by_disclosed_segment'::varchar as demand_classification_status,
+        'covered'::varchar as disclosure_status
+    from scope
+    join entities entity on entity.record->>'id' = scope.entity_id
+    join latest_segment_facts fact on fact.ticker = upper(entity.record->>'ticker')
+)
+select * from research_rows
+union all by name
+select * from disclosed_segment_rows

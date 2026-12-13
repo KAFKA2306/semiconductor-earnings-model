@@ -138,6 +138,8 @@ models:
     columns:
       - name: entity_id
         data_tests: [not_null, unique]
+      - name: latest_annual_filed_date
+        description: Filing date of the selected verified annual observation; separate from its period end.
       - name: publication_tier
         data_tests:
           - not_null
@@ -291,6 +293,41 @@ models:
     config:
       meta:
         grain: 企業 × 評価または比較指標、業種、分類
+
+  - name: mart_semiconductor_company_research_coverage
+    description: Issue #336の研究対象50社を正本の研究ユニバースから起点にし、SEC Company Factsの検証済み通期売上と一次資料台帳のCapEx案件・受注実績を左結合する。財務未収録でも企業を残し、未取得値はnullと状態で示す。SOX所属は含めない。
+    config:
+      meta:
+        grain: Issue #336研究対象の発行体1社
+    columns:
+      - name: capex_coverage_status
+        data_tests: [not_null]
+      - name: order_coverage_status
+        data_tests: [not_null]
+
+  - name: mart_semiconductor_product_demand_inputs
+    description: 各研究企業のAI/非AI需要別に数量、ASP、売上、利益率、設備投資、FCFを個別metric行で保持する。直接帰属できない事業部開示はnot_disclosed需要区分に分け、一次資料で収録していない欄は数値ゼロにせずnullと状態で示す。
+    config:
+      meta:
+        grain: 研究対象の発行体 × AI/非AI需要区分 × metric
+
+  - name: mart_semiconductor_2031_scenarios
+    description: 2031年Bear/Base/Bullの需要・数量・ASP・シェア・売上・利益率・CapEx・FCF・EPSと評価を会社別に持つ。現在の未入力欄は型付きnullとし、P/E、成長差、期待収益率は必要な一次資料と明示入力が揃った場合だけ計算する。
+    config:
+      meta:
+        grain: 研究対象の発行体 × 2031年シナリオ
+
+  - name: mart_semiconductor_index_metadata
+    description: SOX公式概要の構成社数と公式方法論の上限・リバランス規則を、検証済み構成銘柄名・ウェイトと分離して記録する。研究50社をSOX構成銘柄と見なさない。
+    config:
+      meta:
+        grain: 公式インデックス1件 × 確認日
+
+  - name: mart_semiconductor_value_chain_stage_coverage
+    description: 研究ユニバースの会社別価値連鎖分類と分類件数を公開する。AI cloud hyperscalerは需要側の分類として定義し、50社の範囲外であることを明示する。
+    config:
+      meta:
+        grain: 分析上の価値連鎖stage 1件
 
   - name: mart_semiconductor_resilience
     description: SECの通期開示を勘定科目と期間で揃え、手元資金・負債・純流動性・FCFと下振れ時の資金余力を求める。

@@ -82,6 +82,14 @@ with source as materialized (
     select p.value->>'id' as id, p.value->'quarters' as quarters
     from source, lateral json_each(quarterly) p
     qualify row_number() over (partition by id order by p.key::integer desc) = 1
+), registered_entities as (
+    select r.key::integer as ordinal,
+        r.value->>'id' as id,
+        r.value->>'name' as name,
+        r.value->>'ticker' as ticker,
+        coalesce(r.value->>'cik', 'None') as cik,
+        r.value->>'role' as role
+    from source cross join lateral json_each(annual) r
 ), input as (
     select r.key::integer as ordinal,
         json_object('id', r.value->'id', 'name', r.value->'name', 'ticker', r.value->'ticker',
@@ -343,10 +351,10 @@ from evaluations
 union all
 select 'company', company->>'id', ordinal, company from input
 union all
-select 'db_entities', company->>'id', ordinal::bigint,
-    json_object('id', company->'id', 'type', 'issuer', 'name', company->'name',
-        'ticker', company->'ticker', 'cik', company->'cik', 'role', company->'role',
-        'peer_group_id', company->'peer_group_id')
-from input
+select 'db_entities', id, ordinal::bigint,
+    json_object('id', id, 'type', 'issuer', 'name', name,
+        'ticker', ticker, 'cik', cik, 'role', role,
+        'peer_group_id', role)
+from registered_entities
 union all
 select 'source_api_hashes', '', 0, hashes from source

@@ -46,3 +46,15 @@ uv run --with "dbt-duckdb==1.11.0" dbt build --profiles-dir .
 ## External source policy
 
 外部source固有の認証情報はenvironment variableでのみ与えます。repositoryへAPI keyや非公開payloadを保存しません。sourceの追加・変更はregistry、取得adapter、監査、fixtureを同じ変更線で更新し、監査を通らないsourceはpublic/goldへ昇格しません。
+
+## Issue #336 semiconductor coverage
+
+`data/registry/entities.json` の `semiconductor-research-50` はIssue #336で選ばれた50社の研究範囲です。これは指数構成を表しません。各社に1つのcanonical issuer IDを使い、現地株・ADR・クロスリストは同じ発行体の `security_codes` にまとめます。価値連鎖の `value_chain_stage` は比較用の分析分類であり、会社が報告した財務事実ではありません。分類には `ai_cloud_hyperscaler`、`gpu_asic`、`memory`、`foundry`、`equipment`、`materials_substrates`、`optical_power_analog_eda`、`assembly_test` を使います。AI cloud hyperscalerは需要側の分類で、研究対象50社の範囲外です。
+
+企業カバレッジmartはこの50社を基点に左結合します。2026-12-13時点でSEC Company Factsの検証済み通期売上は8社で `covered`、米国SEC issuer 26社は `sec_primary_pending`、米国外16社は `non_sec_primary_pending` です。出典URL、提出日 (`as_of_date`)、対象期末、単位、通貨を保持し、提出日は対象期末と混同しません。一次資料を確認して非開示と判断した場合だけ `not_disclosed` とします。営業利益・年次CapEx・FCFは現状50社すべて未収録で、推測値は入れません。別粒度の一次資料台帳ではCapEx案件7件が5社、報告済み受注・受注残観測29件が4社にあり、covered/pendingの財務値と混同しない独立した出典付きカバレッジ項目として表示します。観測なしは非開示を意味しません。
+
+製品・需要martは企業 × AI/非AI × metricの粒度で数量、ASP、売上、利益率、CapEx、FCFを記録します。現状のAI/非AI組合せ700行は一次資料で裏付けた値がなく、型付きnullとpending状態です。これとは別にMicronの公式事業部開示から事業部売上4件と営業利益率4件を収録しています。これら8件は segment 粒度で、AI/非AI需要への帰属を開示が裏付けないため `demand_type=not_disclosed` とし、製品・AI需要へ推定配賦しません。各収録値は単位、通貨または比率、期間、確認日、公式IR URLを伴います。
+
+2031年のBear/Base/Bull martは50社それぞれに3シナリオ（計150行）を持ちます。需要別数量成長、ASP、シェア変化、売上、粗利率・営業利益率、CapEx、FCF、EPS、現在EPS・株価、market exit P/E、配当性向、永続成長率、要求収益率を別々の型付き入力欄として持ちます。一次資料または明示的なシナリオ入力がない欄はnullです。現状150行すべて入力待ちです。計算契約は `justified_exit_pe = payout_ratio × (1 + terminal_growth_rate) / (required_return - terminal_growth_rate)`、`market_implied_eps_growth_cagr = (current_share_price / (current_eps × market_exit_pe))^(1/5) - 1`、`projected_eps_growth_cagr = (eps_2031 / current_eps)^(1/5) - 1`、`eps_growth_spread = projected - implied`、`expected_return_cagr = (eps_2031 × justified_exit_pe / current_share_price)^(1/5) - 1` です。未入力の計算値を0で埋めません。
+
+`data/registry/indexes.json` は会社研究範囲と分けて公式SOX情報を保持します。[Nasdaqの公式概要](https://indexes.nasdaq.com/Index/Overview/SOX)で2026-12-11時点の構成社数30を記録していますが、構成社名・ウェイトの検証件数は0です。[公式methodology](https://indexes.nasdaq.com/docs/Methodology_SOX.pdf)のmodified market-cap方式、上位3社の12/10/8%上限、他社4%上限、3/6/9/12月のリバランス、9月の年次再構成を記録します。研究50社は選定された企業別研究範囲、SOXは公式構成とウェイトの別データです。公式ウェイトが未検証の間、構成社加重集計は計算せず、会社別評価を指数寄与として扱いません。分類別・会社別の集計も研究ユニバースの集計として明示し、SOX加重とは区別します。Swoopr、J-Quants、KOFIA、Zacks、iSharesその他の未検証または利用権未確認のvendor値はこれらの公開martへ入力しません。
