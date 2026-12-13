@@ -1,8 +1,9 @@
 {
   "schema_version": "verified-revenue-actuals-manifest.v1",
-  "run_at": "2026-12-13T04:52:11.777824Z",
+  "run_at": "2026-12-13T07:26:52.254152Z",
   "actuals_total": 1768,
   "issues": [],
+  "backfill_sources": [],
   "status": "PASS",
   "contract": "Growth calculations consume this persisted multi-period actual ledger; SEC Company Facts is fetched only by the ledger builder."
 }
