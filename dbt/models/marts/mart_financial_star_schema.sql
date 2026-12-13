@@ -50,6 +50,10 @@ with input as materialized (
     select content::json as doc
     from read_text('{{ input_path | replace("'", "''") }}')
 ),
+array_documents as materialized (
+    select json_extract(doc, ['$.entities', '$.observations', '$.derived_metrics', '$.evaluations', '$.evidence_edges', '$.catalog.concepts', '$.sources', '$.catalog.value_types']) as docs
+    from input
+),
 source_metadata as (
     select json_object(
         'schema_version', case when (doc->>'schema_version') = 'financial-database.v3'
@@ -67,28 +71,28 @@ source_metadata as (
     from input
 ),
 entities as (
-    select e.key::bigint as ordinal, e.value as record from input, lateral json_each(doc, '$.entities') e
+    select e.key::bigint as ordinal, e.value as record from array_documents, lateral json_each(docs[1]) e
 ),
 observations as (
-    select e.key::bigint as ordinal, e.value as record from input, lateral json_each(doc, '$.observations') e
+    select e.key::bigint as ordinal, e.value as record from array_documents, lateral json_each(docs[2]) e
 ),
 metrics as (
-    select e.key::bigint as ordinal, e.value as record from input, lateral json_each(doc, '$.derived_metrics') e
+    select e.key::bigint as ordinal, e.value as record from array_documents, lateral json_each(docs[3]) e
 ),
 evaluations as (
-    select e.key::bigint as ordinal, e.value as record from input, lateral json_each(doc, '$.evaluations') e
+    select e.key::bigint as ordinal, e.value as record from array_documents, lateral json_each(docs[4]) e
 ),
 edges as (
-    select e.key::bigint as ordinal, e.value as record from input, lateral json_each(doc, '$.evidence_edges') e
+    select e.key::bigint as ordinal, e.value as record from array_documents, lateral json_each(docs[5]) e
 ),
 catalogue as (
-    select e.key::bigint as ordinal, e.value as record from input, lateral json_each(doc, '$.catalog.concepts') e
+    select e.key::bigint as ordinal, e.value as record from array_documents, lateral json_each(docs[6]) e
 ),
 sources as (
-    select e.key::bigint as ordinal, e.value as record from input, lateral json_each(doc, '$.sources') e
+    select e.key::bigint as ordinal, e.value as record from array_documents, lateral json_each(docs[7]) e
 ),
 types as (
-    select e.key::bigint as ordinal, e.value as record from input, lateral json_each(doc, '$.catalog.value_types') e
+    select e.key::bigint as ordinal, e.value as record from array_documents, lateral json_each(docs[8]) e
 ),
 companies as (
     select distinct cast('0x' || substr(sha256(concat_ws('|', 'company', coalesce((record->>'id'), ''))), 1, 15) as bigint) as row_key, (record->>'id') as identity,
