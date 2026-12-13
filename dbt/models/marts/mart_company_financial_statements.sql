@@ -30,12 +30,27 @@ with raw as (
     where statement = 'PL' and concept in ('profit_before_income_tax', 'operating_income')
     group by all
     having count(distinct concept) = 2
+), operating_expenses_bridge as (
+    select r.* exclude (concept, value), 'operating_expenses' as concept,
+        max(value) filter (where concept = 'gross_profit')
+        - max(value) filter (where concept = 'operating_income') as value
+    from raw r
+    where statement = 'PL' and concept in ('gross_profit', 'operating_income')
+    group by all
+    having count(distinct concept) = 2
 ), facts as (
     select *, false as is_derived from raw
     union all by name
     select *, true as is_derived from calculated c
     where not exists (
         select 1 from raw r where r.source_id = c.source_id and r.end = c.end and r.concept = c.concept
+    )
+    union all by name
+    select *, true as is_derived from operating_expenses_bridge b
+    where not exists (
+        select 1 from raw r where r.source_id = b.source_id and r.end = b.end and r.concept = b.concept
+    ) and not exists (
+        select 1 from calculated c where c.source_id = b.source_id and c.end = b.end and c.concept = b.concept
     )
     union all by name
     select *, true as is_derived from income_bridge b
@@ -60,6 +75,7 @@ with raw as (
     ('BS', 5, 'long_term_debt', '&emsp;うち長期借入債務', 'detail', 1),
     ('BS', 6, 'customer_contract_liabilities_noncurrent', '&emsp;うち長期の顧客契約負債', 'detail', 1),
     ('BS', 7, 'equity', '株主資本', 'equity', 1),
+    ('BS', 7, 'equity_total', '純資産合計', 'equity', 1),
     ('CF', 1, 'opening_cash', '期首現金及び現金同等物', 'opening', 1),
     ('CF', 2, 'operating_cf', '営業CF', 'operating', 1),
     ('CF', 3, 'investing_cf', '投資CF', 'investing', 1),
@@ -75,7 +91,7 @@ with raw as (
         f.currency, f.accounting_standard, f.scope, f.source_form, f.assurance, f.source_id, f.source_date,
         f.source_url, f.update_url, f.update_note, m.statement, m.ord, m.concept,
         case when m.concept = 'equity' and f.accounting_standard = 'J-GAAP'
-            then '純資産合計' else m.label end as label, m.role, f.cash_scope,
+            then '純資産合計' else m.label end as label, m.role, f.cash_scope, f.source_unit, f.unit_scale,
         bool_or(f.is_derived) as is_derived,
         max(concat_ws('〜', cast(f.start as varchar), cast(f.end as varchar))) filter (where f.end = f.current_end) as current_label,
         max(concat_ws('〜', cast(f.start as varchar), cast(f.end as varchar))) filter (where f.end <> f.current_end) as prior_label,
@@ -84,13 +100,13 @@ with raw as (
     from facts f
     join line_map m using (statement, concept)
     where (f.currency in ('USD', 'KRW') or (f.currency = 'JPY' and f.assurance = '監査済み'))
-      and f.source_unit = 'million'
+      and (f.source_unit = 'million' or (f.currency = 'USD' and f.source_unit = 'thousand'))
       and f.end in (f.current_end, case when m.statement = 'BS' then f.prior_fiscal_end else f.prior_year_end end)
     group by all
 ), presentation_amounts as (
     select * replace (
-      (current_value * case when currency = 'JPY' then 0.01 else 1 end)::decimal(22, 2) as current_value,
-      (prior_value * case when currency = 'JPY' then 0.01 else 1 end)::decimal(22, 2) as prior_value)
+      (current_value * unit_scale * case when currency = 'JPY' then 0.00000001 else 0.000001 end)::decimal(23, 3) as current_value,
+      (prior_value * unit_scale * case when currency = 'JPY' then 0.00000001 else 0.000001 end)::decimal(23, 3) as prior_value)
     from paired
 ), presentation as (
     select * exclude (label),
@@ -102,9 +118,11 @@ with raw as (
         current_value - prior_value as delta,
         case when statement = 'CF' and role not in ('opening', 'closing') and current_value > 0 then '+' else '' end
           || coalesce(case when currency = 'JPY' then format('{:,.2f}', current_value)
+            when source_unit = 'thousand' then format('{:,.3f}', current_value)
             else format('{:,}', current_value::bigint) end, '—') as current_text,
         case when statement = 'CF' and role not in ('opening', 'closing') and prior_value > 0 then '+' else '' end
           || coalesce(case when currency = 'JPY' then format('{:,.2f}', prior_value)
+            when source_unit = 'thousand' then format('{:,.3f}', prior_value)
             else format('{:,}', prior_value::bigint) end, '—') as prior_text
     from presentation_amounts
 ), chart_offsets as (

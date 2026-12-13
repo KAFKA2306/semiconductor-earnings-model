@@ -8,12 +8,12 @@ with expected as (
     select * from {{ ref('mart_semiconductor_company_research_coverage') }}
 ), expected_ir_annual as (
     select entity_id,
-        case when source_unit = 'million' then 1000000 else 1 end as unit_scale,
-        (max(value) filter (where statement = 'PL' and concept = 'revenue') * unit_scale)::decimal(38, 4) as revenue,
-        (max(value) filter (where statement = 'PL' and concept = 'operating_income') * unit_scale)::decimal(38, 4) as operating_income,
-        (abs(max(value) filter (where statement = 'CF' and concept = 'property_equipment_purchases')) * unit_scale)::decimal(38, 4) as capital_expenditures,
+        case when source_unit = 'million' then 1000000 when source_unit = 'thousand' then 1000 else 1 end as expected_unit_scale,
+        (max(value) filter (where statement = 'PL' and concept = 'revenue') * expected_unit_scale)::decimal(38, 4) as revenue,
+        (max(value) filter (where statement = 'PL' and concept = 'operating_income') * expected_unit_scale)::decimal(38, 4) as operating_income,
+        (abs(max(value) filter (where statement = 'CF' and concept = 'property_equipment_purchases')) * expected_unit_scale)::decimal(38, 4) as capital_expenditures,
         ((max(value) filter (where statement = 'CF' and concept = 'operating_cf')
-          - abs(max(value) filter (where statement = 'CF' and concept = 'property_equipment_purchases'))) * unit_scale)::decimal(38, 4) as free_cash_flow,
+          - abs(max(value) filter (where statement = 'CF' and concept = 'property_equipment_purchases'))) * expected_unit_scale)::decimal(38, 4) as free_cash_flow,
         current_end::date as period_end,
         source_date::date as as_of_date,
         source_url

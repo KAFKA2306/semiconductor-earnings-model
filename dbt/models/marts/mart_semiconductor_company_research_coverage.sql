@@ -42,7 +42,7 @@ with registry as (
         current_end::date as period_end,
         currency,
         accounting_standard,
-        case when source_unit = 'million' then 1000000 else 1 end as unit_scale,
+        unit_scale,
         max(value) filter (where statement = 'PL' and concept = 'revenue') as revenue_raw,
         max(value) filter (where statement = 'PL' and concept = 'operating_income') as oi_raw,
         max(value) filter (where statement = 'CF' and concept = 'operating_cf') as ocf_raw,
@@ -54,7 +54,7 @@ with registry as (
       and "end" = current_end
       and nullif(trim(source_url), '') is not null
       and length(source_sha256) = 64
-    group by entity_id, source_id, source_url, source_sha256, source_date, current_end, currency, accounting_standard, source_unit
+    group by entity_id, source_id, source_url, source_sha256, source_date, current_end, currency, accounting_standard, unit_scale
     qualify row_number() over (
         partition by entity_id
         order by current_end::date desc, source_date::date desc, source_id desc
