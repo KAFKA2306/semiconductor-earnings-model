@@ -723,6 +723,7 @@ def build_import(snapshot: dict[str, Any], *, root: Path = ROOT, tables: Workboo
         entities_by_id[entity_id] = _merge_entities(entities_by_id.get(entity_id, {"entity_id": entity_id, "id": entity_id}), normalized, conflicts)
 
     registry = {
+        **registry_existing,
         "schema_version": "semiconductor-entity-registry.v2",
         "source_policy": "Primary filings/IR outrank canonical existing records; imported spreadsheet values never overwrite conflicting primary data.",
         "entities": sorted(entities_by_id.values(), key=lambda x: str(x.get("entity_id"))),
