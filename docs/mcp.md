@@ -9,9 +9,7 @@
 - protocol-level session: 依存しない
 - capability discovery: `server/discover`
 - tool catalog: `tools/list`
-- canonical domain service: `src/data_platform.py`
-
-実装: `src/data_platform.py`（`serve-mcp`）
+- canonical domain service: [`src/io/api.py`](../src/io/api.py)（`data-platform serve-mcp`）
 
 ## Tools
 
@@ -42,7 +40,7 @@ read系は `DataPlatformService` のdeterministic projectionを呼び、MCP側�
 公式SDK v2を一時environmentで起動する例:
 
 ```bash
-uv run --with "mcp>=2,<3" python -m src.data_platform serve-mcp
+uv run --no-project --with "mcp>=2,<3" python -m src.io.api data-platform serve-mcp
 ```
 
 標準bindは `127.0.0.1:8000`、endpointは `/mcp` です。
@@ -68,7 +66,7 @@ uv run --with "mcp>=2,<3" python -m src.data_platform serve-mcp
 ## Verification
 
 ```bash
-uv run --with "mcp>=2,<3" python src/check_data_platform_standard.py
+uv run --no-project --with "mcp>=2,<3" python -m src.io.api check-data-platform
 ```
 
 MCP contract testは `Client(mcp)` のin-memory transportを使い、`server/discover` negotiation、protocol version、`tools/list`、representative tool call、REST/CLI/service parityを確認します。
