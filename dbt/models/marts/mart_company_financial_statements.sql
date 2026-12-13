@@ -80,9 +80,15 @@ with raw as (
         (max(f.value * m.sign) filter (where f.end <> f.current_end))::bigint as prior_value
     from facts f
     join line_map m using (statement, concept)
-    where f.currency in ('USD', 'KRW') and f.source_unit = 'million'
+    where (f.currency in ('USD', 'KRW') or (f.currency = 'JPY' and f.assurance = '監査済み'))
+      and f.source_unit = 'million'
       and f.end in (f.current_end, case when m.statement = 'BS' then f.prior_fiscal_end else f.prior_year_end end)
     group by all
+), presentation_amounts as (
+    select * replace (
+      (current_value * case when currency = 'JPY' then 0.01 else 1 end)::decimal(22, 2) as current_value,
+      (prior_value * case when currency = 'JPY' then 0.01 else 1 end)::decimal(22, 2) as prior_value)
+    from paired
 ), presentation as (
     select * exclude (label),
         label || case
@@ -92,10 +98,12 @@ with raw as (
             else '' end as label,
         current_value - prior_value as delta,
         case when statement = 'CF' and role not in ('opening', 'closing') and current_value > 0 then '+' else '' end
-          || coalesce(format('{:,}', current_value), '—') as current_text,
+          || coalesce(case when currency = 'JPY' then format('{:,.2f}', current_value)
+            else format('{:,}', current_value::bigint) end, '—') as current_text,
         case when statement = 'CF' and role not in ('opening', 'closing') and prior_value > 0 then '+' else '' end
-          || coalesce(format('{:,}', prior_value), '—') as prior_text
-    from paired
+          || coalesce(case when currency = 'JPY' then format('{:,.2f}', prior_value)
+            else format('{:,}', prior_value::bigint) end, '—') as prior_text
+    from presentation_amounts
 ), chart_offsets as (
     select *,
         coalesce(sum(current_value) filter (
@@ -143,7 +151,7 @@ with raw as (
     from chart_offsets
 ), statements as (
 select company_id, company_name, fiscal_period, current_end, currency,
-    case currency when 'KRW' then '100万ウォン' else '100万米ドル' end as unit,
+    case currency when 'JPY' then '億円' when 'KRW' then '100万ウォン' else '100万米ドル' end as unit,
     accounting_standard, scope, source_form, assurance, source_id, source_date, source_url, update_url, update_note, statement,
     '| 項目 | ' || max(current_label) || ' | ' || max(prior_label) || ' |' || chr(10)
     || '| :--- | ---: | ---: |' || chr(10)

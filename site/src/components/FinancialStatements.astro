@@ -88,7 +88,7 @@ const m = model[0];
 
 {m && <section class="statements" aria-labelledby="financial-statements">
   <h2 id="financial-statements">財務3表・3図</h2>
-  <p class="statement-meta">{m.company_name}｜{m.fiscal_period}｜{m.scope}｜{m.accounting_standard}｜{m.unit}（{m.currency} M）</p>
+  <p class="statement-meta">{m.company_name}｜{m.fiscal_period}｜{m.scope}｜{m.accounting_standard}｜{m.unit}{m.currency !== 'JPY' && `（${m.currency} M）`}</p>
   {m.update_url && <p class="statement-meta"><a href={m.update_url}>{m.update_note}</a></p>}
   {model.map(statement => (
     <section aria-label={sectionTitles[statement.statement]}>
