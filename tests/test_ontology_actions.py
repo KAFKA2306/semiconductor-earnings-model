@@ -6,14 +6,14 @@ from pathlib import Path
 
 import pytest
 
-from src.ontology_actions import (
+from src.io.api import (
     ActionAuthorizationError,
     ActionConflictError,
+    DataPlatformService,
     OntologyActionExecutor,
+    OntologyRuntime,
 )
-from src.data_platform import DataPlatformService
-import src.data_platform as rest_api
-from src.ontology_runtime import OntologyRuntime
+import src.io.api as rest_api
 
 ROOT = Path(__file__).resolve().parents[1]
 

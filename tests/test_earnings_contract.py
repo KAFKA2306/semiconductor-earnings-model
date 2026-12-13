@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from src import audit_earnings_contract as contract
+from src.io import get as contract
 
 
 def raw_payload(metric_name: str, concept: str) -> dict:

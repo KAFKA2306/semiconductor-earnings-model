@@ -6,12 +6,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-MODULE_PATH = ROOT / "src" / "edinetdb_quota_guard.py"
-SPEC = importlib.util.spec_from_file_location("edinetdb_quota_guard", MODULE_PATH)
-assert SPEC and SPEC.loader
-guard = importlib.util.module_from_spec(SPEC)
-sys.modules[SPEC.name] = guard
-SPEC.loader.exec_module(guard)
+from src.io import get as guard
 
 
 def load_plan() -> dict:

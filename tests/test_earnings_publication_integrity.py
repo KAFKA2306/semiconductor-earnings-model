@@ -5,9 +5,9 @@ import json
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from src import build_earnings_ledger_publication as publication
+from src.io import api as publication
 
-from src.build_earnings_ledger_publication import (
+from src.io.api import (
     COHERENCE_ARTIFACTS as REQUIRED,
     MAX_RUN_SKEW_SECONDS,
     RUN_BOUND,

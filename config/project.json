@@ -760,7 +760,8 @@
     },
     "post_publishers": [
       {
-        "script": "src/publish_investor2_session_state_research.py",
+        "script": "src/io/api.py",
+        "subcommand": "investor2-session-state",
         "config": "data/registry/investor2_session_state_161_phase_a.json"
       }
     ],

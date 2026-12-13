@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from src.derive_revenue_growth import audit_growth, build_actuals, derive_persisted_growth, derive_qoq, derive_yoy, merge_actuals
+from src.io.get import audit_growth, build_actuals, derive_persisted_growth, derive_qoq, derive_yoy, merge_actuals
 
 
 def _annual_sec_inputs():

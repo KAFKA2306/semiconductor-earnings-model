@@ -5,7 +5,7 @@
       ~ (output | replace("'", "''")) ~ "' (format json, array true)"
 ] if output else []) }}
 
-with input as (
+with input as materialized (
     {% if var('factor_statistics_in_memory', false) %}
     select doc from factor_statistics_input
     {% elif path %}
@@ -13,15 +13,15 @@ with input as (
     {% else %}
     select '{}'::json as doc
     {% endif %}
-), factor_rows as (
+), factor_rows as materialized (
     select key::bigint as ordinal, value->>'factor_name' as factor_name,
         left(value->>'as_of', 10) as day,
         case when json_type(value->'value') in ('BIGINT', 'UBIGINT', 'DOUBLE') then try_cast(value->>'value' as double) end as x,
         value->'forward_returns' as returns, value as observation
-    from input, lateral json_each(doc, '$.rows')
-), horizons as (
+    from json_each((select doc from input), '$.rows')
+), horizons as materialized (
     select key::bigint as item_order, json_extract_string(value, '$') as horizon
-    from input, lateral json_each(doc, '$.horizons')
+    from json_each((select doc from input), '$.horizons')
 ), factors as (
     select distinct factor_name from factor_rows where coalesce(factor_name, '') <> ''
 ), normalized as (
@@ -30,11 +30,11 @@ with input as (
     from factor_rows where x is not null and isfinite(x) and coalesce(factor_name, '') <> ''
     window section as (partition by factor_name, day order by ordinal rows between unbounded preceding and unbounded following)
 ), matched as (
-    select factor_rows.*, horizon,
-        case when json_type(returns->horizon) in ('BIGINT', 'UBIGINT', 'DOUBLE') then try_cast(returns->>horizon as double) end as y,
-        count(*) over (partition by factor_name, horizon, day) as sample_count
-    from factor_rows cross join horizons
-    where x is not null and isfinite(x) and y is not null and isfinite(y)
+    select fr.ordinal, fr.factor_name, fr.day, fr.x, h.horizon,
+        case when json_type(fr.returns->h.horizon) in ('BIGINT', 'UBIGINT', 'DOUBLE') then try_cast(fr.returns->>h.horizon as double) end as y,
+        count(*) over (partition by fr.factor_name, h.horizon, fr.day) as sample_count
+    from factor_rows fr cross join horizons h
+    where fr.x is not null and isfinite(fr.x) and y is not null and isfinite(y)
 ), ranked as (
     select *,
         rank() over (partition by factor_name, horizon, day order by x)::double

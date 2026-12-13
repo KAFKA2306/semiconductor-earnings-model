@@ -7,12 +7,7 @@ from pathlib import Path
 
 import pytest
 
-MODULE_PATH = Path(__file__).resolve().parents[1] / "src" / "build_data_lake_bundle.py"
-SPEC = importlib.util.spec_from_file_location("build_data_lake_bundle", MODULE_PATH)
-assert SPEC and SPEC.loader
-bundle = importlib.util.module_from_spec(SPEC)
-sys.modules[SPEC.name] = bundle
-SPEC.loader.exec_module(bundle)
+from src.io import api as bundle
 
 
 def projection(**overrides):

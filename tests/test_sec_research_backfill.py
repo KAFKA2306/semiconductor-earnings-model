@@ -205,7 +205,7 @@ def test_research_backfill_keeps_verified_company_when_another_issuer_fetch_fail
     monkeypatch.setattr(get, "MIN_REQUEST_INTERVAL_SECONDS", 0)
     monkeypatch.setattr(get, "request_bytes", request_bytes)
 
-    import src.derive_revenue_growth as growth
+    growth = get
 
     def project_actuals(metrics):
         projected = []
