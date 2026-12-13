@@ -1,6 +1,6 @@
 {
   "schema_version": "earnings-source-state.v1",
-  "generated_from_run_at": "2026-12-13T06:29:23.764969Z",
+  "generated_from_run_at": "2026-12-13T07:21:11.321119Z",
   "sources": [
     {
       "source_id": "nvidia",
@@ -401,6 +401,42 @@
     {
       "source_id": "samsung-electronics",
       "adapter": "opendart",
+      "enabled": false,
+      "collection_status": "disabled",
+      "last_seen_id": null,
+      "last_seen_published_at": null,
+      "last_seen_disposition": null
+    },
+    {
+      "source_id": "stmicroelectronics",
+      "adapter": "sec_edgar",
+      "enabled": false,
+      "collection_status": "disabled",
+      "last_seen_id": null,
+      "last_seen_published_at": null,
+      "last_seen_disposition": null
+    },
+    {
+      "source_id": "ase-technology",
+      "adapter": "sec_edgar",
+      "enabled": false,
+      "collection_status": "disabled",
+      "last_seen_id": null,
+      "last_seen_published_at": null,
+      "last_seen_disposition": null
+    },
+    {
+      "source_id": "sk-hynix-sec",
+      "adapter": "sec_edgar",
+      "enabled": false,
+      "collection_status": "disabled",
+      "last_seen_id": null,
+      "last_seen_published_at": null,
+      "last_seen_disposition": null
+    },
+    {
+      "source_id": "kioxia-sec-adr",
+      "adapter": "sec_edgar",
       "enabled": false,
       "collection_status": "disabled",
       "last_seen_id": null,
