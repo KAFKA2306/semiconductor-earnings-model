@@ -7,7 +7,7 @@ from zipfile import ZipFile
 from src.io.api import build_project_analysis
 from src.io.api import GENERATED_TABS, aggregate_cash, apply_projection, build_projection
 from src.ingest_google_sheets import build_import, main as import_sheets, persist_import
-from src.infrastructure_ledger import DERIVED_METRICS, dedupe_or_conflict, write_json
+from src.infrastructure_ledger import DERIVED_METRICS, dedupe_or_conflict, load_json, write_json
 from src.validate_canonical import validate, validate_round_trip, validate_source_round_trip
 
 
@@ -279,13 +279,18 @@ def test_sheets_replay_preserves_first_native_archive(tmp_path: Path):
             ))
     args = ["--root", str(tmp_path), "--spreadsheet-id", "test-sheet", "--xlsx"]
     archive_root = tmp_path / "data/raw/google_sheets_import/test-sheet"
+    registry = tmp_path / "data/registry/entities.json"
+    scope = [{"id": "semiconductor-research-50", "members": [{"entity_id": "US:AAA"}]}]
+    write_json(registry, {"entities": [{"entity_id": "US:AAA"}], "research_universes": scope})
     assert import_sheets([*args, str(orig)]) == 0
+    assert load_json(registry)["research_universes"] == scope
     manifest, = archive_root.glob("*/source_manifest.json")
     archive = manifest.with_name("source.xlsx")
     original_manifest = manifest.read_bytes()
     assert sha256(orig.read_bytes()).digest() != sha256(replay.read_bytes()).digest()
 
     assert import_sheets([*args, str(replay)]) == 0
+    assert load_json(registry)["research_universes"] == scope
     assert manifest.read_bytes() == original_manifest
     assert archive.read_bytes() == orig.read_bytes()
     assert len(list(archive_root.iterdir())) == 1
