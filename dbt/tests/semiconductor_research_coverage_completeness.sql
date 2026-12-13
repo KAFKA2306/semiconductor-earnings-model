@@ -187,31 +187,46 @@ with expected as (
                  or coverage.annual_operating_income_as_of_date is distinct from oi.filed_date
                  or coverage.annual_operating_income_source_url is distinct from oi.source_url))
            or coverage.annual_capex is distinct from capex.value
-           or coverage.annual_capex_period_end is distinct from capex.period_end
-           or coverage.annual_capex_as_of_date is distinct from capex.filed_date
-           or coverage.annual_capex_source_url is distinct from capex.source_url
-            or coverage.annual_fcf is distinct from fcf.value
-            or coverage.annual_fcf_period_end is distinct from fcf.period_end
-            or coverage.annual_fcf_as_of_date is distinct from fcf.filed_date
-            or coverage.annual_fcf_source_url is distinct from fcf.source_url
+           or (coverage.annual_capex_status <> 'not_disclosed' and
+                (coverage.annual_capex_period_end is distinct from capex.period_end
+                 or coverage.annual_capex_as_of_date is distinct from capex.filed_date
+                 or coverage.annual_capex_source_url is distinct from capex.source_url))
+           or coverage.annual_fcf is distinct from fcf.value
+           or (coverage.annual_fcf_status <> 'capex_input_not_disclosed' and
+                (coverage.annual_fcf_period_end is distinct from fcf.period_end
+                 or coverage.annual_fcf_as_of_date is distinct from fcf.filed_date
+                 or coverage.annual_fcf_source_url is distinct from fcf.source_url))
      )
     union all
-    select 'operating_income_non_disclosure_requires_same_period_primary_evidence'
+    select 'annual_non_disclosure_requires_same_period_primary_evidence'
     where exists (
-        select 1 from actual a
-        where a.annual_operating_income_status = 'not_disclosed'
-          and (a.annual_operating_income is not null
-            or a.annual_operating_income_unit is not null
-            or a.annual_operating_income_period_end is distinct from a.period_end
-            or not exists (
+        select 1
+        from actual a
+        cross join lateral (values
+          ('PL', 'operating_income', a.annual_operating_income_status = 'not_disclosed',
+           a.annual_operating_income_period_end, a.annual_operating_income_as_of_date,
+           a.annual_operating_income_unit, a.annual_operating_income_source_url,
+           a.annual_operating_income_filing_url, a.annual_operating_income_source_payload_sha256),
+          ('CF', 'property_equipment_purchases', a.annual_capex_status = 'not_disclosed',
+           a.annual_capex_period_end, a.annual_capex_as_of_date,
+           a.annual_capex_unit, a.annual_capex_source_url,
+           a.annual_capex_filing_url, a.annual_capex_source_payload_sha256),
+          ('CF', 'property_equipment_purchases', a.annual_fcf_status = 'capex_input_not_disclosed',
+           a.annual_fcf_period_end, a.annual_fcf_as_of_date,
+           a.annual_fcf_unit, a.annual_fcf_source_url,
+           a.annual_fcf_filing_url, a.annual_fcf_source_payload_sha256)
+        ) n(statement, concept, verified_missing, period_end, filed_date, unit, source_url, filing_url, source_sha256)
+        where n.verified_missing
+          and (n.unit is not null or n.period_end is distinct from a.period_end or not exists (
                 select 1 from {{ ref('stg_earnings_ledger__statement_facts') }} s
                 where s.entity_id = a.entity_id and s.disclosure_status = 'not_disclosed'
-                  and s.statement = 'PL' and s.concept = 'operating_income' and s.value is null
-                  and s."end"::date = a.period_end and s.assurance = '監査済み'
-                  and s.source_date::date = a.annual_operating_income_as_of_date
-                  and s.source_url = a.annual_operating_income_source_url
-                  and s.update_url = a.annual_operating_income_filing_url
-                  and s.source_sha256 = a.annual_operating_income_source_payload_sha256
+                  and s.statement = n.statement and s.concept = n.concept and s.value is null
+                  and s."end"::date = a.period_end and s."end" = s.current_end and s.assurance = '監査済み'
+                  and date_diff('day',s.start::date,s."end"::date) between 330 and 400
+                  and s.source_date::date = n.filed_date
+                  and s.source_url = n.source_url
+                  and s.update_url = n.filing_url
+                  and s.source_sha256 = n.source_sha256
             ))
     )
     union all

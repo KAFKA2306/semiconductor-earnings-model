@@ -103,18 +103,20 @@ with registry as (
     left join ir_annual ir using (entity_id)
 ), latest_financials as (
     select * from {{ ref('mart_verified_sec_financial_actuals') }}
-), operating_income_non_disclosure as (
-    select entity_id, "end"::date as period_end, source_date::date as filed_date,
+), annual_non_disclosure as (
+    select entity_id, concept, "end"::date as period_end, source_date::date as filed_date,
         source_id, source_url, source_sha256, update_url as filing_url
     from {{ ref('stg_earnings_ledger__statement_facts') }}
     where disclosure_status = 'not_disclosed'
-      and assurance = '監査済み' and statement = 'PL' and concept = 'operating_income'
+      and assurance = '監査済み'
+      and ((statement = 'PL' and concept = 'operating_income')
+        or (statement = 'CF' and concept = 'property_equipment_purchases'))
       and value is null and "end" = current_end
       and date_diff('day',start::date,"end"::date) between 330 and 400
       and source_date::date >= "end"::date
       and regexp_full_match(source_sha256, '[a-f0-9]{64}')
       and source_url like 'https://%' and update_url like 'https://%'
-    qualify row_number() over (partition by entity_id, "end" order by source_date desc, source_id desc) = 1
+    qualify row_number() over (partition by entity_id, concept, "end" order by source_date desc, source_id desc) = 1
 ), financials_by_entity as (
     select
         scope.entity_id,
@@ -250,32 +252,34 @@ select
     coalesce(financials.annual_operating_income_source_payload_sha256, oi_absence.source_sha256) as annual_operating_income_source_payload_sha256,
     financials.annual_capex,
     case when financials.annual_capex is not null then 'covered'
+        when capex_absence.entity_id is not null then 'not_disclosed'
         when starts_with(scope.entity_id, 'US:') then 'sec_primary_pending'
         else 'non_sec_primary_pending' end as annual_capex_status,
-    financials.annual_capex_period_end,
-    financials.annual_capex_as_of_date,
+    coalesce(financials.annual_capex_period_end, capex_absence.period_end) as annual_capex_period_end,
+    coalesce(financials.annual_capex_as_of_date, capex_absence.filed_date) as annual_capex_as_of_date,
     financials.annual_capex_unit,
     financials.annual_capex_unit as annual_capex_currency,
-    financials.annual_capex_source_url,
-    financials.annual_capex_filing_url,
-    financials.annual_capex_accession,
+    coalesce(financials.annual_capex_source_url, capex_absence.source_url) as annual_capex_source_url,
+    coalesce(financials.annual_capex_filing_url, capex_absence.filing_url) as annual_capex_filing_url,
+    coalesce(financials.annual_capex_accession, capex_absence.source_id) as annual_capex_accession,
     financials.annual_capex_concept,
     financials.annual_capex_evidence_id,
-    financials.annual_capex_source_payload_sha256,
+    coalesce(financials.annual_capex_source_payload_sha256, capex_absence.source_sha256) as annual_capex_source_payload_sha256,
     financials.annual_fcf,
     case when financials.annual_fcf is not null then 'covered'
+        when capex_absence.entity_id is not null then 'capex_input_not_disclosed'
         when starts_with(scope.entity_id, 'US:') then 'sec_primary_pending'
         else 'non_sec_primary_pending' end as annual_fcf_status,
-    financials.annual_fcf_period_end,
-    financials.annual_fcf_as_of_date,
+    coalesce(financials.annual_fcf_period_end, case when financials.annual_fcf is null then capex_absence.period_end end) as annual_fcf_period_end,
+    coalesce(financials.annual_fcf_as_of_date, case when financials.annual_fcf is null then capex_absence.filed_date end) as annual_fcf_as_of_date,
     financials.annual_fcf_unit,
     financials.annual_fcf_unit as annual_fcf_currency,
-    financials.annual_fcf_source_url,
-    financials.annual_fcf_filing_url,
-    financials.annual_fcf_accession,
+    coalesce(financials.annual_fcf_source_url, case when financials.annual_fcf is null then capex_absence.source_url end) as annual_fcf_source_url,
+    coalesce(financials.annual_fcf_filing_url, case when financials.annual_fcf is null then capex_absence.filing_url end) as annual_fcf_filing_url,
+    coalesce(financials.annual_fcf_accession, case when financials.annual_fcf is null then capex_absence.source_id end) as annual_fcf_accession,
     financials.annual_fcf_concept,
     financials.annual_fcf_evidence_id,
-    financials.annual_fcf_source_payload_sha256,
+    coalesce(financials.annual_fcf_source_payload_sha256, case when financials.annual_fcf is null then capex_absence.source_sha256 end) as annual_fcf_source_payload_sha256,
     financials.annual_fcf_formula,
     financials.annual_fcf_input_evidence_ids,
     capex.project_count as capex_project_count,
@@ -299,6 +303,10 @@ select
                             when financials.annual_operating_income is null then 'OI pending/undisclosed' end,
                         case when financials.annual_capex is null then 'CapEx pending/undisclosed' end,
                         case when financials.annual_fcf is null then 'FCF pending' end) || ').' end
+         when capex_absence.entity_id is not null then
+            'Primary IR filing verified (' || coalesce(revenue.accounting_standard, 'primary') || ', ' || revenue.currency
+                || '); cash PP&E purchases not separately disclosed'
+                || case when financials.annual_fcf is null then '; comparable FCF cannot be computed.' else '.' end
          when revenue.latest_annual_revenue is not null then
             'Primary IR filing verified (' || coalesce(revenue.accounting_standard, 'primary') || ', ' || revenue.currency || '); revenue, operating income, CapEx, and FCF covered.'
          when scope.entity_id = 'JP:285A' then
@@ -311,7 +319,11 @@ from scope
 join entities entity on entity.record->>'id' = scope.entity_id
 left join latest_revenue revenue on revenue.entity_id = scope.entity_id
 left join financials_by_entity financials on financials.entity_id = scope.entity_id
-left join operating_income_non_disclosure oi_absence on oi_absence.entity_id = scope.entity_id
-    and oi_absence.period_end = revenue.period_end and financials.annual_operating_income is null
+left join annual_non_disclosure oi_absence on oi_absence.entity_id = scope.entity_id
+    and oi_absence.period_end = revenue.period_end and oi_absence.concept = 'operating_income'
+    and financials.annual_operating_income is null
+left join annual_non_disclosure capex_absence on capex_absence.entity_id = scope.entity_id
+    and capex_absence.period_end = revenue.period_end and capex_absence.concept = 'property_equipment_purchases'
+    and financials.annual_capex is null
 left join capex_coverage capex on capex.entity_id = scope.entity_id
 left join order_coverage orders on orders.entity_id = scope.entity_id
