@@ -1,11 +1,32 @@
 {% set input_path = var('financial_views_input', '') %}
 {% if input_path %}
-with input as (
+with supplied as (
     select *
     from read_ndjson(
         '{{ input_path | replace("'", "''") }}',
         columns = {kind: 'VARCHAR', ordinal: 'BIGINT', record: 'JSON'}
     )
+), registered_entities as (
+    select 'research_entity' as kind,
+        registry.ordinal + coalesce((select max(ordinal) + 1 from supplied where kind = 'research_entity'), 0) as ordinal,
+        json_object('id', registry.record->'id',
+            'name', case when coalesce(registry.record->>'name', '') = '' then registry.record->'company_name'
+                else registry.record->'name' end,
+            'ticker', registry.record->'ticker', 'cik', registry.record->'cik',
+            'role', registry.record->'role', 'class', 'public') as record
+    from supplied registry
+    where registry.kind = 'semiconductor_registry_entity'
+        and coalesce(registry.record->>'id', '') <> ''
+        and not exists (
+            select 1 from supplied known
+            where known.kind in ('primary_entity', 'research_entity', 'industry_entity')
+                and known.record->>'id' = registry.record->>'id'
+        )
+    qualify row_number() over (partition by registry.record->>'id' order by registry.ordinal) = 1
+), input as (
+    select * from supplied where kind <> 'semiconductor_registry_entity'
+    union all
+    select * from registered_entities
 ), primary_facts as (
     select 'primary_fact' as kind,
         row_number() over (order by company.ordinal, fact.key::bigint) - 1 as ordinal,

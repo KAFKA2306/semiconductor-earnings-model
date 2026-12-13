@@ -422,32 +422,6 @@ def load(path: Path) -> dict[str, Any]:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def register_semiconductor_research_entities(
-    entity_inputs: dict[str, list[dict[str, Any]]], entities: list[dict[str, Any]],
-) -> None:
-    """Keep registered issuers addressable when their current fact history is empty."""
-    known_ids = {
-        entity.get("id")
-        for records in entity_inputs.values()
-        for entity in records
-        if entity.get("id")
-    }
-    research_entities = entity_inputs.setdefault("research_entity", [])
-    for entity in entities:
-        entity_id = entity.get("id")
-        if not entity_id or entity_id in known_ids:
-            continue
-        research_entities.append({
-            "id": entity_id,
-            "name": entity.get("name") or entity.get("company_name"),
-            "ticker": entity.get("ticker"),
-            "cik": entity.get("cik"),
-            "role": entity.get("role"),
-            "class": "public",
-        })
-        known_ids.add(entity_id)
-
-
 def run_financial_models(
     inputs: dict[str, list[dict[str, Any]]],
 ) -> dict[str, Any]:
@@ -605,8 +579,8 @@ def publish_database() -> dict[str, Any]:
         "primary_entity": primary.get("companies", []),
         "research_entity": research.get("database", {}).get("entities", []),
         "industry_entity": industry.get("entities", []),
+        "semiconductor_registry_entity": semiconductor_registry.get("entities", []),
     }
-    register_semiconductor_research_entities(entity_inputs, semiconductor_registry.get("entities", []))
     research_db = research.get("database", {})
     metrics = research_db.get("derived_metrics", [])
     evaluations = research_db.get("evaluations", [])
