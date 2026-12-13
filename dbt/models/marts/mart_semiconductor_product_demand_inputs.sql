@@ -74,6 +74,21 @@ with registry as (
         partition by ticker, metric_id, product_or_segment
         order by as_of_date desc, period_end desc, source_url desc
     ) = 1
+), company_financial_facts as (
+    select entity_id, 'revenue' as metric_id, latest_annual_revenue as metric_value,
+        unit, currency, period_end, as_of_date, source_url
+    from {{ ref('mart_semiconductor_company_research_coverage') }}
+    where latest_annual_revenue is not null
+    union all
+    select entity_id, 'capex', annual_capex, annual_capex_unit, annual_capex_currency,
+        annual_capex_period_end, annual_capex_as_of_date, annual_capex_source_url
+    from {{ ref('mart_semiconductor_company_research_coverage') }}
+    where annual_capex is not null
+    union all
+    select entity_id, 'fcf', annual_fcf, annual_fcf_unit, annual_fcf_currency,
+        annual_fcf_period_end, annual_fcf_as_of_date, annual_fcf_source_url
+    from {{ ref('mart_semiconductor_company_research_coverage') }}
+    where annual_fcf is not null
 ), research_rows as (
     select
         scope.universe_id,
@@ -126,7 +141,33 @@ with registry as (
     from scope
     join entities entity on entity.record->>'id' = scope.entity_id
     join latest_segment_facts fact on fact.ticker = upper(entity.record->>'ticker')
+), company_wide_rows as (
+    select
+        scope.universe_id,
+        scope.scope_ordinal,
+        scope.entity_id,
+        scope.value_chain_stage,
+        scope.classification_basis,
+        coalesce(entity.record->>'company_name', entity.record->>'name') as company_name,
+        'not_disclosed'::varchar as demand_type,
+        null::varchar as product_or_segment,
+        fact.metric_id,
+        'reported_currency'::varchar as expected_unit_type,
+        fact.metric_value,
+        fact.unit,
+        fact.currency,
+        null::date as period_start,
+        fact.period_end,
+        fact.as_of_date,
+        fact.source_url,
+        'ai_non_ai_attribution_not_supported_by_company_wide_fact'::varchar as demand_classification_status,
+        'covered'::varchar as disclosure_status
+    from scope
+    join entities entity on entity.record->>'id' = scope.entity_id
+    join company_financial_facts fact using (entity_id)
 )
 select * from research_rows
 union all by name
 select * from disclosed_segment_rows
+union all by name
+select * from company_wide_rows

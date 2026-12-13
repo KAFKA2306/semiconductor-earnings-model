@@ -1,5 +1,7 @@
 with scenarios as (
     select * from {{ ref('mart_semiconductor_2031_scenarios') }}
+), coverage as (
+    select * from {{ ref('mart_semiconductor_company_research_coverage') }}
 ), formula_fixture as (
     select
         0.5::double as payout_ratio,
@@ -117,5 +119,39 @@ with scenarios as (
     select 'index_and_research_weights_must_not_be_inferred'
     where exists (select 1 from scenarios where official_sox_weight is not null
         or research_aggregation_weight is not null)
+    union all
+    select '2031_baselines_must_match_verified_coverage_and_keep_projection_inputs_separate'
+    where exists (
+        select 1 from scenarios scenario
+        join coverage using (entity_id)
+        where scenario.baseline_annual_revenue is distinct from coverage.latest_annual_revenue
+           or scenario.baseline_revenue_period_end is distinct from coverage.period_end
+           or scenario.baseline_revenue_as_of_date is distinct from coverage.as_of_date
+           or scenario.baseline_revenue_source_url is distinct from coverage.source_url
+           or scenario.baseline_annual_operating_income is distinct from coverage.annual_operating_income
+           or scenario.baseline_operating_income_period_end is distinct from coverage.annual_operating_income_period_end
+           or scenario.baseline_operating_income_as_of_date is distinct from coverage.annual_operating_income_as_of_date
+           or scenario.baseline_operating_income_source_url is distinct from coverage.annual_operating_income_source_url
+           or scenario.baseline_annual_capex is distinct from coverage.annual_capex
+           or scenario.baseline_capex_period_end is distinct from coverage.annual_capex_period_end
+           or scenario.baseline_capex_as_of_date is distinct from coverage.annual_capex_as_of_date
+           or scenario.baseline_capex_source_url is distinct from coverage.annual_capex_source_url
+           or scenario.baseline_annual_fcf is distinct from coverage.annual_fcf
+           or scenario.baseline_fcf_period_end is distinct from coverage.annual_fcf_period_end
+           or scenario.baseline_fcf_as_of_date is distinct from coverage.annual_fcf_as_of_date
+           or scenario.baseline_fcf_source_url is distinct from coverage.annual_fcf_source_url
+           or (scenario.baseline_annual_revenue is not null and
+               (scenario.baseline_revenue_unit <> 'USD' or scenario.baseline_revenue_currency <> 'USD'
+                 or scenario.baseline_revenue_source_url is null or scenario.baseline_revenue_as_of_date is null))
+           or (scenario.baseline_annual_operating_income is not null and
+               (scenario.baseline_operating_income_unit <> 'USD' or scenario.baseline_operating_income_currency <> 'USD'
+                 or scenario.baseline_operating_income_source_url is null or scenario.baseline_operating_income_as_of_date is null))
+           or (scenario.baseline_annual_capex is not null and
+               (scenario.baseline_capex_unit <> 'USD' or scenario.baseline_capex_currency <> 'USD'
+                 or scenario.baseline_capex_source_url is null or scenario.baseline_capex_as_of_date is null))
+           or (scenario.baseline_annual_fcf is not null and
+               (scenario.baseline_fcf_unit <> 'USD' or scenario.baseline_fcf_currency <> 'USD'
+                 or scenario.baseline_fcf_source_url is null or scenario.baseline_fcf_as_of_date is null))
+    )
 )
 select issue from violations

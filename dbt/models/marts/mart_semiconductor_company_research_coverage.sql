@@ -26,6 +26,44 @@ with registry as (
         partition by entity_id
         order by latest_annual_period_end desc, latest_annual_fiscal_year desc
     ) = 1
+), latest_financials as (
+    select * from {{ ref('mart_verified_sec_financial_actuals') }}
+), financials_by_entity as (
+    select entity_id,
+        max(value) filter (where metric = 'operating_income') as annual_operating_income,
+        max(period_end) filter (where metric = 'operating_income') as annual_operating_income_period_end,
+        max(filed_date) filter (where metric = 'operating_income') as annual_operating_income_as_of_date,
+        max(unit) filter (where metric = 'operating_income') as annual_operating_income_unit,
+        max(source_url) filter (where metric = 'operating_income') as annual_operating_income_source_url,
+        max(filing_url) filter (where metric = 'operating_income') as annual_operating_income_filing_url,
+        max(accession_number) filter (where metric = 'operating_income') as annual_operating_income_accession,
+        max(concept) filter (where metric = 'operating_income') as annual_operating_income_concept,
+        max(evidence_id) filter (where metric = 'operating_income') as annual_operating_income_evidence_id,
+        max(source_payload_sha256) filter (where metric = 'operating_income') as annual_operating_income_source_payload_sha256,
+        max(value) filter (where metric = 'capital_expenditures') as annual_capex,
+        max(period_end) filter (where metric = 'capital_expenditures') as annual_capex_period_end,
+        max(filed_date) filter (where metric = 'capital_expenditures') as annual_capex_as_of_date,
+        max(unit) filter (where metric = 'capital_expenditures') as annual_capex_unit,
+        max(source_url) filter (where metric = 'capital_expenditures') as annual_capex_source_url,
+        max(filing_url) filter (where metric = 'capital_expenditures') as annual_capex_filing_url,
+        max(accession_number) filter (where metric = 'capital_expenditures') as annual_capex_accession,
+        max(concept) filter (where metric = 'capital_expenditures') as annual_capex_concept,
+        max(evidence_id) filter (where metric = 'capital_expenditures') as annual_capex_evidence_id,
+        max(source_payload_sha256) filter (where metric = 'capital_expenditures') as annual_capex_source_payload_sha256,
+        max(value) filter (where metric = 'free_cash_flow') as annual_fcf,
+        max(period_end) filter (where metric = 'free_cash_flow') as annual_fcf_period_end,
+        max(filed_date) filter (where metric = 'free_cash_flow') as annual_fcf_as_of_date,
+        max(unit) filter (where metric = 'free_cash_flow') as annual_fcf_unit,
+        max(source_url) filter (where metric = 'free_cash_flow') as annual_fcf_source_url,
+        max(filing_url) filter (where metric = 'free_cash_flow') as annual_fcf_filing_url,
+        max(accession_number) filter (where metric = 'free_cash_flow') as annual_fcf_accession,
+        max(concept) filter (where metric = 'free_cash_flow') as annual_fcf_concept,
+        max(evidence_id) filter (where metric = 'free_cash_flow') as annual_fcf_evidence_id,
+        max(source_payload_sha256) filter (where metric = 'free_cash_flow') as annual_fcf_source_payload_sha256,
+        max(formula) filter (where metric = 'free_cash_flow') as annual_fcf_formula,
+        max(input_evidence_ids) filter (where metric = 'free_cash_flow') as annual_fcf_input_evidence_ids
+    from latest_financials
+    group by entity_id
 ), capex_coverage as (
     select * from {{ ref('mart_capex_company_coverage') }}
 ), order_coverage as (
@@ -63,18 +101,56 @@ select
     revenue.latest_annual_revenue_unit as unit,
     revenue.latest_annual_revenue_unit as currency,
     revenue.latest_annual_source_url as source_url,
+    revenue.latest_annual_revenue_evidence_id as annual_revenue_evidence_id,
+    revenue.latest_annual_revenue_source_payload_sha256 as annual_revenue_source_payload_sha256,
+    revenue.latest_annual_revenue_collection_mode as annual_revenue_collection_mode,
     case when revenue.latest_annual_revenue is not null then 'covered'
         when starts_with(scope.entity_id, 'US:') then 'sec_primary_pending'
         else 'non_sec_primary_pending' end as annual_revenue_status,
-    null::decimal(38, 4) as annual_operating_income,
-    case when starts_with(scope.entity_id, 'US:') then 'sec_primary_pending'
+    financials.annual_operating_income,
+    case when financials.annual_operating_income is not null then 'covered'
+        when starts_with(scope.entity_id, 'US:') then 'sec_primary_pending'
         else 'non_sec_primary_pending' end as annual_operating_income_status,
-    null::decimal(38, 4) as annual_capex,
-    case when starts_with(scope.entity_id, 'US:') then 'sec_primary_pending'
+    financials.annual_operating_income_period_end,
+    financials.annual_operating_income_as_of_date,
+    financials.annual_operating_income_unit,
+    financials.annual_operating_income_unit as annual_operating_income_currency,
+    financials.annual_operating_income_source_url,
+    financials.annual_operating_income_filing_url,
+    financials.annual_operating_income_accession,
+    financials.annual_operating_income_concept,
+    financials.annual_operating_income_evidence_id,
+    financials.annual_operating_income_source_payload_sha256,
+    financials.annual_capex,
+    case when financials.annual_capex is not null then 'covered'
+        when starts_with(scope.entity_id, 'US:') then 'sec_primary_pending'
         else 'non_sec_primary_pending' end as annual_capex_status,
-    null::decimal(38, 4) as annual_fcf,
-    case when starts_with(scope.entity_id, 'US:') then 'sec_primary_pending'
+    financials.annual_capex_period_end,
+    financials.annual_capex_as_of_date,
+    financials.annual_capex_unit,
+    financials.annual_capex_unit as annual_capex_currency,
+    financials.annual_capex_source_url,
+    financials.annual_capex_filing_url,
+    financials.annual_capex_accession,
+    financials.annual_capex_concept,
+    financials.annual_capex_evidence_id,
+    financials.annual_capex_source_payload_sha256,
+    financials.annual_fcf,
+    case when financials.annual_fcf is not null then 'covered'
+        when starts_with(scope.entity_id, 'US:') then 'sec_primary_pending'
         else 'non_sec_primary_pending' end as annual_fcf_status,
+    financials.annual_fcf_period_end,
+    financials.annual_fcf_as_of_date,
+    financials.annual_fcf_unit,
+    financials.annual_fcf_unit as annual_fcf_currency,
+    financials.annual_fcf_source_url,
+    financials.annual_fcf_filing_url,
+    financials.annual_fcf_accession,
+    financials.annual_fcf_concept,
+    financials.annual_fcf_evidence_id,
+    financials.annual_fcf_source_payload_sha256,
+    financials.annual_fcf_formula,
+    financials.annual_fcf_input_evidence_ids,
     capex.project_count as capex_project_count,
     capex.capacity_project_count as capex_capacity_project_count,
     capex.source_document_count as capex_source_document_count,
@@ -91,5 +167,6 @@ select
 from scope
 join entities entity on entity.record->>'id' = scope.entity_id
 left join latest_revenue revenue on revenue.entity_id = scope.entity_id
+left join financials_by_entity financials on financials.entity_id = scope.entity_id
 left join capex_coverage capex on capex.entity_id = scope.entity_id
 left join order_coverage orders on orders.entity_id = scope.entity_id

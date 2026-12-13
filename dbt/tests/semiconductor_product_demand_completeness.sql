@@ -43,6 +43,24 @@ with demand as (
 ), segment_facts as (
     select * from demand
     where demand_type = 'not_disclosed' and product_or_segment is not null
+), company_wide_facts as (
+    select * from demand
+    where demand_type = 'not_disclosed' and product_or_segment is null and disclosure_status = 'covered'
+), expected_company_facts as (
+    select entity_id, 'revenue' as metric_id, latest_annual_revenue as metric_value, unit, currency,
+        period_end, as_of_date, source_url
+    from {{ ref('mart_semiconductor_company_research_coverage') }}
+    where latest_annual_revenue is not null
+    union all
+    select entity_id, 'capex', annual_capex, annual_capex_unit, annual_capex_currency,
+        annual_capex_period_end, annual_capex_as_of_date, annual_capex_source_url
+    from {{ ref('mart_semiconductor_company_research_coverage') }}
+    where annual_capex is not null
+    union all
+    select entity_id, 'fcf', annual_fcf, annual_fcf_unit, annual_fcf_currency,
+        annual_fcf_period_end, annual_fcf_as_of_date, annual_fcf_source_url
+    from {{ ref('mart_semiconductor_company_research_coverage') }}
+    where annual_fcf is not null
 ), research_rows as (
     select * from demand where demand_type in ('ai', 'non_ai')
 ), violations as (
@@ -111,5 +129,18 @@ with demand as (
     union all
     select 'ai_and_non_ai_demand_must_not_be_inferred_from_unmatched_segments'
     where exists (select 1 from demand where demand_type in ('ai','non_ai') and product_or_segment is not null)
+    union all
+    select 'company_wide_financial_facts_must_match_coverage_without_product_attribution'
+    where (select count(*) from company_wide_facts) <> (select count(*) from expected_company_facts)
+       or exists (
+          select 1 from expected_company_facts expected
+          left join company_wide_facts actual
+            on actual.entity_id = expected.entity_id and actual.metric_id = expected.metric_id
+           and actual.metric_value = expected.metric_value and actual.unit = expected.unit
+           and actual.currency is not distinct from expected.currency and actual.period_end = expected.period_end
+           and actual.as_of_date = expected.as_of_date and actual.source_url = expected.source_url
+           and actual.demand_classification_status = 'ai_non_ai_attribution_not_supported_by_company_wide_fact'
+          where actual.entity_id is null
+       )
 )
 select issue from violations

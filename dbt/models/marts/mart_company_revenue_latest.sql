@@ -27,12 +27,18 @@ select
     annual.value as latest_annual_revenue,
     annual.unit as latest_annual_revenue_unit,
     annual.source_url as latest_annual_source_url,
+    annual.evidence_id as latest_annual_revenue_evidence_id,
+    annual.source_payload_sha256 as latest_annual_revenue_source_payload_sha256,
+    annual.collection_mode as latest_annual_revenue_collection_mode,
     quarterly.period_end as latest_quarter_period_end,
     quarterly.fiscal_year as latest_quarter_fiscal_year,
     quarterly.fiscal_period as latest_quarter_fiscal_period,
     quarterly.value as latest_quarter_revenue,
     quarterly.unit as latest_quarter_revenue_unit,
     quarterly.source_url as latest_quarter_source_url,
+    quarterly.evidence_id as latest_quarter_revenue_evidence_id,
+    quarterly.source_payload_sha256 as latest_quarter_revenue_source_payload_sha256,
+    quarterly.collection_mode as latest_quarter_revenue_collection_mode,
     'gold' as data_layer,
     'gold' as publication_tier
 from annual

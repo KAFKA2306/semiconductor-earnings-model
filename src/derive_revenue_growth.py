@@ -100,6 +100,40 @@ def build_actuals(metrics_doc: dict[str, Any], lineage_doc: dict[str, Any], payl
     return project_actuals(eligible), issues
 
 
+def merge_actuals(existing: list[dict[str, Any]], incoming: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Preserve verified historical Company Facts rows across incremental event runs."""
+    merged: dict[tuple[Any, ...], dict[str, Any]] = {}
+    issues: list[dict[str, Any]] = []
+    for row in [*existing, *incoming]:
+        key = (
+            row.get("company_id"), row.get("concept"), row.get("accession_number"),
+            row.get("period_start"), row.get("period_end"), row.get("unit"),
+        )
+        if any(value in (None, "") for value in key):
+            issues.append({"code": "ACTUAL_MISSING_MERGE_KEY", "company_id": row.get("company_id")})
+            continue
+        previous = merged.get(key)
+        if previous is not None and previous.get("value") != row.get("value"):
+            issues.append({
+                "code": "ACTUAL_CONFLICTING_VALUES",
+                "company_id": row.get("company_id"),
+                "accession_number": row.get("accession_number"),
+                "period_end": row.get("period_end"),
+                "concept": row.get("concept"),
+            })
+            continue
+        # Preserve the canonical row on replay, but enrich older rows when a verified
+        # backfill supplies the Company Facts payload hash and evidence identifier.
+        if previous is None:
+            merged[key] = row
+        elif row.get("source_payload_sha256") and not previous.get("source_payload_sha256"):
+            merged[key] = {**previous, **row}
+    return sorted(merged.values(), key=lambda row: (
+        str(row.get("company_id", "")), str(row.get("period_end", "")),
+        str(row.get("accession_number", "")), str(row.get("concept", "")),
+    )), issues
+
+
 def select_periods(metrics: list[dict[str, Any]], actuals: list[dict[str, Any]], *, live_sec: bool = False) -> list[dict[str, Any]]:
     with TemporaryDirectory(prefix="revenue-growth-") as temp:
         root = Path(temp)
@@ -388,8 +422,11 @@ def run_mode(
             payloads = collect_companyfacts(metrics_doc)
         if mode == "actuals":
             actuals, issues = build_actuals(metrics_doc, lineage_doc, payloads)
+            previous_manifest = load_json(MANIFEST_PATH) if MANIFEST_PATH.exists() else {}
+            actuals, merge_issues = merge_actuals(load_ndjson(ACTUALS_PATH), actuals)
+            issues.extend(merge_issues)
             ACTUALS_PATH.write_text("".join(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n" for row in actuals), encoding="utf-8")
-            manifest = {"schema_version": "verified-revenue-actuals-manifest.v1", "run_at": iso_now(), "actuals_total": len(actuals), "issues": issues, "status": "PASS" if not issues else "FAIL", "contract": "Growth calculations consume this persisted multi-period actual ledger; SEC Company Facts is fetched only by the ledger builder."}
+            manifest = {"schema_version": "verified-revenue-actuals-manifest.v1", "run_at": iso_now(), "actuals_total": len(actuals), "issues": issues, "backfill_sources": previous_manifest.get("backfill_sources", []), "status": "PASS" if not issues else "FAIL", "contract": "Growth calculations consume this persisted multi-period actual ledger; SEC Company Facts is fetched only by the ledger builder."}
             MANIFEST_PATH.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
             print(json.dumps(manifest, ensure_ascii=False))
             return 0 if manifest["status"] == "PASS" else 1

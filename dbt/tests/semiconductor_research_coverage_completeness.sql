@@ -17,6 +17,10 @@ with expected as (
         capex.source_document_count, capex.latest_announcement_date
     from {{ ref('mart_capex_company_coverage') }} capex
     join expected using (entity_id)
+), expected_financial as (
+    select *
+    from {{ ref('mart_verified_sec_financial_actuals') }}
+    where metric in ('operating_income', 'capital_expenditures', 'free_cash_flow')
 ), expected_orders as (
     select entity_id,
         count(*) as reported_order_observations,
@@ -90,9 +94,61 @@ with expected as (
     where exists (select 1 from actual where not starts_with(entity_id, 'US:')
         and latest_annual_revenue is null and annual_revenue_status <> 'non_sec_primary_pending')
     union all
-    select 'other_financial_metrics_must_not_be_filled_without_primary_extraction'
-    where exists (select 1 from actual where annual_operating_income is not null
-        or annual_capex is not null or annual_fcf is not null)
+    select 'annual_company_financial_observations_require_primary_period_unit_and_provenance'
+    where exists (
+        select 1 from actual
+        where (annual_operating_income_status = 'covered' and
+              (annual_operating_income is null or annual_operating_income_period_end is null
+                or annual_operating_income_as_of_date is null or annual_operating_income_unit is distinct from 'USD'
+                or annual_operating_income_currency is distinct from 'USD'
+                or annual_operating_income_source_url is null or annual_operating_income_source_url not like 'https://data.sec.gov/%'
+                or annual_operating_income_filing_url is null or annual_operating_income_filing_url not like 'https://www.sec.gov/Archives/edgar/data/%'
+                or annual_operating_income_accession is null or annual_operating_income_concept is null
+                or annual_operating_income_evidence_id is null or annual_operating_income_source_payload_sha256 is null
+                or length(annual_operating_income_source_payload_sha256) <> 64))
+           or (annual_capex_status = 'covered' and
+              (annual_capex is null or annual_capex_period_end is null or annual_capex_as_of_date is null
+                or annual_capex_unit is distinct from 'USD' or annual_capex_currency is distinct from 'USD'
+                or annual_capex_source_url is null or annual_capex_source_url not like 'https://data.sec.gov/%'
+                or annual_capex_filing_url is null or annual_capex_filing_url not like 'https://www.sec.gov/Archives/edgar/data/%'
+                or annual_capex_accession is null or annual_capex_concept is null
+                or annual_capex_evidence_id is null or annual_capex_source_payload_sha256 is null
+                or length(annual_capex_source_payload_sha256) <> 64))
+           or (annual_fcf_status = 'covered' and
+              (annual_fcf is null or annual_fcf_period_end is null or annual_fcf_as_of_date is null
+                or annual_fcf_unit is distinct from 'USD' or annual_fcf_currency is distinct from 'USD'
+                or annual_fcf_source_url is null or annual_fcf_source_url not like 'https://data.sec.gov/%'
+                or annual_fcf_filing_url is null or annual_fcf_filing_url not like 'https://www.sec.gov/Archives/edgar/data/%'
+                or annual_fcf_accession is null or annual_fcf_concept is null
+                or annual_fcf_evidence_id is null or annual_fcf_source_payload_sha256 is null
+                or length(annual_fcf_source_payload_sha256) <> 64
+                or annual_fcf_formula <> 'operating cash flow - absolute capital expenditures'
+                or annual_fcf_input_evidence_ids is null or array_length(annual_fcf_input_evidence_ids) <> 2))
+           or (annual_operating_income_status <> 'covered' and annual_operating_income is not null)
+           or (annual_capex_status <> 'covered' and annual_capex is not null)
+           or (annual_fcf_status <> 'covered' and annual_fcf is not null)
+    )
+    union all
+    select 'coverage_company_financial_values_must_match_the_latest_verified_sec_actuals'
+    where exists (
+        select 1 from actual coverage
+        left join expected_financial oi on oi.entity_id = coverage.entity_id and oi.metric = 'operating_income'
+        left join expected_financial capex on capex.entity_id = coverage.entity_id and capex.metric = 'capital_expenditures'
+        left join expected_financial fcf on fcf.entity_id = coverage.entity_id and fcf.metric = 'free_cash_flow'
+        where coverage.annual_operating_income is distinct from oi.value
+           or coverage.annual_operating_income_period_end is distinct from oi.period_end
+           or coverage.annual_operating_income_as_of_date is distinct from oi.filed_date
+           or coverage.annual_operating_income_source_url is distinct from oi.source_url
+           or coverage.annual_capex is distinct from capex.value
+           or coverage.annual_capex_period_end is distinct from capex.period_end
+           or coverage.annual_capex_as_of_date is distinct from capex.filed_date
+           or coverage.annual_capex_source_url is distinct from capex.source_url
+           or coverage.annual_fcf is distinct from fcf.value
+           or coverage.annual_fcf_period_end is distinct from fcf.period_end
+           or coverage.annual_fcf_as_of_date is distinct from fcf.filed_date
+           or coverage.annual_fcf_source_url is distinct from fcf.source_url
+           or coverage.annual_fcf_input_evidence_ids is distinct from fcf.input_evidence_ids
+    )
     union all
     select 'capex_coverage_must_match_primary_project_mart'
     where exists (

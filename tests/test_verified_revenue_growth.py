@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from src.derive_revenue_growth import audit_growth, build_actuals, derive_persisted_growth, derive_qoq, derive_yoy
+from src.derive_revenue_growth import audit_growth, build_actuals, derive_persisted_growth, derive_qoq, derive_yoy, merge_actuals
 
 
 def _annual_sec_inputs():
@@ -160,6 +160,26 @@ def test_builder_persists_multi_period_actuals_then_comparator_joins_them():
     assert values["QoQ"]["qoq_percent"] == 20.0
     assert values["YoY"]["yoy_percent"] == 50.0
     assert all(row["actuals_ledger"].endswith("verified_revenue_actuals.ndjson") for row in result["growth"])
+
+
+def test_actual_merge_preserves_history_and_rejects_conflicts():
+    base = {
+        "company_id": "teradyne", "concept": "Revenues", "accession_number": "0001",
+        "period_start": "2025-01-01", "period_end": "2025-12-31", "unit": "USD", "value": 10,
+    }
+    merged, issues = merge_actuals([base], [base, {**base, "value": 11}])
+    assert merged == [base]
+    assert [issue["code"] for issue in issues] == ["ACTUAL_CONFLICTING_VALUES"]
+
+
+def test_actual_merge_keeps_unrelated_historical_rows():
+    old = {"company_id": "legacy", "concept": "Revenues", "accession_number": "0001",
+           "period_start": "2020-01-01", "period_end": "2020-12-31", "unit": "USD", "value": 10}
+    new = {"company_id": "teradyne", "concept": "Revenues", "accession_number": "0002",
+           "period_start": "2025-01-01", "period_end": "2025-12-31", "unit": "USD", "value": 20}
+    merged, issues = merge_actuals([old], [new])
+    assert issues == []
+    assert {row["company_id"] for row in merged} == {"legacy", "teradyne"}
 
 
 def test_missing_prior_is_explicit_not_calculated():

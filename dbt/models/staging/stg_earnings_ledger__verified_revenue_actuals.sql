@@ -21,6 +21,17 @@ select
     try_cast(value as decimal(38, 4)) as value,
     source,
     source_url,
+    evidence_id,
+    source_payload_sha256,
+    collection_mode,
     schema_version,
     'silver' as data_layer
-from read_ndjson('{{ var("repo_root") }}/data/earnings_ledger/verified_revenue_actuals.ndjson')
+from read_ndjson('{{ var("repo_root") }}/data/earnings_ledger/verified_revenue_actuals.ndjson',
+    columns = {
+        accession_number: 'VARCHAR', company_id: 'VARCHAR', ticker: 'VARCHAR', metric: 'VARCHAR',
+        concept: 'VARCHAR', taxonomy: 'VARCHAR', document_type: 'VARCHAR', fiscal_year: 'VARCHAR',
+        fiscal_period: 'VARCHAR', filed: 'VARCHAR', period_start: 'VARCHAR', period_end: 'VARCHAR',
+        duration_days: 'VARCHAR', frame: 'VARCHAR', unit: 'VARCHAR', value: 'VARCHAR', source: 'VARCHAR',
+        source_url: 'VARCHAR', schema_version: 'VARCHAR', evidence_id: 'VARCHAR',
+        source_payload_sha256: 'VARCHAR', collection_mode: 'VARCHAR'
+    })

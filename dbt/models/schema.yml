@@ -87,6 +87,16 @@ models:
       - name: source_url
         data_tests: [not_null]
 
+  - name: stg_earnings_ledger__verified_sec_financial_actuals
+    description: SEC Company FactsのUSD通期実績を型付けし、会社識別、提出書類、期間、取得ペイロードhashを保持する。
+    columns:
+      - name: entity_id
+        data_tests: [not_null]
+      - name: accession_number
+        data_tests: [not_null]
+      - name: evidence_id
+        data_tests: [not_null]
+
   - name: mart_capex_projects
     description: Publication-safe CapEx projects. Only primary-source-extracted rows with source identity are promoted.
     columns:
@@ -132,6 +142,18 @@ models:
           - accepted_values:
               arguments:
                 values: ["gold"]
+
+  - name: int_verified_sec_financial_actuals
+    description: 検証済みSEC財務実績を一次資料への参照付きで整形し、同一発行体・提出書類・期間の営業CFとCapExだけからFCFを導出する。
+    config:
+      meta:
+        grain: SEC報告指標 × 発行体 × 提出書類 × 会計期間
+
+  - name: mart_verified_sec_financial_actuals
+    description: 検証済みSEC通期営業利益、CapEx、同一期間の営業CFから導出したFCFの最新実績を保持する。
+    config:
+      meta:
+        grain: 発行体 × 財務指標
 
   - name: mart_company_revenue_latest
     description: Latest discrete annual and quarterly verified revenue observations per US-listed entity without mixing durations.
@@ -295,7 +317,7 @@ models:
         grain: 企業 × 評価または比較指標、業種、分類
 
   - name: mart_semiconductor_company_research_coverage
-    description: Issue #336の研究対象50社を正本の研究ユニバースから起点にし、SEC Company Factsの検証済み通期売上と一次資料台帳のCapEx案件・受注実績を左結合する。財務未収録でも企業を残し、未取得値はnullと状態で示す。SOX所属は含めない。
+    description: Issue #336の研究対象50社を正本の研究ユニバースから起点にし、SEC Company Factsの検証済み通期売上・営業利益・CapEx・FCFと一次資料台帳のCapEx案件・受注実績を左結合する。財務未収録でも企業を残し、未取得値はnullと状態で示す。SOX所属は含めない。
     config:
       meta:
         grain: Issue #336研究対象の発行体1社

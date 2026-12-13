@@ -587,6 +587,10 @@ EVENTS_PATH = LEDGER_DIR / "events.ndjson"
 SEC_COMPANYFACTS_URL = API_URLS["companyfacts"]
 SEC_COMPANYFACTS_BULK_URL = ARCHIVES["companyfacts"]
 SEC_BULK_COMPANYFACTS_DIR = ROOT / "data" / "sec_bulk" / "companyfacts" / "selected"
+SEC_COMPANY_TICKERS_URL = "https://www.sec.gov/files/company_tickers.json"
+RESEARCH_ENTITIES_PATH = ROOT / "data" / "registry" / "entities.json"
+VERIFIED_RESEARCH_FINANCIALS_PATH = LEDGER_DIR / "verified_sec_financial_actuals.ndjson"
+VERIFIED_RESEARCH_BACKFILL_MANIFEST_PATH = LEDGER_DIR / "verified_research_sec_backfill_manifest.json"
 REVENUE_TAGS = (
     "RevenueFromContractWithCustomerExcludingAssessedTax",
     "Revenues",
@@ -993,6 +997,325 @@ def verify_companyfacts(argv: list[str]) -> int:
     output.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(result, ensure_ascii=False))
     return 0 if result["status"] == "PASS" else 1
+
+
+def _sec_fact_date(value: Any) -> date | None:
+    if not isinstance(value, str):
+        return None
+    try:
+        if re.fullmatch(r"[0-9]{8}", value):
+            return datetime.strptime(value, "%Y%m%d").date()
+        week = re.fullmatch(r"([0-9]{4})-W([0-9]{2})-([1-7])", value)
+        if week:
+            return date.fromisocalendar(int(week[1]), int(week[2]), int(week[3]))
+        return date.fromisoformat(value)
+    except ValueError:
+        return None
+
+
+def _valid_research_duration(row: dict[str, Any], today: date) -> tuple[bool, str | None, int | None]:
+    start, end, filed = (_sec_fact_date(row.get(field)) for field in ("start", "end", "filed"))
+    accession = row.get("accn")
+    value = row.get("val")
+    if row.get("form") not in {"10-K", "10-Q"}:
+        return False, "unsupported_filing_form", None
+    if not isinstance(accession, str) or not accession:
+        return False, "missing_accession", None
+    if filed is None or filed > today:
+        return False, "invalid_or_future_filed_date", None
+    if start is None or end is None or end <= start or end > today:
+        return False, "invalid_or_future_period", None
+    duration = (end - start).days
+    if duration <= 0 or duration > 450:
+        return False, "duration_outside_supported_range", duration
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return False, "non_numeric_value", duration
+    return True, None, duration
+
+
+def _choose_sec_concept(facts: dict[str, Any], concepts: tuple[str, ...], today: date,
+                        annual_only: bool, preferred: str | None = None) -> tuple[str | None, list[dict[str, Any]], list[dict[str, Any]]]:
+    candidates: list[tuple[tuple[date, int, int], str, list[dict[str, Any]]]] = []
+    rejected: list[dict[str, Any]] = []
+    for priority, concept in enumerate(concepts):
+        unit_rows = facts.get(concept, {}).get("units", {}).get("USD", [])
+        eligible: list[dict[str, Any]] = []
+        for row in unit_rows if isinstance(unit_rows, list) else []:
+            valid, reason, duration = _valid_research_duration(row, today)
+            start, end = _sec_fact_date(row.get("start")), _sec_fact_date(row.get("end"))
+            if not valid:
+                rejected.append({"concept": concept, "accession_number": row.get("accn"), "reason": reason})
+                continue
+            if annual_only and (row.get("form") != "10-K" or not 300 <= int(duration or 0) <= 450):
+                continue
+            if not annual_only and row.get("form") not in {"10-K", "10-Q"}:
+                continue
+            if start is None or end is None:
+                continue
+            eligible.append(row)
+        if eligible:
+            latest = max(_sec_fact_date(row.get("end")) for row in eligible)
+            candidates.append(((latest, len(eligible), -priority), concept, eligible))
+    if not candidates:
+        return None, [], rejected
+    if preferred:
+        for _, concept, rows in candidates:
+            if concept == preferred:
+                return concept, rows, rejected
+    _, selected, rows = max(candidates, key=lambda item: item[0])
+    return selected, rows, rejected
+
+
+def extract_research_sec_company_facts(
+    entity: dict[str, Any], payload: dict[str, Any], payload_sha256: str, source_url: str,
+    *, today: date | None = None, preferred_revenue_concept: str | None = None,
+) -> tuple[dict[str, Any], list[dict[str, Any]], list[dict[str, Any]]]:
+    """Project one SEC Company Facts payload without guessing currencies or taxonomy."""
+    today = today or datetime.now(timezone.utc).date()
+    cik = int(entity["cik"])
+    if int(payload.get("cik", 0)) != cik:
+        raise ValueError(f"Company Facts CIK mismatch for {entity['ticker']}: expected {cik}")
+    us_gaap = payload.get("facts", {}).get("us-gaap")
+    if not isinstance(us_gaap, dict):
+        return ({"status": "unsupported_taxonomy", "taxonomy": sorted(payload.get("facts", {})),
+                 "revenue_source": None, "financial_row_counts": {}, "rejected_candidates": []}, [], [])
+
+    revenue_concept, revenue_rows, revenue_rejected = _choose_sec_concept(
+        us_gaap, REVENUE_TAGS, today, False, preferred=preferred_revenue_concept,
+    )
+    financial_concepts = {
+        "operating_income": ("OperatingIncomeLoss",),
+        "operating_cash_flow": (OCF_CONCEPT,),
+        "capital_expenditures": (CAPEX_CONCEPT, "PaymentsToAcquireProductiveAssets"),
+    }
+    selected_tags: dict[str, str | None] = {"revenue": revenue_concept}
+    financial_rows: list[dict[str, Any]] = []
+    rejected = list(revenue_rejected)
+    metric_rows: dict[str, list[dict[str, Any]]] = {}
+    for metric, concepts in financial_concepts.items():
+        concept, rows, invalid = _choose_sec_concept(us_gaap, concepts, today, True)
+        selected_tags[metric] = concept
+        rejected.extend(invalid)
+        metric_rows[metric] = rows
+        for raw in rows:
+            start, end, filed = (_sec_fact_date(raw.get(field)) for field in ("start", "end", "filed"))
+            duration = (end - start).days if start and end else None
+            accession = raw["accn"]
+            filing_url = sec_filing_url(cik, accession)
+            evidence_id = f"sec-companyfacts:CIK{cik:010d}:{accession}:us-gaap:{concept}:{start}:{end}"
+            financial_rows.append({
+                "schema_version": "verified-sec-financial-actual.v1",
+                "entity_id": f"US:{entity['ticker'].upper()}",
+                "company_id": entity["id"],
+                "ticker": entity["ticker"].upper(),
+                "cik": cik,
+                "metric": metric,
+                "taxonomy": "us-gaap",
+                "concept": concept,
+                "document_type": raw["form"],
+                "accession_number": accession,
+                "fiscal_year": raw.get("fy"),
+                "fiscal_period": raw.get("fp"),
+                "period_start": start.isoformat() if start else None,
+                "period_end": end.isoformat() if end else None,
+                "duration_days": duration,
+                "filed": filed.isoformat() if filed else None,
+                "unit": "USD",
+                "value": raw["val"],
+                "source": "SEC Company Facts API",
+                "source_url": source_url,
+                "filing_url": filing_url,
+                "evidence_id": evidence_id,
+                "source_payload_sha256": payload_sha256,
+                "collection_mode": "historical_companyfacts_backfill",
+            })
+
+    revenue_metric = {
+        "company_id": entity["id"], "ticker": entity["ticker"].upper(), "concept": revenue_concept,
+        "source_url": source_url,
+    }
+    return ({
+        "status": "covered" if revenue_concept and financial_rows else "partial",
+        "entity_id": f"US:{entity['ticker'].upper()}",
+        "company_id": entity["id"],
+        "ticker": entity["ticker"].upper(),
+        "cik": cik,
+        "entity_name": payload.get("entityName"),
+        "selected_tags": selected_tags,
+        "revenue_source": (revenue_metric, revenue_rows) if revenue_concept else None,
+        "financial_row_counts": {metric: len(rows) for metric, rows in metric_rows.items()},
+        "rejected_candidates": rejected,
+    }, financial_rows, rejected)
+
+
+def backfill_research_sec_actuals(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(prog="python -m src.io.get sec-research-backfill")
+    parser.add_argument("--now", help="ISO date override for deterministic validation")
+    args = parser.parse_args(argv)
+    user_agent = os.environ.get("SEC_USER_AGENT", "").strip()
+    if not user_agent:
+        raise RuntimeError("SEC_USER_AGENT is required for SEC Company Facts backfill")
+    today = date.fromisoformat(args.now) if args.now else datetime.now(timezone.utc).date()
+
+    registry = json.loads(RESEARCH_ENTITIES_PATH.read_text(encoding="utf-8"))
+    universe = next((row for row in registry.get("research_universes", [])
+                     if row.get("id") == "semiconductor-research-50"), None)
+    if not universe:
+        raise ValueError("semiconductor-research-50 universe is missing")
+    target_ids = [member.get("entity_id") for member in universe.get("members", [])
+                  if str(member.get("entity_id", "")).startswith("US:")]
+    entities = {row.get("id"): row for row in registry.get("entities", [])}
+    sources_doc = json.loads(REGISTRY_PATH.read_text(encoding="utf-8"))
+    sources_by_ticker = {
+        str(source.get("ticker", "")).upper(): source
+        for source in sources_doc.get("sources", [])
+        if source.get("adapter") == "sec_edgar" and source.get("enabled") is True
+    }
+    identity_raw = request_bytes(SEC_COMPANY_TICKERS_URL, user_agent, timeout=60)
+    identity_doc = json.loads(identity_raw.decode("utf-8"))
+    official_identities: dict[str, list[int]] = {}
+    for row in identity_doc.values():
+        if isinstance(row, dict) and row.get("ticker") and row.get("cik_str"):
+            official_identities.setdefault(str(row["ticker"]).upper(), []).append(int(row["cik_str"]))
+
+    targets: list[dict[str, Any]] = []
+    hard_issues: list[dict[str, Any]] = []
+    for entity_id in target_ids:
+        ticker = entity_id.split(":", 1)[1].upper()
+        entity = entities.get(entity_id)
+        source = sources_by_ticker.get(ticker)
+        if entity is None or source is None or not isinstance(source.get("cik"), int):
+            hard_issues.append({"ticker": ticker, "entity_id": entity_id, "code": "SEC_RESEARCH_IDENTITY_MAPPING_MISSING"})
+            continue
+        cik = int(source["cik"])
+        if official_identities.get(ticker) != [cik]:
+            hard_issues.append({
+                "ticker": ticker, "entity_id": entity_id, "cik": cik,
+                "code": "SEC_RESEARCH_TICKER_CIK_IDENTITY_MISMATCH",
+                "official_ciks": official_identities.get(ticker, []),
+            })
+            continue
+        targets.append({"id": source["id"], "ticker": ticker, "cik": cik})
+
+    from src.derive_revenue_growth import load_ndjson as load_revenue_ndjson, merge_actuals, project_actuals
+
+    revenue_path = LEDGER_DIR / "verified_revenue_actuals.ndjson"
+    existing_revenue = load_revenue_ndjson(revenue_path) if revenue_path.exists() else []
+    existing_financial = load_ndjson(VERIFIED_RESEARCH_FINANCIALS_PATH) if VERIFIED_RESEARCH_FINANCIALS_PATH.exists() else []
+    incoming_revenue: list[dict[str, Any]] = []
+    revenue_inputs: list[tuple[dict[str, Any], list[dict[str, Any]]]] = []
+    revenue_metadata: dict[str, dict[str, Any]] = {}
+    incoming_financial: list[dict[str, Any]] = []
+    company_results: list[dict[str, Any]] = []
+    revenue_preferences: dict[str, str] = {}
+    preferences_by_ticker: dict[str, list[dict[str, Any]]] = {}
+    for row in existing_revenue:
+        if row.get("metric") == "revenue" and row.get("concept") in REVENUE_TAGS:
+            preferences_by_ticker.setdefault(str(row.get("ticker", "")).upper(), []).append(row)
+    for ticker, rows in preferences_by_ticker.items():
+        selected = max(rows, key=lambda row: (row.get("filed", ""), row.get("period_end", "")))
+        revenue_preferences[ticker] = selected["concept"]
+
+    for ordinal, entity in enumerate(targets):
+        if ordinal:
+            time.sleep(MIN_REQUEST_INTERVAL_SECONDS)
+        source_url = SEC_COMPANYFACTS_URL.format(cik=entity["cik"])
+        try:
+            raw = request_bytes(source_url, user_agent, timeout=60)
+            payload = json.loads(raw.decode("utf-8"))
+            result, financial_rows, _ = extract_research_sec_company_facts(
+                entity, payload, sha256_bytes(raw), source_url, today=today,
+                preferred_revenue_concept=revenue_preferences.get(entity["ticker"]),
+            )
+        except (OSError, ValueError, urllib.error.URLError, json.JSONDecodeError) as exc:
+            hard_issues.append({"ticker": entity["ticker"], "cik": entity["cik"], "code": "SEC_COMPANYFACTS_FETCH_OR_VALIDATION_FAILED", "detail": str(exc)})
+            continue
+        revenue_source = result.pop("revenue_source")
+        revenue_rows: list[dict[str, Any]] = []
+        if revenue_source:
+            metric, raw_facts = revenue_source
+            revenue_inputs.append((metric, raw_facts))
+            revenue_metadata[entity["id"]] = {
+                "entity_id": result["entity_id"], "cik": entity["cik"],
+                "source_payload_sha256": sha256_bytes(raw),
+            }
+        incoming_financial.extend(financial_rows)
+        result["revenue_actual_rows"] = len(revenue_rows)
+        result["source_url"] = source_url
+        result["source_payload_sha256"] = sha256_bytes(raw)
+        result["identity_source"] = SEC_COMPANY_TICKERS_URL
+        result["identity_verified"] = True
+        company_results.append(result)
+
+    if revenue_inputs:
+        incoming_revenue = project_actuals(revenue_inputs)
+        for row in incoming_revenue:
+            source_meta = revenue_metadata.get(row["company_id"])
+            if source_meta is None:
+                raise ValueError(f"Revenue projection lost source identity for {row['company_id']}")
+            row["entity_id"] = source_meta["entity_id"]
+            row["evidence_id"] = f"sec-companyfacts:CIK{source_meta['cik']:010d}:{row['accession_number']}:us-gaap:{row['concept']}:{row['period_start']}:{row['period_end']}"
+            row["source_payload_sha256"] = source_meta["source_payload_sha256"]
+            row["collection_mode"] = "historical_companyfacts_backfill"
+        by_company = {entity["id"]: 0 for entity in targets}
+        for row in incoming_revenue:
+            by_company[row["company_id"]] = by_company.get(row["company_id"], 0) + 1
+        for company in company_results:
+            company["revenue_actual_rows"] = by_company.get(company["company_id"], 0)
+            company["status"] = "covered" if company["revenue_actual_rows"] > 0 else "partial"
+
+    merged_revenue, revenue_conflicts = merge_actuals(existing_revenue, incoming_revenue)
+    financial_by_key: dict[tuple[Any, ...], dict[str, Any]] = {}
+    financial_conflicts: list[dict[str, Any]] = []
+    for row in [*existing_financial, *incoming_financial]:
+        key = (row.get("entity_id"), row.get("metric"), row.get("concept"), row.get("accession_number"),
+               row.get("period_start"), row.get("period_end"), row.get("unit"))
+        previous = financial_by_key.get(key)
+        if any(value in (None, "") for value in key):
+            financial_conflicts.append({"code": "FINANCIAL_ACTUAL_MISSING_MERGE_KEY", "entity_id": row.get("entity_id")})
+        elif previous is not None and previous.get("value") != row.get("value"):
+            financial_conflicts.append({"code": "FINANCIAL_ACTUAL_CONFLICTING_VALUES", "entity_id": row.get("entity_id"), "metric": row.get("metric"), "accession_number": row.get("accession_number"), "period_end": row.get("period_end")})
+        else:
+            financial_by_key.setdefault(key, row)
+    if revenue_conflicts or financial_conflicts:
+        raise RuntimeError("SEC Company Facts backfill conflicts; no files were written: " + json.dumps(revenue_conflicts + financial_conflicts, ensure_ascii=False))
+
+    merged_financial = sorted(financial_by_key.values(), key=lambda row: (
+        row.get("entity_id", ""), row.get("metric", ""), row.get("period_end", ""), row.get("accession_number", ""),
+    ))
+    revenue_path.write_text("".join(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n" for row in merged_revenue), encoding="utf-8")
+    VERIFIED_RESEARCH_FINANCIALS_PATH.write_text("".join(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n" for row in merged_financial), encoding="utf-8")
+    issues = [*hard_issues,
+              *[{"ticker": company["ticker"], "code": "NO_SUPPORTED_US_GAAP_REVENUE_FACTS"}
+                for company in company_results if not company["revenue_actual_rows"]]]
+    covered_count = sum(row["revenue_actual_rows"] > 0 for row in company_results)
+    all_targets_covered = (len(targets) == len(target_ids) == covered_count and not issues)
+    manifest = {
+        "schema_version": "verified-research-sec-backfill.v1",
+        "run_at": utc_now(),
+        "identity_source": SEC_COMPANY_TICKERS_URL,
+        "identity_payload_sha256": sha256_bytes(identity_raw),
+        "collection_policy": "Historical 10-K/10-Q SEC Company Facts rows are retained as historical backfill with filing date and accession; only USD us-gaap facts are normalized; unsupported taxonomy, concepts, periods, and ambiguous values remain pending or rejected.",
+        "target_issuer_count": len(target_ids),
+        "identity_verified_count": len(targets),
+        "revenue_covered_count": covered_count,
+        "revenue_actual_rows_added": len(merged_revenue) - len(existing_revenue),
+        "financial_actual_rows_added": len(merged_financial) - len(existing_financial),
+        "financial_metrics": {metric: sum(row.get("metric") == metric for row in incoming_financial) for metric in ("operating_income", "operating_cash_flow", "capital_expenditures")},
+        "companies": company_results,
+        "issues": issues,
+        "status": "PASS" if all_targets_covered else "PARTIAL" if covered_count else "FAIL",
+    }
+    VERIFIED_RESEARCH_BACKFILL_MANIFEST_PATH.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    revenue_manifest_path = LEDGER_DIR / "verified_revenue_actuals_manifest.json"
+    revenue_manifest = json.loads(revenue_manifest_path.read_text(encoding="utf-8")) if revenue_manifest_path.exists() else {}
+    backfills = revenue_manifest.get("backfill_sources", [])
+    backfills = [entry for entry in backfills if entry.get("mode") != "historical_companyfacts_backfill"]
+    backfills.append({"mode": "historical_companyfacts_backfill", "manifest": VERIFIED_RESEARCH_BACKFILL_MANIFEST_PATH.relative_to(ROOT).as_posix(), "actuals_added": manifest["revenue_actual_rows_added"], "verified_at": manifest["run_at"]})
+    revenue_manifest.update({"run_at": manifest["run_at"], "actuals_total": len(merged_revenue), "backfill_sources": backfills, "status": "PASS"})
+    revenue_manifest_path.write_text(json.dumps(revenue_manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps({key: manifest[key] for key in ("target_issuer_count", "identity_verified_count", "revenue_covered_count", "revenue_actual_rows_added", "financial_actual_rows_added", "financial_metrics", "status")}, ensure_ascii=False))
+    return 1 if not covered_count else 0
 
 
 
@@ -1713,6 +2036,7 @@ def main() -> int | None:
     commands = {
         "sec-archive": acquire_archive,
         "sec-ai-infrastructure": acquire_ai_infrastructure,
+        "sec-research-backfill": backfill_research_sec_actuals,
         "sec-verify": verify_companyfacts,
         "earnings-ledger": acquire_earnings_ledger,
         "earnings-evidence": acquire_earnings_evidence,

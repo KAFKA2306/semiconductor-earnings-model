@@ -290,13 +290,49 @@ def build_comparison(resilience: Path, profit: Path, benchmark: Path) -> dict[st
     with TemporaryDirectory(prefix="semiconductor-research-") as temp:
         work = Path(temp)
         output = work / "comparison.json"
-        run_dbt(work, "run", "--select", "mart_semiconductor_research_comparison", "--vars", json.dumps({
+        issue336_output = work / "issue-336.json"
+        run_dbt(work, "run", "--select", "mart_semiconductor_research_comparison",
+            "+mart_semiconductor_issue336_export", "--vars", json.dumps({
             "semiconductor_research_resilience": str(resilience.resolve()),
             "semiconductor_research_profit": str(profit.resolve()),
             "semiconductor_research_benchmark": str(benchmark.resolve()),
             "semiconductor_research_export": str(output),
+            "semiconductor_issue336_export": str(issue336_output),
         }))
         result, = json.loads(output.read_text(encoding="utf-8"))
+        exported_rows = json.loads(issue336_output.read_text(encoding="utf-8"))
+    issue336: dict[str, list[dict[str, Any]]] = {
+        "company_research_coverage": [], "product_demand_inputs": [],
+        "scenarios_2031": [], "value_chain_stage_coverage": [],
+    }
+    kind_to_key = {
+        "company_research_coverage": "company_research_coverage",
+        "product_demand_inputs": "product_demand_inputs",
+        "scenarios_2031": "scenarios_2031",
+        "value_chain_stage_coverage": "value_chain_stage_coverage",
+    }
+    for row in exported_rows:
+        kind = row.get("kind")
+        record = row.get("record")
+        if kind not in kind_to_key or record is None:
+            raise ValueError(f"Unexpected Issue #336 dbt export row: {kind!r}")
+        issue336[kind_to_key[kind]].append(json.loads(record) if isinstance(record, str) else record)
+    issue336["company_research_coverage"].sort(key=lambda row: row["scope_ordinal"])
+    issue336["product_demand_inputs"].sort(key=lambda row: row["scope_ordinal"])
+    issue336["scenarios_2031"].sort(key=lambda row: (row["scope_ordinal"], row["scenario"]))
+    issue336["value_chain_stage_coverage"].sort(key=lambda row: row["value_chain_stage"])
+    issue336_payload = {
+        "schema_version": "semiconductor-issue-336-research.v1",
+        **issue336,
+    }
+    issue336["content_hash"] = content_hash(issue336_payload)
+    result["issue_336"] = issue336
+    result["summary"].update({
+        "issue_336_company_coverage_count": len(issue336["company_research_coverage"]),
+        "issue_336_product_demand_input_count": len(issue336["product_demand_inputs"]),
+        "issue_336_2031_scenario_count": len(issue336["scenarios_2031"]),
+        "issue_336_value_chain_stage_count": len(issue336["value_chain_stage_coverage"]),
+    })
     return result
 
 

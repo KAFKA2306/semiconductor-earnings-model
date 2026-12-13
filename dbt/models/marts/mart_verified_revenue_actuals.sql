@@ -18,6 +18,9 @@ select
     value,
     source,
     source_url,
+    evidence_id,
+    source_payload_sha256,
+    collection_mode,
     schema_version,
     'gold' as data_layer,
     'gold' as publication_tier

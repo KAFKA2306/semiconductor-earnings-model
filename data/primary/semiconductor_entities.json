@@ -20,6 +20,7 @@
     {"id": "applied-materials", "name": "Applied Materials", "ticker": "AMAT", "cik": "6951", "role": "semiconductor-equipment", "revenue_tag": "RevenueFromContractWithCustomerExcludingAssessedTax", "operating_income_tag": "OperatingIncomeLoss"},
     {"id": "lam-research", "name": "Lam Research", "ticker": "LRCX", "cik": "707549", "role": "semiconductor-equipment", "revenue_tag": "RevenueFromContractWithCustomerExcludingAssessedTax", "operating_income_tag": "OperatingIncomeLoss"},
     {"id": "kla", "name": "KLA", "ticker": "KLAC", "cik": "319201", "role": "semiconductor-equipment", "revenue_tag": "RevenueFromContractWithCustomerExcludingAssessedTax", "operating_income_tag": "OperatingIncomeLoss"},
-    {"id": "analog-devices", "name": "Analog Devices", "ticker": "ADI", "cik": "6281", "role": "semiconductor", "revenue_tag": "RevenueFromContractWithCustomerExcludingAssessedTax", "operating_income_tag": "OperatingIncomeLoss"}
+    {"id": "analog-devices", "name": "Analog Devices", "ticker": "ADI", "cik": "6281", "role": "semiconductor", "revenue_tag": "RevenueFromContractWithCustomerExcludingAssessedTax", "operating_income_tag": "OperatingIncomeLoss"},
+    {"id": "teradyne", "name": "Teradyne, Inc.", "ticker": "TER", "cik": "97210", "role": "semiconductor-equipment", "revenue_tag": "Revenues", "operating_income_tag": "OperatingIncomeLoss"}
   ]
 }
