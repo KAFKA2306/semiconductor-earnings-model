@@ -148,6 +148,8 @@ combined as (
     from market_latest where scope = 'investment_index_valuation' group by entity
 ), funds as (
     select entity as fund_id, max(value) filter (where metric = 'management_fee_bps') as fee_bps,
+        max(value) filter (where metric = 'estimated_effective_management_fee_bps') as estimated_effective_fee_bps,
+        max(value) filter (where metric = 'distribution_decision_frequency') as distribution_decisions_per_year,
         max(value) filter (where metric = 'nisa_growth_issuer_eligible') as issuer_nisa_growth_eligible,
         string_agg(distinct source_url, ' | ' order by source_url) as fund_source_urls
     from market_latest where scope = 'investment_fund_terms' group by entity
@@ -156,7 +158,10 @@ combined as (
         ('NDX','nissay_nasdaq100',18.0,20.0,60.0,'AI development and monetization'),
         ('SOX','nissay_sox',22.0,20.0,25.0,'AI compute supply'),
         ('ACWI','emaxis_slim_acwi',10.0,15.0,15.0,'Global economy including physical applications'),
-        ('SPX',null,12.0,18.0,0.0,'Broad US economy; comparison only'),
+        ('SPX','emaxis_slim_sp500',12.0,18.0,0.0,'Broad US economy; comparison only'),
+        ('TOPIX','emaxis_slim_topix',null,null,null,'Broad Japanese equity; no calibrated forecast'),
+        ('NIKKEI_HIGH_DIVIDEND_50','tracers_nikkei_high_dividend_50',null,null,null,'Japanese high-dividend equity; no calibrated forecast'),
+        ('FTSE_US_HIGH_DIVIDEND_YIELD','rakuten_vym',null,null,null,'US high-dividend equity; no calibrated forecast'),
         ('RUT',null,null,null,null,'US small companies'),
         ('ACWI_EX_US',null,null,null,null,'Global ex-US diversification'),
         ('EM_IMI',null,null,null,null,'Emerging markets'),
@@ -173,7 +178,8 @@ combined as (
 ), comparison as (
     select c.*, m.forward_pe, m.valuation_date, m.valuation_source_url,
         m.forward_pe_10y_average, m.forward_pe_5y_average, m.quarterly_eps_yoy_pct, m.eps_period_end,
-        m.dividend_yield_pct, f.fee_bps, f.issuer_nisa_growth_eligible, f.fund_source_urls,
+        m.dividend_yield_pct, f.fee_bps, f.estimated_effective_fee_bps, f.distribution_decisions_per_year,
+        f.issuer_nisa_growth_eligible, f.fund_source_urls,
         5 as years,
         pow(1 + c.illustrative_eps_cagr_pct / 100.0, 5) * c.illustrative_terminal_pe / nullif(m.forward_pe, 0)
             as illustrative_gross_price_multiple,
