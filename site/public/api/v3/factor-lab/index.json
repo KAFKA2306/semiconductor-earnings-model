@@ -6283,7 +6283,7 @@
   },
   "market_data": {
     "raw_persisted": false,
-    "raw_sha256": "8188b57649d35f583ee29859f5bc4877c54d782599630c99e90739defe26e9f5",
+    "raw_sha256": "57e7f3480e37ee09e1b86fc64f2c5d946dde873c95349358b74325d49e11cbc8",
     "source": "Yahoo Finance via yfinance",
     "symbols": {
       "alphabet": "GOOGL",
@@ -6310,6 +6310,7 @@
       "sandisk": "SNDK",
       "sk-hynix": "000660.KS",
       "spacex": "SPCX",
+      "teradyne": "TER",
       "texas-instruments": "TXN"
     }
   },
