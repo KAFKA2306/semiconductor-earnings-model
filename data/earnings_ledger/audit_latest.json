@@ -1,6 +1,6 @@
 {
   "schema_version": "earnings-ledger-audit.v1",
-  "run_at": "2026-12-13T00:36:14.375024Z",
+  "run_at": "2026-12-13T04:48:09.214618Z",
   "accepted_events_total": 39,
   "rejected_events_total": 864,
   "source_status": [
@@ -84,6 +84,138 @@
     },
     {
       "source_id": "cadence",
+      "status": "success",
+      "accepted": 0,
+      "rejected": 0
+    },
+    {
+      "source_id": "analog-devices",
+      "status": "success",
+      "accepted": 0,
+      "rejected": 0
+    },
+    {
+      "source_id": "astera-labs",
+      "status": "success",
+      "accepted": 0,
+      "rejected": 0
+    },
+    {
+      "source_id": "amkor",
+      "status": "success",
+      "accepted": 0,
+      "rejected": 0
+    },
+    {
+      "source_id": "coherent",
+      "status": "success",
+      "accepted": 0,
+      "rejected": 0
+    },
+    {
+      "source_id": "credo",
+      "status": "success",
+      "accepted": 0,
+      "rejected": 0
+    },
+    {
+      "source_id": "entegris",
+      "status": "success",
+      "accepted": 0,
+      "rejected": 0
+    },
+    {
+      "source_id": "globalfoundries",
+      "status": "success",
+      "accepted": 0,
+      "rejected": 0
+    },
+    {
+      "source_id": "intel",
+      "status": "success",
+      "accepted": 0,
+      "rejected": 0
+    },
+    {
+      "source_id": "lattice",
+      "status": "success",
+      "accepted": 0,
+      "rejected": 0
+    },
+    {
+      "source_id": "microchip",
+      "status": "success",
+      "accepted": 0,
+      "rejected": 0
+    },
+    {
+      "source_id": "monolithic-power",
+      "status": "success",
+      "accepted": 0,
+      "rejected": 0
+    },
+    {
+      "source_id": "marvell",
+      "status": "success",
+      "accepted": 0,
+      "rejected": 0
+    },
+    {
+      "source_id": "macom",
+      "status": "success",
+      "accepted": 0,
+      "rejected": 0
+    },
+    {
+      "source_id": "nxp",
+      "status": "success",
+      "accepted": 0,
+      "rejected": 0
+    },
+    {
+      "source_id": "onsemi",
+      "status": "success",
+      "accepted": 0,
+      "rejected": 0
+    },
+    {
+      "source_id": "qnity",
+      "status": "success",
+      "accepted": 0,
+      "rejected": 0
+    },
+    {
+      "source_id": "qualcomm",
+      "status": "success",
+      "accepted": 0,
+      "rejected": 0
+    },
+    {
+      "source_id": "sitime",
+      "status": "success",
+      "accepted": 0,
+      "rejected": 0
+    },
+    {
+      "source_id": "sandisk",
+      "status": "success",
+      "accepted": 0,
+      "rejected": 0
+    },
+    {
+      "source_id": "teradyne",
+      "status": "success",
+      "accepted": 0,
+      "rejected": 0
+    },
+    {
+      "source_id": "tower-semiconductor",
+      "status": "success",
+      "accepted": 0,
+      "rejected": 0
+    },
+    {
+      "source_id": "texas-instruments",
       "status": "success",
       "accepted": 0,
       "rejected": 0
