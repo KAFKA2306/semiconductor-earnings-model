@@ -20,6 +20,7 @@ with expected as (
     from {{ ref('stg_earnings_ledger__statement_facts') }}
     where nullif(trim(entity_id), '') is not null
       and comparison_basis is null
+      and disclosure_status is distinct from 'not_disclosed'
       and statement in ('PL', 'CF')
       and "end" = current_end
       and nullif(trim(source_url), '') is not null
@@ -181,9 +182,10 @@ with expected as (
         left join expected_financial capex on capex.entity_id = coverage.entity_id and capex.metric = 'capital_expenditures'
         left join expected_financial fcf on fcf.entity_id = coverage.entity_id and fcf.metric = 'free_cash_flow'
         where coverage.annual_operating_income is distinct from oi.value
-           or coverage.annual_operating_income_period_end is distinct from oi.period_end
-           or coverage.annual_operating_income_as_of_date is distinct from oi.filed_date
-           or coverage.annual_operating_income_source_url is distinct from oi.source_url
+           or (coverage.annual_operating_income_status <> 'not_disclosed' and
+                (coverage.annual_operating_income_period_end is distinct from oi.period_end
+                 or coverage.annual_operating_income_as_of_date is distinct from oi.filed_date
+                 or coverage.annual_operating_income_source_url is distinct from oi.source_url))
            or coverage.annual_capex is distinct from capex.value
            or coverage.annual_capex_period_end is distinct from capex.period_end
            or coverage.annual_capex_as_of_date is distinct from capex.filed_date
@@ -193,6 +195,25 @@ with expected as (
             or coverage.annual_fcf_as_of_date is distinct from fcf.filed_date
             or coverage.annual_fcf_source_url is distinct from fcf.source_url
      )
+    union all
+    select 'operating_income_non_disclosure_requires_same_period_primary_evidence'
+    where exists (
+        select 1 from actual a
+        where a.annual_operating_income_status = 'not_disclosed'
+          and (a.annual_operating_income is not null
+            or a.annual_operating_income_unit is not null
+            or a.annual_operating_income_period_end is distinct from a.period_end
+            or not exists (
+                select 1 from {{ ref('stg_earnings_ledger__statement_facts') }} s
+                where s.entity_id = a.entity_id and s.disclosure_status = 'not_disclosed'
+                  and s.statement = 'PL' and s.concept = 'operating_income' and s.value is null
+                  and s."end"::date = a.period_end and s.assurance = '監査済み'
+                  and s.source_date::date = a.annual_operating_income_as_of_date
+                  and s.source_url = a.annual_operating_income_source_url
+                  and s.update_url = a.annual_operating_income_filing_url
+                  and s.source_sha256 = a.annual_operating_income_source_payload_sha256
+            ))
+    )
     union all
     select 'capex_coverage_must_match_primary_project_mart'
     where exists (

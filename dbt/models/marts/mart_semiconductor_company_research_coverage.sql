@@ -50,6 +50,7 @@ with registry as (
     from {{ ref('stg_earnings_ledger__statement_facts') }}
     where nullif(trim(entity_id), '') is not null
       and comparison_basis is null
+      and disclosure_status is distinct from 'not_disclosed'
       and statement in ('PL', 'CF')
       and "end" = current_end
       and nullif(trim(source_url), '') is not null
@@ -102,6 +103,18 @@ with registry as (
     left join ir_annual ir using (entity_id)
 ), latest_financials as (
     select * from {{ ref('mart_verified_sec_financial_actuals') }}
+), operating_income_non_disclosure as (
+    select entity_id, "end"::date as period_end, source_date::date as filed_date,
+        source_id, source_url, source_sha256, update_url as filing_url
+    from {{ ref('stg_earnings_ledger__statement_facts') }}
+    where disclosure_status = 'not_disclosed'
+      and assurance = '監査済み' and statement = 'PL' and concept = 'operating_income'
+      and value is null and "end" = current_end
+      and date_diff('day',start::date,"end"::date) between 330 and 400
+      and source_date::date >= "end"::date
+      and regexp_full_match(source_sha256, '[a-f0-9]{64}')
+      and source_url like 'https://%' and update_url like 'https://%'
+    qualify row_number() over (partition by entity_id, "end" order by source_date desc, source_id desc) = 1
 ), financials_by_entity as (
     select
         scope.entity_id,
@@ -222,18 +235,19 @@ select
         else 'non_sec_primary_pending' end as annual_revenue_status,
     financials.annual_operating_income,
     case when financials.annual_operating_income is not null then 'covered'
+        when oi_absence.entity_id is not null then 'not_disclosed'
         when starts_with(scope.entity_id, 'US:') then 'sec_primary_pending'
         else 'non_sec_primary_pending' end as annual_operating_income_status,
-    financials.annual_operating_income_period_end,
-    financials.annual_operating_income_as_of_date,
+    coalesce(financials.annual_operating_income_period_end, oi_absence.period_end) as annual_operating_income_period_end,
+    coalesce(financials.annual_operating_income_as_of_date, oi_absence.filed_date) as annual_operating_income_as_of_date,
     financials.annual_operating_income_unit,
     financials.annual_operating_income_unit as annual_operating_income_currency,
-    financials.annual_operating_income_source_url,
-    financials.annual_operating_income_filing_url,
-    financials.annual_operating_income_accession,
+    coalesce(financials.annual_operating_income_source_url, oi_absence.source_url) as annual_operating_income_source_url,
+    coalesce(financials.annual_operating_income_filing_url, oi_absence.filing_url) as annual_operating_income_filing_url,
+    coalesce(financials.annual_operating_income_accession, oi_absence.source_id) as annual_operating_income_accession,
     financials.annual_operating_income_concept,
     financials.annual_operating_income_evidence_id,
-    financials.annual_operating_income_source_payload_sha256,
+    coalesce(financials.annual_operating_income_source_payload_sha256, oi_absence.source_sha256) as annual_operating_income_source_payload_sha256,
     financials.annual_capex,
     case when financials.annual_capex is not null then 'covered'
         when starts_with(scope.entity_id, 'US:') then 'sec_primary_pending'
@@ -281,7 +295,8 @@ select
             || case when financials.annual_operating_income is not null and financials.annual_capex is not null and financials.annual_fcf is not null
                     then 'revenue, operating income, CapEx, and FCF covered.'
                     else 'partial financial statement coverage (' || concat_ws(', ',
-                        case when financials.annual_operating_income is null then 'OI pending/undisclosed' end,
+                        case when oi_absence.entity_id is not null then 'operating income not presented in the annual filing'
+                            when financials.annual_operating_income is null then 'OI pending/undisclosed' end,
                         case when financials.annual_capex is null then 'CapEx pending/undisclosed' end,
                         case when financials.annual_fcf is null then 'FCF pending' end) || ').' end
          when revenue.latest_annual_revenue is not null then
@@ -296,5 +311,7 @@ from scope
 join entities entity on entity.record->>'id' = scope.entity_id
 left join latest_revenue revenue on revenue.entity_id = scope.entity_id
 left join financials_by_entity financials on financials.entity_id = scope.entity_id
+left join operating_income_non_disclosure oi_absence on oi_absence.entity_id = scope.entity_id
+    and oi_absence.period_end = revenue.period_end and financials.annual_operating_income is null
 left join capex_coverage capex on capex.entity_id = scope.entity_id
 left join order_coverage orders on orders.entity_id = scope.entity_id

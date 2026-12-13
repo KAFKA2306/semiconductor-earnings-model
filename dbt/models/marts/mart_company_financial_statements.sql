@@ -6,6 +6,7 @@
 
 with raw as (
     select * from {{ ref('stg_earnings_ledger__statement_facts') }}
+    where disclosure_status is distinct from 'not_disclosed'
 ), rollup_components(target_concept, source_concept) as (
     values
     ('operating_expenses', 'research_and_development'),
