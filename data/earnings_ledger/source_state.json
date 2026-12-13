@@ -1,6 +1,6 @@
 {
   "schema_version": "earnings-source-state.v1",
-  "generated_from_run_at": "2026-12-13T00:36:14.375024Z",
+  "generated_from_run_at": "2026-12-13T04:48:09.214618Z",
   "sources": [
     {
       "source_id": "nvidia",
@@ -127,6 +127,204 @@
       "last_seen_id": "3394ccb07724628a24819a48",
       "last_seen_published_at": "2026-12-10T22:44:35Z",
       "last_seen_disposition": "rejected"
+    },
+    {
+      "source_id": "analog-devices",
+      "adapter": "sec_edgar",
+      "enabled": true,
+      "collection_status": "success",
+      "last_seen_id": null,
+      "last_seen_published_at": null,
+      "last_seen_disposition": null
+    },
+    {
+      "source_id": "astera-labs",
+      "adapter": "sec_edgar",
+      "enabled": true,
+      "collection_status": "success",
+      "last_seen_id": null,
+      "last_seen_published_at": null,
+      "last_seen_disposition": null
+    },
+    {
+      "source_id": "amkor",
+      "adapter": "sec_edgar",
+      "enabled": true,
+      "collection_status": "success",
+      "last_seen_id": null,
+      "last_seen_published_at": null,
+      "last_seen_disposition": null
+    },
+    {
+      "source_id": "coherent",
+      "adapter": "sec_edgar",
+      "enabled": true,
+      "collection_status": "success",
+      "last_seen_id": null,
+      "last_seen_published_at": null,
+      "last_seen_disposition": null
+    },
+    {
+      "source_id": "credo",
+      "adapter": "sec_edgar",
+      "enabled": true,
+      "collection_status": "success",
+      "last_seen_id": null,
+      "last_seen_published_at": null,
+      "last_seen_disposition": null
+    },
+    {
+      "source_id": "entegris",
+      "adapter": "sec_edgar",
+      "enabled": true,
+      "collection_status": "success",
+      "last_seen_id": null,
+      "last_seen_published_at": null,
+      "last_seen_disposition": null
+    },
+    {
+      "source_id": "globalfoundries",
+      "adapter": "sec_edgar",
+      "enabled": true,
+      "collection_status": "success",
+      "last_seen_id": null,
+      "last_seen_published_at": null,
+      "last_seen_disposition": null
+    },
+    {
+      "source_id": "intel",
+      "adapter": "sec_edgar",
+      "enabled": true,
+      "collection_status": "success",
+      "last_seen_id": null,
+      "last_seen_published_at": null,
+      "last_seen_disposition": null
+    },
+    {
+      "source_id": "lattice",
+      "adapter": "sec_edgar",
+      "enabled": true,
+      "collection_status": "success",
+      "last_seen_id": null,
+      "last_seen_published_at": null,
+      "last_seen_disposition": null
+    },
+    {
+      "source_id": "microchip",
+      "adapter": "sec_edgar",
+      "enabled": true,
+      "collection_status": "success",
+      "last_seen_id": null,
+      "last_seen_published_at": null,
+      "last_seen_disposition": null
+    },
+    {
+      "source_id": "monolithic-power",
+      "adapter": "sec_edgar",
+      "enabled": true,
+      "collection_status": "success",
+      "last_seen_id": null,
+      "last_seen_published_at": null,
+      "last_seen_disposition": null
+    },
+    {
+      "source_id": "marvell",
+      "adapter": "sec_edgar",
+      "enabled": true,
+      "collection_status": "success",
+      "last_seen_id": null,
+      "last_seen_published_at": null,
+      "last_seen_disposition": null
+    },
+    {
+      "source_id": "macom",
+      "adapter": "sec_edgar",
+      "enabled": true,
+      "collection_status": "success",
+      "last_seen_id": null,
+      "last_seen_published_at": null,
+      "last_seen_disposition": null
+    },
+    {
+      "source_id": "nxp",
+      "adapter": "sec_edgar",
+      "enabled": true,
+      "collection_status": "success",
+      "last_seen_id": null,
+      "last_seen_published_at": null,
+      "last_seen_disposition": null
+    },
+    {
+      "source_id": "onsemi",
+      "adapter": "sec_edgar",
+      "enabled": true,
+      "collection_status": "success",
+      "last_seen_id": null,
+      "last_seen_published_at": null,
+      "last_seen_disposition": null
+    },
+    {
+      "source_id": "qnity",
+      "adapter": "sec_edgar",
+      "enabled": true,
+      "collection_status": "success",
+      "last_seen_id": null,
+      "last_seen_published_at": null,
+      "last_seen_disposition": null
+    },
+    {
+      "source_id": "qualcomm",
+      "adapter": "sec_edgar",
+      "enabled": true,
+      "collection_status": "success",
+      "last_seen_id": null,
+      "last_seen_published_at": null,
+      "last_seen_disposition": null
+    },
+    {
+      "source_id": "sitime",
+      "adapter": "sec_edgar",
+      "enabled": true,
+      "collection_status": "success",
+      "last_seen_id": null,
+      "last_seen_published_at": null,
+      "last_seen_disposition": null
+    },
+    {
+      "source_id": "sandisk",
+      "adapter": "sec_edgar",
+      "enabled": true,
+      "collection_status": "success",
+      "last_seen_id": null,
+      "last_seen_published_at": null,
+      "last_seen_disposition": null
+    },
+    {
+      "source_id": "teradyne",
+      "adapter": "sec_edgar",
+      "enabled": true,
+      "collection_status": "success",
+      "last_seen_id": null,
+      "last_seen_published_at": null,
+      "last_seen_disposition": null
+    },
+    {
+      "source_id": "tower-semiconductor",
+      "adapter": "sec_edgar",
+      "enabled": true,
+      "collection_status": "success",
+      "last_seen_id": null,
+      "last_seen_published_at": null,
+      "last_seen_disposition": null
+    },
+    {
+      "source_id": "texas-instruments",
+      "adapter": "sec_edgar",
+      "enabled": true,
+      "collection_status": "success",
+      "last_seen_id": null,
+      "last_seen_published_at": null,
+      "last_seen_disposition": null
     },
     {
       "source_id": "microsoft",
