@@ -55,11 +55,11 @@ with raw as (
     ('PL', 7, 'net_income', '純利益', 'profit', 1),
     ('BS', 1, 'assets', '資産合計', 'assets', 1),
     ('BS', 2, 'receivables', '&emsp;うち売掛金（純額）', 'detail', 1),
-    ('BS', 2, 'net_property_equipment', '&emsp;うち有形固定資産（純額）', 'detail', 1),
-    ('BS', 3, 'liabilities', '負債合計', 'liabilities', 1),
-    ('BS', 4, 'long_term_debt', '&emsp;うち長期借入債務', 'detail', 1),
-    ('BS', 4, 'customer_contract_liabilities_noncurrent', '&emsp;うち長期の顧客契約負債', 'detail', 1),
-    ('BS', 5, 'equity', '株主資本', 'equity', 1),
+    ('BS', 3, 'net_property_equipment', '&emsp;うち有形固定資産（純額）', 'detail', 1),
+    ('BS', 4, 'liabilities', '負債合計', 'liabilities', 1),
+    ('BS', 5, 'long_term_debt', '&emsp;うち長期借入債務', 'detail', 1),
+    ('BS', 6, 'customer_contract_liabilities_noncurrent', '&emsp;うち長期の顧客契約負債', 'detail', 1),
+    ('BS', 7, 'equity', '株主資本', 'equity', 1),
     ('CF', 1, 'opening_cash', '期首現金及び現金同等物', 'opening', 1),
     ('CF', 2, 'operating_cf', '営業CF', 'operating', 1),
     ('CF', 3, 'investing_cf', '投資CF', 'investing', 1),
@@ -68,11 +68,14 @@ with raw as (
     ('CF', 5, 'financing_cf', '財務CF', 'financing', 1),
     ('CF', 6, 'stock_repurchases', '&emsp;うち自社株買い', 'detail', 1),
     ('CF', 7, 'fx_cash_effect', '為替換算の影響', 'other', 1),
-    ('CF', 8, 'closing_cash', '期末現金及び現金同等物', 'closing', 1)
+    ('CF', 8, 'cash_consolidation_scope_effect', '新規連結による現金の増加', 'other', 1),
+    ('CF', 9, 'closing_cash', '期末現金及び現金同等物', 'closing', 1)
 ), paired as (
     select f.company_id, f.company_name, f.fiscal_period, f.current_end,
         f.currency, f.accounting_standard, f.scope, f.source_form, f.assurance, f.source_id, f.source_date,
-        f.source_url, f.update_url, f.update_note, m.statement, m.ord, m.concept, m.label, m.role, f.cash_scope,
+        f.source_url, f.update_url, f.update_note, m.statement, m.ord, m.concept,
+        case when m.concept = 'equity' and f.accounting_standard = 'J-GAAP'
+            then '純資産合計' else m.label end as label, m.role, f.cash_scope,
         bool_or(f.is_derived) as is_derived,
         max(concat_ws('〜', cast(f.start as varchar), cast(f.end as varchar))) filter (where f.end = f.current_end) as current_label,
         max(concat_ws('〜', cast(f.start as varchar), cast(f.end as varchar))) filter (where f.end <> f.current_end) as prior_label,
