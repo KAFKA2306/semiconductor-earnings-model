@@ -4,11 +4,12 @@ import ResearchQuestions from './ResearchQuestions.astro';
 import EarningsLayout from './EarningsLayout.astro';
 import fs from 'node:fs';
 import path from 'node:path';
-import { earningsApi, formatUsdMillions, readEarningsIndex } from '../lib/earnings-pages.ts';
+import { annualOnlyEarnings, earningsApi, formatUsdMillions, readEarningsIndex } from '../lib/earnings-pages.ts';
 
 const { previousView, decisionFirst = false } = Astro.props;
 const base = import.meta.env.BASE_URL;
 const { entries, generated_at: generatedAt, projection } = readEarningsIndex();
+const annual = annualOnlyEarnings(entries.map(({ company }) => company.id));
 const snapshotDate = new Intl.DateTimeFormat('ja-JP', {
   dateStyle: 'medium',
   timeZone: 'Asia/Tokyo',
@@ -125,6 +126,10 @@ const analysis = [
         <p class="empty-search muted" hidden role="status">一致する企業がありません。</p>
       </div>
       <p class="table-note muted">収録対象は10-Qで同じ期間の2指標を確認できた四半期です。年次報告書（10-K）のみで確認できる期間は対象外です。<a href={base + earningsApi}>元データ（JSON）</a></p>
+      {annual.length > 0 && <section aria-labelledby="annual-earnings-heading">
+        <h3 id="annual-earnings-heading">通期の財務3表</h3>
+        <ul>{annual.map(company => <li><a href={base + 'earnings/' + company.id + '/'}>{company.name}</a> · {company.period}（{company.end}）</li>)}</ul>
+      </section>}
     </section>
     <aside class="analysis" aria-labelledby="analysis-heading">
       <h2 id="analysis-heading">詳しく調べる</h2>

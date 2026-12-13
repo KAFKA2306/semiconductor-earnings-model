@@ -142,7 +142,7 @@ with expected as (
         where (annual_operating_income_status = 'covered' and
               (annual_operating_income is null or annual_operating_income_period_end is null
                 or annual_operating_income_as_of_date is null
-                or annual_operating_income_unit not in ('USD', 'EUR', 'TWD', 'JPY')
+                or annual_operating_income_unit not in ('USD', 'EUR', 'TWD', 'JPY', 'KRW')
                 or annual_operating_income_currency is distinct from annual_operating_income_unit
                 or annual_operating_income_source_url is null or annual_operating_income_source_url not like 'https://%'
                 or annual_operating_income_filing_url is null or annual_operating_income_filing_url not like 'https://%'
@@ -151,7 +151,7 @@ with expected as (
                 or length(annual_operating_income_source_payload_sha256) <> 64))
            or (annual_capex_status = 'covered' and
               (annual_capex is null or annual_capex_period_end is null or annual_capex_as_of_date is null
-                or annual_capex_unit not in ('USD', 'EUR', 'TWD', 'JPY')
+                or annual_capex_unit not in ('USD', 'EUR', 'TWD', 'JPY', 'KRW')
                 or annual_capex_currency is distinct from annual_capex_unit
                 or annual_capex_source_url is null or annual_capex_source_url not like 'https://%'
                 or annual_capex_filing_url is null or annual_capex_filing_url not like 'https://%'
@@ -160,7 +160,7 @@ with expected as (
                 or length(annual_capex_source_payload_sha256) <> 64))
            or (annual_fcf_status = 'covered' and
               (annual_fcf is null or annual_fcf_period_end is null or annual_fcf_as_of_date is null
-                or annual_fcf_unit not in ('USD', 'EUR', 'TWD', 'JPY')
+                or annual_fcf_unit not in ('USD', 'EUR', 'TWD', 'JPY', 'KRW')
                 or annual_fcf_currency is distinct from annual_fcf_unit
                 or annual_fcf_source_url is null or annual_fcf_source_url not like 'https://%'
                 or annual_fcf_filing_url is null or annual_fcf_filing_url not like 'https://%'

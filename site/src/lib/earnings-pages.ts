@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { basename, resolve } from 'node:path';
 
 export const earningsApi = 'api/v1/semiconductor-profit/index.json';
@@ -14,6 +14,22 @@ export function readEarnings() {
     throw new Error('Unexpected semiconductor earnings schema');
   }
   return doc;
+}
+
+export function readFinancialStatements() {
+  const file = resolve(publicDirectory(), 'data/financial-statements.json');
+  const rows = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : [];
+  if (!Array.isArray(rows) || rows.some(row => typeof row.is_latest !== 'boolean')) {
+    throw new Error('Missing dbt financial statement period selection');
+  }
+  return rows;
+}
+
+export function annualOnlyEarnings(quarterlyIds: string[]) {
+  const known = new Set(quarterlyIds);
+  return readFinancialStatements()
+    .filter(row => row.statement === 'PL' && row.is_latest && !known.has(row.company_id))
+    .map(row => ({ id: row.company_id, name: row.company_name, period: row.fiscal_period, end: row.current_end }));
 }
 
 export function readEarningsIndex() {

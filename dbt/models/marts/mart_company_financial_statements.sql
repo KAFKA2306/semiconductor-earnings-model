@@ -22,12 +22,27 @@ with raw as (
     having count(distinct r.concept) = (
         select count(*) from rollup_components where target_concept = c.target_concept
     )
+), income_bridge as (
+    select r.* exclude (concept, value), 'other_income' as concept,
+        max(value) filter (where concept = 'profit_before_income_tax')
+        - max(value) filter (where concept = 'operating_income') as value
+    from raw r
+    where statement = 'PL' and concept in ('profit_before_income_tax', 'operating_income')
+    group by all
+    having count(distinct concept) = 2
 ), facts as (
     select *, false as is_derived from raw
     union all by name
     select *, true as is_derived from calculated c
     where not exists (
         select 1 from raw r where r.source_id = c.source_id and r.end = c.end and r.concept = c.concept
+    )
+    union all by name
+    select *, true as is_derived from income_bridge b
+    where not exists (
+        select 1 from raw r where r.source_id = b.source_id and r.end = b.end and r.concept = b.concept
+    ) and not exists (
+        select 1 from calculated c where c.source_id = b.source_id and c.end = b.end and c.concept = b.concept
     )
 ), line_map(statement, ord, concept, label, role, sign) as (
     values
@@ -65,7 +80,7 @@ with raw as (
         (max(f.value * m.sign) filter (where f.end <> f.current_end))::bigint as prior_value
     from facts f
     join line_map m using (statement, concept)
-    where f.currency = 'USD' and f.source_unit = 'million'
+    where f.currency in ('USD', 'KRW') and f.source_unit = 'million'
       and f.end in (f.current_end, case when m.statement = 'BS' then f.prior_fiscal_end else f.prior_year_end end)
     group by all
 ), presentation as (
@@ -127,7 +142,8 @@ with raw as (
         end as chart_group
     from chart_offsets
 ), statements as (
-select company_id, company_name, fiscal_period, current_end, currency, '100万米ドル' as unit,
+select company_id, company_name, fiscal_period, current_end, currency,
+    case currency when 'KRW' then '100万ウォン' else '100万米ドル' end as unit,
     accounting_standard, scope, source_form, assurance, source_id, source_date, source_url, update_url, update_note, statement,
     '| 項目 | ' || max(current_label) || ' | ' || max(prior_label) || ' |' || chr(10)
     || '| :--- | ---: | ---: |' || chr(10)

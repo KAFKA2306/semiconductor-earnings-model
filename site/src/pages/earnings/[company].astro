@@ -2,13 +2,18 @@
 import FinancialStatements from '../../components/FinancialStatements.astro';
 import PageHeading from '../../components/PageHeading.astro';
 import EarningsLayout from '../../components/EarningsLayout.astro';
-import { formatUsdMillions, readEarnings } from '../../lib/earnings-pages.ts';
+import { annualOnlyEarnings, formatUsdMillions, readEarnings } from '../../lib/earnings-pages.ts';
 
 export function getStaticPaths() {
-  return readEarnings().companies.map(company => ({ params: { company: company.id }, props: { company } }));
+  const { companies } = readEarnings();
+  return [
+    ...companies.map(company => ({ params: { company: company.id }, props: { company } })),
+    ...annualOnlyEarnings(companies.map(company => company.id))
+      .map(company => ({ params: { company: company.id }, props: { company: { ...company, quarters: [] }, annualOnly: true } })),
+  ];
 }
 
-const { company } = Astro.props;
+const { company, annualOnly = false } = Astro.props;
 const base = import.meta.env.BASE_URL;
 const facts = [['revenue', '売上高'], ['operating_income', '営業利益']];
 type BreakdownRow = { concept: string; label: string; current: number; prior: number; delta: number;
@@ -22,9 +27,9 @@ const million = new Intl.NumberFormat('ja-JP', { maximumFractionDigits: 0 });
 const delta = new Intl.NumberFormat('ja-JP', { signDisplay: 'exceptZero', maximumFractionDigits: 0 });
 
 ---
-<EarningsLayout title={company.name + 'の四半期決算 | 半導体決算'} description={company.name + 'の四半期売上高、営業利益、SEC提出書類。'}>
+<EarningsLayout title={company.name + (annualOnly ? 'の通期決算' : 'の四半期決算') + ' | 半導体決算'} description={company.name + (annualOnly ? 'の連結財務諸表と提出資料。' : 'の四半期売上高、営業利益、SEC提出書類。')}>
   <a class="back" href={base + 'earnings/'}>← 企業別決算へ</a>
-  <PageHeading title={company.name} detail={company.ticker} description="四半期の売上高・営業利益と、元の提出書類を確認する。" />
+  <PageHeading title={company.name} detail={company.ticker} description={annualOnly ? "通期の連結財務諸表を、元の提出資料と一緒に読む。" : "四半期の売上高・営業利益と、元の提出書類を確認する。"} />
   <FinancialStatements companyId={company.id} />
   {breakdowns.map(b => (
     <section class="history" aria-labelledby={'breakdown-' + b.source.accession}
@@ -99,7 +104,7 @@ const delta = new Intl.NumberFormat('ja-JP', { signDisplay: 'exceptZero', maximu
         </table>
       </div>
     </section>
-  ) : <p class="muted">売上高と営業利益の両方を確認できた四半期が、現在の収録データにありません。</p>}
+  ) : !annualOnly && <p class="muted">売上高と営業利益の両方を確認できた四半期が、現在の収録データにありません。</p>}
 </EarningsLayout>
 
 <style>

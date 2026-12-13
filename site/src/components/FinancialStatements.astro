@@ -1,6 +1,5 @@
 ---
-import { readFileSync, existsSync } from 'node:fs';
-import { basename, resolve } from 'node:path';
+import { readFinancialStatements } from '../lib/earnings-pages.ts';
 
 type Change = { concept: string; label: string; delta: number };
 type Statement = {
@@ -16,10 +15,7 @@ type ChartRow = { label: string; role: string;
   is_increase: boolean | null; starts: (number | null)[]; ends: (number | null)[] };
 type Bar = { label: string; start: number; end: number; fill: string };
 const { companyId } = Astro.props;
-const cwd = process.cwd();
-const file = resolve(cwd, ...(basename(cwd) === 'site' ? [] : ['site']), 'public/data/financial-statements.json');
-const records: Statement[] = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : [];
-if (records.some(row => typeof row.is_latest !== 'boolean')) throw new Error('Missing dbt financial statement period selection');
+const records: Statement[] = readFinancialStatements();
 const latest = records.filter(row => row.company_id === companyId && row.is_latest);
 const statements = (['PL', 'BS', 'CF'] as const).flatMap(kind => latest.filter(row => row.statement === kind));
 const sectionTitles = { PL: '損益計算書（PL）', BS: '貸借対照表（BS）', CF: 'キャッシュフロー計算書（CF）' };
@@ -92,7 +88,7 @@ const m = model[0];
 
 {m && <section class="statements" aria-labelledby="financial-statements">
   <h2 id="financial-statements">財務3表・3図</h2>
-  <p class="statement-meta">{m.company_name}｜{m.fiscal_period}｜{m.scope}｜{m.accounting_standard}｜{m.unit}（USD M）</p>
+  <p class="statement-meta">{m.company_name}｜{m.fiscal_period}｜{m.scope}｜{m.accounting_standard}｜{m.unit}（{m.currency} M）</p>
   {m.update_url && <p class="statement-meta"><a href={m.update_url}>{m.update_note}</a></p>}
   {model.map(statement => (
     <section aria-label={sectionTitles[statement.statement]}>
@@ -112,7 +108,7 @@ const m = model[0];
   <figure class="statement-figure">
     <svg viewBox="0 0 840 692" role="img" aria-labelledby="statement-chart-title statement-chart-desc">
       <title id="statement-chart-title">{m.company_name} 財務3図</title>
-      <desc id="statement-chart-desc">純利益とキャッシュフローの増減、および当期末・前年度末の資産と負債・資本。単位は100万米ドル。</desc>
+      <desc id="statement-chart-desc">純利益とキャッシュフローの増減、および当期末・前年度末の資産と負債・資本。単位は{m.unit}。</desc>
       {panels.map((panel, index) => {
         const values = panel.groups.flatMap(group => group.bars.flatMap(bar => [bar.start, bar.end]));
         const max = Math.max(0, ...values);

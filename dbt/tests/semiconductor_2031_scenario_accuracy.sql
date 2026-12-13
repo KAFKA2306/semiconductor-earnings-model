@@ -145,19 +145,19 @@ with scenarios as (
            or scenario.baseline_fcf_as_of_date is distinct from coverage.annual_fcf_as_of_date
            or scenario.baseline_fcf_source_url is distinct from coverage.annual_fcf_source_url
            or (scenario.baseline_annual_revenue is not null and
-               (scenario.baseline_revenue_unit not in ('USD', 'EUR', 'TWD', 'JPY')
+               (scenario.baseline_revenue_unit not in ('USD', 'EUR', 'TWD', 'JPY', 'KRW')
                  or scenario.baseline_revenue_currency is distinct from scenario.baseline_revenue_unit
                  or scenario.baseline_revenue_source_url is null or scenario.baseline_revenue_as_of_date is null))
            or (scenario.baseline_annual_operating_income is not null and
-               (scenario.baseline_operating_income_unit not in ('USD', 'EUR', 'TWD', 'JPY')
+               (scenario.baseline_operating_income_unit not in ('USD', 'EUR', 'TWD', 'JPY', 'KRW')
                  or scenario.baseline_operating_income_currency is distinct from scenario.baseline_operating_income_unit
                  or scenario.baseline_operating_income_source_url is null or scenario.baseline_operating_income_as_of_date is null))
            or (scenario.baseline_annual_capex is not null and
-               (scenario.baseline_capex_unit not in ('USD', 'EUR', 'TWD', 'JPY')
+               (scenario.baseline_capex_unit not in ('USD', 'EUR', 'TWD', 'JPY', 'KRW')
                  or scenario.baseline_capex_currency is distinct from scenario.baseline_capex_unit
                  or scenario.baseline_capex_source_url is null or scenario.baseline_capex_as_of_date is null))
            or (scenario.baseline_annual_fcf is not null and
-               (scenario.baseline_fcf_unit not in ('USD', 'EUR', 'TWD', 'JPY')
+               (scenario.baseline_fcf_unit not in ('USD', 'EUR', 'TWD', 'JPY', 'KRW')
                  or scenario.baseline_fcf_currency is distinct from scenario.baseline_fcf_unit
                  or scenario.baseline_fcf_source_url is null or scenario.baseline_fcf_as_of_date is null))
     )
