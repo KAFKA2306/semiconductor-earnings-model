@@ -81,12 +81,26 @@ json_object(
 )
 {% endmacro %}
 
-{% macro verified_sec_fact_date(fact, field, overrides=none) -%}
-    {%- set overrides = fact if overrides is none else overrides %}
+{% macro verified_sec_fact_date(fact, field) -%}
     case
-        when json_exists({{ overrides }}, '{{ field }}_date') then cast(({{ overrides }})->>'{{ field }}_date' as date)
+        when json_exists({{ fact }}, '{{ field }}_date') then cast(({{ fact }})->>'{{ field }}_date' as date)
         when left(({{ fact }})->>'{{ field }}', 4) <> '0000'
             then try_strptime(({{ fact }})->>'{{ field }}', '%Y-%m-%d')::date
+    end
+{%- endmacro %}
+
+{# Preserve date.fromisoformat for raw SEC revenue periods, without changing the disclosed string. #}
+{% macro sec_revenue_source_date(fact, field) -%}
+    {%- set text = "(" ~ fact ~ ")->>'" ~ field ~ "'" -%}
+    {%- set week = "rpad(replace(" ~ text ~ ", '-', ''), 8, '1')" -%}
+    {%- set parsed = "try_strptime(" ~ week ~ ", '%GW%V%u')::date" %}
+    case
+        when json_type(({{ fact }}), '$.{{ field }}') is distinct from 'VARCHAR' or left({{ text }}, 4) = '0000' then null
+        when regexp_full_match({{ text }}, '[0-9]{4}-[0-9]{2}-[0-9]{2}') then try_strptime({{ text }}, '%Y-%m-%d')::date
+        when regexp_full_match({{ text }}, '[0-9]{8}') then try_strptime({{ text }}, '%Y%m%d')::date
+        when regexp_full_match({{ text }}, '[0-9]{4}(-W[0-9]{2}(-[1-7])?|W[0-9]{2}[1-7]?)')
+            and {{ parsed }} between date '0001-01-01' and date '9999-12-31'
+            and strftime({{ parsed }}, '%GW%V%u') = {{ week }} then {{ parsed }}
     end
 {%- endmacro %}
 

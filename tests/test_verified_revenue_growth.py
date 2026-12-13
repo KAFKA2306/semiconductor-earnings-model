@@ -53,11 +53,17 @@ def _annual_sec_inputs():
 
 
 def test_same_filing_comparable_yoy_is_calculated():
-    result = derive_yoy(*_annual_sec_inputs())
+    metrics, lineage, payloads = _annual_sec_inputs()
+    metric = metrics["metrics"][0]
+    rows = payloads[metric["source_url"]]["facts"]["us-gaap"][metric["concept"]]["units"]["USD"]
+    rows[0]["start"] = "20250630"
+    rows[1]["end"] = "2025-W26-7"
+    rows.append({**rows[1], "end": "2025-6-29"})  # not an ISO date
+    result = derive_yoy(metrics, lineage, payloads)
     assert result["status"] == "PASS"
     assert result["calculated_yoy_total"] == 1
     assert result["growth"][0]["yoy_percent"] == 20.0
-    assert result["growth"][0]["prior_period_end"] == "2025-06-29"
+    assert result["growth"][0]["prior_period_end"] == "2025-W26-7"
 
 
 def test_duration_mismatch_is_not_calculated():

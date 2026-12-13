@@ -29,9 +29,9 @@ with input as (
 ), period_keys as (
     select *,
         {% if live_sec %}
-        case when kind = 'actual' then ({{ verified_sec_fact_date("record->'raw'", 'start', "record->'date_overrides'") }})::varchar
+        case when kind = 'actual' then ({{ sec_revenue_source_date("record->'raw'", 'start') }})::varchar
             else record->>'period_start' end as start_key,
-        case when kind = 'actual' then ({{ verified_sec_fact_date("record->'raw'", 'end', "record->'date_overrides'") }})::varchar
+        case when kind = 'actual' then ({{ sec_revenue_source_date("record->'raw'", 'end') }})::varchar
             else record->>'period_end' end as end_key
         {% else %}
         record->>'period_start' as start_key, record->>'period_end' as end_key
