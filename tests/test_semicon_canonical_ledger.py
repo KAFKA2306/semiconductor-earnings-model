@@ -67,6 +67,40 @@ def test_null_is_not_zero_and_derived_does_not_enter_canonical(tmp_path: Path):
     }
 
 
+def test_import_preserves_registry_research_universe(tmp_path: Path):
+    root = empty_root(tmp_path)
+    universe = {
+        "id": "semiconductor-research-50",
+        "selection_status": "research_scope_not_index_membership",
+        "value_chain_stages": [{"id": "gpu_asic", "definition": "Compute silicon"}],
+        "members": [{
+            "entity_id": "US:AAA",
+            "value_chain_stage": "gpu_asic",
+            "classification_basis": "dominant_business_function_for_analysis_not_sec_financial_fact",
+        }],
+    }
+    write_json(root / "data/registry/entities.json", {
+        "schema_version": "semiconductor-entity-registry.v2",
+        "source_policy": "existing policy",
+        "entities": [{
+            "entity_id": "US:AAA",
+            "id": "US:AAA",
+            "ticker": "AAA",
+            "provenance": [{"import_source": "sec_edgar", "source_url": "https://www.sec.gov/example"}],
+        }],
+        "research_universes": [universe],
+    })
+
+    source = snapshot()
+    _, payload = build_import(source, root=root)
+    persist_import(source, payload, root=root)
+
+    persisted = load_json(root / "data/registry/entities.json", {})
+    assert persisted["research_universes"] == [universe]
+    entity = next(item for item in persisted["entities"] if item["entity_id"] == "US:AAA")
+    assert {item["import_source"] for item in entity["provenance"]} == {"sec_edgar", "google_sheets"}
+
+
 def test_explicit_financial_metric_does_not_read_wide_columns(tmp_path: Path):
     source = snapshot()
     source["sheets"] = [{"name": "Financials", "rows": [

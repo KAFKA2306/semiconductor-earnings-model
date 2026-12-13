@@ -13,12 +13,12 @@
   "summary": {
     "adapter_counts": {
       "opendart": 2,
-      "sec_edgar": 20,
+      "sec_edgar": 42,
       "tdnet_public": 1
     },
-    "company_id_count": 25,
+    "company_id_count": 47,
     "disabled_source_count": 2,
-    "enabled_source_count": 21,
-    "source_count": 23
+    "enabled_source_count": 43,
+    "source_count": 45
   }
 }

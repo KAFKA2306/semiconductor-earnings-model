@@ -170,3 +170,31 @@ class TestConsensusSeparation:
         assert payload["status"] == "FAIL"
         assert any(issue["matched_token"] == "estimate" for issue in payload["issues"])
         assert any("events[0].metrics.analyst_estimate" in issue["key_path"] for issue in payload["issues"])
+
+
+class TestSemiconductorSecCoverage:
+    def test_research_universe_us_issuers_have_sec_cik_sources(self):
+        root = Path(__file__).resolve().parents[1]
+        entity_registry = json.loads((root / "data/registry/entities.json").read_text(encoding="utf-8"))
+        source_registry = json.loads(contract.REGISTRY_PATH.read_text(encoding="utf-8"))
+        universe = next(
+            universe for universe in entity_registry["research_universes"]
+            if universe["id"] == "semiconductor-research-50"
+        )
+        enabled_sources = {
+            source["ticker"]: source
+            for source in source_registry["sources"]
+            if source.get("adapter") == "sec_edgar" and source.get("enabled") is True
+        }
+
+        missing = [
+            member["entity_id"]
+            for member in universe["members"]
+            if member["entity_id"].startswith("US:")
+            and (
+                member["entity_id"].removeprefix("US:") not in enabled_sources
+                or not isinstance(enabled_sources[member["entity_id"].removeprefix("US:")].get("cik"), int)
+                or enabled_sources[member["entity_id"].removeprefix("US:")]["cik"] <= 0
+            )
+        ]
+        assert missing == []
