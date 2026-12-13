@@ -827,7 +827,6 @@ jobs:
     - earnings-cross-ledger-identity
     - earnings-source-state
     - ai-infrastructure
-    - canonical-ledger-bootstrap
     permissions:
       actions: write
       contents: write
@@ -906,7 +905,6 @@ jobs:
     - earnings-cross-ledger-identity
     - earnings-source-state
     - ai-infrastructure
-    - canonical-ledger-bootstrap
     - edinetdb-quota-owner-sync
     permissions:
       contents: write
@@ -1548,7 +1546,6 @@ jobs:
     - earnings-cross-ledger-identity
     - earnings-source-state
     - ai-infrastructure
-    - canonical-ledger-bootstrap
     - edinetdb-quota-owner-sync
     - factor-lab-update-refresh
     permissions:
@@ -1879,7 +1876,6 @@ jobs:
     - earnings-cross-ledger-identity
     - earnings-source-state
     - ai-infrastructure
-    - canonical-ledger-bootstrap
     - edinetdb-quota-owner-sync
     - factor-lab-update-refresh
     - investor2-kioxia-universe-snapshot
@@ -1967,7 +1963,6 @@ jobs:
     - earnings-cross-ledger-identity
     - earnings-source-state
     - ai-infrastructure
-    - canonical-ledger-bootstrap
     - edinetdb-quota-owner-sync
     - factor-lab-update-refresh
     - investor2-kioxia-universe-snapshot
