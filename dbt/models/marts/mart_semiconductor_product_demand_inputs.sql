@@ -1,3 +1,4 @@
+{% set primary_segment_path = var('repo_root') ~ '/data/financial_db/primary_segment_disclosures.json' %}
 {% set registry_path = var('repo_root') ~ '/data/registry/entities.json' %}
 {% set semiconductor_registry_path = var('repo_root') ~ '/data/primary/semiconductor_entities.json' %}
 {% set micron_revenue_path = var('repo_root') ~ '/data/financial_db/micron_business_unit_revenue_fy2026.json' %}
@@ -36,7 +37,7 @@ with registry as (
         ('capex', 'reported_currency'),
         ('fcf', 'reported_currency')
     ) as metric(metric_id, expected_unit_type)
-), source_segment_facts as (
+), source_micron_segment_facts as (
     select 'revenue' as metric_id, observation.value as record
     from read_text('{{ micron_revenue_path | replace("'", "''") }}') source,
         lateral json_each(source.content::json, '$.observations') observation
@@ -44,9 +45,13 @@ with registry as (
     select 'operating_margin' as metric_id, observation.value as record
     from read_text('{{ micron_margin_path | replace("'", "''") }}') source,
         lateral json_each(source.content::json, '$.observations') observation
+), source_primary_segment_facts as (
+    select observation.value as record
+    from read_text('{{ primary_segment_path | replace("'", "''") }}') source,
+        lateral json_each(source.content::json, '$.observations') observation
 ), normalized_segment_facts as (
     select
-        issuer.ticker,
+        'US:' || issuer.ticker as entity_id,
         fact.metric_id,
         fact.record->>'segment' as product_or_segment,
         try_cast(fact.record->>'value' as decimal(38, 8)) as metric_value,
@@ -57,7 +62,7 @@ with registry as (
         try_cast(fact.record->>'period_end' as date) as period_end,
         try_cast(fact.record->>'as_of' as date) as as_of_date,
         fact.record->>'source_url' as source_url
-    from source_segment_facts fact
+    from source_micron_segment_facts fact
     join source_issuers issuer on issuer.source_entity_id = fact.record->>'entity_id'
     where fact.record->>'value_type' = 'actual'
       and fact.record->>'source_tier' = 'primary_company'
@@ -67,11 +72,57 @@ with registry as (
       and nullif(trim(fact.record->>'segment'), '') is not null
       and nullif(trim(fact.record->>'unit'), '') is not null
       and try_cast(fact.record->>'value' as decimal(38, 8)) is not null
+    union all
+    select
+        fact.record->>'entity_id' as entity_id,
+        fact.record->>'metric_id' as metric_id,
+        fact.record->>'segment' as product_or_segment,
+        try_cast(fact.record->>'value' as decimal(38, 8)) as metric_value,
+        fact.record->>'unit' as unit,
+        fact.record->>'currency' as currency,
+        try_cast(fact.record->>'period_end' as date) as period_end,
+        try_cast(fact.record->>'as_of' as date) as as_of_date,
+        fact.record->>'source_url' as source_url
+    from source_primary_segment_facts fact
+    where nullif(trim(fact.record->>'entity_id'), '') is not null
+      and nullif(trim(fact.record->>'segment'), '') is not null
+      and nullif(trim(fact.record->>'unit'), '') is not null
+      and try_cast(fact.record->>'value' as decimal(38, 8)) is not null
+      and fact.record->>'source_url' like 'https://%'
+    union all
+    select
+        coalesce(nullif(trim(fact.entity_id), ''), 'US:' || issuer.ticker) as entity_id,
+        'revenue' as metric_id,
+        case fact.concept
+            when 'data_center' then 'Data Center'
+            when 'hyperscale' then 'Hyperscale'
+            when 'acie' then 'AI Clouds and Industrial Enterprise'
+            when 'edge_computing' then 'Edge Computing'
+            else fact.concept
+        end as product_or_segment,
+        cast(fact.value as decimal(38, 8)) * case lower(coalesce(fact.source_unit, 'unit'))
+            when 'million' then 1000000
+            when 'thousand' then 1000
+            else 1
+        end as metric_value,
+        fact.currency as unit,
+        fact.currency as currency,
+        fact."end" as period_end,
+        fact.source_date as as_of_date,
+        fact.source_url
+    from {{ ref('stg_earnings_ledger__statement_facts') }} fact
+    left join source_issuers issuer on issuer.source_entity_id = fact.company_id
+    where fact.statement = 'market_revenue'
+      and fact.concept <> 'consolidated_revenue'
+      and fact."end" = fact.current_end
+      and fact.value is not null
+      and nullif(trim(fact.currency), '') is not null
+      and coalesce(nullif(trim(fact.entity_id), ''), 'US:' || issuer.ticker) is not null
 ), latest_segment_facts as (
     select *
     from normalized_segment_facts
     qualify row_number() over (
-        partition by ticker, metric_id, product_or_segment
+        partition by entity_id, metric_id, product_or_segment
         order by as_of_date desc, period_end desc, source_url desc
     ) = 1
 ), company_financial_facts as (
@@ -108,8 +159,10 @@ with registry as (
         null::date as period_end,
         null::date as as_of_date,
         null::varchar as source_url,
-        'in_scope_demand_type_pending'::varchar as demand_classification_status,
-        'non_sec_primary_pending'::varchar as disclosure_status
+        case when exists (select 1 from latest_segment_facts seg where seg.entity_id = scope.entity_id)
+            then 'segment_disclosed_ai_mix_unseparated'
+            else 'undisclosed_in_primary' end::varchar as demand_classification_status,
+        'undisclosed_in_primary'::varchar as disclosure_status
     from scope
     join entities entity on entity.record->>'id' = scope.entity_id
     cross join demand_types
@@ -140,7 +193,7 @@ with registry as (
         'covered'::varchar as disclosure_status
     from scope
     join entities entity on entity.record->>'id' = scope.entity_id
-    join latest_segment_facts fact on fact.ticker = upper(entity.record->>'ticker')
+    join latest_segment_facts fact on fact.entity_id = scope.entity_id
 ), company_wide_rows as (
     select
         scope.universe_id,

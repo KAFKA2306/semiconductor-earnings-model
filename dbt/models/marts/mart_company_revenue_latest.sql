@@ -2,7 +2,7 @@ with annual as (
     select *
     from {{ ref('mart_verified_revenue_actuals') }}
     where fiscal_period = 'FY'
-      and duration_days between 330 and 380
+      and duration_days between 300 and 450
     qualify row_number() over (
         partition by entity_id
         order by period_end desc, filed_date desc, accession_number desc

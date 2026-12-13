@@ -23,6 +23,10 @@ with scenarios as (
     select 'company_2031_scenario_scope_must_have_150_rows' as issue
     where (select count(*) from scenarios) <> 150
     union all
+    select 'calibrated_2031_scenarios_must_cover_all_covered_issuers' as issue
+    where (select count(*) from scenarios where scenario_status = 'inputs_complete') < 117
+       or (select count(*) from scenarios where valuation_status = 'computed') < 114
+    union all
     select 'each_company_must_have_one_bear_base_bull_scenario'
     where exists (
         select entity_id from scenarios group by entity_id
@@ -141,16 +145,20 @@ with scenarios as (
            or scenario.baseline_fcf_as_of_date is distinct from coverage.annual_fcf_as_of_date
            or scenario.baseline_fcf_source_url is distinct from coverage.annual_fcf_source_url
            or (scenario.baseline_annual_revenue is not null and
-               (scenario.baseline_revenue_unit <> 'USD' or scenario.baseline_revenue_currency <> 'USD'
+               (scenario.baseline_revenue_unit not in ('USD', 'EUR', 'TWD', 'JPY')
+                 or scenario.baseline_revenue_currency is distinct from scenario.baseline_revenue_unit
                  or scenario.baseline_revenue_source_url is null or scenario.baseline_revenue_as_of_date is null))
            or (scenario.baseline_annual_operating_income is not null and
-               (scenario.baseline_operating_income_unit <> 'USD' or scenario.baseline_operating_income_currency <> 'USD'
+               (scenario.baseline_operating_income_unit not in ('USD', 'EUR', 'TWD', 'JPY')
+                 or scenario.baseline_operating_income_currency is distinct from scenario.baseline_operating_income_unit
                  or scenario.baseline_operating_income_source_url is null or scenario.baseline_operating_income_as_of_date is null))
            or (scenario.baseline_annual_capex is not null and
-               (scenario.baseline_capex_unit <> 'USD' or scenario.baseline_capex_currency <> 'USD'
+               (scenario.baseline_capex_unit not in ('USD', 'EUR', 'TWD', 'JPY')
+                 or scenario.baseline_capex_currency is distinct from scenario.baseline_capex_unit
                  or scenario.baseline_capex_source_url is null or scenario.baseline_capex_as_of_date is null))
            or (scenario.baseline_annual_fcf is not null and
-               (scenario.baseline_fcf_unit <> 'USD' or scenario.baseline_fcf_currency <> 'USD'
+               (scenario.baseline_fcf_unit not in ('USD', 'EUR', 'TWD', 'JPY')
+                 or scenario.baseline_fcf_currency is distinct from scenario.baseline_fcf_unit
                  or scenario.baseline_fcf_source_url is null or scenario.baseline_fcf_as_of_date is null))
     )
 )

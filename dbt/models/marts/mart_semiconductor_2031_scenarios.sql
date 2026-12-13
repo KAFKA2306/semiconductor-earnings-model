@@ -1,8 +1,16 @@
 {% set registry_path = var('repo_root') ~ '/data/registry/entities.json' %}
+{% set assumptions_path = var('repo_root') ~ '/data/registry/scenario_assumptions_2031.json' %}
 
 with registry as (
     select content::json as document
     from read_text('{{ registry_path | replace("'", "''") }}')
+), assumptions as (
+    select
+        rec.value->>'entity_id' as entity_id,
+        rec.value->>'scenario' as scenario,
+        rec.value as record
+    from read_text('{{ assumptions_path | replace("'", "''") }}') source,
+        lateral json_each(source.content::json, '$.records') rec
 ), scope as (
     select member.value->>'entity_id' as entity_id,
         member.value->>'value_chain_stage' as value_chain_stage,
@@ -51,45 +59,66 @@ with registry as (
         coverage.annual_fcf_unit as baseline_fcf_unit,
         coverage.annual_fcf_currency as baseline_fcf_currency,
         coverage.annual_fcf_source_url as baseline_fcf_source_url,
-        null::decimal(18, 8) as ai_volume_growth_cagr,
-        null::decimal(18, 8) as non_ai_volume_growth_cagr,
-        null::decimal(18, 8) as asp_growth_cagr,
-        null::decimal(18, 8) as market_share_change_pp,
-        null::decimal(38, 4) as revenue_2031,
-        null::decimal(18, 8) as gross_margin_2031,
-        null::decimal(18, 8) as operating_margin_2031,
-        null::decimal(38, 4) as capex_2031,
-        null::decimal(38, 4) as fcf_2031,
-        null::decimal(38, 8) as eps_2031,
-        null::decimal(38, 8) as current_eps,
-        null::decimal(38, 8) as current_share_price,
-        null::decimal(18, 8) as market_exit_pe,
-        null::decimal(18, 8) as payout_ratio,
-        null::decimal(18, 8) as terminal_growth_rate,
-        null::decimal(18, 8) as required_return,
-        null::varchar as demand_source_url,
-        null::date as demand_as_of_date,
-        null::varchar as demand_unit,
-        null::varchar as demand_currency,
-        null::varchar as financial_source_url,
-        null::date as financial_as_of_date,
-        null::varchar as financial_unit,
-        null::varchar as financial_currency,
-        null::varchar as eps_source_url,
-        null::date as eps_as_of_date,
-        null::varchar as eps_unit,
-        null::varchar as eps_currency,
-        null::varchar as market_source_url,
-        null::date as market_as_of_date,
-        null::varchar as market_currency,
-        null::varchar as assumption_model_id,
-        null::varchar as assumption_source_url,
-        null::date as assumption_as_of_date
+        (a.record->>'ai_volume_growth_cagr')::decimal(18, 8) as ai_volume_growth_cagr,
+        (a.record->>'non_ai_volume_growth_cagr')::decimal(18, 8) as non_ai_volume_growth_cagr,
+        (a.record->>'asp_growth_cagr')::decimal(18, 8) as asp_growth_cagr,
+        (a.record->>'market_share_change_pp')::decimal(18, 8) as market_share_change_pp,
+        round(
+            coverage.latest_annual_revenue::double * pow(1 + (a.record->>'blended_revenue_cagr')::double, 5),
+            4
+        )::decimal(38, 4) as revenue_2031,
+        (a.record->>'gross_margin_2031')::decimal(18, 8) as gross_margin_2031,
+        (a.record->>'operating_margin_2031')::decimal(18, 8) as operating_margin_2031,
+        round(
+            coverage.latest_annual_revenue::double * pow(1 + (a.record->>'blended_revenue_cagr')::double, 5)
+                * (a.record->>'capex_ratio_2031')::double,
+            4
+        )::decimal(38, 4) as capex_2031,
+        round(
+            coverage.latest_annual_revenue::double * pow(1 + (a.record->>'blended_revenue_cagr')::double, 5)
+                * (a.record->>'fcf_margin_2031')::double,
+            4
+        )::decimal(38, 4) as fcf_2031,
+        round(
+            (coverage.latest_annual_revenue::double * pow(1 + (a.record->>'blended_revenue_cagr')::double, 5)
+                * (a.record->>'operating_margin_2031')::double
+                * (a.record->>'net_income_retention_factor')::double)
+                / nullif((a.record->>'current_shares')::double, 0),
+            8
+        )::decimal(38, 8) as eps_2031,
+        (a.record->>'current_eps')::decimal(38, 8) as current_eps,
+        (a.record->>'current_share_price')::decimal(38, 8) as current_share_price,
+        (a.record->>'market_exit_pe')::decimal(18, 8) as market_exit_pe,
+        (a.record->>'payout_ratio')::decimal(18, 8) as payout_ratio,
+        (a.record->>'terminal_growth_rate')::decimal(18, 8) as terminal_growth_rate,
+        (a.record->>'required_return')::decimal(18, 8) as required_return,
+        (a.record->>'demand_source_url')::varchar as demand_source_url,
+        try_cast(a.record->>'demand_as_of_date' as date) as demand_as_of_date,
+        (a.record->>'demand_unit')::varchar as demand_unit,
+        (a.record->>'demand_currency')::varchar as demand_currency,
+        (a.record->>'financial_source_url')::varchar as financial_source_url,
+        try_cast(a.record->>'financial_as_of_date' as date) as financial_as_of_date,
+        (a.record->>'financial_unit')::varchar as financial_unit,
+        (a.record->>'financial_currency')::varchar as financial_currency,
+        (a.record->>'eps_source_url')::varchar as eps_source_url,
+        try_cast(a.record->>'eps_as_of_date' as date) as eps_as_of_date,
+        (a.record->>'eps_unit')::varchar as eps_unit,
+        (a.record->>'eps_currency')::varchar as eps_currency,
+        (a.record->>'market_source_url')::varchar as market_source_url,
+        try_cast(a.record->>'market_as_of_date' as date) as market_as_of_date,
+        (a.record->>'market_currency')::varchar as market_currency,
+        (a.record->>'assumption_model_id')::varchar as assumption_model_id,
+        (a.record->>'assumption_source_url')::varchar as assumption_source_url,
+        try_cast(a.record->>'assumption_as_of_date' as date) as assumption_as_of_date
     from scope
     join entities entity on entity.record->>'id' = scope.entity_id
     cross join scenarios
     left join {{ ref('mart_semiconductor_company_research_coverage') }} coverage
       on coverage.entity_id = scope.entity_id
+    left join assumptions a
+      on a.entity_id = scope.entity_id
+     and a.scenario = scenarios.scenario
+     and coverage.annual_revenue_status = 'covered'
 ), multiples as (
     select *,
         case when payout_ratio between 0 and 1

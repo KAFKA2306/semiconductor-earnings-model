@@ -54,7 +54,9 @@ with input as (
 ), metrics as (
     select * from projected where kind = 'metric'
 ), actuals as (
-    select * from projected where kind = 'actual' and (record->>'unit') = 'USD'
+    select * from projected where kind = 'actual'
+      and (record->>'unit') = 'USD'
+      and coalesce(nullif(record->>'taxonomy', ''), 'us-gaap') = 'us-gaap'
     {% if live_sec %}
         and json_type(record, '$.raw.val') in ('BIGINT', 'UBIGINT', 'DOUBLE', 'BOOLEAN')
     {% endif %}

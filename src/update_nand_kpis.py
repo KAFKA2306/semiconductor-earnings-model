@@ -4,11 +4,13 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import io
 import json
 import os
 import re
 import subprocess
 import tempfile
+import time
 import urllib.request
 from datetime import date, datetime, timezone
 from html.parser import HTMLParser
@@ -21,12 +23,15 @@ SOURCE = ROOT / "data/financial_db/nand_kpi_sources.json"
 LEDGER = ROOT / "data/financial_db/nand_kpi_observations.json"
 STATE = ROOT / "data/financial_db/nand_kpi_collection_state.json"
 UA = os.getenv("NAND_KPI_USER_AGENT") or "KAFKA2306 NAND KPI collector"
+SEC_UA = os.getenv("SEC_USER_AGENT") or "KAFKA2306 semiconductor-earnings-model (contact@kafka2306.dev)"
+PARSER_VERSION = "2026-12-13.v2"
 MONTHS = {
-    month.lower(): index
-    for index, month in enumerate(
+    name.lower(): index
+    for index, full in enumerate(
         "January February March April May June July August September October November December".split(),
         1,
     )
+    for name in (full, full[:3])
 }
 PAGE_LIMIT = 20
 DOCUMENT_LIMIT = 40
@@ -138,6 +143,7 @@ def prioritize_candidates(
         processed = bool(
             previous
             and previous.get("parse_status") in {"parsed", "no_kpi", "unchanged"}
+            and previous.get("parser_version") == PARSER_VERSION
         )
         observed_date = candidate_date(candidate)
         ordinal = observed_date.toordinal() if observed_date else 0
@@ -181,6 +187,8 @@ def should_parse_document(
 ) -> bool:
     if not previous:
         return True
+    if previous.get("parser_version") != PARSER_VERSION:
+        return True
     if previous.get("content_sha256") != current_content_sha256:
         return True
     return previous.get("parse_status") not in {"parsed", "no_kpi", "unchanged"}
@@ -207,6 +215,7 @@ def build_document_state(
         "last_checked_at": checked_at,
         "content_sha256": content_hash,
         "parse_status": parse_status,
+        "parser_version": PARSER_VERSION,
         "period_end": candidate.get("period_end"),
         "as_of": candidate.get("as_of"),
         "observation_count": observation_count,
@@ -223,26 +232,40 @@ BAND_POLICY_ID = "qualitative-percentage-band.v1"
 
 
 def _clean(text: str) -> str:
-    return re.sub(r"\s+", " ", text.replace("–", "-").replace("—", "-")).strip().lower()
+    return (
+        re.sub(
+            r"\s+",
+            " ",
+            text.replace("–", "-").replace("—", "-").replace("％", "%").replace("\u00a0", " "),
+        )
+        .strip()
+        .lower()
+    )
 
 
 def percentage_interval(phrase: str, *, direction: str = "increase") -> tuple[float, float]:
     """Map a disclosed qualitative percentage phrase to an auditable ratio interval."""
     text = _clean(phrase)
+    if text in {"flat", "unchanged"}:
+        return (0.0, 0.0)
     sign = -1.0 if direction in {"decline", "decrease", "down"} else 1.0
-    exact = re.search(r"(?:approximately|about|around)?\s*(\d+(?:\.\d+)?)\s*%", text)
-    if exact:
-        value = float(exact.group(1)) / 100.0
-        spread = 0.005 if any(word in text for word in ("approximately", "about", "around")) else 0.0
-        low, high = max(value - spread, 0.0), value + spread
-        return (round(-high, 6), round(-low, 6)) if sign < 0 else (round(low, 6), round(high, 6))
-    decade = re.search(r"\b(low|mid|high)(?:-to-(low|mid|high))?[- ]?(\d{2})s\b", text)
-    if decade:
+    exact = re.search(r"(?:(almost|approximately|about|around)\s*)?(\d+(?:\.\d+)?)\s*%", text)
+    decade = re.search(r"\b(low|mid|high)(?:-to-(low|mid|high))?[- ]?(?:(\d{2})s\b|(\d{1,2})\s*%(?:\s*range\b)?)", text)
+    if decade and decade.group(3) is not None or (decade and decade.group(4) is not None):
         offsets = {"low": (1, 3), "mid": (4, 6), "high": (7, 9)}
-        base = int(decade.group(3))
+        base = int(decade.group(3) or decade.group(4))
         low = (base + offsets[decade.group(1)][0]) / 100.0
         high = (base + offsets[decade.group(2) or decade.group(1)][1]) / 100.0
         return (-high, -low) if sign < 0 else (low, high)
+    if exact:
+        qualifier = exact.group(1) or ""
+        value = float(exact.group(2)) / 100.0
+        if qualifier == "almost":
+            low, high = round(max(value - 0.01, 0.0), 6), round(value, 6)
+        else:
+            spread = 0.005 if qualifier in {"approximately", "about", "around"} else 0.0
+            low, high = max(value - spread, 0.0), value + spread
+        return (round(-high, 6), round(-low, 6)) if sign < 0 else (round(low, 6), round(high, 6))
     teens = re.search(r"\b(low|mid|high)(?:-to-(low|mid|high))?[- ]?teens\b", text)
     if teens:
         offsets = {"low": (11, 13), "mid": (14, 16), "high": (17, 19)}
@@ -359,9 +382,13 @@ def load(path: Path, default: Any | None = None) -> Any:
 
 
 def fetch(url: str) -> tuple[bytes, str]:
+    host = (urlparse(url).hostname or "").lower()
+    agent = SEC_UA if host.endswith(".sec.gov") else UA
+    if host.endswith(".sec.gov"):
+        time.sleep(0.2)
     request = urllib.request.Request(
         url,
-        headers={"User-Agent": UA, "Accept": "text/html,application/pdf,*/*"},
+        headers={"User-Agent": agent, "Accept": "text/html,application/pdf,application/json,*/*"},
     )
     with urllib.request.urlopen(request, timeout=45) as response:
         return response.read(), response.headers.get_content_type()
@@ -419,9 +446,16 @@ def pdf_text(content: bytes) -> str:
                 capture_output=True,
                 text=True,
             )
-        except FileNotFoundError as exc:
-            raise RuntimeError("pdftotext is required; install poppler-utils") from exc
-        return text.read_text(encoding="utf-8", errors="replace")
+            return text.read_text(encoding="utf-8", errors="replace")
+        except (FileNotFoundError, subprocess.CalledProcessError) as exc:
+            try:
+                import pypdf
+            except ImportError as import_exc:
+                raise RuntimeError("pdftotext (poppler-utils) or pypdf is required") from (exc or import_exc)
+            reader = pypdf.PdfReader(io.BytesIO(content))
+            if reader.is_encrypted:
+                reader.decrypt("")
+            return "\n".join((page.extract_text() or "") for page in reader.pages)
 
 
 def parse_date(value: str) -> str:
@@ -458,6 +492,113 @@ def infer(text: str, fallback: dict[str, Any]) -> dict[str, Any] | None:
     result.setdefault("as_of", result["period_end"])
     result.setdefault("document_type", "earnings_presentation")
     return result
+
+
+def extract_kioxia_nand_kpis(text: str) -> dict[str, dict[str, Any]] | None:
+    """Parse Kioxia financial presentation Bit Growth (QoQ) and ASP (QoQ) slides."""
+    flat = re.sub(
+        r"\s+",
+        " ",
+        text.replace("–", "-").replace("—", "-").replace("％", "%").replace("（", "(").replace("）", ")"),
+    )
+    flat = re.sub(r"(?i)\b(low|mid|high)-\s*to-", r"\1-to-", flat)
+    phrase_pattern = (
+        r"(?i)\b(?:flat|(?:(?:low|mid|high)(?:-to-(?:low|mid|high))?[- ]?"
+        r"(?:single[- ]digit|double[- ]digit|teens|\d{2}s|\d{1,2}\s*%\s*(?:range)?)|"
+        r"(?:almost|approximately|about|around)\s*\d+(?:\.\d+)?\s*%|\d+(?:\.\d+)?\s*%)"
+        r"(?:\s*%?\s*(?:increase|decrease|decline))?)"
+    )
+
+    def parse_kpi(label_pattern: str) -> dict[str, Any] | None:
+        m = re.search(label_pattern + r"\s*(.{1,100})", flat, re.I)
+        if not m:
+            return None
+        snippet = m.group(1)
+        # Keep only up to the next metric/footnote boundary
+        snippet = re.split(r"(?i)(?:\bASP\d*\s*\(QoQ\)|\bMargin\b|\bEarnings\s+Per\s+Share|\bCame\s+in\b|\bLike-for-Like\b)", snippet)[0].strip()
+        if re.search(r"(?i)\bmore than doubled\b", snippet):
+            return None
+        hit = re.search(phrase_pattern, snippet)
+        if not hit:
+            return None
+        phrase = hit.group(0).strip()
+        direction = "decline" if re.search(r"(?i)\b(?:decrease|decline|down)\b", snippet) else "increase"
+        if _clean(phrase) != "flat" and not re.search(r"(?i)\b(?:increase|decrease|decline)\b", snippet):
+            return None
+        clean_phrase = re.sub(r"(?i)\s+(?:increase|decrease|decline)\s*$", "", phrase).strip()
+        low, high = percentage_interval(clean_phrase, direction=direction)
+        return {
+            "value_low": low,
+            "value_high": high,
+            "reported_text": m.group(0).split("Like-for-Like")[0].strip()[:220],
+            "reported_phrase": f"{clean_phrase} {direction}".strip() if clean_phrase.lower() != "flat" else "Flat",
+        }
+
+    bits = parse_kpi(r"\bBit\s+Growth\d*\s*\(\s*QoQ\s*\)")
+    asp = parse_kpi(r"\bASP\d*\s*\(\s*QoQ\s*\)")
+    result: dict[str, dict[str, Any]] = {}
+    if bits:
+        result["bit_shipments"] = bits
+    if asp:
+        result["asp"] = asp
+    return result or None
+
+
+def extract_sandisk_sec_nand_yoy(text: str) -> dict[str, dict[str, Any]] | None:
+    """Parse Sandisk Form 10-Q/10-K MD&A consolidated YoY exabytes and ASP per GB."""
+    import html as html_lib
+
+    body = re.sub(r"<ix:header>.*?</ix:header>", " ", text, flags=re.S | re.I)
+    flat = re.sub(
+        r"\s+",
+        " ",
+        html_lib.unescape(re.sub(r"<[^>]+>", " ", body)).replace("\u00a0", " "),
+    ).replace("–", "-").replace("—", "-")
+    anchor = re.search(r"Net revenue\s+(?:increased|decreased)\s+\d+(?:,\d+)*(?:\.\d+)?%.{0,1500}", flat, re.I)
+    if not anchor:
+        return None
+    window = anchor.group(0)
+    output: dict[str, dict[str, Any]] = {}
+
+    asp_hit = re.search(
+        r"primarily due to a\s+(?P<phrase>\d+(?:\.\d+)?\s*%)\s+(?P<dir>increase|decrease)\s+in\s+"
+        r"(?:average selling prices\s*\([\"“]?ASP[\"”]?\)\s*per gigabyte|ASP\s*per\s*gigabyte|revenue\s*per\s*gigabyte)",
+        window,
+        re.I,
+    )
+    if asp_hit:
+        low, high = percentage_interval(asp_hit.group("phrase"), direction=asp_hit.group("dir").lower())
+        output["asp_yoy"] = {
+            "value_low": low,
+            "value_high": high,
+            "reported_text": asp_hit.group(0).strip(),
+            "reported_phrase": f"{asp_hit.group('phrase')} {asp_hit.group('dir')}",
+        }
+
+    bit_hit = re.search(
+        r"(?:Total products sold\s+(?P<dir>increased|decreased)\s+(?:by\s+)?(?P<phrase>(?:almost|approximately|about|around)?\s*\d+(?:\.\d+)?\s*%)\s+on an exabyte basis|"
+        r"The exabytes sold remained\s+(?P<flat>flat)\b|"
+        r"(?P<and_phrase>\d+(?:\.\d+)?\s*%)\s+(?P<and_dir>increase|decrease)\s+in exabytes sold)",
+        window,
+        re.I,
+    )
+    if bit_hit:
+        if bit_hit.group("flat"):
+            low, high = 0.0, 0.0
+            phrase = "flat"
+        else:
+            phrase = (bit_hit.group("phrase") or bit_hit.group("and_phrase")).strip()
+            dir_word = (bit_hit.group("dir") or bit_hit.group("and_dir")).lower()
+            direction = "decline" if dir_word in {"decreased", "decrease"} else "increase"
+            low, high = percentage_interval(phrase, direction=direction)
+            phrase = f"{phrase} {dir_word}"
+        output["bit_shipments_yoy"] = {
+            "value_low": low,
+            "value_high": high,
+            "reported_text": bit_hit.group(0).strip(),
+            "reported_phrase": phrase,
+        }
+    return output or None
 
 
 def generic(text: str) -> dict[str, dict[str, Any]] | None:
@@ -567,11 +708,14 @@ def parse_document(
     if not period:
         return []
     period["source_url"] = document["source_url"]
-    parsed = (
-        extract_micron_nand_kpis(text)
-        if source["adapter"] == "micron_prepared_remarks"
-        else generic(text)
-    )
+    if source["adapter"] == "micron_prepared_remarks":
+        parsed = extract_micron_nand_kpis(text)
+    elif source["adapter"] == "kioxia_presentation":
+        parsed = extract_kioxia_nand_kpis(text)
+    elif source["adapter"] == "sandisk_sec_filing":
+        parsed = extract_sandisk_sec_nand_yoy(text)
+    else:
+        parsed = generic(text)
     if not parsed:
         return []
     output = []
@@ -584,6 +728,17 @@ def parse_document(
                 period,
                 "nand_bit_shipments_change_qoq",
                 parsed["bit_shipments"],
+            )
+        )
+    if parsed.get("asp_yoy"):
+        output.append(row(source, period, "nand_asp_change_yoy", parsed["asp_yoy"]))
+    if parsed.get("bit_shipments_yoy"):
+        output.append(
+            row(
+                source,
+                period,
+                "nand_bit_shipments_change_yoy",
+                parsed["bit_shipments_yoy"],
             )
         )
     return output
@@ -676,6 +831,40 @@ def collect_source(
                 url=discovery_url,
                 error=exc,
                 code="discovery_fetch_failed",
+            )
+
+    for eir_url in source.get("discovery_eir_urls", []):
+        try:
+            body, _ = fetch(eir_url)
+            information["checked_urls"].append(eir_url)
+            raw_js = body.decode("utf-8", errors="replace")
+            payload = json.loads(raw_js[raw_js.find("{"):raw_js.rfind("}") + 1])
+            for rank, item in enumerate(payload.get("item", [])):
+                link = str(item.get("link") or "")
+                title = str(item.get("title") or "")
+                if (
+                    link.lower().endswith(".pdf")
+                    and "ir_material" in link
+                    and "financial results" in title.lower()
+                    and "with script" not in title.lower()
+                    and allowed(link, source["official_domains"])
+                ):
+                    information["discovered_urls"].append(link)
+                    documents.setdefault(
+                        link,
+                        {
+                            "source_url": link,
+                            "discovery_rank": rank,
+                            "link_text": title,
+                        },
+                    )
+        except Exception as exc:
+            add_issue(
+                state,
+                entity_id=entity_id,
+                url=eir_url,
+                error=exc,
+                code="discovery_eir_fetch_failed",
             )
 
     selected_pages, skipped_pages = select_candidates(
@@ -815,7 +1004,12 @@ def validate_rows(rows: list[dict[str, Any]]) -> None:
         if (
             item.get("value_type") == "actual"
             and item.get("concept_id")
-            in {"nand_asp_change_qoq", "nand_bit_shipments_change_qoq"}
+            in {
+                "nand_asp_change_qoq",
+                "nand_bit_shipments_change_qoq",
+                "nand_asp_change_yoy",
+                "nand_bit_shipments_change_yoy",
+            }
             and (
                 not item.get("reported_text")
                 or item.get("normalization_method") != BAND_POLICY_ID

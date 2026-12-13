@@ -1,6 +1,966 @@
 {
   "observations": [
     {
+      "as_of": "2019-06-30",
+      "assumptions": [
+        "Numeric bounds are a deterministic normalization of the preserved company phrase; the company did not report an exact point value."
+      ],
+      "concept_id": "nand_asp_change_qoq",
+      "document_form": "earnings_presentation",
+      "entity_id": "kioxia-holdings",
+      "fiscal_period": null,
+      "fiscal_year": null,
+      "id": "nand-kpi:kioxia-holdings:2019-06-30:nand_asp_change_qoq:actual",
+      "normalization_method": "qualitative-percentage-band.v1",
+      "period_end": "2019-06-30",
+      "period_type": "quarter",
+      "quality_flags": [
+        "normalized_qualitative_band"
+      ],
+      "reported_phrase": "Mid 20% range decline",
+      "reported_text": "ASP (QoQ) Mid 20% range decline Mid-teens % decline • The impact of the power outage at the Yokkaichi Operatio",
+      "scope": "product",
+      "segment": "NAND",
+      "source_name": "KIOXIA Holdings Corporation",
+      "source_tag": "reported_qualitative_change",
+      "source_tier": "primary_company",
+      "source_url": "https://www.kioxia-holdings.com/content/dam/kioxia-hd/en-jp/about/asset/Financial-Results-FY2019-1Q-en-corrected-220520.pdf",
+      "unit": "ratio",
+      "value_high": -0.24,
+      "value_low": -0.26,
+      "value_type": "actual"
+    },
+    {
+      "as_of": "2019-06-30",
+      "assumptions": [
+        "Numeric bounds are a deterministic normalization of the preserved company phrase; the company did not report an exact point value."
+      ],
+      "concept_id": "nand_bit_shipments_change_qoq",
+      "document_form": "earnings_presentation",
+      "entity_id": "kioxia-holdings",
+      "fiscal_period": null,
+      "fiscal_year": null,
+      "id": "nand-kpi:kioxia-holdings:2019-06-30:nand_bit_shipments_change_qoq:actual",
+      "normalization_method": "qualitative-percentage-band.v1",
+      "period_end": "2019-06-30",
+      "period_type": "quarter",
+      "quality_flags": [
+        "normalized_qualitative_band"
+      ],
+      "reported_phrase": "Mid-single-digit decline",
+      "reported_text": "Bit growth (QoQ) Mid-single-digit-% decline Low-single-digit-% increase ASP (QoQ) Mid 20% range decline Mid-teens % d",
+      "scope": "product",
+      "segment": "NAND",
+      "source_name": "KIOXIA Holdings Corporation",
+      "source_tag": "reported_qualitative_change",
+      "source_tier": "primary_company",
+      "source_url": "https://www.kioxia-holdings.com/content/dam/kioxia-hd/en-jp/about/asset/Financial-Results-FY2019-1Q-en-corrected-220520.pdf",
+      "unit": "ratio",
+      "value_high": -0.04,
+      "value_low": -0.06,
+      "value_type": "actual"
+    },
+    {
+      "as_of": "2019-09-30",
+      "assumptions": [
+        "Numeric bounds are a deterministic normalization of the preserved company phrase; the company did not report an exact point value."
+      ],
+      "concept_id": "nand_bit_shipments_change_qoq",
+      "document_form": "earnings_presentation",
+      "entity_id": "kioxia-holdings",
+      "fiscal_period": null,
+      "fiscal_year": null,
+      "id": "nand-kpi:kioxia-holdings:2019-09-30:nand_bit_shipments_change_qoq:actual",
+      "normalization_method": "qualitative-percentage-band.v1",
+      "period_end": "2019-09-30",
+      "period_type": "quarter",
+      "quality_flags": [
+        "normalized_qualitative_band"
+      ],
+      "reported_phrase": "Low-single-digit decline",
+      "reported_text": "Bit growth (QoQ) Low-single-digit-% increase Low 20% range increase ASP (JPY, QoQ) Mid-teens % decline Mid-single-dig",
+      "scope": "product",
+      "segment": "NAND",
+      "source_name": "KIOXIA Holdings Corporation",
+      "source_tag": "reported_qualitative_change",
+      "source_tier": "primary_company",
+      "source_url": "https://www.kioxia-holdings.com/content/dam/kioxia-hd/en-jp/about/asset/Financial-Results-for-FY2019-Q2-en.pdf",
+      "unit": "ratio",
+      "value_high": -0.01,
+      "value_low": -0.03,
+      "value_type": "actual"
+    },
+    {
+      "as_of": "2019-12-31",
+      "assumptions": [
+        "Numeric bounds are a deterministic normalization of the preserved company phrase; the company did not report an exact point value."
+      ],
+      "concept_id": "nand_bit_shipments_change_qoq",
+      "document_form": "earnings_presentation",
+      "entity_id": "kioxia-holdings",
+      "fiscal_period": null,
+      "fiscal_year": null,
+      "id": "nand-kpi:kioxia-holdings:2019-12-31:nand_bit_shipments_change_qoq:actual",
+      "normalization_method": "qualitative-percentage-band.v1",
+      "period_end": "2019-12-31",
+      "period_type": "quarter",
+      "quality_flags": [
+        "normalized_qualitative_band"
+      ],
+      "reported_phrase": "Low 20% range decline",
+      "reported_text": "Bit growth (QoQ) Low 20% range increase High-single-digit-% increase ASP (JPY, QoQ) Mid-single-digit-% decline Mid-si",
+      "scope": "product",
+      "segment": "NAND",
+      "source_name": "KIOXIA Holdings Corporation",
+      "source_tag": "reported_qualitative_change",
+      "source_tier": "primary_company",
+      "source_url": "https://www.kioxia-holdings.com/content/dam/kioxia-hd/en-jp/about/asset/Financial-Results-FY2019-3Q-en.pdf",
+      "unit": "ratio",
+      "value_high": -0.21,
+      "value_low": -0.23,
+      "value_type": "actual"
+    },
+    {
+      "as_of": "2020-06-30",
+      "assumptions": [
+        "Numeric bounds are a deterministic normalization of the preserved company phrase; the company did not report an exact point value."
+      ],
+      "concept_id": "nand_bit_shipments_change_qoq",
+      "document_form": "earnings_presentation",
+      "entity_id": "kioxia-holdings",
+      "fiscal_period": null,
+      "fiscal_year": null,
+      "id": "nand-kpi:kioxia-holdings:2020-06-30:nand_bit_shipments_change_qoq:actual",
+      "normalization_method": "qualitative-percentage-band.v1",
+      "period_end": "2020-06-30",
+      "period_type": "quarter",
+      "quality_flags": [
+        "normalized_qualitative_band"
+      ],
+      "reported_phrase": "Low-single-digit decline",
+      "reported_text": "Bit growth (QoQ) Low-single-digit-% increase Low-single-digit-% decrease ASP (JPY, QoQ) Mid-single-digit-% increase L",
+      "scope": "product",
+      "segment": "NAND",
+      "source_name": "KIOXIA Holdings Corporation",
+      "source_tag": "reported_qualitative_change",
+      "source_tier": "primary_company",
+      "source_url": "https://www.kioxia-holdings.com/content/dam/kioxia-hd/en-jp/about/asset/Financial-Results-FY2020-1Q-en.pdf",
+      "unit": "ratio",
+      "value_high": -0.01,
+      "value_low": -0.03,
+      "value_type": "actual"
+    },
+    {
+      "as_of": "2020-09-30",
+      "assumptions": [
+        "Numeric bounds are a deterministic normalization of the preserved company phrase; the company did not report an exact point value."
+      ],
+      "concept_id": "nand_bit_shipments_change_qoq",
+      "document_form": "earnings_presentation",
+      "entity_id": "kioxia-holdings",
+      "fiscal_period": null,
+      "fiscal_year": null,
+      "id": "nand-kpi:kioxia-holdings:2020-09-30:nand_bit_shipments_change_qoq:actual",
+      "normalization_method": "qualitative-percentage-band.v1",
+      "period_end": "2020-09-30",
+      "period_type": "quarter",
+      "quality_flags": [
+        "normalized_qualitative_band"
+      ],
+      "reported_phrase": "Low-single-digit decline",
+      "reported_text": "Bit growth (QoQ) Low-single-digit-% decrease Mid-20% range increase2 ASP1 (JPY, QoQ) Low-single-digit-% increase High",
+      "scope": "product",
+      "segment": "NAND",
+      "source_name": "KIOXIA Holdings Corporation",
+      "source_tag": "reported_qualitative_change",
+      "source_tier": "primary_company",
+      "source_url": "https://www.kioxia-holdings.com/content/dam/kioxia-hd/en-jp/about/asset/Financial-Results-FY2020-2Q-en.pdf",
+      "unit": "ratio",
+      "value_high": -0.01,
+      "value_low": -0.03,
+      "value_type": "actual"
+    },
+    {
+      "as_of": "2020-12-31",
+      "assumptions": [
+        "Numeric bounds are a deterministic normalization of the preserved company phrase; the company did not report an exact point value."
+      ],
+      "concept_id": "nand_bit_shipments_change_qoq",
+      "document_form": "earnings_presentation",
+      "entity_id": "kioxia-holdings",
+      "fiscal_period": null,
+      "fiscal_year": null,
+      "id": "nand-kpi:kioxia-holdings:2020-12-31:nand_bit_shipments_change_qoq:actual",
+      "normalization_method": "qualitative-percentage-band.v1",
+      "period_end": "2020-12-31",
+      "period_type": "quarter",
+      "quality_flags": [
+        "normalized_qualitative_band"
+      ],
+      "reported_phrase": "Mid-20% range decline",
+      "reported_text": "Bit growth (QoQ)1,2 Mid-20% range increase Low-single-digit-% increase ASP1 (JPY, QoQ) High-single-digit- % decline",
+      "scope": "product",
+      "segment": "NAND",
+      "source_name": "KIOXIA Holdings Corporation",
+      "source_tag": "reported_qualitative_change",
+      "source_tier": "primary_company",
+      "source_url": "https://www.kioxia-holdings.com/content/dam/kioxia-hd/en-jp/about/asset/Financial-Results-FY2020-3Q-en.pdf",
+      "unit": "ratio",
+      "value_high": -0.24,
+      "value_low": -0.26,
+      "value_type": "actual"
+    },
+    {
+      "as_of": "2021-08-12",
+      "assumptions": [
+        "Numeric bounds are a deterministic normalization of the preserved company phrase; the company did not report an exact point value."
+      ],
+      "concept_id": "nand_bit_shipments_change_qoq",
+      "document_form": "earnings_presentation",
+      "entity_id": "kioxia-holdings",
+      "fiscal_period": null,
+      "fiscal_year": null,
+      "id": "nand-kpi:kioxia-holdings:2021-06-30:nand_bit_shipments_change_qoq:actual",
+      "normalization_method": "qualitative-percentage-band.v1",
+      "period_end": "2021-06-30",
+      "period_type": "quarter",
+      "quality_flags": [
+        "normalized_qualitative_band"
+      ],
+      "reported_phrase": "Mid-single-digit increase",
+      "reported_text": "Bit growth (QoQ)1,2 Mid-single-digit-% increase High-single-digit-% increase ASP1 (JPY, QoQ) High-single-digit- % de",
+      "scope": "product",
+      "segment": "NAND",
+      "source_name": "KIOXIA Holdings Corporation",
+      "source_tag": "reported_qualitative_change",
+      "source_tier": "primary_company",
+      "source_url": "https://www.kioxia-holdings.com/content/dam/kioxia-hd/en-jp/about/asset/Financial-Results-FY2021-1Q-en.pdf",
+      "unit": "ratio",
+      "value_high": 0.06,
+      "value_low": 0.04,
+      "value_type": "actual"
+    },
+    {
+      "as_of": "2021-11-12",
+      "assumptions": [
+        "Numeric bounds are a deterministic normalization of the preserved company phrase; the company did not report an exact point value."
+      ],
+      "concept_id": "nand_bit_shipments_change_qoq",
+      "document_form": "earnings_presentation",
+      "entity_id": "kioxia-holdings",
+      "fiscal_period": null,
+      "fiscal_year": null,
+      "id": "nand-kpi:kioxia-holdings:2021-09-30:nand_bit_shipments_change_qoq:actual",
+      "normalization_method": "qualitative-percentage-band.v1",
+      "period_end": "2021-09-30",
+      "period_type": "quarter",
+      "quality_flags": [
+        "normalized_qualitative_band"
+      ],
+      "reported_phrase": "High-single-digit increase",
+      "reported_text": "Bit growth (QoQ)1,2 High-single-digit-% increase High-teens % increase ASP1 (JPY, QoQ) Low-teens % increase Mid-sing",
+      "scope": "product",
+      "segment": "NAND",
+      "source_name": "KIOXIA Holdings Corporation",
+      "source_tag": "reported_qualitative_change",
+      "source_tier": "primary_company",
+      "source_url": "https://www.kioxia-holdings.com/content/dam/kioxia-hd/en-jp/about/asset/Financial-Results-FY2021-2Q-en.pdf",
+      "unit": "ratio",
+      "value_high": 0.09,
+      "value_low": 0.07,
+      "value_type": "actual"
+    },
+    {
+      "as_of": "2022-02-14",
+      "assumptions": [
+        "Numeric bounds are a deterministic normalization of the preserved company phrase; the company did not report an exact point value."
+      ],
+      "concept_id": "nand_bit_shipments_change_qoq",
+      "document_form": "earnings_presentation",
+      "entity_id": "kioxia-holdings",
+      "fiscal_period": null,
+      "fiscal_year": null,
+      "id": "nand-kpi:kioxia-holdings:2021-12-31:nand_bit_shipments_change_qoq:actual",
+      "normalization_method": "qualitative-percentage-band.v1",
+      "period_end": "2021-12-31",
+      "period_type": "quarter",
+      "quality_flags": [
+        "normalized_qualitative_band"
+      ],
+      "reported_phrase": "High-teens % decline",
+      "reported_text": "Bit growth (QoQ)1 High-teens % increase Low-single-digit-% decrease ASP1 (JPY, QoQ) Mid-single-digit-% increase Flat",
+      "scope": "product",
+      "segment": "NAND",
+      "source_name": "KIOXIA Holdings Corporation",
+      "source_tag": "reported_qualitative_change",
+      "source_tier": "primary_company",
+      "source_url": "https://www.kioxia-holdings.com/content/dam/kioxia-hd/en-jp/about/asset/Financial-Results-FY2021-3Q-en.pdf",
+      "unit": "ratio",
+      "value_high": -0.17,
+      "value_low": -0.19,
+      "value_type": "actual"
+    },
+    {
+      "as_of": "2022-08-10",
+      "assumptions": [
+        "Numeric bounds are a deterministic normalization of the preserved company phrase; the company did not report an exact point value."
+      ],
+      "concept_id": "nand_bit_shipments_change_qoq",
+      "document_form": "earnings_presentation",
+      "entity_id": "kioxia-holdings",
+      "fiscal_period": null,
+      "fiscal_year": null,
+      "id": "nand-kpi:kioxia-holdings:2022-06-30:nand_bit_shipments_change_qoq:actual",
+      "normalization_method": "qualitative-percentage-band.v1",
+      "period_end": "2022-06-30",
+      "period_type": "quarter",
+      "quality_flags": [
+        "normalized_qualitative_band"
+      ],
+      "reported_phrase": "Low-single-digit decline",
+      "reported_text": "Bit growth (QoQ)1 Low-single-digit-% increase Low-20% decrease ASP1 (JPY, QoQ) Flat Low-teens % increase 1. Bit basi",
+      "scope": "product",
+      "segment": "NAND",
+      "source_name": "KIOXIA Holdings Corporation",
+      "source_tag": "reported_qualitative_change",
+      "source_tier": "primary_company",
+      "source_url": "https://www.kioxia-holdings.com/content/dam/kioxia-hd/en-jp/about/asset/Financial-Results-FY2022-1Q-en.pdf",
+      "unit": "ratio",
+      "value_high": -0.01,
+      "value_low": -0.03,
+      "value_type": "actual"
+    },
+    {
+      "as_of": "2022-11-11",
+      "assumptions": [
+        "Numeric bounds are a deterministic normalization of the preserved company phrase; the company did not report an exact point value."
+      ],
+      "concept_id": "nand_bit_shipments_change_qoq",
+      "document_form": "earnings_presentation",
+      "entity_id": "kioxia-holdings",
+      "fiscal_period": null,
+      "fiscal_year": null,
+      "id": "nand-kpi:kioxia-holdings:2022-09-30:nand_bit_shipments_change_qoq:actual",
+      "normalization_method": "qualitative-percentage-band.v1",
+      "period_end": "2022-09-30",
+      "period_type": "quarter",
+      "quality_flags": [
+        "normalized_qualitative_band"
+      ],
+      "reported_phrase": "Low-20% decline",
+      "reported_text": "Bit growth (QoQ)1 Low-20% decrease Mid-20% increase ASP1 (JPY, QoQ) Low-teens % increase Mid-teens % decline 1. Bit",
+      "scope": "product",
+      "segment": "NAND",
+      "source_name": "KIOXIA Holdings Corporation",
+      "source_tag": "reported_qualitative_change",
+      "source_tier": "primary_company",
+      "source_url": "https://www.kioxia-holdings.com/content/dam/kioxia-hd/en-jp/about/asset/Financial-Results-FY2022-2Q-en.pdf",
+      "unit": "ratio",
+      "value_high": -0.21,
+      "value_low": -0.23,
+      "value_type": "actual"
+    },
+    {
+      "as_of": "2023-02-14",
+      "assumptions": [
+        "Numeric bounds are a deterministic normalization of the preserved company phrase; the company did not report an exact point value."
+      ],
+      "concept_id": "nand_bit_shipments_change_qoq",
+      "document_form": "earnings_presentation",
+      "entity_id": "kioxia-holdings",
+      "fiscal_period": null,
+      "fiscal_year": null,
+      "id": "nand-kpi:kioxia-holdings:2022-12-31:nand_bit_shipments_change_qoq:actual",
+      "normalization_method": "qualitative-percentage-band.v1",
+      "period_end": "2022-12-31",
+      "period_type": "quarter",
+      "quality_flags": [
+        "normalized_qualitative_band"
+      ],
+      "reported_phrase": "Low-20% range decline",
+      "reported_text": "Bit growth (QoQ)1 Low-20% range increase Mid-teens % decrease ASP1 (JPY, QoQ) Low-teens % decline Low-20% range decl",
+      "scope": "product",
+      "segment": "NAND",
+      "source_name": "KIOXIA Holdings Corporation",
+      "source_tag": "reported_qualitative_change",
+      "source_tier": "primary_company",
+      "source_url": "https://www.kioxia-holdings.com/content/dam/kioxia-hd/en-jp/about/asset/Financial-Results-FY2022-3Q-en.pdf",
+      "unit": "ratio",
+      "value_high": -0.21,
+      "value_low": -0.23,
+      "value_type": "actual"
+    },
+    {
+      "as_of": "2023-08-09",
+      "assumptions": [
+        "Numeric bounds are a deterministic normalization of the preserved company phrase; the company did not report an exact point value."
+      ],
+      "concept_id": "nand_bit_shipments_change_qoq",
+      "document_form": "earnings_presentation",
+      "entity_id": "kioxia-holdings",
+      "fiscal_period": null,
+      "fiscal_year": null,
+      "id": "nand-kpi:kioxia-holdings:2023-06-30:nand_bit_shipments_change_qoq:actual",
+      "normalization_method": "qualitative-percentage-band.v1",
+      "period_end": "2023-06-30",
+      "period_type": "quarter",
+      "quality_flags": [
+        "normalized_qualitative_band"
+      ],
+      "reported_phrase": "Low-teens % decline",
+      "reported_text": "Bit growth1 (QoQ) Low-teens % increase Mid-teens % increase ASP1 (JPY, QoQ) High-20% range decline Mid-single-digit-%",
+      "scope": "product",
+      "segment": "NAND",
+      "source_name": "KIOXIA Holdings Corporation",
+      "source_tag": "reported_qualitative_change",
+      "source_tier": "primary_company",
+      "source_url": "https://www.kioxia-holdings.com/content/dam/kioxia-hd/en-jp/about/asset/Financial-Results-FY2023-1Q-en.pdf",
+      "unit": "ratio",
+      "value_high": -0.11,
+      "value_low": -0.13,
+      "value_type": "actual"
+    },
+    {
+      "as_of": "2023-11-14",
+      "assumptions": [
+        "Numeric bounds are a deterministic normalization of the preserved company phrase; the company did not report an exact point value."
+      ],
+      "concept_id": "nand_bit_shipments_change_qoq",
+      "document_form": "earnings_presentation",
+      "entity_id": "kioxia-holdings",
+      "fiscal_period": null,
+      "fiscal_year": null,
+      "id": "nand-kpi:kioxia-holdings:2023-09-30:nand_bit_shipments_change_qoq:actual",
+      "normalization_method": "qualitative-percentage-band.v1",
+      "period_end": "2023-09-30",
+      "period_type": "quarter",
+      "quality_flags": [
+        "normalized_qualitative_band"
+      ],
+      "reported_phrase": "Mid-teens % decline",
+      "reported_text": "Bit growth1 (QoQ) Mid-teens % increase Low-teens % decrease ASP1 (JPY, QoQ) Mid-single-digit-% decline High-single-dig",
+      "scope": "product",
+      "segment": "NAND",
+      "source_name": "KIOXIA Holdings Corporation",
+      "source_tag": "reported_qualitative_change",
+      "source_tier": "primary_company",
+      "source_url": "https://www.kioxia-holdings.com/content/dam/kioxia-hd/en-jp/about/asset/Financial-Results-FY2023-2Q-en.pdf",
+      "unit": "ratio",
+      "value_high": -0.14,
+      "value_low": -0.16,
+      "value_type": "actual"
+    },
+    {
+      "as_of": "2024-02-09",
+      "assumptions": [
+        "Numeric bounds are a deterministic normalization of the preserved company phrase; the company did not report an exact point value."
+      ],
+      "concept_id": "nand_bit_shipments_change_qoq",
+      "document_form": "earnings_presentation",
+      "entity_id": "kioxia-holdings",
+      "fiscal_period": null,
+      "fiscal_year": null,
+      "id": "nand-kpi:kioxia-holdings:2023-12-31:nand_bit_shipments_change_qoq:actual",
+      "normalization_method": "qualitative-percentage-band.v1",
+      "period_end": "2023-12-31",
+      "period_type": "quarter",
+      "quality_flags": [
+        "normalized_qualitative_band"
+      ],
+      "reported_phrase": "Low-teens % decline",
+      "reported_text": "Bit growth1 (QoQ) Low-teens % decrease Flat ASP1 (JPY, QoQ) High-single-digit-% increase Low-teens % increase 1. Bit b",
+      "scope": "product",
+      "segment": "NAND",
+      "source_name": "KIOXIA Holdings Corporation",
+      "source_tag": "reported_qualitative_change",
+      "source_tier": "primary_company",
+      "source_url": "https://www.kioxia-holdings.com/content/dam/kioxia-hd/en-jp/about/asset/Financial-Results-FY2023-3Q-en.pdf",
+      "unit": "ratio",
+      "value_high": -0.11,
+      "value_low": -0.13,
+      "value_type": "actual"
+    },
+    {
+      "as_of": "2024-08-08",
+      "assumptions": [
+        "Numeric bounds are a deterministic normalization of the preserved company phrase; the company did not report an exact point value."
+      ],
+      "concept_id": "nand_bit_shipments_change_qoq",
+      "document_form": "earnings_presentation",
+      "entity_id": "kioxia-holdings",
+      "fiscal_period": null,
+      "fiscal_year": null,
+      "id": "nand-kpi:kioxia-holdings:2024-06-30:nand_bit_shipments_change_qoq:actual",
+      "normalization_method": "qualitative-percentage-band.v1",
+      "period_end": "2024-06-30",
+      "period_type": "quarter",
+      "quality_flags": [
+        "normalized_qualitative_band"
+      ],
+      "reported_phrase": "Low-teens % increase",
+      "reported_text": "Bit growth (QoQ)1 High-single- digit % increase Low-teens % increase ASP1 (JPY, QoQ) High-teens % increase Around 20",
+      "scope": "product",
+      "segment": "NAND",
+      "source_name": "KIOXIA Holdings Corporation",
+      "source_tag": "reported_qualitative_change",
+      "source_tier": "primary_company",
+      "source_url": "https://www.kioxia-holdings.com/content/dam/kioxia-hd/en-jp/about/asset/Financial-Results-FY2024-1Q-en.pdf",
+      "unit": "ratio",
+      "value_high": 0.13,
+      "value_low": 0.11,
+      "value_type": "actual"
+    },
+    {
+      "as_of": "2024-11-08",
+      "assumptions": [
+        "Numeric bounds are a deterministic normalization of the preserved company phrase; the company did not report an exact point value."
+      ],
+      "concept_id": "nand_bit_shipments_change_qoq",
+      "document_form": "earnings_presentation",
+      "entity_id": "kioxia-holdings",
+      "fiscal_period": null,
+      "fiscal_year": null,
+      "id": "nand-kpi:kioxia-holdings:2024-09-30:nand_bit_shipments_change_qoq:actual",
+      "normalization_method": "qualitative-percentage-band.v1",
+      "period_end": "2024-09-30",
+      "period_type": "quarter",
+      "quality_flags": [
+        "normalized_qualitative_band"
+      ],
+      "reported_phrase": "Low-teens % increase",
+      "reported_text": "Bit growth (QoQ)1 Low-teens % increase Around 10% increase ASP1 (JPY, QoQ) Around 20% increase Mid-single digit % in",
+      "scope": "product",
+      "segment": "NAND",
+      "source_name": "KIOXIA Holdings Corporation",
+      "source_tag": "reported_qualitative_change",
+      "source_tier": "primary_company",
+      "source_url": "https://www.kioxia-holdings.com/content/dam/kioxia-hd/en-jp/about/asset/Financial-Results-FY2024-2Q-en.pdf",
+      "unit": "ratio",
+      "value_high": 0.13,
+      "value_low": 0.11,
+      "value_type": "actual"
+    },
+    {
+      "as_of": "2025-02-14",
+      "assumptions": [
+        "Numeric bounds are a deterministic normalization of the preserved company phrase; the company did not report an exact point value."
+      ],
+      "concept_id": "nand_asp_change_qoq",
+      "document_form": "earnings_presentation",
+      "entity_id": "kioxia-holdings",
+      "fiscal_period": "Q3",
+      "fiscal_year": 2024,
+      "id": "nand-kpi:kioxia-holdings:2024-12-31:nand_asp_change_qoq:actual",
+      "normalization_method": "qualitative-percentage-band.v1",
+      "period_end": "2024-12-31",
+      "period_type": "quarter",
+      "quality_flags": [
+        "normalized_qualitative_band"
+      ],
+      "reported_phrase": "Low single-digit % decline",
+      "reported_text": "ASP4 (QoQ) Low single-digit % decline Came in near the middle of our guidance range FY2024 Q3 Three Months Ende",
+      "scope": "product",
+      "segment": "NAND",
+      "source_name": "KIOXIA Holdings Corporation",
+      "source_tag": "reported_qualitative_change",
+      "source_tier": "primary_company",
+      "source_url": "https://ssl4.eir-parts.net/doc/285A/ir_material_for_fiscal_ym4/173236/00.pdf",
+      "unit": "ratio",
+      "value_high": -0.01,
+      "value_low": -0.03,
+      "value_type": "actual"
+    },
+    {
+      "as_of": "2025-05-15",
+      "assumptions": [
+        "Numeric bounds are a deterministic normalization of the preserved company phrase; the company did not report an exact point value."
+      ],
+      "concept_id": "nand_asp_change_qoq",
+      "document_form": "earnings_presentation",
+      "entity_id": "kioxia-holdings",
+      "fiscal_period": "Q4",
+      "fiscal_year": 2024,
+      "id": "nand-kpi:kioxia-holdings:2025-03-31:nand_asp_change_qoq:actual",
+      "normalization_method": "qualitative-percentage-band.v1",
+      "period_end": "2025-03-31",
+      "period_type": "quarter",
+      "quality_flags": [
+        "normalized_qualitative_band"
+      ],
+      "reported_phrase": "Around 20% decline",
+      "reported_text": "ASP4 (QoQ) Around 20% decline © 2025 KIOXIA Holdings Corporation. All Rights Reserved. 5 Sales Results by Appli",
+      "scope": "product",
+      "segment": "NAND",
+      "source_name": "KIOXIA Holdings Corporation",
+      "source_tag": "reported_qualitative_change",
+      "source_tier": "primary_company",
+      "source_url": "https://ssl4.eir-parts.net/doc/285A/ir_material_for_fiscal_ym4/178991/00.pdf",
+      "unit": "ratio",
+      "value_high": -0.195,
+      "value_low": -0.205,
+      "value_type": "actual"
+    },
+    {
+      "as_of": "2025-05-15",
+      "assumptions": [
+        "Numeric bounds are a deterministic normalization of the preserved company phrase; the company did not report an exact point value."
+      ],
+      "concept_id": "nand_bit_shipments_change_qoq",
+      "document_form": "earnings_presentation",
+      "entity_id": "kioxia-holdings",
+      "fiscal_period": "Q4",
+      "fiscal_year": 2024,
+      "id": "nand-kpi:kioxia-holdings:2025-03-31:nand_bit_shipments_change_qoq:actual",
+      "normalization_method": "qualitative-percentage-band.v1",
+      "period_end": "2025-03-31",
+      "period_type": "quarter",
+      "quality_flags": [
+        "normalized_qualitative_band"
+      ],
+      "reported_phrase": "Around 10% decline",
+      "reported_text": "Bit Growth5 (QoQ) Around 10% decrease ASP4 (QoQ) Around 20% decline © 2025 KIOXIA Holdings Corporation. All Rights Res",
+      "scope": "product",
+      "segment": "NAND",
+      "source_name": "KIOXIA Holdings Corporation",
+      "source_tag": "reported_qualitative_change",
+      "source_tier": "primary_company",
+      "source_url": "https://ssl4.eir-parts.net/doc/285A/ir_material_for_fiscal_ym4/178991/00.pdf",
+      "unit": "ratio",
+      "value_high": -0.095,
+      "value_low": -0.105,
+      "value_type": "actual"
+    },
+    {
+      "as_of": "2025-08-08",
+      "assumptions": [
+        "Numeric bounds are a deterministic normalization of the preserved company phrase; the company did not report an exact point value."
+      ],
+      "concept_id": "nand_asp_change_qoq",
+      "document_form": "earnings_presentation",
+      "entity_id": "kioxia-holdings",
+      "fiscal_period": "Q1",
+      "fiscal_year": 2025,
+      "id": "nand-kpi:kioxia-holdings:2025-06-30:nand_asp_change_qoq:actual",
+      "normalization_method": "qualitative-percentage-band.v1",
+      "period_end": "2025-06-30",
+      "period_type": "quarter",
+      "quality_flags": [
+        "normalized_qualitative_band"
+      ],
+      "reported_phrase": "High single-digit % increase",
+      "reported_text": "ASP4 (QoQ) High single-digit % increase © 2025 KIOXIA Holdings Corporation. All Rights Reserved. 6 14% 63% 23%",
+      "scope": "product",
+      "segment": "NAND",
+      "source_name": "KIOXIA Holdings Corporation",
+      "source_tag": "reported_qualitative_change",
+      "source_tier": "primary_company",
+      "source_url": "https://ssl4.eir-parts.net/doc/285A/ir_material_for_fiscal_ym4/184260/00.pdf",
+      "unit": "ratio",
+      "value_high": 0.09,
+      "value_low": 0.07,
+      "value_type": "actual"
+    },
+    {
+      "as_of": "2025-08-08",
+      "assumptions": [
+        "Numeric bounds are a deterministic normalization of the preserved company phrase; the company did not report an exact point value."
+      ],
+      "concept_id": "nand_bit_shipments_change_qoq",
+      "document_form": "earnings_presentation",
+      "entity_id": "kioxia-holdings",
+      "fiscal_period": "Q1",
+      "fiscal_year": 2025,
+      "id": "nand-kpi:kioxia-holdings:2025-06-30:nand_bit_shipments_change_qoq:actual",
+      "normalization_method": "qualitative-percentage-band.v1",
+      "period_end": "2025-06-30",
+      "period_type": "quarter",
+      "quality_flags": [
+        "normalized_qualitative_band"
+      ],
+      "reported_phrase": "Flat",
+      "reported_text": "Bit Growth5 (QoQ) Flat ASP4 (QoQ) High single-digit % increase © 2025 KIOXIA Holdings Corporation. All Rights Reserved",
+      "scope": "product",
+      "segment": "NAND",
+      "source_name": "KIOXIA Holdings Corporation",
+      "source_tag": "reported_qualitative_change",
+      "source_tier": "primary_company",
+      "source_url": "https://ssl4.eir-parts.net/doc/285A/ir_material_for_fiscal_ym4/184260/00.pdf",
+      "unit": "ratio",
+      "value_high": 0.0,
+      "value_low": 0.0,
+      "value_type": "actual"
+    },
+    {
+      "as_of": "2025-11-13",
+      "assumptions": [
+        "Numeric bounds are a deterministic normalization of the preserved company phrase; the company did not report an exact point value."
+      ],
+      "concept_id": "nand_asp_change_qoq",
+      "document_form": "earnings_presentation",
+      "entity_id": "kioxia-holdings",
+      "fiscal_period": "Q2",
+      "fiscal_year": 2025,
+      "id": "nand-kpi:kioxia-holdings:2025-09-30:nand_asp_change_qoq:actual",
+      "normalization_method": "qualitative-percentage-band.v1",
+      "period_end": "2025-09-30",
+      "period_type": "quarter",
+      "quality_flags": [
+        "normalized_qualitative_band"
+      ],
+      "reported_phrase": "Low single-digit % decline",
+      "reported_text": "ASP4 (QoQ) Low single-digit % Decline Three Months Ended September 30, 2025 Results (Bn Yen) Q2 Earnings Per Sh",
+      "scope": "product",
+      "segment": "NAND",
+      "source_name": "KIOXIA Holdings Corporation",
+      "source_tag": "reported_qualitative_change",
+      "source_tier": "primary_company",
+      "source_url": "https://ssl4.eir-parts.net/doc/285A/ir_material_for_fiscal_ym4/191213/00.pdf",
+      "unit": "ratio",
+      "value_high": -0.01,
+      "value_low": -0.03,
+      "value_type": "actual"
+    },
+    {
+      "as_of": "2025-11-13",
+      "assumptions": [
+        "Numeric bounds are a deterministic normalization of the preserved company phrase; the company did not report an exact point value."
+      ],
+      "concept_id": "nand_bit_shipments_change_qoq",
+      "document_form": "earnings_presentation",
+      "entity_id": "kioxia-holdings",
+      "fiscal_period": "Q2",
+      "fiscal_year": 2025,
+      "id": "nand-kpi:kioxia-holdings:2025-09-30:nand_bit_shipments_change_qoq:actual",
+      "normalization_method": "qualitative-percentage-band.v1",
+      "period_end": "2025-09-30",
+      "period_type": "quarter",
+      "quality_flags": [
+        "normalized_qualitative_band"
+      ],
+      "reported_phrase": "High 30% increase",
+      "reported_text": "Bit Growth5 (QoQ) High 30% Increase ASP4 (QoQ) Low single-digit % Decline Three Months Ended September 30, 2025 Result",
+      "scope": "product",
+      "segment": "NAND",
+      "source_name": "KIOXIA Holdings Corporation",
+      "source_tag": "reported_qualitative_change",
+      "source_tier": "primary_company",
+      "source_url": "https://ssl4.eir-parts.net/doc/285A/ir_material_for_fiscal_ym4/191213/00.pdf",
+      "unit": "ratio",
+      "value_high": 0.39,
+      "value_low": 0.37,
+      "value_type": "actual"
+    },
+    {
+      "as_of": "2026-02-12",
+      "assumptions": [
+        "Numeric bounds are a deterministic normalization of the preserved company phrase; the company did not report an exact point value."
+      ],
+      "concept_id": "nand_asp_change_qoq",
+      "document_form": "earnings_presentation",
+      "entity_id": "kioxia-holdings",
+      "fiscal_period": "Q3",
+      "fiscal_year": 2025,
+      "id": "nand-kpi:kioxia-holdings:2025-12-31:nand_asp_change_qoq:actual",
+      "normalization_method": "qualitative-percentage-band.v1",
+      "period_end": "2025-12-31",
+      "period_type": "quarter",
+      "quality_flags": [
+        "normalized_qualitative_band"
+      ],
+      "reported_phrase": "Low 10% range increase",
+      "reported_text": "ASP4 (QoQ) Low 10% range increase",
+      "scope": "product",
+      "segment": "NAND",
+      "source_name": "KIOXIA Holdings Corporation",
+      "source_tag": "reported_qualitative_change",
+      "source_tier": "primary_company",
+      "source_url": "https://ssl4.eir-parts.net/doc/285A/ir_material_for_fiscal_ym4/198228/00.pdf",
+      "unit": "ratio",
+      "value_high": 0.13,
+      "value_low": 0.11,
+      "value_type": "actual"
+    },
+    {
+      "as_of": "2026-02-12",
+      "assumptions": [
+        "Numeric bounds are a deterministic normalization of the preserved company phrase; the company did not report an exact point value."
+      ],
+      "concept_id": "nand_bit_shipments_change_qoq",
+      "document_form": "earnings_presentation",
+      "entity_id": "kioxia-holdings",
+      "fiscal_period": "Q3",
+      "fiscal_year": 2025,
+      "id": "nand-kpi:kioxia-holdings:2025-12-31:nand_bit_shipments_change_qoq:actual",
+      "normalization_method": "qualitative-percentage-band.v1",
+      "period_end": "2025-12-31",
+      "period_type": "quarter",
+      "quality_flags": [
+        "normalized_qualitative_band"
+      ],
+      "reported_phrase": "Mid-single-digit % increase",
+      "reported_text": "Bit Growth5 (QoQ) Mid-single-digit % increase ASP4 (QoQ) Low 10% range increase",
+      "scope": "product",
+      "segment": "NAND",
+      "source_name": "KIOXIA Holdings Corporation",
+      "source_tag": "reported_qualitative_change",
+      "source_tier": "primary_company",
+      "source_url": "https://ssl4.eir-parts.net/doc/285A/ir_material_for_fiscal_ym4/198228/00.pdf",
+      "unit": "ratio",
+      "value_high": 0.06,
+      "value_low": 0.04,
+      "value_type": "actual"
+    },
+    {
+      "as_of": "2026-05-15",
+      "assumptions": [
+        "Numeric bounds are a deterministic normalization of the preserved company phrase; the company did not report an exact point value."
+      ],
+      "concept_id": "nand_bit_shipments_change_qoq",
+      "document_form": "earnings_presentation",
+      "entity_id": "kioxia-holdings",
+      "fiscal_period": "Q4",
+      "fiscal_year": 2025,
+      "id": "nand-kpi:kioxia-holdings:2026-03-31:nand_bit_shipments_change_qoq:actual",
+      "normalization_method": "qualitative-percentage-band.v1",
+      "period_end": "2026-03-31",
+      "period_type": "quarter",
+      "quality_flags": [
+        "normalized_qualitative_band"
+      ],
+      "reported_phrase": "Around 10% decline",
+      "reported_text": "Bit Growth5 (QoQ) Around 10% decrease ASP4 (QoQ) More than doubled",
+      "scope": "product",
+      "segment": "NAND",
+      "source_name": "KIOXIA Holdings Corporation",
+      "source_tag": "reported_qualitative_change",
+      "source_tier": "primary_company",
+      "source_url": "https://ssl4.eir-parts.net/doc/285A/ir_material_for_fiscal_ym4/203905/00.pdf",
+      "unit": "ratio",
+      "value_high": -0.095,
+      "value_low": -0.105,
+      "value_type": "actual"
+    },
+    {
+      "as_of": "2026-07-31",
+      "assumptions": [
+        "Numeric bounds are a deterministic normalization of the preserved company phrase; the company did not report an exact point value."
+      ],
+      "concept_id": "nand_asp_change_qoq",
+      "document_form": "earnings_presentation",
+      "entity_id": "kioxia-holdings",
+      "fiscal_period": "Q1",
+      "fiscal_year": 2026,
+      "id": "nand-kpi:kioxia-holdings:2026-06-30:nand_asp_change_qoq:actual",
+      "normalization_method": "qualitative-percentage-band.v1",
+      "period_end": "2026-06-30",
+      "period_type": "quarter",
+      "quality_flags": [
+        "normalized_qualitative_band"
+      ],
+      "reported_phrase": "Around 70% increase",
+      "reported_text": "ASP4 (QoQ) Around 70% increase",
+      "scope": "product",
+      "segment": "NAND",
+      "source_name": "KIOXIA Holdings Corporation",
+      "source_tag": "reported_qualitative_change",
+      "source_tier": "primary_company",
+      "source_url": "https://ssl4.eir-parts.net/doc/285A/ir_material_for_fiscal_ym4/209346/00.pdf",
+      "unit": "ratio",
+      "value_high": 0.705,
+      "value_low": 0.695,
+      "value_type": "actual"
+    },
+    {
+      "as_of": "2026-07-31",
+      "assumptions": [
+        "Numeric bounds are a deterministic normalization of the preserved company phrase; the company did not report an exact point value."
+      ],
+      "concept_id": "nand_bit_shipments_change_qoq",
+      "document_form": "earnings_presentation",
+      "entity_id": "kioxia-holdings",
+      "fiscal_period": "Q1",
+      "fiscal_year": 2026,
+      "id": "nand-kpi:kioxia-holdings:2026-06-30:nand_bit_shipments_change_qoq:actual",
+      "normalization_method": "qualitative-percentage-band.v1",
+      "period_end": "2026-06-30",
+      "period_type": "quarter",
+      "quality_flags": [
+        "normalized_qualitative_band"
+      ],
+      "reported_phrase": "Low single-digit % increase",
+      "reported_text": "Bit Growth5 (QoQ) Low single-digit % increase ASP4 (QoQ) Around 70% increase",
+      "scope": "product",
+      "segment": "NAND",
+      "source_name": "KIOXIA Holdings Corporation",
+      "source_tag": "reported_qualitative_change",
+      "source_tier": "primary_company",
+      "source_url": "https://ssl4.eir-parts.net/doc/285A/ir_material_for_fiscal_ym4/209346/00.pdf",
+      "unit": "ratio",
+      "value_high": 0.03,
+      "value_low": 0.01,
+      "value_type": "actual"
+    },
+    {
+      "as_of": "2026-10-30",
+      "assumptions": [
+        "Numeric bounds are a deterministic normalization of the preserved company phrase; the company did not report an exact point value."
+      ],
+      "concept_id": "nand_asp_change_qoq",
+      "document_form": "earnings_presentation",
+      "entity_id": "kioxia-holdings",
+      "fiscal_period": "Q2",
+      "fiscal_year": 2026,
+      "id": "nand-kpi:kioxia-holdings:2026-09-30:nand_asp_change_qoq:actual",
+      "normalization_method": "qualitative-percentage-band.v1",
+      "period_end": "2026-09-30",
+      "period_type": "quarter",
+      "quality_flags": [
+        "normalized_qualitative_band"
+      ],
+      "reported_phrase": "Mid 20% increase",
+      "reported_text": "ASP4 (QoQ) Mid 20% increase Low 30% increase on",
+      "scope": "product",
+      "segment": "NAND",
+      "source_name": "KIOXIA Holdings Corporation",
+      "source_tag": "reported_qualitative_change",
+      "source_tier": "primary_company",
+      "source_url": "https://ssl4.eir-parts.net/doc/285A/ir_material_for_fiscal_ym4/216818/00.pdf",
+      "unit": "ratio",
+      "value_high": 0.26,
+      "value_low": 0.24,
+      "value_type": "actual"
+    },
+    {
+      "as_of": "2026-10-30",
+      "assumptions": [
+        "Numeric bounds are a deterministic normalization of the preserved company phrase; the company did not report an exact point value."
+      ],
+      "concept_id": "nand_bit_shipments_change_qoq",
+      "document_form": "earnings_presentation",
+      "entity_id": "kioxia-holdings",
+      "fiscal_period": "Q2",
+      "fiscal_year": 2026,
+      "id": "nand-kpi:kioxia-holdings:2026-09-30:nand_bit_shipments_change_qoq:actual",
+      "normalization_method": "qualitative-percentage-band.v1",
+      "period_end": "2026-09-30",
+      "period_type": "quarter",
+      "quality_flags": [
+        "normalized_qualitative_band"
+      ],
+      "reported_phrase": "Low-teens % increase",
+      "reported_text": "Bit Growth5 (QoQ) Low-teens % increase ASP4 (QoQ) Mid 20% increase Low 30% increase on",
+      "scope": "product",
+      "segment": "NAND",
+      "source_name": "KIOXIA Holdings Corporation",
+      "source_tag": "reported_qualitative_change",
+      "source_tier": "primary_company",
+      "source_url": "https://ssl4.eir-parts.net/doc/285A/ir_material_for_fiscal_ym4/216818/00.pdf",
+      "unit": "ratio",
+      "value_high": 0.13,
+      "value_low": 0.11,
+      "value_type": "actual"
+    },
+    {
       "as_of": "2025-09-23",
       "assumptions": [
         "Numeric bounds are a deterministic normalization of the preserved company phrase; the company did not report an exact point value."
@@ -298,6 +1258,156 @@
       "unit": "ratio",
       "value_high": 0.105,
       "value_low": 0.095,
+      "value_type": "actual"
+    },
+    {
+      "as_of": "2026-01-30",
+      "assumptions": [
+        "Numeric bounds are a deterministic normalization of the preserved company phrase; the company did not report an exact point value."
+      ],
+      "concept_id": "nand_asp_change_yoy",
+      "document_form": "Form 10-Q",
+      "entity_id": "sandisk",
+      "fiscal_period": "Q2",
+      "fiscal_year": 2026,
+      "id": "nand-kpi:sandisk:2026-01-02:nand_asp_change_yoy:actual",
+      "normalization_method": "qualitative-percentage-band.v1",
+      "period_end": "2026-01-02",
+      "period_type": "quarter",
+      "quality_flags": [
+        "normalized_qualitative_band"
+      ],
+      "reported_phrase": "36% increase",
+      "reported_text": "primarily due to a 36% increase in average selling prices (“ASP”) per gigabyte",
+      "scope": "product",
+      "segment": "NAND",
+      "source_name": "Sandisk Corporation",
+      "source_tag": "reported_qualitative_change",
+      "source_tier": "primary_company",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/2023554/000162828026004407/sndk-20260102.htm",
+      "unit": "ratio",
+      "value_high": 0.36,
+      "value_low": 0.36,
+      "value_type": "actual"
+    },
+    {
+      "as_of": "2026-01-30",
+      "assumptions": [
+        "Numeric bounds are a deterministic normalization of the preserved company phrase; the company did not report an exact point value."
+      ],
+      "concept_id": "nand_bit_shipments_change_yoy",
+      "document_form": "Form 10-Q",
+      "entity_id": "sandisk",
+      "fiscal_period": "Q2",
+      "fiscal_year": 2026,
+      "id": "nand-kpi:sandisk:2026-01-02:nand_bit_shipments_change_yoy:actual",
+      "normalization_method": "qualitative-percentage-band.v1",
+      "period_end": "2026-01-02",
+      "period_type": "quarter",
+      "quality_flags": [
+        "normalized_qualitative_band"
+      ],
+      "reported_phrase": "22% increase",
+      "reported_text": "22% increase in exabytes sold",
+      "scope": "product",
+      "segment": "NAND",
+      "source_name": "Sandisk Corporation",
+      "source_tag": "reported_qualitative_change",
+      "source_tier": "primary_company",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/2023554/000162828026004407/sndk-20260102.htm",
+      "unit": "ratio",
+      "value_high": 0.22,
+      "value_low": 0.22,
+      "value_type": "actual"
+    },
+    {
+      "as_of": "2026-05-01",
+      "assumptions": [
+        "Numeric bounds are a deterministic normalization of the preserved company phrase; the company did not report an exact point value."
+      ],
+      "concept_id": "nand_asp_change_yoy",
+      "document_form": "Form 10-Q",
+      "entity_id": "sandisk",
+      "fiscal_period": "Q3",
+      "fiscal_year": 2026,
+      "id": "nand-kpi:sandisk:2026-04-03:nand_asp_change_yoy:actual",
+      "normalization_method": "qualitative-percentage-band.v1",
+      "period_end": "2026-04-03",
+      "period_type": "quarter",
+      "quality_flags": [
+        "normalized_qualitative_band"
+      ],
+      "reported_phrase": "248% increase",
+      "reported_text": "primarily due to a 248% increase in average selling prices (“ASP”) per gigabyte",
+      "scope": "product",
+      "segment": "NAND",
+      "source_name": "Sandisk Corporation",
+      "source_tag": "reported_qualitative_change",
+      "source_tier": "primary_company",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/2023554/000162828026029401/sndk-20260403.htm",
+      "unit": "ratio",
+      "value_high": 2.48,
+      "value_low": 2.48,
+      "value_type": "actual"
+    },
+    {
+      "as_of": "2026-05-01",
+      "assumptions": [
+        "Numeric bounds are a deterministic normalization of the preserved company phrase; the company did not report an exact point value."
+      ],
+      "concept_id": "nand_bit_shipments_change_yoy",
+      "document_form": "Form 10-Q",
+      "entity_id": "sandisk",
+      "fiscal_period": "Q3",
+      "fiscal_year": 2026,
+      "id": "nand-kpi:sandisk:2026-04-03:nand_bit_shipments_change_yoy:actual",
+      "normalization_method": "qualitative-percentage-band.v1",
+      "period_end": "2026-04-03",
+      "period_type": "quarter",
+      "quality_flags": [
+        "normalized_qualitative_band"
+      ],
+      "reported_phrase": "flat",
+      "reported_text": "The exabytes sold remained flat",
+      "scope": "product",
+      "segment": "NAND",
+      "source_name": "Sandisk Corporation",
+      "source_tag": "reported_qualitative_change",
+      "source_tier": "primary_company",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/2023554/000162828026029401/sndk-20260403.htm",
+      "unit": "ratio",
+      "value_high": 0.0,
+      "value_low": 0.0,
+      "value_type": "actual"
+    },
+    {
+      "as_of": "2026-10-30",
+      "assumptions": [
+        "Numeric bounds are a deterministic normalization of the preserved company phrase; the company did not report an exact point value."
+      ],
+      "concept_id": "nand_bit_shipments_change_yoy",
+      "document_form": "Form 10-Q",
+      "entity_id": "sandisk",
+      "fiscal_period": "Q1",
+      "fiscal_year": 2027,
+      "id": "nand-kpi:sandisk:2026-10-02:nand_bit_shipments_change_yoy:actual",
+      "normalization_method": "qualitative-percentage-band.v1",
+      "period_end": "2026-10-02",
+      "period_type": "quarter",
+      "quality_flags": [
+        "normalized_qualitative_band"
+      ],
+      "reported_phrase": "almost 10% increased",
+      "reported_text": "Total products sold increased by almost 10% on an exabyte basis",
+      "scope": "product",
+      "segment": "NAND",
+      "source_name": "Sandisk Corporation",
+      "source_tag": "reported_qualitative_change",
+      "source_tier": "primary_company",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/2023554/000162828026068601/sndk-20261002.htm",
+      "unit": "ratio",
+      "value_high": 0.1,
+      "value_low": 0.09,
       "value_type": "actual"
     }
   ],

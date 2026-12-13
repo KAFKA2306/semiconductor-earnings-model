@@ -4,10 +4,10 @@ with reported as (
     where schema_version = 'verified-sec-financial-actual.v1'
       and source = 'SEC Company Facts API'
       and collection_mode = 'historical_companyfacts_backfill'
-      and taxonomy = 'us-gaap'
-      and document_type = '10-K'
+      and taxonomy in ('us-gaap', 'ifrs-full')
+      and document_type in ('10-K', '20-F', '40-F')
       and metric in ('operating_income', 'operating_cash_flow', 'capital_expenditures')
-      and unit = 'USD'
+      and unit in ('USD', 'EUR', 'TWD')
       and value is not null
       and period_start is not null
       and period_end is not null
@@ -26,7 +26,7 @@ with reported as (
         ocf.cik,
         'free_cash_flow' as metric,
         'derived:OperatingCashFlowMinusAbsoluteCapEx' as concept,
-        'us-gaap' as taxonomy,
+        ocf.taxonomy as taxonomy,
         ocf.document_type,
         ocf.accession_number,
         ocf.fiscal_year,
@@ -49,6 +49,7 @@ with reported as (
     join reported capex
       on capex.entity_id = ocf.entity_id
      and capex.document_type = ocf.document_type
+     and capex.taxonomy = ocf.taxonomy
      and capex.accession_number = ocf.accession_number
      and capex.period_start = ocf.period_start
      and capex.period_end = ocf.period_end

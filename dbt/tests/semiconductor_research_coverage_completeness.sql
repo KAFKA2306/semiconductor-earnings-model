@@ -6,21 +6,62 @@ with expected as (
     where universe.value->>'id' = 'semiconductor-research-50'
 ), actual as (
     select * from {{ ref('mart_semiconductor_company_research_coverage') }}
+), expected_ir_annual as (
+    select entity_id,
+        case when source_unit = 'million' then 1000000 else 1 end as unit_scale,
+        (max(value) filter (where statement = 'PL' and concept = 'revenue') * unit_scale)::decimal(38, 4) as revenue,
+        (max(value) filter (where statement = 'PL' and concept = 'operating_income') * unit_scale)::decimal(38, 4) as operating_income,
+        (abs(max(value) filter (where statement = 'CF' and concept = 'property_equipment_purchases')) * unit_scale)::decimal(38, 4) as capital_expenditures,
+        ((max(value) filter (where statement = 'CF' and concept = 'operating_cf')
+          - abs(max(value) filter (where statement = 'CF' and concept = 'property_equipment_purchases'))) * unit_scale)::decimal(38, 4) as free_cash_flow,
+        current_end::date as period_end,
+        source_date::date as as_of_date,
+        source_url
+    from {{ ref('stg_earnings_ledger__statement_facts') }}
+    where nullif(trim(entity_id), '') is not null
+      and comparison_basis is null
+      and statement in ('PL', 'CF')
+      and "end" = current_end
+      and nullif(trim(source_url), '') is not null
+      and length(source_sha256) = 64
+    group by entity_id, source_id, source_url, source_sha256, source_date, current_end, source_unit
+    qualify row_number() over (partition by entity_id order by current_end::date desc, source_date::date desc, source_id desc) = 1
 ), expected_facts as (
-    select count(distinct revenue.entity_id) as fact_count
-    from {{ ref('mart_company_revenue_latest') }} revenue
-    join expected using (entity_id)
-    where revenue.latest_annual_revenue is not null
-      and revenue.latest_annual_source_url like 'https://data.sec.gov/%'
+    select count(*) as fact_count
+    from expected
+    left join {{ ref('mart_company_revenue_latest') }} revenue using (entity_id)
+    left join expected_ir_annual ir using (entity_id)
+    where coalesce(revenue.latest_annual_revenue, ir.revenue) is not null
 ), expected_capex as (
     select capex.entity_id, capex.project_count, capex.capacity_project_count,
         capex.source_document_count, capex.latest_announcement_date
     from {{ ref('mart_capex_company_coverage') }} capex
     join expected using (entity_id)
 ), expected_financial as (
-    select *
+    select entity_id, metric, value, period_end, filed_date, source_url
     from {{ ref('mart_verified_sec_financial_actuals') }}
     where metric in ('operating_income', 'capital_expenditures', 'free_cash_flow')
+    union all
+    select ir.entity_id, m.metric,
+        case m.metric
+            when 'operating_income' then ir.operating_income
+            when 'capital_expenditures' then ir.capital_expenditures
+            when 'free_cash_flow' then ir.free_cash_flow
+        end as value,
+        ir.period_end,
+        ir.as_of_date as filed_date,
+        ir.source_url
+    from expected_ir_annual ir
+    cross join (values ('operating_income'), ('capital_expenditures'), ('free_cash_flow')) m(metric)
+    where not exists (
+        select 1 from {{ ref('mart_verified_sec_financial_actuals') }} sec
+        where sec.entity_id = ir.entity_id and sec.metric = m.metric
+    )
+      and case m.metric
+          when 'operating_income' then ir.operating_income
+          when 'capital_expenditures' then ir.capital_expenditures
+          when 'free_cash_flow' then ir.free_cash_flow
+      end is not null
 ), expected_orders as (
     select entity_id,
         count(*) as reported_order_observations,
@@ -63,12 +104,13 @@ with expected as (
     where (select count(*) from actual where annual_revenue_status = 'covered')
         <> (select fact_count from expected_facts)
     union all
-    select 'revenue_as_of_date_must_match_verified_sec_filing_date'
+    select 'revenue_as_of_date_must_match_verified_primary_filing_date'
     where exists (
         select 1 from actual coverage
-        join {{ ref('mart_company_revenue_latest') }} revenue using (entity_id)
+        left join {{ ref('mart_company_revenue_latest') }} revenue using (entity_id)
+        left join expected_ir_annual ir using (entity_id)
         where coverage.annual_revenue_status = 'covered'
-          and coverage.as_of_date is distinct from revenue.latest_annual_filed_date
+          and coverage.as_of_date is distinct from coalesce(revenue.latest_annual_filed_date, ir.as_of_date)
     )
     union all
     select 'pending_or_not_disclosed_revenue_must_remain_null'
@@ -99,26 +141,29 @@ with expected as (
         select 1 from actual
         where (annual_operating_income_status = 'covered' and
               (annual_operating_income is null or annual_operating_income_period_end is null
-                or annual_operating_income_as_of_date is null or annual_operating_income_unit is distinct from 'USD'
-                or annual_operating_income_currency is distinct from 'USD'
-                or annual_operating_income_source_url is null or annual_operating_income_source_url not like 'https://data.sec.gov/%'
-                or annual_operating_income_filing_url is null or annual_operating_income_filing_url not like 'https://www.sec.gov/Archives/edgar/data/%'
+                or annual_operating_income_as_of_date is null
+                or annual_operating_income_unit not in ('USD', 'EUR', 'TWD', 'JPY')
+                or annual_operating_income_currency is distinct from annual_operating_income_unit
+                or annual_operating_income_source_url is null or annual_operating_income_source_url not like 'https://%'
+                or annual_operating_income_filing_url is null or annual_operating_income_filing_url not like 'https://%'
                 or annual_operating_income_accession is null or annual_operating_income_concept is null
                 or annual_operating_income_evidence_id is null or annual_operating_income_source_payload_sha256 is null
                 or length(annual_operating_income_source_payload_sha256) <> 64))
            or (annual_capex_status = 'covered' and
               (annual_capex is null or annual_capex_period_end is null or annual_capex_as_of_date is null
-                or annual_capex_unit is distinct from 'USD' or annual_capex_currency is distinct from 'USD'
-                or annual_capex_source_url is null or annual_capex_source_url not like 'https://data.sec.gov/%'
-                or annual_capex_filing_url is null or annual_capex_filing_url not like 'https://www.sec.gov/Archives/edgar/data/%'
+                or annual_capex_unit not in ('USD', 'EUR', 'TWD', 'JPY')
+                or annual_capex_currency is distinct from annual_capex_unit
+                or annual_capex_source_url is null or annual_capex_source_url not like 'https://%'
+                or annual_capex_filing_url is null or annual_capex_filing_url not like 'https://%'
                 or annual_capex_accession is null or annual_capex_concept is null
                 or annual_capex_evidence_id is null or annual_capex_source_payload_sha256 is null
                 or length(annual_capex_source_payload_sha256) <> 64))
            or (annual_fcf_status = 'covered' and
               (annual_fcf is null or annual_fcf_period_end is null or annual_fcf_as_of_date is null
-                or annual_fcf_unit is distinct from 'USD' or annual_fcf_currency is distinct from 'USD'
-                or annual_fcf_source_url is null or annual_fcf_source_url not like 'https://data.sec.gov/%'
-                or annual_fcf_filing_url is null or annual_fcf_filing_url not like 'https://www.sec.gov/Archives/edgar/data/%'
+                or annual_fcf_unit not in ('USD', 'EUR', 'TWD', 'JPY')
+                or annual_fcf_currency is distinct from annual_fcf_unit
+                or annual_fcf_source_url is null or annual_fcf_source_url not like 'https://%'
+                or annual_fcf_filing_url is null or annual_fcf_filing_url not like 'https://%'
                 or annual_fcf_accession is null or annual_fcf_concept is null
                 or annual_fcf_evidence_id is null or annual_fcf_source_payload_sha256 is null
                 or length(annual_fcf_source_payload_sha256) <> 64
@@ -143,12 +188,11 @@ with expected as (
            or coverage.annual_capex_period_end is distinct from capex.period_end
            or coverage.annual_capex_as_of_date is distinct from capex.filed_date
            or coverage.annual_capex_source_url is distinct from capex.source_url
-           or coverage.annual_fcf is distinct from fcf.value
-           or coverage.annual_fcf_period_end is distinct from fcf.period_end
-           or coverage.annual_fcf_as_of_date is distinct from fcf.filed_date
-           or coverage.annual_fcf_source_url is distinct from fcf.source_url
-           or coverage.annual_fcf_input_evidence_ids is distinct from fcf.input_evidence_ids
-    )
+            or coverage.annual_fcf is distinct from fcf.value
+            or coverage.annual_fcf_period_end is distinct from fcf.period_end
+            or coverage.annual_fcf_as_of_date is distinct from fcf.filed_date
+            or coverage.annual_fcf_source_url is distinct from fcf.source_url
+     )
     union all
     select 'capex_coverage_must_match_primary_project_mart'
     where exists (

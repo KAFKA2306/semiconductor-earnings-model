@@ -58,8 +58,13 @@ def project_actuals(metrics: list[tuple[dict[str, Any], list[dict[str, Any]]]]) 
                     value_key = value.as_integer_ratio() if isinstance(value, float) else (int(value), 1)
                     sink.write(json.dumps({
                         "metric_ordinal": metric_ordinal, "row_ordinal": row_ordinal,
-                        "company_id": metric.get("company_id"), "concept": metric.get("concept"),
-                        "ticker": metric.get("ticker"), "source_url": str(metric.get("source_url") or ""),
+                        "company_id": metric.get("company_id"),
+                        "entity_id": metric.get("entity_id"),
+                        "concept": metric.get("concept"),
+                        "ticker": metric.get("ticker"),
+                        "unit": metric.get("unit") or "USD",
+                        "taxonomy": metric.get("taxonomy") or "us-gaap",
+                        "source_url": str(metric.get("source_url") or ""),
                         "value_key": str(value_key),
                         "fact": row,
                     }) + "\n")
@@ -227,7 +232,17 @@ def derive_persisted_growth(metrics_doc: dict[str, Any], lineage_doc: dict[str, 
 
     for row in actuals:
         parsed = urlparse(str(row.get("source_url") or ""))
-        if row.get("schema_version") != "verified-revenue-actual.v1" or row.get("metric") != "revenue" or row.get("unit") != "USD" or row.get("taxonomy") != "us-gaap" or parsed.scheme != "https" or parsed.netloc != "data.sec.gov" or not parsed.path.startswith("/api/xbrl/companyfacts/CIK") or not isinstance(row.get("value"), (int, float)) or not isinstance(row.get("duration_days"), int):
+        if (
+            row.get("schema_version") != "verified-revenue-actual.v1"
+            or row.get("metric") != "revenue"
+            or row.get("unit") not in {"USD", "EUR", "TWD"}
+            or row.get("taxonomy") not in {"us-gaap", "ifrs-full"}
+            or parsed.scheme != "https"
+            or parsed.netloc != "data.sec.gov"
+            or not parsed.path.startswith("/api/xbrl/companyfacts/CIK")
+            or not isinstance(row.get("value"), (int, float))
+            or not isinstance(row.get("duration_days"), int)
+        ):
             issues.append({"code": "UNSAFE_PERSISTED_ACTUAL", "company_id": row.get("company_id"), "period_end": row.get("period_end")})
 
     output = {"issues": issues, "not_calculated": not_calculated, "growth": growth}

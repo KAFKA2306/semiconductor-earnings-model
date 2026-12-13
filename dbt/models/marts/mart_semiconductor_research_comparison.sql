@@ -82,26 +82,204 @@ with source as materialized (
     select p.value->>'id' as id, p.value->'quarters' as quarters
     from source, lateral json_each(quarterly) p
     qualify row_number() over (partition by id order by p.key::integer desc) = 1
-), registered_entities as (
+), resilience_entities as (
     select r.key::integer as ordinal,
         r.value->>'id' as id,
         r.value->>'name' as name,
         r.value->>'ticker' as ticker,
         coalesce(r.value->>'cik', 'None') as cik,
-        r.value->>'role' as role
+        r.value->>'role' as role,
+        r.value as raw_company
     from source cross join lateral json_each(annual) r
+), registry_entities_meta as (
+    select entity.value->>'id' as entity_id,
+        coalesce(entity.value->>'sec_cik', 'None') as cik
+    from read_text('{{ var("repo_root") | replace("'", "''") }}/data/registry/entities.json') reg,
+        lateral json_each(reg.content::json, '$.entities') entity
+), additional_scope as (
+    select cov.entity_id,
+        cov.scope_ordinal,
+        cov.company_name as name,
+        coalesce(nullif(cov.primary_ticker, ''), split_part(cov.entity_id, ':', 2)) as ticker,
+        coalesce(meta.cik, 'None') as cik,
+        case when cov.value_chain_stage = 'wafer_fab_equipment_and_materials' then 'semiconductor-equipment'
+            else 'semiconductor' end as role
+    from {{ ref('mart_semiconductor_company_research_coverage') }} cov
+    left join registry_entities_meta meta using (entity_id)
+    where exists (select 1 from source)
+      and cov.annual_revenue_status = 'covered'
+      and cov.entity_id not in (
+          select 'US:' || upper(ticker) from resilience_entities where ticker is not null
+      )
+), sec_rev_annual as (
+    select entity_id, period_end, period_start, value, unit, concept, document_type, accession_number, source_url
+    from {{ ref('mart_verified_revenue_actuals') }}
+    where entity_id in (select entity_id from additional_scope)
+      and document_type in ('10-K', '20-F', '40-F')
+      and fiscal_period = 'FY'
+      and duration_days between 330 and 380
+      and value is not null
+    qualify row_number() over (
+        partition by entity_id, period_end
+        order by filed_date desc, accession_number desc, evidence_id desc
+    ) = 1
+), sec_fin_annual as (
+    select entity_id, period_end, metric, value, unit, concept, document_type, accession_number,
+        coalesce(nullif(filing_url, ''), source_url) as source_url, period_start, formula
+    from {{ ref('int_verified_sec_financial_actuals') }}
+    where entity_id in (select entity_id from additional_scope)
+      and document_type in ('10-K', '20-F', '40-F')
+      and fiscal_period = 'FY'
+      and duration_days between 330 and 380
+      and value is not null
+    qualify row_number() over (
+        partition by entity_id, period_end, metric
+        order by filed_date desc, accession_number desc, evidence_id desc
+    ) = 1
+), sec_fin_pivoted as (
+    select entity_id, period_end,
+        max(case when metric = 'operating_income' then json_object(
+            'reported_value', value, 'unit', unit, 'fact_tag', concept,
+            'period_start', period_start, 'period_end', period_end,
+            'form', document_type, 'accession', accession_number, 'source_url', source_url) end) as operating_income,
+        max(case when metric = 'operating_cash_flow' then json_object(
+            'reported_value', value, 'unit', unit, 'fact_tag', concept,
+            'period_start', period_start, 'period_end', period_end,
+            'form', document_type, 'accession', accession_number, 'source_url', source_url) end) as operating_cash_flow,
+        max(case when metric = 'capital_expenditures' then json_object(
+            'reported_value', value, 'unit', unit, 'fact_tag', concept,
+            'period_start', period_start, 'period_end', period_end,
+            'form', document_type, 'accession', accession_number, 'source_url', source_url) end) as capital_expenditures,
+        max(case when metric = 'free_cash_flow' then json_object(
+            'reported_value', value, 'unit', unit, 'period_start', period_start, 'period_end', period_end,
+            'derivation', coalesce(formula, 'operating cash flow - absolute capital expenditures')) end) as free_cash_flow
+    from sec_fin_annual
+    group by entity_id, period_end
+), jp_ir_entity_map as (
+    select * from (values
+        ('tokyo-electron', 'JP:8035'),
+        ('advantest', 'JP:6857'),
+        ('disco', 'JP:6146'),
+        ('kioxia-holdings', 'JP:285A')
+    ) m(company_id, entity_id)
+), jp_ir_raw as (
+    select m.entity_id,
+        f."end" as period_end,
+        f.start as period_start,
+        f.concept,
+        f.currency as unit,
+        f.source_form as form,
+        f.source_id as accession,
+        f.source_url,
+        cast(f.value as double) * case lower(coalesce(f.source_unit, 'unit'))
+            when 'million' then 1000000 when 'thousand' then 1000 else 1 end as scaled_value,
+        f.source_date
+    from {{ ref('stg_earnings_ledger__statement_facts') }} f
+    join jp_ir_entity_map m using (company_id)
+    where m.entity_id in (select entity_id from additional_scope)
+      and f."end" in (f.current_end, f.prior_year_end)
+      and f.statement in ('PL', 'CF')
+      and f.concept in ('revenue', 'operating_income', 'operating_cf', 'capital_purchases')
+      and f.value is not null
+    qualify row_number() over (
+        partition by m.entity_id, f."end", f.concept
+        order by f.source_date desc, f.source_url desc
+    ) = 1
+), jp_ir_years as (
+    select entity_id, period_end,
+        max(case when concept = 'revenue' then json_object(
+            'reported_value', scaled_value, 'unit', unit, 'fact_tag', 'ir:' || concept,
+            'period_start', period_start, 'period_end', period_end,
+            'form', form, 'accession', accession, 'source_url', source_url) end) as revenue,
+        max(case when concept = 'operating_income' then json_object(
+            'reported_value', scaled_value, 'unit', unit, 'fact_tag', 'ir:' || concept,
+            'period_start', period_start, 'period_end', period_end,
+            'form', form, 'accession', accession, 'source_url', source_url) end) as operating_income,
+        max(case when concept = 'operating_cf' then json_object(
+            'reported_value', scaled_value, 'unit', unit, 'fact_tag', 'ir:' || concept,
+            'period_start', period_start, 'period_end', period_end,
+            'form', form, 'accession', accession, 'source_url', source_url) end) as operating_cash_flow,
+        max(case when concept = 'capital_purchases' then json_object(
+            'reported_value', scaled_value, 'unit', unit, 'fact_tag', 'ir:' || concept,
+            'period_start', period_start, 'period_end', period_end,
+            'form', form, 'accession', accession, 'source_url', source_url) end) as capital_expenditures,
+        max(case when concept = 'operating_cf' then scaled_value end) as ocf_val,
+        max(case when concept = 'capital_purchases' then scaled_value end) as capex_val,
+        max(unit) as fcf_unit,
+        min(period_start) as min_start
+    from jp_ir_raw
+    group by entity_id, period_end
+    having max(case when concept = 'revenue' then scaled_value end) is not null
+), additional_annual_years as (
+    select rev.entity_id, rev.period_end,
+        json_strip_nulls(json_object(
+            'period_end', rev.period_end,
+            'revenue', json_object(
+                'reported_value', rev.value, 'unit', rev.unit, 'fact_tag', rev.concept,
+                'period_start', rev.period_start, 'period_end', rev.period_end,
+                'form', rev.document_type, 'accession', rev.accession_number, 'source_url', rev.source_url),
+            'operating_income', fin.operating_income,
+            'operating_cash_flow', fin.operating_cash_flow,
+            'capital_expenditures', fin.capital_expenditures,
+            'free_cash_flow', fin.free_cash_flow
+        )) as year_obj
+    from sec_rev_annual rev
+    left join sec_fin_pivoted fin using (entity_id, period_end)
+    union all
+    select jp.entity_id, jp.period_end,
+        json_strip_nulls(json_object(
+            'period_end', jp.period_end,
+            'revenue', jp.revenue,
+            'operating_income', jp.operating_income,
+            'operating_cash_flow', jp.operating_cash_flow,
+            'capital_expenditures', jp.capital_expenditures,
+            'free_cash_flow', case when jp.ocf_val is not null and jp.capex_val is not null then json_object(
+                'reported_value', jp.ocf_val - abs(jp.capex_val),
+                'unit', jp.fcf_unit,
+                'period_start', jp.min_start,
+                'period_end', jp.period_end,
+                'derivation', 'operating cash flow - absolute capital expenditures') end
+        )) as year_obj
+    from jp_ir_years jp
+), additional_annual_histories as (
+    select entity_id,
+        list(year_obj order by period_end desc)::json as years,
+        count(*)::integer as history_years,
+        max(period_end)::varchar as latest_annual_period
+    from additional_annual_years
+    group by entity_id
+), registered_entities as (
+    select ordinal, id, name, ticker, cik, role from resilience_entities
+    union all
+    select (select coalesce(max(ordinal), -1) + 1 from resilience_entities)
+        + row_number() over (order by s.scope_ordinal) - 1 as ordinal,
+        s.entity_id as id, s.name, s.ticker, s.cik, s.role
+    from additional_scope s
+    join additional_annual_histories h using (entity_id)
 ), input as (
-    select r.key::integer as ordinal,
-        json_object('id', r.value->'id', 'name', r.value->'name', 'ticker', r.value->'ticker',
-            'cik', coalesce(r.value->>'cik', 'None'), 'role', r.value->'role', 'peer_group_id', r.value->'role',
-            'latest_annual_period', r.value->'years'->0->'period_end', 'history_years', json_array_length(r.value->'years'),
+    select r.ordinal,
+        json_object('id', r.id, 'name', r.name, 'ticker', r.ticker,
+            'cik', r.cik, 'role', r.role, 'peer_group_id', r.role,
+            'latest_annual_period', r.raw_company->'years'->0->'period_end', 'history_years', json_array_length(r.raw_company->'years'),
             'quarter_history', json_array_length(coalesce(p.quarters, '[]'::json)),
-            'quality', json_object('selected_tags', r.value->'selected_tags'),
-            'annual_history', r.value->'years', 'quarterly_history', coalesce(p.quarters, '[]'::json),
-            'scenarios', r.value->'scenarios', 'evaluations', '[]'::json, 'peer_context', '{}'::json) as company
-    from source cross join lateral json_each(annual) r
-    left join profit p on p.id = r.value->>'id'
-    where json_array_length(r.value->'years') > 0
+            'quality', json_object('selected_tags', r.raw_company->'selected_tags'),
+            'annual_history', r.raw_company->'years', 'quarterly_history', coalesce(p.quarters, '[]'::json),
+            'scenarios', r.raw_company->'scenarios', 'evaluations', '[]'::json, 'peer_context', '{}'::json) as company
+    from resilience_entities r
+    left join profit p on p.id = r.id
+    where json_array_length(r.raw_company->'years') > 0
+    union all
+    select (select coalesce(max(ordinal), -1) + 1 from resilience_entities)
+        + row_number() over (order by s.scope_ordinal) - 1 as ordinal,
+        json_object('id', s.entity_id, 'name', s.name, 'ticker', s.ticker,
+            'cik', s.cik, 'role', s.role, 'peer_group_id', s.role,
+            'latest_annual_period', h.latest_annual_period, 'history_years', h.history_years,
+            'quarter_history', 0,
+            'quality', json_object('selected_tags', '{}'::json),
+            'annual_history', h.years, 'quarterly_history', '[]'::json,
+            'scenarios', '[]'::json, 'evaluations', '[]'::json, 'peer_context', '{}'::json) as company
+    from additional_scope s
+    join additional_annual_histories h using (entity_id)
 ), history as (
     select company->>'id' as id, count(*) as years,
         count(*) filter (where (year.value->'free_cash_flow'->>'reported_value')::double >= 0) as positive_years,
@@ -118,11 +296,11 @@ with source as materialized (
         h.years, h.positive_years, h.fcf_margin_volatility, s.severe
     from input i
     join history h on h.id = (i.company->>'id')
-    cross join lateral (
+    left join lateral (
         select value as severe from json_each(i.company->'scenarios')
         where (value->>'scenario_id') = 'severe'
         order by key::integer limit 1
-    ) s
+    ) s on true
 ), compared_periods as (
     select *, p.prior
     from source_periods i
@@ -147,8 +325,13 @@ with source as materialized (
         (quarter->'operating_income'->>'reported_value')::double as latest_q_operating_income,
         (prior->'revenue'->>'reported_value')::double as prior_q_revenue,
         (prior->'operating_income'->>'reported_value')::double as prior_q_operating_income,
-        latest_q_operating_income / nullif(latest_q_revenue, 0) as operating_margin,
+        coalesce(
+            latest_q_operating_income / nullif(latest_q_revenue, 0),
+            case when (latest->'operating_income'->>'period_end') = (latest->'revenue'->>'period_end')
+                then (latest->'operating_income'->>'reported_value')::double / nullif((latest->'revenue'->>'reported_value')::double, 0) end
+        ) as operating_margin,
         prior_q_operating_income / nullif(prior_q_revenue, 0) as prior_operating_margin,
+        coalesce(latest->'revenue'->>'unit', 'USD') as annual_currency,
         struct_pack(
             annual_revenue := (latest->>'revenue') is not null,
             annual_ocf := (latest->>'operating_cash_flow') is not null,
@@ -163,7 +346,9 @@ with source as materialized (
 ), computed_metrics as (
     select ordinal, id, peer_group_id, company, latest, quarter, prior, years, positive_years, severe, checks,
         json_object(
-            'free_cash_flow_usd', latest_fcf,
+            'reporting_currency', annual_currency,
+            'free_cash_flow_usd', case when annual_currency = 'USD' then latest_fcf else null end,
+            'free_cash_flow_reporting_currency', latest_fcf,
             'free_cash_flow_margin', latest_fcf::double / nullif(annual_revenue, 0),
             'operating_margin', operating_margin,
             'revenue_yoy', latest_q_revenue / nullif(prior_q_revenue, 0) - 1,
@@ -194,7 +379,7 @@ with source as materialized (
         (severe->'annual_cash_burn_usd')::double = 0 as self_funding,
         case when band = 'under_two_years' then 'vulnerable'
             when band in ('two_to_five_years', 'five_years_plus')
-                or (metrics->'free_cash_flow_usd')::double < 0 then 'watch'
+                or coalesce((metrics->'free_cash_flow_usd')::double, (metrics->'free_cash_flow_reporting_currency')::double) < 0 then 'watch'
             when (metrics->'data_completeness')::double < 0.8 then 'incomplete'
             else 'resilient' end as classification
     from computed_metrics
@@ -274,7 +459,8 @@ with source as materialized (
         and rf.concept = m.concept and rf.ordinal // 100 = am.ordinal // 100
 ), metric_records as (
     select c.id as entity_id, c.ordinal::bigint * 1000000 + 10000 + m.id as ordinal,
-        m.key as metric, m.value as value, c.latest->'period_end' as period_end
+        m.key as metric, m.value as value, c.latest->'period_end' as period_end,
+        coalesce(c.metrics->>'reporting_currency', 'USD') as reporting_currency
     from companies c, lateral json_each(c.metrics) m
     where json_type(m.value) in ('NULL', 'BIGINT', 'UBIGINT', 'DOUBLE')
 )
@@ -289,12 +475,14 @@ select 'classification', id, ordinal,
             'classification', classification, 'metrics', metrics, 'evaluations', coalesce(evaluations, []),
             'peer_context', coalesce(peer_context, '{}'::json), 'latest_quarter_period', quarter->'period_end',
             'classification_reasons', list_filter([
-                case when self_funding then '深い下振れ後もFCF黒字'
+                case when severe is null then '流動性・負債fact未接続（ストレス耐久未算定）'
+                    when self_funding then '深い下振れ後もFCF黒字'
                     else '深い下振れ耐久 ' || coalesce(metrics->>'severe_runway_years', 'None') || '年' end,
                 'FCF黒字 ' || positive_years || '/' || years || '年',
                 case when metrics->>'net_liquidity_usd' is null then '純流動性は負債fact不足'
                     when (metrics->>'net_liquidity_usd')::double >= 0 then '純流動性は非負' else '純流動性は負' end,
-                printf('直近営業利益率 %.1f%%', (metrics->>'operating_margin')::double * 100),
+                case when metrics->>'operating_margin' is not null
+                    then printf('直近営業利益率 %.1f%%', (metrics->>'operating_margin')::double * 100) end,
                 printf('データ充足率 %.0f%%', (metrics->>'data_completeness')::double * 100)
             ], lambda reason: reason is not null),
             'quality', json_object('selected_tags', company->'quality'->'selected_tags', 'required_checks', checks,
@@ -327,12 +515,12 @@ from reported_facts
 union all
 select 'db_derived_metrics', entity_id, ordinal, json_object(
     'id', metric_id, 'issuer_id', entity_id, 'metric_id', metric, 'value', fact->'reported_value',
-    'unit', 'USD', 'period_end', period_end, 'formula', fact->'derivation')
+    'unit', coalesce(fact->>'unit', 'USD'), 'period_end', period_end, 'formula', fact->'derivation')
 from annual_metrics
 union all
 select 'db_derived_metrics', entity_id, ordinal, json_object(
     'id', 'metric:' || entity_id || ':' || metric, 'issuer_id', entity_id, 'metric_id', metric, 'value', value,
-    'unit', case when ends_with(metric, '_usd') then 'USD' when ends_with(metric, '_bps') then 'basis_points' else 'ratio' end,
+    'unit', case when ends_with(metric, '_usd') then 'USD' when metric = 'free_cash_flow_reporting_currency' then reporting_currency when ends_with(metric, '_bps') then 'basis_points' else 'ratio' end,
     'period_end', period_end)
 from metric_records
 union all

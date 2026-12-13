@@ -84,7 +84,7 @@
     },
     {
       "entity_id": "kioxia-holdings",
-      "adapter": "generic_nand_disclosure",
+      "adapter": "kioxia_presentation",
       "official_domains": [
         "www.kioxia-holdings.com",
         "ssl4.eir-parts.net"
@@ -94,26 +94,127 @@
         "https://www.kioxia-holdings.com/en-jp/ir/library/data.html",
         "https://www.kioxia-holdings.com/en-jp/ir/news.html"
       ],
-      "documents": []
+      "discovery_eir_urls": [
+        "https://ssl4.eir-parts.net/V4Public/eir/285A/en/announcement/announcement_3.js"
+      ],
+      "require_current_observation": true,
+      "max_observation_age_days": 180,
+      "documents": [
+        {
+          "period_end": "2024-12-31",
+          "fiscal_year": 2024,
+          "fiscal_period": "Q3",
+          "as_of": "2025-02-14",
+          "document_type": "earnings_presentation",
+          "source_url": "https://ssl4.eir-parts.net/doc/285A/ir_material_for_fiscal_ym4/173236/00.pdf"
+        },
+        {
+          "period_end": "2025-03-31",
+          "fiscal_year": 2024,
+          "fiscal_period": "Q4",
+          "as_of": "2025-05-15",
+          "document_type": "earnings_presentation",
+          "source_url": "https://ssl4.eir-parts.net/doc/285A/ir_material_for_fiscal_ym4/178991/00.pdf"
+        },
+        {
+          "period_end": "2025-06-30",
+          "fiscal_year": 2025,
+          "fiscal_period": "Q1",
+          "as_of": "2025-08-08",
+          "document_type": "earnings_presentation",
+          "source_url": "https://ssl4.eir-parts.net/doc/285A/ir_material_for_fiscal_ym4/184260/00.pdf"
+        },
+        {
+          "period_end": "2025-09-30",
+          "fiscal_year": 2025,
+          "fiscal_period": "Q2",
+          "as_of": "2025-11-13",
+          "document_type": "earnings_presentation",
+          "source_url": "https://ssl4.eir-parts.net/doc/285A/ir_material_for_fiscal_ym4/191213/00.pdf"
+        },
+        {
+          "period_end": "2025-12-31",
+          "fiscal_year": 2025,
+          "fiscal_period": "Q3",
+          "as_of": "2026-02-12",
+          "document_type": "earnings_presentation",
+          "source_url": "https://ssl4.eir-parts.net/doc/285A/ir_material_for_fiscal_ym4/198228/00.pdf"
+        },
+        {
+          "period_end": "2026-03-31",
+          "fiscal_year": 2025,
+          "fiscal_period": "Q4",
+          "as_of": "2026-05-15",
+          "document_type": "earnings_presentation",
+          "source_url": "https://ssl4.eir-parts.net/doc/285A/ir_material_for_fiscal_ym4/203905/00.pdf"
+        },
+        {
+          "period_end": "2026-06-30",
+          "fiscal_year": 2026,
+          "fiscal_period": "Q1",
+          "as_of": "2026-07-31",
+          "document_type": "earnings_presentation",
+          "source_url": "https://ssl4.eir-parts.net/doc/285A/ir_material_for_fiscal_ym4/209346/00.pdf"
+        },
+        {
+          "period_end": "2026-09-30",
+          "fiscal_year": 2026,
+          "fiscal_period": "Q2",
+          "as_of": "2026-10-30",
+          "document_type": "earnings_presentation",
+          "source_url": "https://ssl4.eir-parts.net/doc/285A/ir_material_for_fiscal_ym4/216818/00.pdf"
+        }
+      ]
     },
     {
       "entity_id": "sandisk",
-      "adapter": "generic_nand_disclosure",
+      "adapter": "sandisk_sec_filing",
       "official_domains": [
-        "investor.sandisk.com"
+        "investor.sandisk.com",
+        "www.sec.gov",
+        "data.sec.gov"
       ],
       "discovery_urls": [
         "https://investor.sandisk.com/",
         "https://investor.sandisk.com/financial-information/quarterly-results"
       ],
-      "documents": []
+      "sec_cik": 2023554,
+      "require_current_observation": true,
+      "max_observation_age_days": 180,
+      "documents": [
+        {
+          "period_end": "2026-01-02",
+          "fiscal_year": 2026,
+          "fiscal_period": "Q2",
+          "as_of": "2026-01-30",
+          "document_type": "Form 10-Q",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/2023554/000162828026004407/sndk-20260102.htm"
+        },
+        {
+          "period_end": "2026-04-03",
+          "fiscal_year": 2026,
+          "fiscal_period": "Q3",
+          "as_of": "2026-05-01",
+          "document_type": "Form 10-Q",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/2023554/000162828026029401/sndk-20260403.htm"
+        },
+        {
+          "period_end": "2026-10-02",
+          "fiscal_year": 2027,
+          "fiscal_period": "Q1",
+          "as_of": "2026-10-30",
+          "document_type": "Form 10-Q",
+          "source_url": "https://www.sec.gov/Archives/edgar/data/2023554/000162828026068601/sndk-20261002.htm"
+        }
+      ]
     },
     {
       "entity_id": "samsung-electronics",
       "adapter": "generic_nand_disclosure",
       "official_domains": [
         "www.samsung.com",
-        "news.samsung.com"
+        "news.samsung.com",
+        "images.samsung.com"
       ],
       "discovery_urls": [
         "https://www.samsung.com/global/ir/financial-information/earnings-release/",

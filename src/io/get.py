@@ -596,6 +596,27 @@ REVENUE_TAGS = (
     "Revenues",
     "SalesRevenueNet",
 )
+IFRS_REVENUE_TAGS = (
+    "RevenueFromContractsWithCustomers",
+    "Revenue",
+)
+RESEARCH_TAXONOMY_SPECS: dict[str, dict[str, tuple[str, ...]]] = {
+    "us-gaap": {
+        "revenue": REVENUE_TAGS,
+        "operating_income": ("OperatingIncomeLoss",),
+        "operating_cash_flow": ("NetCashProvidedByUsedInOperatingActivities",),
+        "capital_expenditures": (CASH_PPE_CONCEPT, "PaymentsToAcquireProductiveAssets"),
+    },
+    "ifrs-full": {
+        "revenue": IFRS_REVENUE_TAGS,
+        "operating_income": ("ProfitLossFromOperatingActivities",),
+        "operating_cash_flow": ("CashFlowsFromUsedInOperatingActivities",),
+        "capital_expenditures": ("PurchaseOfPropertyPlantAndEquipmentClassifiedAsInvestingActivities",),
+    },
+}
+RESEARCH_ELIGIBLE_FORMS = {"10-K", "10-Q", "20-F", "40-F", "6-K"}
+RESEARCH_ANNUAL_FORMS = {"10-K", "20-F", "40-F"}
+RESEARCH_DEFAULT_UNITS = ("USD", "EUR", "TWD")
 INVENTORY_CONCEPT = "InventoryNet"
 OCF_CONCEPT = "NetCashProvidedByUsedInOperatingActivities"
 CAPEX_CONCEPT = CASH_PPE_CONCEPT
@@ -1017,7 +1038,7 @@ def _valid_research_duration(row: dict[str, Any], today: date) -> tuple[bool, st
     start, end, filed = (_sec_fact_date(row.get(field)) for field in ("start", "end", "filed"))
     accession = row.get("accn")
     value = row.get("val")
-    if row.get("form") not in {"10-K", "10-Q"}:
+    if row.get("form") not in RESEARCH_ELIGIBLE_FORMS:
         return False, "unsupported_filing_form", None
     if not isinstance(accession, str) or not accession:
         return False, "missing_accession", None
@@ -1033,81 +1054,115 @@ def _valid_research_duration(row: dict[str, Any], today: date) -> tuple[bool, st
     return True, None, duration
 
 
-def _choose_sec_concept(facts: dict[str, Any], concepts: tuple[str, ...], today: date,
-                        annual_only: bool, preferred: str | None = None) -> tuple[str | None, list[dict[str, Any]], list[dict[str, Any]]]:
-    candidates: list[tuple[tuple[date, int, int], str, list[dict[str, Any]]]] = []
+def _choose_sec_concept(
+    facts: dict[str, Any],
+    concepts: tuple[str, ...],
+    today: date,
+    annual_only: bool,
+    preferred: str | None = None,
+    allowed_units: tuple[str, ...] = RESEARCH_DEFAULT_UNITS,
+) -> tuple[str | None, str | None, list[dict[str, Any]], list[dict[str, Any]]]:
+    candidates: list[tuple[tuple[date, int, int, int], str, str, list[dict[str, Any]]]] = []
     rejected: list[dict[str, Any]] = []
     for priority, concept in enumerate(concepts):
-        unit_rows = facts.get(concept, {}).get("units", {}).get("USD", [])
-        eligible: list[dict[str, Any]] = []
-        for row in unit_rows if isinstance(unit_rows, list) else []:
-            valid, reason, duration = _valid_research_duration(row, today)
-            start, end = _sec_fact_date(row.get("start")), _sec_fact_date(row.get("end"))
-            if not valid:
-                rejected.append({"concept": concept, "accession_number": row.get("accn"), "reason": reason})
-                continue
-            if annual_only and (row.get("form") != "10-K" or not 300 <= int(duration or 0) <= 450):
-                continue
-            if not annual_only and row.get("form") not in {"10-K", "10-Q"}:
-                continue
-            if start is None or end is None:
-                continue
-            eligible.append(row)
-        if eligible:
-            latest = max(_sec_fact_date(row.get("end")) for row in eligible)
-            candidates.append(((latest, len(eligible), -priority), concept, eligible))
+        units_map = facts.get(concept, {}).get("units", {})
+        if not isinstance(units_map, dict):
+            continue
+        for unit_priority, unit in enumerate(allowed_units):
+            unit_rows = units_map.get(unit, [])
+            eligible: list[dict[str, Any]] = []
+            for row in unit_rows if isinstance(unit_rows, list) else []:
+                valid, reason, duration = _valid_research_duration(row, today)
+                start, end = _sec_fact_date(row.get("start")), _sec_fact_date(row.get("end"))
+                if not valid:
+                    rejected.append({"concept": concept, "unit": unit, "accession_number": row.get("accn"), "reason": reason})
+                    continue
+                if annual_only and (row.get("form") not in RESEARCH_ANNUAL_FORMS or not 300 <= int(duration or 0) <= 450):
+                    continue
+                if not annual_only and row.get("form") not in RESEARCH_ELIGIBLE_FORMS:
+                    continue
+                if start is None or end is None:
+                    continue
+                eligible.append(row)
+            if eligible:
+                latest = max(_sec_fact_date(row.get("end")) for row in eligible)
+                candidates.append(((latest, len(eligible), -unit_priority, -priority), concept, unit, eligible))
+                break
     if not candidates:
-        return None, [], rejected
+        return None, None, [], rejected
     if preferred:
-        for _, concept, rows in candidates:
+        for _, concept, unit, rows in candidates:
             if concept == preferred:
-                return concept, rows, rejected
-    _, selected, rows = max(candidates, key=lambda item: item[0])
-    return selected, rows, rejected
+                return concept, unit, rows, rejected
+    _, selected, unit, rows = max(candidates, key=lambda item: item[0])
+    return selected, unit, rows, rejected
+
+
+def _select_research_taxonomy(facts_root: Any) -> str | None:
+    if not isinstance(facts_root, dict):
+        return None
+    available = [
+        taxonomy
+        for taxonomy in ("us-gaap", "ifrs-full")
+        if isinstance(facts_root.get(taxonomy), dict)
+    ]
+    if not available:
+        return None
+    for taxonomy in available:
+        spec = RESEARCH_TAXONOMY_SPECS[taxonomy]
+        taxonomy_facts = facts_root[taxonomy]
+        if any(concept in taxonomy_facts for concepts in spec.values() for concept in concepts):
+            return taxonomy
+    return available[0]
 
 
 def extract_research_sec_company_facts(
     entity: dict[str, Any], payload: dict[str, Any], payload_sha256: str, source_url: str,
     *, today: date | None = None, preferred_revenue_concept: str | None = None,
 ) -> tuple[dict[str, Any], list[dict[str, Any]], list[dict[str, Any]]]:
-    """Project one SEC Company Facts payload without guessing currencies or taxonomy."""
+    """Project one SEC Company Facts payload using explicit US GAAP or IFRS taxonomy and currency."""
     today = today or datetime.now(timezone.utc).date()
     cik = int(entity["cik"])
     entity_id = str(entity.get("entity_id") or f"US:{entity['ticker'].upper()}")
     if int(payload.get("cik", 0)) != cik:
         raise ValueError(f"Company Facts CIK mismatch for {entity['ticker']}: expected {cik}")
-    us_gaap = payload.get("facts", {}).get("us-gaap")
-    unsupported_entity_scope = not entity_id.startswith("US:")
-    if unsupported_entity_scope or not isinstance(us_gaap, dict):
-        unsupported_reason = "non_us_entity_taxonomy_and_currency_adapter_pending" if unsupported_entity_scope else "unsupported_taxonomy"
+    facts_root = payload.get("facts", {})
+    selected_taxonomy = _select_research_taxonomy(facts_root)
+    taxonomies = sorted(facts_root) if isinstance(facts_root, dict) else []
+    if selected_taxonomy is None:
+        ffd_only = "ffd" in taxonomies and set(taxonomies) <= {"ffd", "dei"}
+        status = "out_of_scope_no_primary_xbrl" if ffd_only else "unsupported_taxonomy"
+        reason = "sec_filing_fee_only_no_primary_xbrl_statements" if ffd_only else "unsupported_taxonomy"
         return ({
-            "status": "unsupported_entity_scope" if unsupported_entity_scope else "unsupported_taxonomy",
+            "status": status,
             "entity_id": entity_id,
             "company_id": entity["id"],
             "ticker": entity["ticker"].upper(),
             "cik": cik,
             "entity_name": payload.get("entityName"),
-            "taxonomy": sorted(payload.get("facts", {})),
+            "taxonomy": taxonomies,
             "selected_tags": {},
             "revenue_source": None,
             "financial_row_counts": {},
-            "rejected_candidates": [{"reason": unsupported_reason, "taxonomy": sorted(payload.get("facts", {}))}],
+            "rejected_candidates": [{"reason": reason, "taxonomy": taxonomies}],
         }, [], [])
 
-    revenue_concept, revenue_rows, revenue_rejected = _choose_sec_concept(
-        us_gaap, REVENUE_TAGS, today, False, preferred=preferred_revenue_concept,
+    taxonomy_facts = facts_root[selected_taxonomy]
+    spec = RESEARCH_TAXONOMY_SPECS[selected_taxonomy]
+    reporting_currency = entity.get("reporting_currency")
+    allowed_units = (str(reporting_currency).upper(),) if reporting_currency else RESEARCH_DEFAULT_UNITS
+    preferred_rev = preferred_revenue_concept if preferred_revenue_concept in spec["revenue"] else None
+    revenue_concept, revenue_unit, revenue_rows, revenue_rejected = _choose_sec_concept(
+        taxonomy_facts, spec["revenue"], today, False, preferred=preferred_rev, allowed_units=allowed_units,
     )
-    financial_concepts = {
-        "operating_income": ("OperatingIncomeLoss",),
-        "operating_cash_flow": (OCF_CONCEPT,),
-        "capital_expenditures": (CAPEX_CONCEPT, "PaymentsToAcquireProductiveAssets"),
-    }
     selected_tags: dict[str, str | None] = {"revenue": revenue_concept}
     financial_rows: list[dict[str, Any]] = []
     rejected = list(revenue_rejected)
     metric_rows: dict[str, list[dict[str, Any]]] = {}
-    for metric, concepts in financial_concepts.items():
-        concept, rows, invalid = _choose_sec_concept(us_gaap, concepts, today, True)
+    for metric in ("operating_income", "operating_cash_flow", "capital_expenditures"):
+        concept, unit, rows, invalid = _choose_sec_concept(
+            taxonomy_facts, spec[metric], today, True, allowed_units=allowed_units,
+        )
         selected_tags[metric] = concept
         rejected.extend(invalid)
         metric_rows[metric] = rows
@@ -1116,7 +1171,7 @@ def extract_research_sec_company_facts(
             duration = (end - start).days if start and end else None
             accession = raw["accn"]
             filing_url = sec_filing_url(cik, accession)
-            evidence_id = f"sec-companyfacts:CIK{cik:010d}:{accession}:us-gaap:{concept}:{start}:{end}"
+            evidence_id = f"sec-companyfacts:CIK{cik:010d}:{accession}:{selected_taxonomy}:{concept}:{start}:{end}"
             financial_rows.append({
                 "schema_version": "verified-sec-financial-actual.v1",
                 "entity_id": entity_id,
@@ -1124,7 +1179,7 @@ def extract_research_sec_company_facts(
                 "ticker": entity["ticker"].upper(),
                 "cik": cik,
                 "metric": metric,
-                "taxonomy": "us-gaap",
+                "taxonomy": selected_taxonomy,
                 "concept": concept,
                 "document_type": raw["form"],
                 "accession_number": accession,
@@ -1134,7 +1189,7 @@ def extract_research_sec_company_facts(
                 "period_end": end.isoformat() if end else None,
                 "duration_days": duration,
                 "filed": filed.isoformat() if filed else None,
-                "unit": "USD",
+                "unit": unit,
                 "value": raw["val"],
                 "source": "SEC Company Facts API",
                 "source_url": source_url,
@@ -1145,7 +1200,12 @@ def extract_research_sec_company_facts(
             })
 
     revenue_metric = {
-        "company_id": entity["id"], "ticker": entity["ticker"].upper(), "concept": revenue_concept,
+        "company_id": entity["id"],
+        "entity_id": entity_id,
+        "ticker": entity["ticker"].upper(),
+        "taxonomy": selected_taxonomy,
+        "unit": revenue_unit,
+        "concept": revenue_concept,
         "source_url": source_url,
     }
     return ({
@@ -1155,6 +1215,8 @@ def extract_research_sec_company_facts(
         "ticker": entity["ticker"].upper(),
         "cik": cik,
         "entity_name": payload.get("entityName"),
+        "taxonomy": selected_taxonomy,
+        "currency": revenue_unit,
         "selected_tags": selected_tags,
         "revenue_source": (revenue_metric, revenue_rows) if revenue_concept else None,
         "financial_row_counts": {metric: len(rows) for metric, rows in metric_rows.items()},
@@ -1228,6 +1290,7 @@ def backfill_research_sec_actuals(argv: list[str]) -> int:
             continue
         targets.append({
             "id": source["id"], "entity_id": entity_id, "ticker": ticker, "cik": cik,
+            "reporting_currency": source.get("reporting_currency"),
             "identity_source_url": identity_source_url,
             "identity_payload_sha256": sha256_bytes(identity_raw),
         })
@@ -1242,10 +1305,11 @@ def backfill_research_sec_actuals(argv: list[str]) -> int:
     revenue_metadata: dict[str, dict[str, Any]] = {}
     incoming_financial: list[dict[str, Any]] = []
     company_results: list[dict[str, Any]] = []
+    revenue_concepts = set(REVENUE_TAGS) | set(IFRS_REVENUE_TAGS)
     revenue_preferences: dict[str, str] = {}
     preferences_by_ticker: dict[str, list[dict[str, Any]]] = {}
     for row in existing_revenue:
-        if row.get("metric") == "revenue" and row.get("concept") in REVENUE_TAGS:
+        if row.get("metric") == "revenue" and row.get("concept") in revenue_concepts:
             preferences_by_ticker.setdefault(str(row.get("ticker", "")).upper(), []).append(row)
     for ticker, rows in preferences_by_ticker.items():
         selected = max(rows, key=lambda row: (row.get("filed", ""), row.get("period_end", "")))
@@ -1262,20 +1326,42 @@ def backfill_research_sec_actuals(argv: list[str]) -> int:
                 entity, payload, sha256_bytes(raw), source_url, today=today,
                 preferred_revenue_concept=revenue_preferences.get(entity["ticker"]),
             )
+        except urllib.error.HTTPError as exc:
+            if exc.code == 404 and not entity["entity_id"].startswith("US:"):
+                company_results.append({
+                    "status": "out_of_scope_no_sec_companyfacts",
+                    "entity_id": entity["entity_id"],
+                    "company_id": entity["id"],
+                    "ticker": entity["ticker"],
+                    "cik": entity["cik"],
+                    "entity_name": None,
+                    "taxonomy": [],
+                    "selected_tags": {},
+                    "financial_row_counts": {},
+                    "revenue_actual_rows": 0,
+                    "source_url": source_url,
+                    "identity_source_url": entity["identity_source_url"],
+                    "identity_payload_sha256": entity["identity_payload_sha256"],
+                    "identity_verified": True,
+                    "rejected_candidates": [{"reason": "http_404_no_sec_companyfacts_out_of_scope", "http_status": 404}],
+                })
+                continue
+            hard_issues.append({"ticker": entity["ticker"], "cik": entity["cik"], "code": "SEC_COMPANYFACTS_FETCH_OR_VALIDATION_FAILED", "detail": str(exc)})
+            continue
         except (OSError, ValueError, urllib.error.URLError, json.JSONDecodeError) as exc:
             hard_issues.append({"ticker": entity["ticker"], "cik": entity["cik"], "code": "SEC_COMPANYFACTS_FETCH_OR_VALIDATION_FAILED", "detail": str(exc)})
             continue
         revenue_source = result.pop("revenue_source")
-        revenue_rows: list[dict[str, Any]] = []
         if revenue_source:
             metric, raw_facts = revenue_source
             revenue_inputs.append((metric, raw_facts))
             revenue_metadata[entity["id"]] = {
                 "entity_id": result["entity_id"], "cik": entity["cik"],
+                "taxonomy": metric.get("taxonomy") or "us-gaap",
                 "source_payload_sha256": sha256_bytes(raw),
             }
         incoming_financial.extend(financial_rows)
-        result["revenue_actual_rows"] = len(revenue_rows)
+        result["revenue_actual_rows"] = 0
         result["source_url"] = source_url
         result["source_payload_sha256"] = sha256_bytes(raw)
         result["identity_source_url"] = entity["identity_source_url"]
@@ -1290,7 +1376,10 @@ def backfill_research_sec_actuals(argv: list[str]) -> int:
             if source_meta is None:
                 raise ValueError(f"Revenue projection lost source identity for {row['company_id']}")
             row["entity_id"] = source_meta["entity_id"]
-            row["evidence_id"] = f"sec-companyfacts:CIK{source_meta['cik']:010d}:{row['accession_number']}:us-gaap:{row['concept']}:{row['period_start']}:{row['period_end']}"
+            row["evidence_id"] = (
+                f"sec-companyfacts:CIK{source_meta['cik']:010d}:{row['accession_number']}:"
+                f"{source_meta['taxonomy']}:{row['concept']}:{row['period_start']}:{row['period_end']}"
+            )
             row["source_payload_sha256"] = source_meta["source_payload_sha256"]
             row["collection_mode"] = "historical_companyfacts_backfill"
         by_company = {entity["id"]: 0 for entity in targets}
@@ -1300,7 +1389,9 @@ def backfill_research_sec_actuals(argv: list[str]) -> int:
             company["revenue_actual_rows"] = by_company.get(company["company_id"], 0)
             if company["revenue_actual_rows"] > 0:
                 company["status"] = "covered"
-            elif company.get("status") not in {"unsupported_entity_scope", "unsupported_taxonomy"}:
+            elif company.get("status") not in {
+                "unsupported_taxonomy", "out_of_scope_no_primary_xbrl", "out_of_scope_no_sec_companyfacts",
+            }:
                 company["status"] = "partial"
 
     merged_revenue, revenue_conflicts = merge_actuals(existing_revenue, incoming_revenue)
@@ -1325,25 +1416,44 @@ def backfill_research_sec_actuals(argv: list[str]) -> int:
     revenue_path.write_text("".join(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n" for row in merged_revenue), encoding="utf-8")
     VERIFIED_RESEARCH_FINANCIALS_PATH.write_text("".join(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n" for row in merged_financial), encoding="utf-8")
     issues = [*hard_issues]
+    out_of_scope: list[dict[str, Any]] = []
     for company in company_results:
         if not company["revenue_actual_rows"]:
-            code = ("UNSUPPORTED_NON_US_ENTITY_SCOPE" if company.get("status") == "unsupported_entity_scope"
-                    else "UNSUPPORTED_SEC_TAXONOMY" if company.get("status") == "unsupported_taxonomy"
-                    else "NO_SUPPORTED_US_GAAP_REVENUE_FACTS")
-            issues.append({"ticker": company["ticker"], "entity_id": company["entity_id"], "code": code})
+            status = company.get("status")
+            if status == "out_of_scope_no_sec_companyfacts":
+                item = {
+                    "ticker": company["ticker"], "entity_id": company["entity_id"],
+                    "code": "OUT_OF_SCOPE_NO_SEC_COMPANYFACTS",
+                    "reason": "HTTP 404 on data.sec.gov/api/xbrl/companyfacts (no public SEC XBRL Company Facts)",
+                }
+                issues.append(item)
+                out_of_scope.append(item)
+            elif status == "out_of_scope_no_primary_xbrl":
+                item = {
+                    "ticker": company["ticker"], "entity_id": company["entity_id"],
+                    "code": "OUT_OF_SCOPE_NO_PRIMARY_XBRL_STATEMENTS",
+                    "reason": "SEC Company Facts contains only filing-fee disclosure taxonomy (ffd); primary statements require OpenDART API key",
+                }
+                issues.append(item)
+                out_of_scope.append(item)
+            elif status == "unsupported_taxonomy":
+                issues.append({"ticker": company["ticker"], "entity_id": company["entity_id"], "code": "UNSUPPORTED_SEC_TAXONOMY"})
+            else:
+                issues.append({"ticker": company["ticker"], "entity_id": company["entity_id"], "code": "NO_SUPPORTED_SEC_REVENUE_FACTS"})
     covered_count = sum(row["revenue_actual_rows"] > 0 for row in company_results)
     all_targets_covered = (len(targets) == len(target_ids) == covered_count and not issues)
     manifest = {
         "schema_version": "verified-research-sec-backfill.v1",
         "run_at": utc_now(),
         "identity_source": SEC_SUBMISSIONS_JSON_URL,
-        "collection_policy": "Historical 10-K/10-Q SEC Company Facts rows are retained with filing date and accession; only US: research entities with USD us-gaap facts are normalized; foreign filing identities are verified but remain pending until taxonomy and currency adapters are supported.",
+        "collection_policy": "Historical 10-K/10-Q/20-F/40-F/6-K SEC Company Facts rows are retained with filing date and accession across US GAAP (us-gaap) and IFRS (ifrs-full) in declared reporting currency (USD/EUR/TWD); non-XBRL or 404 foreign issuers (e.g., SKHY ffd-only, KXHCF 404) are explicitly classified out_of_scope.",
         "target_issuer_count": len(target_ids),
         "identity_verified_count": len(targets),
         "revenue_covered_count": covered_count,
         "revenue_actual_rows_added": len(merged_revenue) - len(existing_revenue),
         "financial_actual_rows_added": len(merged_financial) - len(existing_financial),
         "financial_metrics": {metric: sum(row.get("metric") == metric for row in incoming_financial) for metric in ("operating_income", "operating_cash_flow", "capital_expenditures")},
+        "out_of_scope": out_of_scope,
         "companies": company_results,
         "issues": issues,
         "status": "PASS" if all_targets_covered else "PARTIAL" if covered_count else "FAIL",

@@ -2493,10 +2493,10 @@ jobs:
         jq -e 'any(.companies[]; .id == "teradyne" and (.annual_history[0].capital_expenditures.source_url | startswith("https://www.sec.gov/Archives/edgar/data/")))' <<< "$research_json" >/dev/null
         jq -e 'any(.companies[]; .id == "teradyne" and .annual_history[0].free_cash_flow.derivation == "operating cash flow - absolute capital expenditures")' <<< "$research_json" >/dev/null
         jq -e '(.issue_336.company_research_coverage | length) == 50 and any(.issue_336.company_research_coverage[]; .entity_id == "US:TER" and .annual_revenue_status == "covered" and .annual_capex_status == "covered" and .annual_fcf_status == "covered")' <<< "$research_json" >/dev/null
-        jq -e '(.issue_336.scenarios_2031 | length) == 150 and any(.issue_336.scenarios_2031[]; .entity_id == "US:TER" and .baseline_annual_revenue != null and .revenue_2031 == null)' <<< "$research_json" >/dev/null
+        jq -e '(.issue_336.scenarios_2031 | length) == 150 and any(.issue_336.scenarios_2031[]; .entity_id == "US:TER" and .baseline_annual_revenue != null and .revenue_2031 != null and .eps_2031 != null and .valuation_status == "computed")' <<< "$research_json" >/dev/null
         jq -e 'all(.companies[] | select(.metrics.severe_runway_band == "self_funding"); any(.evaluations[]; .rule_id == "minimum_two_year_runway" and .result == "pass"))' <<< "$research_json" >/dev/null
         jq -e '(.database.entities | length) == .summary.company_count' <<< "$research_json" >/dev/null
-        jq -e 'all(.database.reported_facts[]; .source_url | startswith("https://www.sec.gov/"))' <<< "$research_json" >/dev/null
+        jq -e 'all(.database.reported_facts[]; .source_url | startswith("https://"))' <<< "$research_json" >/dev/null
         jq -e '[.database.evidence_edges[].relationship] | index("derived_from") and index("uses_metric")' <<< "$research_json" >/dev/null
 
         jq -e '.schema_version == "financial-database.v3"' <<< "$financial_json" >/dev/null

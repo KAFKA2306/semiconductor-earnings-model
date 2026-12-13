@@ -50,3 +50,30 @@ def test_micron_parser_rejects_missing_nand_shipment_evidence() -> None:
             "DRAM Fiscal Q3 DRAM revenue. Bit shipments increased in the high-70s percentage range. "
             "NAND Fiscal Q3 NAND revenue. Prices increased in the mid-80s percentage range."
         )
+
+
+def test_kioxia_presentation_highlights_and_sandisk_sec_yoy() -> None:
+    kioxia_q2_fy26 = (
+        "Three Months Ended September 30, 2026 Results Bit Growth5 （QoQ） Low-teens % increase "
+        "ASP4 （QoQ） Mid 20% increase Low 30% increase on Like-for-Like basis"
+    )
+    kioxia_res = core.extract_kioxia_nand_kpis(kioxia_q2_fy26)
+    assert (kioxia_res["bit_shipments"]["value_low"], kioxia_res["bit_shipments"]["value_high"]) == (0.11, 0.13)
+    assert (kioxia_res["asp"]["value_low"], kioxia_res["asp"]["value_high"]) == (0.24, 0.26)
+
+    kioxia_q4_fy25 = (
+        "Three Months Ended March 31, 2026 Results Bit Growth5 （QoQ） Around 10% decrease "
+        "ASP4 （QoQ） More than doubled Like-for-Like and Blended ASPs broadly aligned"
+    )
+    kioxia_q4 = core.extract_kioxia_nand_kpis(kioxia_q4_fy25)
+    assert (kioxia_q4["bit_shipments"]["value_low"], kioxia_q4["bit_shipments"]["value_high"]) == (-0.105, -0.095)
+    assert "asp" not in kioxia_q4
+
+    sandisk_q3 = (
+        "Net revenue increased 248% in the three months ended April 3, 2026, "
+        "primarily due to a 248% increase in average selling prices (\"ASP\") per gigabyte. "
+        "The exabytes sold remained flat from the comparable period in the prior year."
+    )
+    sndk = core.extract_sandisk_sec_nand_yoy(sandisk_q3)
+    assert (sndk["asp_yoy"]["value_low"], sndk["asp_yoy"]["value_high"]) == (2.48, 2.48)
+    assert (sndk["bit_shipments_yoy"]["value_low"], sndk["bit_shipments_yoy"]["value_high"]) == (0.0, 0.0)

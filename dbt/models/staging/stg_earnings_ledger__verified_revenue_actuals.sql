@@ -1,10 +1,13 @@
 select
     accession_number,
     company_id,
-    case
-        when nullif(trim(ticker), '') is null then null
-        else 'US:' || upper(trim(ticker))
-    end as entity_id,
+    coalesce(
+        nullif(trim(entity_id), ''),
+        case
+            when nullif(trim(ticker), '') is null then null
+            else 'US:' || upper(trim(ticker))
+        end
+    ) as entity_id,
     upper(trim(ticker)) as ticker,
     metric,
     concept,
@@ -28,7 +31,7 @@ select
     'silver' as data_layer
 from read_ndjson('{{ var("repo_root") }}/data/earnings_ledger/verified_revenue_actuals.ndjson',
     columns = {
-        accession_number: 'VARCHAR', company_id: 'VARCHAR', ticker: 'VARCHAR', metric: 'VARCHAR',
+        accession_number: 'VARCHAR', company_id: 'VARCHAR', entity_id: 'VARCHAR', ticker: 'VARCHAR', metric: 'VARCHAR',
         concept: 'VARCHAR', taxonomy: 'VARCHAR', document_type: 'VARCHAR', fiscal_year: 'VARCHAR',
         fiscal_period: 'VARCHAR', filed: 'VARCHAR', period_start: 'VARCHAR', period_end: 'VARCHAR',
         duration_days: 'VARCHAR', frame: 'VARCHAR', unit: 'VARCHAR', value: 'VARCHAR', source: 'VARCHAR',

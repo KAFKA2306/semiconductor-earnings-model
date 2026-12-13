@@ -10,10 +10,10 @@ with staged as (
     where exists (
         select 1 from staged
         where schema_version is distinct from 'verified-sec-financial-actual.v1'
-           or entity_id is null or entity_id <> 'US:' || ticker
+           or nullif(trim(entity_id), '') is null
            or ticker is null or cik is null or metric not in ('operating_income','operating_cash_flow','capital_expenditures')
-           or taxonomy is distinct from 'us-gaap' or document_type is distinct from '10-K'
-           or unit is distinct from 'USD' or value is null
+           or taxonomy not in ('us-gaap', 'ifrs-full') or document_type not in ('10-K', '20-F', '40-F')
+           or unit not in ('USD', 'EUR', 'TWD') or value is null
            or accession_number is null or period_start is null or period_end is null
            or duration_days not between 300 and 450 or filed_date is null or filed_date > current_date
            or period_end > current_date or source is distinct from 'SEC Company Facts API'

@@ -13,32 +13,82 @@ with demand as (
     select 'operating_margin' as metric_id, observation.value as record
     from read_text('{{ repo }}/data/financial_db/micron_business_unit_operating_margin_fy2026.json') source,
         lateral json_each(source.content::json, '$.observations') observation
+), primary_facts as (
+    select observation.value as record
+    from read_text('{{ repo }}/data/financial_db/primary_segment_disclosures.json') source,
+        lateral json_each(source.content::json, '$.observations') observation
 ), expected_facts as (
-    select
-        'US:' || issuer.ticker as entity_id,
-        fact.metric_id,
-        fact.record->>'segment' as product_or_segment,
-        try_cast(fact.record->>'value' as decimal(38, 8)) as metric_value,
-        fact.record->>'unit' as unit,
-        case when fact.metric_id = 'revenue' then fact.record->>'unit' end as currency,
-        try_cast(fact.record->>'period_end' as date) as period_end,
-        try_cast(fact.record->>'as_of' as date) as as_of_date,
-        fact.record->>'source_url' as source_url
-    from source_facts fact
-    join source_issuers issuer on issuer.source_entity_id = fact.record->>'entity_id'
-    where fact.record->>'value_type' = 'actual'
-      and fact.record->>'source_tier' = 'primary_company'
-      and fact.record->>'source_name' = 'Micron Technology, Inc.'
-      and (fact.record->>'source_url' like 'https://investors.micron.com/%'
-        or fact.record->>'source_url' like 'https://micron.gcs-web.com/%')
-      and nullif(trim(fact.record->>'segment'), '') is not null
-      and nullif(trim(fact.record->>'unit'), '') is not null
-      and try_cast(fact.record->>'value' as decimal(38, 8)) is not null
+    select * from (
+        select
+            'US:' || issuer.ticker as entity_id,
+            fact.metric_id,
+            fact.record->>'segment' as product_or_segment,
+            try_cast(fact.record->>'value' as decimal(38, 8)) as metric_value,
+            fact.record->>'unit' as unit,
+            case when fact.metric_id = 'revenue' then fact.record->>'unit' end as currency,
+            try_cast(fact.record->>'period_end' as date) as period_end,
+            try_cast(fact.record->>'as_of' as date) as as_of_date,
+            fact.record->>'source_url' as source_url
+        from source_facts fact
+        join source_issuers issuer on issuer.source_entity_id = fact.record->>'entity_id'
+        where fact.record->>'value_type' = 'actual'
+          and fact.record->>'source_tier' = 'primary_company'
+          and fact.record->>'source_name' = 'Micron Technology, Inc.'
+          and (fact.record->>'source_url' like 'https://investors.micron.com/%'
+            or fact.record->>'source_url' like 'https://micron.gcs-web.com/%')
+          and nullif(trim(fact.record->>'segment'), '') is not null
+          and nullif(trim(fact.record->>'unit'), '') is not null
+          and try_cast(fact.record->>'value' as decimal(38, 8)) is not null
+        union all
+        select
+            fact.record->>'entity_id' as entity_id,
+            fact.record->>'metric_id' as metric_id,
+            fact.record->>'segment' as product_or_segment,
+            try_cast(fact.record->>'value' as decimal(38, 8)) as metric_value,
+            fact.record->>'unit' as unit,
+            fact.record->>'currency' as currency,
+            try_cast(fact.record->>'period_end' as date) as period_end,
+            try_cast(fact.record->>'as_of' as date) as as_of_date,
+            fact.record->>'source_url' as source_url
+        from primary_facts fact
+        where nullif(trim(fact.record->>'entity_id'), '') is not null
+          and nullif(trim(fact.record->>'segment'), '') is not null
+          and nullif(trim(fact.record->>'unit'), '') is not null
+          and try_cast(fact.record->>'value' as decimal(38, 8)) is not null
+          and fact.record->>'source_url' like 'https://%'
+        union all
+        select
+            coalesce(nullif(trim(fact.entity_id), ''), 'US:' || issuer.ticker) as entity_id,
+            'revenue' as metric_id,
+            case fact.concept
+                when 'data_center' then 'Data Center'
+                when 'hyperscale' then 'Hyperscale'
+                when 'acie' then 'AI Clouds and Industrial Enterprise'
+                when 'edge_computing' then 'Edge Computing'
+                else fact.concept
+            end as product_or_segment,
+            cast(fact.value as decimal(38, 8)) * case lower(coalesce(fact.source_unit, 'unit'))
+                when 'million' then 1000000
+                when 'thousand' then 1000
+                else 1
+            end as metric_value,
+            fact.currency as unit,
+            fact.currency as currency,
+            fact."end" as period_end,
+            fact.source_date as as_of_date,
+            fact.source_url
+        from {{ ref('stg_earnings_ledger__statement_facts') }} fact
+        left join source_issuers issuer on issuer.source_entity_id = fact.company_id
+        where fact.statement = 'market_revenue'
+          and fact.concept <> 'consolidated_revenue'
+          and fact."end" = fact.current_end
+          and fact.value is not null
+          and nullif(trim(fact.currency), '') is not null
+          and coalesce(nullif(trim(fact.entity_id), ''), 'US:' || issuer.ticker) is not null
+    ) combined
     qualify row_number() over (
-        partition by issuer.ticker, fact.metric_id, fact.record->>'segment'
-        order by try_cast(fact.record->>'as_of' as date) desc,
-            try_cast(fact.record->>'period_end' as date) desc,
-            fact.record->>'source_url' desc
+        partition by entity_id, metric_id, product_or_segment
+        order by as_of_date desc, period_end desc, source_url desc
     ) = 1
 ), segment_facts as (
     select * from demand
@@ -89,7 +139,7 @@ with demand as (
     select 'ai_non_ai_source_pending_rows_must_not_publish_zero_placeholders'
     where exists (
         select 1 from research_rows
-        where disclosure_status <> 'non_sec_primary_pending'
+        where disclosure_status <> 'undisclosed_in_primary'
            or metric_value is not null or unit is not null or currency is not null
            or period_start is not null or period_end is not null
            or as_of_date is not null or source_url is not null
@@ -98,7 +148,8 @@ with demand as (
     select 'official_segment_facts_must_populate_the_segment_level_mart'
     where (select count(*) from segment_facts) = 0
        or (select count(*) from segment_facts) <> (select count(*) from expected_facts)
-       or (select count(*) from segment_facts where disclosure_status = 'covered') <> 8
+       or (select count(*) from segment_facts where disclosure_status = 'covered') <> (select count(*) from expected_facts)
+       or (select count(distinct entity_id) from segment_facts where disclosure_status = 'covered') < 9
     union all
     select 'official_segment_facts_must_match_the_latest_company_source_values'
     where exists (
