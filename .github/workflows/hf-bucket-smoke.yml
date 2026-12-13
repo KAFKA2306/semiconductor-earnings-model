@@ -2166,10 +2166,11 @@ jobs:
       run: uv run python -m pytest tests/test_ontology_actions.py -q
   pages-build:
     name: build
-    if: ${{ always() && !cancelled() && needs.route.result == 'success' && (needs.route.outputs.pages == 'true' || needs.route.outputs.design-check == 'true') }}
+    if: ${{ always() && !cancelled() && needs.route.result == 'success' && (needs.route.outputs.pages == 'true' || needs.route.outputs.design-check == 'true') && (needs.route.outputs.verified-sec-revenue != 'true' || needs.verified-sec-revenue.result == 'success') }}
     needs:
     - route
     - market-positioning-update
+    - verified-sec-revenue
     outputs:
       market_positioning_sha256: ${{ steps.market_digest.outputs.market_positioning_sha256 }}
     permissions:
@@ -2178,6 +2179,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      with:
+        ref: ${{ github.ref == 'refs/heads/main' && 'refs/heads/main' || github.sha }}
     - name: Select the market snapshot for Pages
       if: needs.route.outputs.pages == 'true' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
       run: |
@@ -3162,7 +3165,7 @@ jobs:
         bash src/push_earnings_commit_with_retry.sh
         echo "pushed=true" >> "$GITHUB_OUTPUT"
     - name: Rebuild Pages after verified revenue changes
-      if: github.ref == 'refs/heads/main' && steps.persist.outputs.pushed == 'true'
+      if: github.ref == 'refs/heads/main' && steps.persist.outputs.pushed == 'true' && needs.route.outputs.pages != 'true'
       env:
         GH_TOKEN: ${{ github.token }}
       run: gh workflow run hf-bucket-smoke.yml --ref main -f task=pages

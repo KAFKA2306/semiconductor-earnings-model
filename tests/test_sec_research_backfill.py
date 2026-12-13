@@ -84,6 +84,23 @@ def test_research_backfill_rejects_companyfacts_cik_mismatch():
         )
 
 
+def test_research_backfill_preserves_identity_when_taxonomy_is_unsupported():
+    result, financial_rows, _ = extract_research_sec_company_facts(
+        {"id": "tsmc", "ticker": "TSM", "cik": 1046179},
+        {"cik": 1046179, "entityName": "TAIWAN SEMICONDUCTOR MANUFACTURING CO LTD", "facts": {"ifrs-full": {}}},
+        "a" * 64,
+        "https://data.sec.gov/api/xbrl/companyfacts/CIK0001046179.json",
+        today=date(2026, 12, 13),
+    )
+
+    assert result["status"] == "unsupported_taxonomy"
+    assert result["entity_id"] == "US:TSM"
+    assert result["company_id"] == "tsmc"
+    assert result["taxonomy"] == ["ifrs-full"]
+    assert result["revenue_source"] is None
+    assert financial_rows == []
+
+
 def test_research_backfill_parses_sec_iso_week_period_dates():
     assert _sec_fact_date("2025-W27-7") == date(2025, 7, 6)
 
@@ -94,17 +111,20 @@ def test_research_backfill_keeps_verified_company_when_another_issuer_fetch_fail
     research_registry = tmp_path / "entities.json"
     research_registry.write_text(json.dumps({
         "research_universes": [{"id": "semiconductor-research-50", "members": [
-            {"entity_id": "US:TER"}, {"entity_id": "US:NXPI"},
+                {"entity_id": "US:TER"}, {"entity_id": "US:NXPI"}, {"entity_id": "FR:STMPA"},
         ]}],
         "entities": [
             {"id": "US:TER", "name": "Teradyne", "ticker": "TER"},
             {"id": "US:NXPI", "name": "NXP Semiconductors", "ticker": "NXPI"},
+                {"id": "FR:STMPA", "name": "STMicroelectronics", "ticker": "STM"},
         ],
     }), encoding="utf-8")
     source_registry = tmp_path / "sources.json"
     source_registry.write_text(json.dumps({"sources": [
         {"id": "teradyne", "ticker": "TER", "cik": 97210, "adapter": "sec_edgar", "enabled": True},
         {"id": "nxp", "ticker": "NXPI", "cik": 1413447, "adapter": "sec_edgar", "enabled": True},
+        {"id": "stmicroelectronics", "ticker": "STM", "cik": 932787, "adapter": "sec_edgar", "enabled": False,
+         "research_entity_id": "FR:STMPA"},
     ]}), encoding="utf-8")
     teradyne_facts = {"cik": 97210, "entityName": "TERADYNE, INC.", "facts": {"us-gaap": {
         "Revenues": {"units": {"USD": [_fact(100, "0000097210-21-000001")]}},
@@ -112,13 +132,21 @@ def test_research_backfill_keeps_verified_company_when_another_issuer_fetch_fail
         "NetCashProvidedByUsedInOperatingActivities": {"units": {"USD": [_fact(30, "0000097210-21-000001")]}},
         "PaymentsToAcquirePropertyPlantAndEquipment": {"units": {"USD": [_fact(5, "0000097210-21-000001")]}},
     }}}
-    tickers = {"0": {"ticker": "TER", "cik_str": 97210}, "1": {"ticker": "NXPI", "cik_str": 1413447}}
+    submissions = {
+        97210: {"cik": "0000097210", "tickers": ["TER"]},
+        1413447: {"cik": "0001413447", "tickers": ["NXPI"]},
+        932787: {"cik": "0000932787", "tickers": ["STM"]},
+    }
 
     def request_bytes(url, user_agent, timeout=60):
-        if url == get.SEC_COMPANY_TICKERS_URL:
-            return json.dumps(tickers).encode("utf-8")
+        for cik, payload in submissions.items():
+            if url == get.SEC_SUBMISSIONS_JSON_URL.format(cik=cik):
+                return json.dumps(payload).encode("utf-8")
         if url.endswith("CIK0000097210.json"):
             return json.dumps(teradyne_facts).encode("utf-8")
+        if url.endswith("CIK0000932787.json"):
+            return json.dumps({"cik": 932787, "entityName": "STMICROELECTRONICS N.V.",
+                               "facts": {"ifrs-full": {}}}).encode("utf-8")
         raise urllib.error.URLError("temporary SEC response failure")
 
     monkeypatch.setattr(get, "RESEARCH_ENTITIES_PATH", research_registry)
@@ -149,12 +177,16 @@ def test_research_backfill_keeps_verified_company_when_another_issuer_fetch_fail
     revenue_rows = [json.loads(line) for line in (ledger / "verified_revenue_actuals.ndjson").read_text(encoding="utf-8").splitlines()]
     financial_rows = [json.loads(line) for line in (ledger / "verified_sec_financial_actuals.ndjson").read_text(encoding="utf-8").splitlines()]
     assert manifest["status"] == "PARTIAL"
-    assert manifest["target_issuer_count"] == 2
+    assert manifest["target_issuer_count"] == 3
+    assert manifest["identity_verified_count"] == 3
     assert manifest["revenue_covered_count"] == 1
-    assert manifest["issues"] == [{
-        "ticker": "NXPI", "cik": 1413447, "code": "SEC_COMPANYFACTS_FETCH_OR_VALIDATION_FAILED",
-        "detail": "<urlopen error temporary SEC response failure>",
-    }]
+    assert manifest["issues"] == [
+        {
+            "ticker": "NXPI", "cik": 1413447, "code": "SEC_COMPANYFACTS_FETCH_OR_VALIDATION_FAILED",
+            "detail": "<urlopen error temporary SEC response failure>",
+        },
+        {"ticker": "STM", "entity_id": "FR:STMPA", "code": "UNSUPPORTED_NON_US_ENTITY_SCOPE"},
+    ]
     assert len(revenue_rows) == 1 and revenue_rows[0]["entity_id"] == "US:TER"
     assert {row["metric"] for row in financial_rows} == {"operating_income", "operating_cash_flow", "capital_expenditures"}
     assert "\"status\": \"PARTIAL\"" in capsys.readouterr().out

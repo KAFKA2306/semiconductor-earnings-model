@@ -587,7 +587,7 @@ EVENTS_PATH = LEDGER_DIR / "events.ndjson"
 SEC_COMPANYFACTS_URL = API_URLS["companyfacts"]
 SEC_COMPANYFACTS_BULK_URL = ARCHIVES["companyfacts"]
 SEC_BULK_COMPANYFACTS_DIR = ROOT / "data" / "sec_bulk" / "companyfacts" / "selected"
-SEC_COMPANY_TICKERS_URL = "https://www.sec.gov/files/company_tickers.json"
+SEC_SUBMISSIONS_JSON_URL = API_URLS["submissions"]
 RESEARCH_ENTITIES_PATH = ROOT / "data" / "registry" / "entities.json"
 VERIFIED_RESEARCH_FINANCIALS_PATH = LEDGER_DIR / "verified_sec_financial_actuals.ndjson"
 VERIFIED_RESEARCH_BACKFILL_MANIFEST_PATH = LEDGER_DIR / "verified_research_sec_backfill_manifest.json"
@@ -1073,12 +1073,26 @@ def extract_research_sec_company_facts(
     """Project one SEC Company Facts payload without guessing currencies or taxonomy."""
     today = today or datetime.now(timezone.utc).date()
     cik = int(entity["cik"])
+    entity_id = str(entity.get("entity_id") or f"US:{entity['ticker'].upper()}")
     if int(payload.get("cik", 0)) != cik:
         raise ValueError(f"Company Facts CIK mismatch for {entity['ticker']}: expected {cik}")
     us_gaap = payload.get("facts", {}).get("us-gaap")
-    if not isinstance(us_gaap, dict):
-        return ({"status": "unsupported_taxonomy", "taxonomy": sorted(payload.get("facts", {})),
-                 "revenue_source": None, "financial_row_counts": {}, "rejected_candidates": []}, [], [])
+    unsupported_entity_scope = not entity_id.startswith("US:")
+    if unsupported_entity_scope or not isinstance(us_gaap, dict):
+        unsupported_reason = "non_us_entity_taxonomy_and_currency_adapter_pending" if unsupported_entity_scope else "unsupported_taxonomy"
+        return ({
+            "status": "unsupported_entity_scope" if unsupported_entity_scope else "unsupported_taxonomy",
+            "entity_id": entity_id,
+            "company_id": entity["id"],
+            "ticker": entity["ticker"].upper(),
+            "cik": cik,
+            "entity_name": payload.get("entityName"),
+            "taxonomy": sorted(payload.get("facts", {})),
+            "selected_tags": {},
+            "revenue_source": None,
+            "financial_row_counts": {},
+            "rejected_candidates": [{"reason": unsupported_reason, "taxonomy": sorted(payload.get("facts", {}))}],
+        }, [], [])
 
     revenue_concept, revenue_rows, revenue_rejected = _choose_sec_concept(
         us_gaap, REVENUE_TAGS, today, False, preferred=preferred_revenue_concept,
@@ -1105,7 +1119,7 @@ def extract_research_sec_company_facts(
             evidence_id = f"sec-companyfacts:CIK{cik:010d}:{accession}:us-gaap:{concept}:{start}:{end}"
             financial_rows.append({
                 "schema_version": "verified-sec-financial-actual.v1",
-                "entity_id": f"US:{entity['ticker'].upper()}",
+                "entity_id": entity_id,
                 "company_id": entity["id"],
                 "ticker": entity["ticker"].upper(),
                 "cik": cik,
@@ -1136,7 +1150,7 @@ def extract_research_sec_company_facts(
     }
     return ({
         "status": "covered" if revenue_concept and financial_rows else "partial",
-        "entity_id": f"US:{entity['ticker'].upper()}",
+        "entity_id": entity_id,
         "company_id": entity["id"],
         "ticker": entity["ticker"].upper(),
         "cik": cik,
@@ -1162,40 +1176,61 @@ def backfill_research_sec_actuals(argv: list[str]) -> int:
                      if row.get("id") == "semiconductor-research-50"), None)
     if not universe:
         raise ValueError("semiconductor-research-50 universe is missing")
-    target_ids = [member.get("entity_id") for member in universe.get("members", [])
-                  if str(member.get("entity_id", "")).startswith("US:")]
+    member_ids = [str(member.get("entity_id", "")) for member in universe.get("members", [])]
     entities = {row.get("id"): row for row in registry.get("entities", [])}
     sources_doc = json.loads(REGISTRY_PATH.read_text(encoding="utf-8"))
+    sec_sources = [source for source in sources_doc.get("sources", [])
+                   if source.get("adapter") == "sec_edgar"]
     sources_by_ticker = {
         str(source.get("ticker", "")).upper(): source
-        for source in sources_doc.get("sources", [])
-        if source.get("adapter") == "sec_edgar" and source.get("enabled") is True
+        for source in sec_sources if source.get("enabled") is True
     }
-    identity_raw = request_bytes(SEC_COMPANY_TICKERS_URL, user_agent, timeout=60)
-    identity_doc = json.loads(identity_raw.decode("utf-8"))
-    official_identities: dict[str, list[int]] = {}
-    for row in identity_doc.values():
-        if isinstance(row, dict) and row.get("ticker") and row.get("cik_str"):
-            official_identities.setdefault(str(row["ticker"]).upper(), []).append(int(row["cik_str"]))
-
+    sources_by_research_entity = {
+        str(source["research_entity_id"]): source
+        for source in sec_sources if source.get("research_entity_id")
+    }
+    target_ids = [entity_id for entity_id in member_ids
+                  if entity_id.startswith("US:") or entity_id in sources_by_research_entity]
     targets: list[dict[str, Any]] = []
     hard_issues: list[dict[str, Any]] = []
-    for entity_id in target_ids:
-        ticker = entity_id.split(":", 1)[1].upper()
+    for ordinal, entity_id in enumerate(target_ids):
+        source = (sources_by_ticker.get(entity_id.split(":", 1)[1].upper())
+                  if entity_id.startswith("US:") else sources_by_research_entity.get(entity_id))
+        ticker = str(source.get("ticker", "")).upper() if source else entity_id.split(":", 1)[-1].upper()
         entity = entities.get(entity_id)
-        source = sources_by_ticker.get(ticker)
         if entity is None or source is None or not isinstance(source.get("cik"), int):
             hard_issues.append({"ticker": ticker, "entity_id": entity_id, "code": "SEC_RESEARCH_IDENTITY_MAPPING_MISSING"})
             continue
         cik = int(source["cik"])
-        if official_identities.get(ticker) != [cik]:
+        identity_source_url = SEC_SUBMISSIONS_JSON_URL.format(cik=cik)
+        if ordinal:
+            time.sleep(MIN_REQUEST_INTERVAL_SECONDS)
+        try:
+            identity_raw = request_bytes(identity_source_url, user_agent, timeout=60)
+            identity_doc = json.loads(identity_raw.decode("utf-8"))
+            official_cik = int(identity_doc.get("cik", 0))
+            ticker_values = identity_doc.get("tickers")
+            if not isinstance(ticker_values, list):
+                raise ValueError("SEC submissions response has no ticker identity list")
+            official_tickers = {str(value).upper() for value in ticker_values}
+        except (OSError, ValueError, urllib.error.URLError, json.JSONDecodeError) as exc:
+            hard_issues.append({
+                "ticker": ticker, "entity_id": entity_id, "cik": cik,
+                "code": "SEC_RESEARCH_IDENTITY_FETCH_FAILED", "detail": str(exc),
+            })
+            continue
+        if official_cik != cik or ticker not in official_tickers:
             hard_issues.append({
                 "ticker": ticker, "entity_id": entity_id, "cik": cik,
                 "code": "SEC_RESEARCH_TICKER_CIK_IDENTITY_MISMATCH",
-                "official_ciks": official_identities.get(ticker, []),
+                "official_cik": official_cik, "official_tickers": sorted(official_tickers),
             })
             continue
-        targets.append({"id": source["id"], "ticker": ticker, "cik": cik})
+        targets.append({
+            "id": source["id"], "entity_id": entity_id, "ticker": ticker, "cik": cik,
+            "identity_source_url": identity_source_url,
+            "identity_payload_sha256": sha256_bytes(identity_raw),
+        })
 
     from src.derive_revenue_growth import load_ndjson as load_revenue_ndjson, merge_actuals, project_actuals
 
@@ -1243,7 +1278,8 @@ def backfill_research_sec_actuals(argv: list[str]) -> int:
         result["revenue_actual_rows"] = len(revenue_rows)
         result["source_url"] = source_url
         result["source_payload_sha256"] = sha256_bytes(raw)
-        result["identity_source"] = SEC_COMPANY_TICKERS_URL
+        result["identity_source_url"] = entity["identity_source_url"]
+        result["identity_payload_sha256"] = entity["identity_payload_sha256"]
         result["identity_verified"] = True
         company_results.append(result)
 
@@ -1262,7 +1298,10 @@ def backfill_research_sec_actuals(argv: list[str]) -> int:
             by_company[row["company_id"]] = by_company.get(row["company_id"], 0) + 1
         for company in company_results:
             company["revenue_actual_rows"] = by_company.get(company["company_id"], 0)
-            company["status"] = "covered" if company["revenue_actual_rows"] > 0 else "partial"
+            if company["revenue_actual_rows"] > 0:
+                company["status"] = "covered"
+            elif company.get("status") not in {"unsupported_entity_scope", "unsupported_taxonomy"}:
+                company["status"] = "partial"
 
     merged_revenue, revenue_conflicts = merge_actuals(existing_revenue, incoming_revenue)
     financial_by_key: dict[tuple[Any, ...], dict[str, Any]] = {}
@@ -1285,17 +1324,20 @@ def backfill_research_sec_actuals(argv: list[str]) -> int:
     ))
     revenue_path.write_text("".join(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n" for row in merged_revenue), encoding="utf-8")
     VERIFIED_RESEARCH_FINANCIALS_PATH.write_text("".join(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n" for row in merged_financial), encoding="utf-8")
-    issues = [*hard_issues,
-              *[{"ticker": company["ticker"], "code": "NO_SUPPORTED_US_GAAP_REVENUE_FACTS"}
-                for company in company_results if not company["revenue_actual_rows"]]]
+    issues = [*hard_issues]
+    for company in company_results:
+        if not company["revenue_actual_rows"]:
+            code = ("UNSUPPORTED_NON_US_ENTITY_SCOPE" if company.get("status") == "unsupported_entity_scope"
+                    else "UNSUPPORTED_SEC_TAXONOMY" if company.get("status") == "unsupported_taxonomy"
+                    else "NO_SUPPORTED_US_GAAP_REVENUE_FACTS")
+            issues.append({"ticker": company["ticker"], "entity_id": company["entity_id"], "code": code})
     covered_count = sum(row["revenue_actual_rows"] > 0 for row in company_results)
     all_targets_covered = (len(targets) == len(target_ids) == covered_count and not issues)
     manifest = {
         "schema_version": "verified-research-sec-backfill.v1",
         "run_at": utc_now(),
-        "identity_source": SEC_COMPANY_TICKERS_URL,
-        "identity_payload_sha256": sha256_bytes(identity_raw),
-        "collection_policy": "Historical 10-K/10-Q SEC Company Facts rows are retained as historical backfill with filing date and accession; only USD us-gaap facts are normalized; unsupported taxonomy, concepts, periods, and ambiguous values remain pending or rejected.",
+        "identity_source": SEC_SUBMISSIONS_JSON_URL,
+        "collection_policy": "Historical 10-K/10-Q SEC Company Facts rows are retained with filing date and accession; only US: research entities with USD us-gaap facts are normalized; foreign filing identities are verified but remain pending until taxonomy and currency adapters are supported.",
         "target_issuer_count": len(target_ids),
         "identity_verified_count": len(targets),
         "revenue_covered_count": covered_count,
