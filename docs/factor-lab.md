@@ -88,11 +88,11 @@ Factor Lab の入出力は独立しているため、将来 Qlib adapter を追�
 純粋計算:
 
 ```bash
-uv run python src/factor_lab.py \
+uv run --no-project python -m src.io.api factor-lab \
   --financial-db site/public/api/v3/financial-database/index.json \
   --output /tmp/factor-input.json
 
-uv run python src/factor_lab.py \
+uv run --no-project python -m src.io.api factor-lab \
   --factors /tmp/factor-input.json \
   --prices /tmp/prices.json \
   --output /tmp/factor-lab.json
@@ -101,7 +101,7 @@ uv run python src/factor_lab.py \
 ライブ市場データ:
 
 ```bash
-uv run --with pandas --with "yfinance[repair]" python src/factor_lab.py --live \
+uv run --with pandas --with "yfinance[repair]" python -m src.io.api factor-lab --live \
   --financial-db site/public/api/v3/financial-database/index.json \
   --output site/public/api/v3/factor-lab/index.json
 ```
