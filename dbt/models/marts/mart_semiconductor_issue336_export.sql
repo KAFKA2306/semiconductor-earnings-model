@@ -1,6 +1,13 @@
 {% set export_path = var('semiconductor_issue336_export', '') %}
 {% set export_query %}
-copy (select kind, ordinal, record from {% raw %}{{ this }}{% endraw %} order by kind, ordinal)
+copy (
+    select
+        coalesce(list(record order by ordinal) filter (where kind = 'company_research_coverage'), []::json[]) as company_research_coverage,
+        coalesce(list(record order by ordinal) filter (where kind = 'product_demand_inputs'), []::json[]) as product_demand_inputs,
+        coalesce(list(record order by ordinal) filter (where kind = 'scenarios_2031'), []::json[]) as scenarios_2031,
+        coalesce(list(record order by ordinal) filter (where kind = 'value_chain_stage_coverage'), []::json[]) as value_chain_stage_coverage
+    from {% raw %}{{ this }}{% endraw %}
+)
 to '{{ export_path | replace("'", "''") }}' (format json, array true)
 {% endset %}
 {{ config(post_hook=[export_query] if export_path else []) }}

@@ -319,27 +319,7 @@ def build_comparison(resilience: Path, profit: Path, benchmark: Path) -> dict[st
             "semiconductor_issue336_export": str(issue336_output),
         }))
         result, = json.loads(output.read_text(encoding="utf-8"))
-        exported_rows = json.loads(issue336_output.read_text(encoding="utf-8"))
-    issue336: dict[str, list[dict[str, Any]]] = {
-        "company_research_coverage": [], "product_demand_inputs": [],
-        "scenarios_2031": [], "value_chain_stage_coverage": [],
-    }
-    kind_to_key = {
-        "company_research_coverage": "company_research_coverage",
-        "product_demand_inputs": "product_demand_inputs",
-        "scenarios_2031": "scenarios_2031",
-        "value_chain_stage_coverage": "value_chain_stage_coverage",
-    }
-    for row in exported_rows:
-        kind = row.get("kind")
-        record = row.get("record")
-        if kind not in kind_to_key or record is None:
-            raise ValueError(f"Unexpected Issue #336 dbt export row: {kind!r}")
-        issue336[kind_to_key[kind]].append(json.loads(record) if isinstance(record, str) else record)
-    issue336["company_research_coverage"].sort(key=lambda row: row["scope_ordinal"])
-    issue336["product_demand_inputs"].sort(key=lambda row: row["scope_ordinal"])
-    issue336["scenarios_2031"].sort(key=lambda row: (row["scope_ordinal"], row["scenario"]))
-    issue336["value_chain_stage_coverage"].sort(key=lambda row: row["value_chain_stage"])
+        issue336, = json.loads(issue336_output.read_text(encoding="utf-8"))
     issue336_payload = {
         "schema_version": "semiconductor-issue-336-research.v1",
         **issue336,
