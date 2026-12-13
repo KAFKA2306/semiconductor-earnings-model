@@ -9,7 +9,7 @@
   ],
   "checked_artifacts_total": 5,
   "checked_keys_total": 1295,
-  "checked_string_values_total": 1135,
+  "checked_string_values_total": 1143,
   "forbidden_key_tokens": [
     "consensus",
     "estimate",

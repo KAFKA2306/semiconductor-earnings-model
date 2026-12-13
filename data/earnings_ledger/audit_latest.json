@@ -1,6 +1,6 @@
 {
   "schema_version": "earnings-ledger-audit.v1",
-  "run_at": "2026-12-13T06:29:23.764969Z",
+  "run_at": "2026-12-13T07:21:11.321119Z",
   "accepted_events_total": 39,
   "rejected_events_total": 864,
   "source_status": [
@@ -271,11 +271,35 @@
       "source_id": "samsung-electronics",
       "status": "disabled",
       "reason": "OpenDART authenticated adapter not yet configured; fail-closed until exact filing timestamp retrieval is implemented."
+    },
+    {
+      "source_id": "stmicroelectronics",
+      "status": "disabled",
+      "reason": "Research backfill only; no 24-hour earnings event collection configured for this foreign filing identity."
+    },
+    {
+      "source_id": "ase-technology",
+      "status": "disabled",
+      "reason": "Research backfill only; no 24-hour earnings event collection configured for this foreign filing identity."
+    },
+    {
+      "source_id": "sk-hynix-sec",
+      "status": "disabled",
+      "reason": "Research backfill only; no 24-hour earnings event collection configured for this foreign filing identity."
+    },
+    {
+      "source_id": "kioxia-sec-adr",
+      "status": "disabled",
+      "reason": "Research backfill only; no 24-hour earnings event collection configured for this foreign filing identity."
     }
   ],
   "unsupported_or_disabled_sources": [
     "sk-hynix",
-    "samsung-electronics"
+    "samsung-electronics",
+    "stmicroelectronics",
+    "ase-technology",
+    "sk-hynix-sec",
+    "kioxia-sec-adr"
   ],
   "issues": [],
   "status": "PASS"

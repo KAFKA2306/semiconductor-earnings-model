@@ -1,6 +1,6 @@
 {
   "schema_version": "earnings-ledger-publication.v1",
-  "generated_from_run_at": "2026-12-13T06:29:23.764969Z",
+  "generated_from_run_at": "2026-12-13T07:21:11.321119Z",
   "audit_status": "PASS",
   "accepted_events_total": 0,
   "ledger_accepted_events_total": 39,
@@ -8,7 +8,11 @@
   "rejected_events_total": 864,
   "unsupported_or_disabled_sources": [
     "sk-hynix",
-    "samsung-electronics"
+    "samsung-electronics",
+    "stmicroelectronics",
+    "ase-technology",
+    "sk-hynix-sec",
+    "kioxia-sec-adr"
   ],
   "events": [],
   "audit_artifacts": {
