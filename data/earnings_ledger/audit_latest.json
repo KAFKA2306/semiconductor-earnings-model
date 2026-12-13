@@ -1,6 +1,6 @@
 {
   "schema_version": "earnings-ledger-audit.v1",
-  "run_at": "2026-12-12T14:53:13.221833Z",
+  "run_at": "2026-12-13T00:36:14.375024Z",
   "accepted_events_total": 39,
   "rejected_events_total": 864,
   "source_status": [
@@ -8,13 +8,13 @@
       "source_id": "nvidia",
       "status": "success",
       "accepted": 0,
-      "rejected": 5
+      "rejected": 0
     },
     {
       "source_id": "amd",
       "status": "success",
       "accepted": 0,
-      "rejected": 1
+      "rejected": 0
     },
     {
       "source_id": "broadcom",
@@ -37,8 +37,8 @@
     {
       "source_id": "applied-materials",
       "status": "success",
-      "accepted": 1,
-      "rejected": 1
+      "accepted": 0,
+      "rejected": 0
     },
     {
       "source_id": "lam-research",
@@ -62,13 +62,13 @@
       "source_id": "western-digital",
       "status": "success",
       "accepted": 0,
-      "rejected": 1
+      "rejected": 0
     },
     {
       "source_id": "seagate",
       "status": "success",
       "accepted": 0,
-      "rejected": 5
+      "rejected": 0
     },
     {
       "source_id": "arm",
@@ -92,7 +92,7 @@
       "source_id": "microsoft",
       "status": "success",
       "accepted": 0,
-      "rejected": 11
+      "rejected": 0
     },
     {
       "source_id": "alphabet",

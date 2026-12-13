@@ -1,11 +1,11 @@
 {
   "schema_version": "earnings-evidence-audit.v1",
-  "verified_at": "2026-12-12T14:57:28.863299Z",
-  "window_start": "2026-12-11T14:53:13.221833Z",
-  "window_end": "2026-12-12T14:53:13.221833Z",
+  "verified_at": "2026-12-13T00:36:28.061646Z",
+  "window_start": "2026-12-12T00:36:14.375024Z",
+  "window_end": "2026-12-13T00:36:14.375024Z",
   "verified_events": 16,
   "required_metric_events": 16,
-  "reused_evidence_events": 15,
+  "reused_evidence_events": 16,
   "evidence": [
     {
       "event_id": "eaf7cce59f6f7acaabe282cc",
