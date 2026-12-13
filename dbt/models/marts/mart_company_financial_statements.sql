@@ -99,8 +99,8 @@ with raw as (
         (max(f.value * m.sign) filter (where f.end <> f.current_end))::bigint as prior_value
     from facts f
     join line_map m using (statement, concept)
-    where (f.currency in ('USD', 'KRW') or (f.currency = 'JPY' and f.assurance = '監査済み'))
-      and (f.source_unit = 'million' or (f.currency = 'USD' and f.source_unit = 'thousand'))
+    where (f.currency in ('USD', 'KRW') or (f.currency in ('JPY', 'TWD') and f.assurance = '監査済み'))
+      and (f.source_unit = 'million' or (f.currency in ('USD', 'TWD') and f.source_unit = 'thousand'))
       and f.end in (f.current_end, case when m.statement = 'BS' then f.prior_fiscal_end else f.prior_year_end end)
     group by all
 ), presentation_amounts as (
@@ -172,7 +172,7 @@ with raw as (
     from chart_offsets
 ), statements as (
 select company_id, company_name, fiscal_period, current_end, currency,
-    case currency when 'JPY' then '億円' when 'KRW' then '100万ウォン' else '100万米ドル' end as unit,
+    case currency when 'JPY' then '億円' when 'KRW' then '100万ウォン' when 'TWD' then '100万台湾ドル' else '100万米ドル' end as unit,
     accounting_standard, scope, source_form, assurance, source_id, source_date, source_url, update_url, update_note, statement,
     '| 項目 | ' || max(current_label) || ' | ' || max(prior_label) || ' |' || chr(10)
     || '| :--- | ---: | ---: |' || chr(10)
