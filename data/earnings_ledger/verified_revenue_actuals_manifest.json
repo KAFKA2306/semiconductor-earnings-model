@@ -1,14 +1,14 @@
 {
   "schema_version": "verified-revenue-actuals-manifest.v1",
-  "run_at": "2026-12-13T08:32:30Z",
+  "run_at": "2026-12-13T09:31:22Z",
   "actuals_total": 4547,
   "issues": [],
   "backfill_sources": [
     {
       "mode": "historical_companyfacts_backfill",
       "manifest": "data/earnings_ledger/verified_research_sec_backfill_manifest.json",
-      "actuals_added": 274,
-      "verified_at": "2026-12-13T08:32:30Z"
+      "actuals_added": 0,
+      "verified_at": "2026-12-13T09:31:22Z"
     }
   ],
   "status": "PASS",
