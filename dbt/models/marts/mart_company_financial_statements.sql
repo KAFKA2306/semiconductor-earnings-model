@@ -63,11 +63,12 @@ with raw as (
     values
     ('PL', 1, 'revenue', '売上高', 'revenue', 1),
     ('PL', 2, 'cost_of_revenue', '売上原価', 'component', -1),
-    ('PL', 3, 'operating_expenses', '営業費用', 'component', -1),
-    ('PL', 4, 'operating_income', '営業利益', 'subtotal', 1),
-    ('PL', 5, 'other_income', 'その他損益（純額）', 'component', 1),
-    ('PL', 6, 'income_tax', '法人税費用', 'component', -1),
-    ('PL', 7, 'net_income', '純利益', 'profit', 1),
+    ('PL', 3, 'other_operating_income', 'その他の営業収益', 'component', 1),
+    ('PL', 4, 'operating_expenses', '営業費用', 'component', -1),
+    ('PL', 5, 'operating_income', '営業利益', 'subtotal', 1),
+    ('PL', 6, 'other_income', 'その他損益（純額）', 'component', 1),
+    ('PL', 7, 'income_tax', '法人税費用', 'component', -1),
+    ('PL', 8, 'net_income', '純利益', 'profit', 1),
     ('BS', 1, 'assets', '資産合計', 'assets', 1),
     ('BS', 2, 'receivables', '&emsp;うち売掛金（純額）', 'detail', 1),
     ('BS', 3, 'net_property_equipment', '&emsp;うち有形固定資産（純額）', 'detail', 1),
@@ -95,11 +96,11 @@ with raw as (
         bool_or(f.is_derived) as is_derived,
         max(concat_ws('〜', cast(f.start as varchar), cast(f.end as varchar))) filter (where f.end = f.current_end) as current_label,
         max(concat_ws('〜', cast(f.start as varchar), cast(f.end as varchar))) filter (where f.end <> f.current_end) as prior_label,
-        (max(f.value * m.sign) filter (where f.end = f.current_end))::bigint as current_value,
-        (max(f.value * m.sign) filter (where f.end <> f.current_end))::bigint as prior_value
+        (max(f.value * m.sign) filter (where f.end = f.current_end)) as current_value,
+        (max(f.value * m.sign) filter (where f.end <> f.current_end)) as prior_value
     from facts f
     join line_map m using (statement, concept)
-    where (f.currency in ('USD', 'KRW') or (f.currency in ('JPY', 'TWD') and f.assurance = '監査済み'))
+    where (f.currency in ('USD', 'KRW') or (f.currency in ('JPY', 'TWD', 'EUR') and f.assurance = '監査済み'))
       and (f.source_unit = 'million' or (f.currency in ('USD', 'TWD') and f.source_unit = 'thousand'))
       and f.end in (f.current_end, case when m.statement = 'BS' then f.prior_fiscal_end else f.prior_year_end end)
     group by all
@@ -118,10 +119,12 @@ with raw as (
         current_value - prior_value as delta,
         case when statement = 'CF' and role not in ('opening', 'closing') and current_value > 0 then '+' else '' end
           || coalesce(case when currency = 'JPY' then format('{:,.2f}', current_value)
+            when currency = 'EUR' then format('{:,.1f}', current_value)
             when source_unit = 'thousand' then format('{:,.3f}', current_value)
             else format('{:,}', current_value::bigint) end, '—') as current_text,
         case when statement = 'CF' and role not in ('opening', 'closing') and prior_value > 0 then '+' else '' end
           || coalesce(case when currency = 'JPY' then format('{:,.2f}', prior_value)
+            when currency = 'EUR' then format('{:,.1f}', prior_value)
             when source_unit = 'thousand' then format('{:,.3f}', prior_value)
             else format('{:,}', prior_value::bigint) end, '—') as prior_text
     from presentation_amounts
@@ -172,7 +175,7 @@ with raw as (
     from chart_offsets
 ), statements as (
 select company_id, company_name, fiscal_period, current_end, currency,
-    case currency when 'JPY' then '億円' when 'KRW' then '100万ウォン' when 'TWD' then '100万台湾ドル' else '100万米ドル' end as unit,
+    case currency when 'JPY' then '億円' when 'KRW' then '100万ウォン' when 'TWD' then '100万台湾ドル' when 'EUR' then '100万ユーロ' else '100万米ドル' end as unit,
     accounting_standard, scope, source_form, assurance, source_id, source_date, source_url, update_url, update_note, statement,
     '| 項目 | ' || max(current_label) || ' | ' || max(prior_label) || ' |' || chr(10)
     || '| :--- | ---: | ---: |' || chr(10)
