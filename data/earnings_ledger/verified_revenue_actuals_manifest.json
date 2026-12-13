@@ -1,6 +1,6 @@
 {
   "schema_version": "verified-revenue-actuals-manifest.v1",
-  "run_at": "2026-12-13T12:09:48Z",
+  "run_at": "2026-12-13T12:12:21.973573Z",
   "actuals_total": 4547,
   "issues": [],
   "backfill_sources": [
