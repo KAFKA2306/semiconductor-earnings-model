@@ -1,9 +1,16 @@
 {
   "schema_version": "verified-revenue-actuals-manifest.v1",
-  "run_at": "2026-12-13T07:26:52.254152Z",
-  "actuals_total": 1768,
+  "run_at": "2026-12-13T08:06:04Z",
+  "actuals_total": 4273,
   "issues": [],
-  "backfill_sources": [],
+  "backfill_sources": [
+    {
+      "mode": "historical_companyfacts_backfill",
+      "manifest": "data/earnings_ledger/verified_research_sec_backfill_manifest.json",
+      "actuals_added": 2505,
+      "verified_at": "2026-12-13T08:06:04Z"
+    }
+  ],
   "status": "PASS",
   "contract": "Growth calculations consume this persisted multi-period actual ledger; SEC Company Facts is fetched only by the ledger builder."
 }
