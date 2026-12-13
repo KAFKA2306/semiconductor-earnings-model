@@ -3236,6 +3236,11 @@ def _workbook_tables(sheets: list[dict[str, Any]]) -> WorkbookTables:
     return rows, memberships, fact_inputs, project_events, capacity_rows, inventory_rows, issuers, projection["classifications"]
 
 
+def archived_membership_exclusions(root: Path) -> set[tuple[str, str]]:
+    policy = load_json(root / "data/registry/indexes.json", {}) or {}
+    return {(entry["index_name"], entry["source_url"]) for entry in policy.get("archived_membership_exclusions", [])}
+
+
 def build_import(snapshot: dict[str, Any], *, root: Path = ROOT, tables: WorkbookTables | None = None) -> tuple[dict[str, Any], dict[str, Any]]:
     invalid: list[dict[str, Any]] = []
     conflicts: list[dict[str, Any]] = []
@@ -3246,6 +3251,7 @@ def build_import(snapshot: dict[str, Any], *, root: Path = ROOT, tables: Workboo
 
     legacy = load_json(root / "data/primary/entities.json", {"entities": []}) or {"entities": []}
     registry_existing = load_json(root / "data/registry/entities.json", {"entities": []}) or {"entities": []}
+    excluded_memberships = archived_membership_exclusions(root)
     entities_by_id: dict[str, dict[str, Any]] = {}
     sheet_entity_ids = {
         entity_id
@@ -3302,6 +3308,9 @@ def build_import(snapshot: dict[str, Any], *, root: Path = ROOT, tables: Workboo
                 if not entity_id:
                     continue
                 membership = membership_rows[sheet_index, source_row]
+                index = membership["membership"]
+                if (_norm(index.get("index_name")), _norm(index.get("source_url"))) in excluded_memberships:
+                    continue
                 current = entities_by_id.get(entity_id, {
                     "entity_id": entity_id, "id": entity_id,
                     "company_name": membership["company_name"], "name": membership["company_name"],
@@ -3638,6 +3647,7 @@ def validate_source_round_trip(
     source_path = matches[-1]
     snapshot = {"sheets": read_xlsx_sheets(source_path.read_bytes())}
     if projection is None:
+        from src.io.api import build_projection
         projection = build_projection(root)
     errors: list[str] = []
     checks: dict[str, int] = {}
@@ -3701,8 +3711,18 @@ def validate_source_round_trip(
             )
             for item in memberships
         }
+    excluded_memberships = archived_membership_exclusions(root)
+    if any(
+        (signature[0], signature[3]) in excluded_memberships
+        for entries in membership_index.values() for signature in entries
+    ):
+        errors.append("archived third-party index membership reached the generated projection")
     source_memberships = _sheet(snapshot, "Index_Membership")
+    checks["excluded_archived_index_memberships"] = 0
     for row in source_memberships:
+        if (_norm(row.get("index_name")), _norm(row.get("source_url"))) in excluded_memberships:
+            checks["excluded_archived_index_memberships"] += 1
+            continue
         entity_id = _norm(row.get("issuer_id") or row.get("entity_id"))
         signature = (
             _norm(row.get("index_name")),
@@ -3754,12 +3774,13 @@ def validate_source_round_trip(
                 errors.append(f"event:{event_id}:{field}:{before!r}!={after!r}")
     checks["source_capex_events"] = len(source_events)
 
-    # 4) Original source URLs, including index-source URLs, must survive in regenerated Sources.
+    # 4) Sources for retained records must survive; excluded roster evidence stays in the archive.
+    excluded_roster_urls = {url for _, url in excluded_memberships}
     source_urls = {
         _norm(row.get("source_url"))
         for sheet_name in ("Index_Membership", "CapEx_Events", "Sources")
         for row in _sheet(snapshot, sheet_name)
-        if _norm(row.get("source_url"))
+        if _norm(row.get("source_url")) and _norm(row.get("source_url")) not in excluded_roster_urls
     }
     projected_urls = {
         _norm(row.get("source_url"))
@@ -3789,6 +3810,7 @@ def validate_source_round_trip(
 def validation_results(root: Path, *, with_round_trip: bool) -> Iterator[dict[str, Any]]:
     yield validate(root)
     if with_round_trip:
+        from src.io.api import build_projection
         projection = build_projection(root)
         yield validate_round_trip(root, projection=projection)
         yield validate_source_round_trip(root, projection=projection)
@@ -7462,7 +7484,7 @@ def _project_record(record: dict[str, Any], fields: tuple[str, ...]) -> dict[str
     return {field: record[field] for field in fields if field in record}
 
 
-def build_projection(payload: Any, spec: ProjectionSpec) -> list[dict[str, Any]]:
+def project_edinetdb_records(payload: Any, spec: ProjectionSpec) -> list[dict[str, Any]]:
     records = _unwrap_records(payload)
     if spec.edinet_codes:
         wanted = set(spec.edinet_codes)
@@ -7595,7 +7617,7 @@ def owner_run(args: argparse.Namespace) -> int:
         payload, response_sha256 = edinetdb_request_json(request, api_key)
         fetched_at = now_utc()
         for spec in request.projections:
-            projected = build_projection(payload, spec)
+            projected = project_edinetdb_records(payload, spec)
             write_projection(
                 projections_root,
                 request,

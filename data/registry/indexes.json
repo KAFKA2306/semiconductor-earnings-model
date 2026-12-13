@@ -31,5 +31,12 @@
       "research_universe_aggregation": "keep_company_level_rows; do_not_present_research_50_as_SOX_or_apply_unverified_weights",
       "verification_note": "The official overview Quick Facts shows 30 components as of 2026-12-11. Current member names and constituent weights are not verified here; no third-party roster or weights are redistributed."
     }
+  ],
+  "archived_membership_exclusions": [
+    {
+      "index_name": "SOX",
+      "source_url": "https://www.getswoopr.com/stocks/indexes/us/phlx-semiconductor-sector-index/constituents/",
+      "reason": "historical_third_party_roster_not_approved_for_redistribution"
+    }
   ]
 }
