@@ -4182,11 +4182,18 @@ class DataPlatformService:
         return payload
 
     def _read_ndjson(self, relative_path: str) -> list[dict[str, Any]]:
+        return self._decode_ndjson(relative_path, self._read_source_bytes(relative_path))
+
+    def _read_source_bytes(self, relative_path: str) -> bytes:
         path = self._safe_path(relative_path)
         if not path.is_file():
             raise DataContractError(f"required artifact missing: {relative_path}")
+        return path.read_bytes()
+
+    @staticmethod
+    def _decode_ndjson(relative_path: str, content: bytes) -> list[dict[str, Any]]:
         records: list[dict[str, Any]] = []
-        for line_number, raw in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+        for line_number, raw in enumerate(content.decode("utf-8").splitlines(), start=1):
             if not raw.strip():
                 continue
             record = json.loads(raw)
@@ -4196,10 +4203,7 @@ class DataPlatformService:
         return records
 
     def _sha256(self, relative_path: str) -> str:
-        path = self._safe_path(relative_path)
-        if not path.is_file():
-            raise DataContractError(f"required artifact missing: {relative_path}")
-        return hashlib.sha256(path.read_bytes()).hexdigest()
+        return hashlib.sha256(self._read_source_bytes(relative_path)).hexdigest()
 
     @staticmethod
     def _timestamp(record: dict[str, Any]) -> str | None:
@@ -4242,10 +4246,12 @@ class DataPlatformService:
         derivation_method: str = "deterministic_projection",
         basis: str = "canonical_ledger",
         provenance_extra: dict[str, Any] | None = None,
+        source_hash: str | None = None,
     ) -> dict[str, Any]:
         if data_layer not in {"raw/bronze", "normalized/silver", "public/gold"}:
             raise DataContractError(f"unknown data layer: {data_layer}")
-        source_hash = self._sha256(source_path)
+        if source_hash is None:
+            source_hash = self._sha256(source_path)
         observed = source_observed_at if source_observed_at is not None else self._timestamp(record)
         as_of = data_as_of if data_as_of is not None else observed
         generated = generated_at if generated_at is not None else observed
@@ -4287,9 +4293,9 @@ class DataPlatformService:
             raise ValueError(f"query exceeds {MAX_QUERY_LENGTH} characters")
         return query.casefold()
 
-    def _company_records(self) -> list[dict[str, Any]]:
+    def _company_records(self, events: list[dict[str, Any]]) -> list[dict[str, Any]]:
         by_id: dict[str, dict[str, Any]] = {}
-        for event in self._events():
+        for event in events:
             company_id = str(event.get("company_id") or "").strip()
             if not company_id:
                 raise DataContractError("canonical earnings event missing company_id")
@@ -4308,8 +4314,11 @@ class DataPlatformService:
 
     def search_companies(self, query: str = "") -> dict[str, Any]:
         needle = self._validate_query(query)
+        source_path = "data/earnings_ledger/events.ndjson"
+        content = self._read_source_bytes(source_path)
+        source_hash = hashlib.sha256(content).hexdigest()
         records = []
-        for row in self._company_records():
+        for row in self._company_records(self._decode_ndjson(source_path, content)):
             haystack = " ".join(
                 str(row.get(key) or "")
                 for key in ("company_id", "company_name", "ticker")
@@ -4321,7 +4330,8 @@ class DataPlatformService:
                 self._envelope(
                     canonical_id=f"company:{company_id}",
                     data_layer="normalized/silver",
-                    source_path="data/earnings_ledger/events.ndjson",
+                    source_path=source_path,
+                    source_hash=source_hash,
                     record=row,
                     source_type="canonical_ledger",
                     source_id=company_id,
