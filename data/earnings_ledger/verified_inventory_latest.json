@@ -1,6 +1,6 @@
 {
   "schema_version": "verified-sec-inventory.v1",
-  "run_at": "2026-12-13T12:10:24.741301Z",
+  "run_at": "2026-12-14T03:52:46.405110Z",
   "eligible_events_total": 16,
   "verified_metrics_total": 16,
   "metrics": [
