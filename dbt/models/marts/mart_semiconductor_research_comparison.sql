@@ -1,3 +1,6 @@
+-- depends_on: {{ ref('mart_semiconductor_product_demand_inputs') }}
+-- depends_on: {{ ref('mart_semiconductor_2031_scenarios') }}
+-- depends_on: {{ ref('mart_semiconductor_value_chain_stage_coverage') }}
 {% set resilience_path = var('semiconductor_research_resilience', '') %}
 {% set profit_path = var('semiconductor_research_profit', '') %}
 {% set benchmark_path = var('semiconductor_research_benchmark', '') %}
@@ -25,6 +28,26 @@ copy (
     ), classifications as (
         select entity_id, last(record order by ordinal) as record
         from rows where kind = 'classification' group by entity_id
+    ), issue_336 as (
+        select struct_pack(
+            company_research_coverage := (
+                select coalesce(list(to_json(r) order by r.scope_ordinal), []::json[])
+                from {% raw %}{{ ref('mart_semiconductor_company_research_coverage') }}{% endraw %} r
+            ),
+            product_demand_inputs := (
+                select coalesce(list(to_json(r) order by r.scope_ordinal, r.entity_id,
+                    r.demand_type, r.metric_id, r.product_or_segment), []::json[])
+                from {% raw %}{{ ref('mart_semiconductor_product_demand_inputs') }}{% endraw %} r
+            ),
+            scenarios_2031 := (
+                select coalesce(list(to_json(r) order by r.scope_ordinal, r.entity_id, r.scenario), []::json[])
+                from {% raw %}{{ ref('mart_semiconductor_2031_scenarios') }}{% endraw %} r
+            ),
+            value_chain_stage_coverage := (
+                select coalesce(list(to_json(r) order by r.value_chain_stage), []::json[])
+                from {% raw %}{{ ref('mart_semiconductor_value_chain_stage_coverage') }}{% endraw %} r
+            )
+        ) as detail
     )
     select (
         select coalesce(list(
@@ -46,7 +69,11 @@ copy (
             implemented_capability_count := (select implemented from benchmark_counts),
             remaining_capability_count := (select remaining from benchmark_counts),
             classification_counts := map(list(entity_id order by entity_id) filter (where kind = 'count'),
-            list(record order by entity_id) filter (where kind = 'count'))
+            list(record order by entity_id) filter (where kind = 'count')),
+            issue_336_company_coverage_count := (select len(detail.company_research_coverage) from issue_336),
+            issue_336_product_demand_input_count := (select len(detail.product_demand_inputs) from issue_336),
+            issue_336_2031_scenario_count := (select len(detail.scenarios_2031) from issue_336),
+            issue_336_value_chain_stage_count := (select len(detail.value_chain_stage_coverage) from issue_336)
         ) as summary,
         struct_pack(
             entities := coalesce(list(record order by ordinal) filter (where kind = 'db_entities'), []),
@@ -54,7 +81,8 @@ copy (
             derived_metrics := coalesce(list(record order by ordinal) filter (where kind = 'db_derived_metrics'), []),
             evaluations := coalesce(list(record order by ordinal) filter (where kind = 'db_evaluations'), []),
             evidence_edges := coalesce(list(record order by ordinal) filter (where kind = 'db_evidence_edges'), [])
-        ) as database
+        ) as database,
+        (select detail from issue_336) as issue_336
     from rows
 ) to '{{ export_path | replace("'", "''") }}' (format json, array true)
 {% endset %}

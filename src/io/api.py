@@ -309,28 +309,18 @@ def build_comparison(resilience: Path, profit: Path, benchmark: Path) -> dict[st
     with TemporaryDirectory(prefix="semiconductor-research-") as temp:
         work = Path(temp)
         output = work / "comparison.json"
-        issue336_output = work / "issue-336.json"
-        run_dbt(work, "run", "--select", "mart_semiconductor_research_comparison",
-            "+mart_semiconductor_issue336_export", "--vars", json.dumps({
+        run_dbt(work, "run", "--select", "+mart_semiconductor_research_comparison",
+            "--vars", json.dumps({
             "semiconductor_research_resilience": str(resilience.resolve()),
             "semiconductor_research_profit": str(profit.resolve()),
             "semiconductor_research_benchmark": str(benchmark.resolve()),
             "semiconductor_research_export": str(output),
-            "semiconductor_issue336_export": str(issue336_output),
         }))
         result, = json.loads(output.read_text(encoding="utf-8"))
-        issue336, = json.loads(issue336_output.read_text(encoding="utf-8"))
-    issue336_payload = {
+    issue336 = result["issue_336"]
+    issue336["content_hash"] = content_hash({
         "schema_version": "semiconductor-issue-336-research.v1",
         **issue336,
-    }
-    issue336["content_hash"] = content_hash(issue336_payload)
-    result["issue_336"] = issue336
-    result["summary"].update({
-        "issue_336_company_coverage_count": len(issue336["company_research_coverage"]),
-        "issue_336_product_demand_input_count": len(issue336["product_demand_inputs"]),
-        "issue_336_2031_scenario_count": len(issue336["scenarios_2031"]),
-        "issue_336_value_chain_stage_count": len(issue336["value_chain_stage_coverage"]),
     })
     return result
 
