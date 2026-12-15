@@ -1,14 +1,14 @@
 {
   "schema_version": "earnings-source-state.v1",
-  "generated_from_run_at": "2026-12-14T11:59:44.305322Z",
+  "generated_from_run_at": "2026-12-15T01:57:26.163130Z",
   "sources": [
     {
       "source_id": "nvidia",
       "adapter": "sec_edgar",
       "enabled": true,
       "collection_status": "success",
-      "last_seen_id": "6a952204c6fe13cc72354cee",
-      "last_seen_published_at": "2026-12-11T22:05:44Z",
+      "last_seen_id": "946e033e4ebaebbdeeab1b83",
+      "last_seen_published_at": "2026-12-14T21:26:08Z",
       "last_seen_disposition": "rejected"
     },
     {
@@ -25,9 +25,9 @@
       "adapter": "sec_edgar",
       "enabled": true,
       "collection_status": "success",
-      "last_seen_id": "0f8e5a1edb19546dd85c9df9",
-      "last_seen_published_at": "2026-12-09T21:17:56Z",
-      "last_seen_disposition": "accepted"
+      "last_seen_id": "f21126b9f343e1e294dfed08",
+      "last_seen_published_at": "2026-12-14T23:53:32Z",
+      "last_seen_disposition": "rejected"
     },
     {
       "source_id": "tsmc",
@@ -52,8 +52,8 @@
       "adapter": "sec_edgar",
       "enabled": true,
       "collection_status": "success",
-      "last_seen_id": "b172c291ab8b989313019525",
-      "last_seen_published_at": "2026-12-11T22:31:44Z",
+      "last_seen_id": "cc0605a78cb9ef2c34b09cb3",
+      "last_seen_published_at": "2026-12-15T00:59:12Z",
       "last_seen_disposition": "rejected"
     },
     {
@@ -70,8 +70,8 @@
       "adapter": "sec_edgar",
       "enabled": true,
       "collection_status": "success",
-      "last_seen_id": "690b90c305b8c6e5b201c62c",
-      "last_seen_published_at": "2026-11-12T21:05:05Z",
+      "last_seen_id": "2de423622feb5a8611c6c086",
+      "last_seen_published_at": "2026-12-14T16:24:11Z",
       "last_seen_disposition": "rejected"
     },
     {
@@ -79,8 +79,8 @@
       "adapter": "sec_edgar",
       "enabled": true,
       "collection_status": "success",
-      "last_seen_id": "66f69d8339981cb87b435fa4",
-      "last_seen_published_at": "2026-11-24T21:24:29Z",
+      "last_seen_id": "beb0d6f16a9a6a18934076fa",
+      "last_seen_published_at": "2026-12-14T17:08:04Z",
       "last_seen_disposition": "rejected"
     },
     {
@@ -97,8 +97,8 @@
       "adapter": "sec_edgar",
       "enabled": true,
       "collection_status": "success",
-      "last_seen_id": "174f0c8c235987666e88bf56",
-      "last_seen_published_at": "2026-12-11T21:06:27Z",
+      "last_seen_id": "847faec1819ad26d9d107298",
+      "last_seen_published_at": "2026-12-15T01:07:15Z",
       "last_seen_disposition": "rejected"
     },
     {
@@ -115,8 +115,8 @@
       "adapter": "sec_edgar",
       "enabled": true,
       "collection_status": "success",
-      "last_seen_id": "bd941c56bd3d1cc381c4e1f9",
-      "last_seen_published_at": "2026-12-10T21:05:33Z",
+      "last_seen_id": "e48e96da6276af502c21cba4",
+      "last_seen_published_at": "2026-12-14T21:30:12Z",
       "last_seen_disposition": "rejected"
     },
     {
@@ -124,8 +124,8 @@
       "adapter": "sec_edgar",
       "enabled": true,
       "collection_status": "success",
-      "last_seen_id": "3394ccb07724628a24819a48",
-      "last_seen_published_at": "2026-12-10T22:44:35Z",
+      "last_seen_id": "68a51d56d0760a293a490b62",
+      "last_seen_published_at": "2026-12-15T00:11:48Z",
       "last_seen_disposition": "rejected"
     },
     {
@@ -133,9 +133,9 @@
       "adapter": "sec_edgar",
       "enabled": true,
       "collection_status": "success",
-      "last_seen_id": null,
-      "last_seen_published_at": null,
-      "last_seen_disposition": null
+      "last_seen_id": "17d0d7647287a19390f06d0e",
+      "last_seen_published_at": "2026-12-14T21:14:32Z",
+      "last_seen_disposition": "rejected"
     },
     {
       "source_id": "astera-labs",
@@ -187,9 +187,9 @@
       "adapter": "sec_edgar",
       "enabled": true,
       "collection_status": "success",
-      "last_seen_id": null,
-      "last_seen_published_at": null,
-      "last_seen_disposition": null
+      "last_seen_id": "0b949511cf60751ab01f42d7",
+      "last_seen_published_at": "2026-12-14T21:44:24Z",
+      "last_seen_disposition": "rejected"
     },
     {
       "source_id": "intel",
@@ -205,9 +205,9 @@
       "adapter": "sec_edgar",
       "enabled": true,
       "collection_status": "success",
-      "last_seen_id": null,
-      "last_seen_published_at": null,
-      "last_seen_disposition": null
+      "last_seen_id": "1bf47c2909dbf78ac4157280",
+      "last_seen_published_at": "2026-12-14T21:03:36Z",
+      "last_seen_disposition": "rejected"
     },
     {
       "source_id": "microchip",
@@ -286,9 +286,9 @@
       "adapter": "sec_edgar",
       "enabled": true,
       "collection_status": "success",
-      "last_seen_id": null,
-      "last_seen_published_at": null,
-      "last_seen_disposition": null
+      "last_seen_id": "ceb2ee1f3b4e7fe069c950d0",
+      "last_seen_published_at": "2026-12-15T01:01:45Z",
+      "last_seen_disposition": "rejected"
     },
     {
       "source_id": "sandisk",
@@ -313,9 +313,9 @@
       "adapter": "sec_edgar",
       "enabled": true,
       "collection_status": "success",
-      "last_seen_id": null,
-      "last_seen_published_at": null,
-      "last_seen_disposition": null
+      "last_seen_id": "ac9d0a577c1cfd9fc5b63072",
+      "last_seen_published_at": "2026-12-14T16:59:58Z",
+      "last_seen_disposition": "rejected"
     },
     {
       "source_id": "texas-instruments",
@@ -358,8 +358,8 @@
       "adapter": "sec_edgar",
       "enabled": true,
       "collection_status": "success",
-      "last_seen_id": "71b8d01ae4a8e8488f5fc1e3",
-      "last_seen_published_at": "2026-12-09T23:05:44Z",
+      "last_seen_id": "8afb5c9ea541621ec44738bd",
+      "last_seen_published_at": "2026-12-14T21:24:43Z",
       "last_seen_disposition": "rejected"
     },
     {
@@ -376,9 +376,9 @@
       "adapter": "sec_edgar",
       "enabled": true,
       "collection_status": "success",
-      "last_seen_id": "27b9cbe544ccefede02a95d8",
-      "last_seen_published_at": "2026-12-08T22:27:25Z",
-      "last_seen_disposition": "rejected"
+      "last_seen_id": "b5e1dc573ce08ea0274c66c8",
+      "last_seen_published_at": "2026-12-14T21:15:02Z",
+      "last_seen_disposition": "accepted"
     },
     {
       "source_id": "tdnet-japan-priority",
