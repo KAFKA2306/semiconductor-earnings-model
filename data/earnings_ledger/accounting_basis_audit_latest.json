@@ -1,8 +1,8 @@
 {
   "schema_version": "earnings-accounting-basis-audit.v1",
-  "run_at": "2026-12-14T12:00:00.460465Z",
-  "events_total": 39,
-  "classified_events_total": 39,
+  "run_at": "2026-12-15T01:57:37.549595Z",
+  "events_total": 40,
+  "classified_events_total": 40,
   "items": [
     {
       "event_id": "065789d0dc10dfd8b5fdf231",
@@ -317,6 +317,16 @@
     {
       "event_id": "b12efd96de2a774d29b40935",
       "company_id": "nvidia",
+      "document_type": "8-K",
+      "source_adapter": "sec_edgar",
+      "metric_level_basis_required": true,
+      "event_accounting_context": "MIXED_OR_UNVERIFIED_EARNINGS_MATERIAL",
+      "automatic_gaap_metric_use": false,
+      "reason": "Earnings materials may contain both GAAP and non-GAAP measures; classify each metric only from explicit primary-source labeling or reconciliation."
+    },
+    {
+      "event_id": "b5e1dc573ce08ea0274c66c8",
+      "company_id": "oracle",
       "document_type": "8-K",
       "source_adapter": "sec_edgar",
       "metric_level_basis_required": true,

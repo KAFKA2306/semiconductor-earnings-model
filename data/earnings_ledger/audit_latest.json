@@ -1,14 +1,14 @@
 {
   "schema_version": "earnings-ledger-audit.v1",
-  "run_at": "2026-12-14T11:59:44.305322Z",
-  "accepted_events_total": 39,
-  "rejected_events_total": 864,
+  "run_at": "2026-12-15T01:57:26.163130Z",
+  "accepted_events_total": 40,
+  "rejected_events_total": 897,
   "source_status": [
     {
       "source_id": "nvidia",
       "status": "success",
       "accepted": 0,
-      "rejected": 0
+      "rejected": 1
     },
     {
       "source_id": "amd",
@@ -20,7 +20,7 @@
       "source_id": "broadcom",
       "status": "success",
       "accepted": 0,
-      "rejected": 0
+      "rejected": 2
     },
     {
       "source_id": "tsmc",
@@ -38,7 +38,7 @@
       "source_id": "applied-materials",
       "status": "success",
       "accepted": 0,
-      "rejected": 0
+      "rejected": 7
     },
     {
       "source_id": "lam-research",
@@ -50,13 +50,13 @@
       "source_id": "kla",
       "status": "success",
       "accepted": 0,
-      "rejected": 0
+      "rejected": 1
     },
     {
       "source_id": "micron",
       "status": "success",
       "accepted": 0,
-      "rejected": 0
+      "rejected": 1
     },
     {
       "source_id": "western-digital",
@@ -68,7 +68,7 @@
       "source_id": "seagate",
       "status": "success",
       "accepted": 0,
-      "rejected": 0
+      "rejected": 3
     },
     {
       "source_id": "arm",
@@ -80,19 +80,19 @@
       "source_id": "synopsys",
       "status": "success",
       "accepted": 0,
-      "rejected": 0
+      "rejected": 1
     },
     {
       "source_id": "cadence",
       "status": "success",
       "accepted": 0,
-      "rejected": 0
+      "rejected": 1
     },
     {
       "source_id": "analog-devices",
       "status": "success",
       "accepted": 0,
-      "rejected": 0
+      "rejected": 1
     },
     {
       "source_id": "astera-labs",
@@ -128,7 +128,7 @@
       "source_id": "globalfoundries",
       "status": "success",
       "accepted": 0,
-      "rejected": 0
+      "rejected": 1
     },
     {
       "source_id": "intel",
@@ -140,7 +140,7 @@
       "source_id": "lattice",
       "status": "success",
       "accepted": 0,
-      "rejected": 0
+      "rejected": 1
     },
     {
       "source_id": "microchip",
@@ -194,7 +194,7 @@
       "source_id": "sitime",
       "status": "success",
       "accepted": 0,
-      "rejected": 0
+      "rejected": 11
     },
     {
       "source_id": "sandisk",
@@ -212,7 +212,7 @@
       "source_id": "tower-semiconductor",
       "status": "success",
       "accepted": 0,
-      "rejected": 0
+      "rejected": 1
     },
     {
       "source_id": "texas-instruments",
@@ -242,7 +242,7 @@
       "source_id": "meta",
       "status": "success",
       "accepted": 0,
-      "rejected": 0
+      "rejected": 1
     },
     {
       "source_id": "apple",
@@ -253,7 +253,7 @@
     {
       "source_id": "oracle",
       "status": "success",
-      "accepted": 0,
+      "accepted": 1,
       "rejected": 0
     },
     {

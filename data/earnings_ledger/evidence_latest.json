@@ -1,9 +1,9 @@
 {
   "schema_version": "earnings-evidence-audit.v1",
-  "verified_at": "2026-12-14T12:00:02.064458Z",
-  "window_start": "2026-12-13T11:59:44.305322Z",
-  "window_end": "2026-12-14T11:59:44.305322Z",
-  "verified_events": 16,
+  "verified_at": "2026-12-15T01:57:39.944976Z",
+  "window_start": "2026-12-14T01:57:26.163130Z",
+  "window_end": "2026-12-15T01:57:26.163130Z",
+  "verified_events": 17,
   "required_metric_events": 16,
   "reused_evidence_events": 16,
   "evidence": [
@@ -229,6 +229,20 @@
       "source_content_bytes": 160443,
       "content_type": "application/json",
       "verified_at": "2026-12-12T14:57:28.863299Z",
+      "status": "PASS"
+    },
+    {
+      "event_id": "b5e1dc573ce08ea0274c66c8",
+      "company_id": "oracle",
+      "document_type": "8-K",
+      "published_at": "2026-12-14T21:15:02Z",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1341439/000119312526495937/0001193125-26-495937-index.html",
+      "evidence_url": "https://data.sec.gov/submissions/CIK0001341439.json",
+      "evidence_scope": "SEC_SUBMISSIONS_JSON",
+      "source_content_sha256": "d4d5b06b3854a3c7ecd186bdd28c864c8699da20e96ea687d422ac20abe2364b",
+      "source_content_bytes": 158808,
+      "content_type": "application/json",
+      "verified_at": "2026-12-15T01:57:39.944976Z",
       "status": "PASS"
     }
   ],
