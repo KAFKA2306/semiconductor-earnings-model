@@ -98,9 +98,21 @@ with source_context as (
     from selected
     group by entity_id, metric, fiscal_year
 ), options as (
-    select entity_id, metric, fiscal_year, q.*
-    from by_year, lateral (values
-        (1, q1, null, null), (2, q2, ytd2, q1), (3, q3, ytd3, ytd2), (4, q4, annual, ytd3)
+    select y.entity_id, y.metric, y.fiscal_year, q.*
+    from by_year y
+    left join lateral (
+        select json_merge_patch(p.record, json_object('duration_days', p.days)) as record
+        from periods p
+        where p.entity_id = y.entity_id and p.metric = y.metric and p.period_kind = 'Q1'
+            and p.period_start = (y.ytd2->>'start')::date
+            and date_diff('day', p.period_end, (y.ytd2->>'end')::date) between 70 and 110
+        order by p.record->>'filed' desc, p.record->>'accn' desc, p.ordinal
+        limit 1
+    ) q2_base on true,
+    lateral (values
+        (1, q1, null, null), (2, q2, ytd2, case when q1->>'start' = ytd2->>'start'
+            and date_diff('day', (q1->>'end')::date, (ytd2->>'end')::date) between 70 and 110
+            then q1 else q2_base.record end), (3, q3, ytd3, ytd2), (4, q4, annual, ytd3)
     ) q(quarter, direct, later, earlier)
     where direct is not null or (later is not null and earlier is not null)
 ), quarter_values as (
