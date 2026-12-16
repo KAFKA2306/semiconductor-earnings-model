@@ -1,8 +1,8 @@
 {
   "schema_version": "earnings-ledger-audit.v1",
-  "run_at": "2026-12-16T02:25:40.681438Z",
+  "run_at": "2026-12-16T09:46:53.051209Z",
   "accepted_events_total": 41,
-  "rejected_events_total": 919,
+  "rejected_events_total": 922,
   "source_status": [
     {
       "source_id": "nvidia",
@@ -20,7 +20,7 @@
       "source_id": "broadcom",
       "status": "success",
       "accepted": 0,
-      "rejected": 2
+      "rejected": 0
     },
     {
       "source_id": "tsmc",
@@ -291,6 +291,60 @@
       "source_id": "kioxia-sec-adr",
       "status": "disabled",
       "reason": "Research backfill only; no 24-hour earnings event collection configured for this foreign filing identity."
+    },
+    {
+      "source_id": "anthropic",
+      "status": "success",
+      "accepted": 0,
+      "rejected": 0
+    },
+    {
+      "source_id": "bloom-energy",
+      "status": "success",
+      "accepted": 0,
+      "rejected": 0
+    },
+    {
+      "source_id": "fermi",
+      "status": "success",
+      "accepted": 0,
+      "rejected": 0
+    },
+    {
+      "source_id": "cleanspark",
+      "status": "success",
+      "accepted": 0,
+      "rejected": 0
+    },
+    {
+      "source_id": "iren",
+      "status": "success",
+      "accepted": 0,
+      "rejected": 0
+    },
+    {
+      "source_id": "bitdeer",
+      "status": "success",
+      "accepted": 0,
+      "rejected": 0
+    },
+    {
+      "source_id": "nebius",
+      "status": "success",
+      "accepted": 0,
+      "rejected": 0
+    },
+    {
+      "source_id": "sharon-ai",
+      "status": "success",
+      "accepted": 0,
+      "rejected": 0
+    },
+    {
+      "source_id": "coreweave",
+      "status": "success",
+      "accepted": 0,
+      "rejected": 3
     }
   ],
   "unsupported_or_disabled_sources": [

@@ -1,8 +1,8 @@
 {
   "schema_version": "earnings-evidence-audit.v1",
-  "verified_at": "2026-12-16T02:27:50.632072Z",
-  "window_start": "2026-12-15T02:25:40.681438Z",
-  "window_end": "2026-12-16T02:25:40.681438Z",
+  "verified_at": "2026-12-16T09:47:14.575245Z",
+  "window_start": "2026-12-15T09:46:53.051209Z",
+  "window_end": "2026-12-16T09:46:53.051209Z",
   "verified_events": 17,
   "required_metric_events": 17,
   "reused_evidence_events": 16,
@@ -239,10 +239,10 @@
       "source_url": "https://www.sec.gov/Archives/edgar/data/1341439/000119312526497485/0001193125-26-497485-index.html",
       "evidence_url": "https://data.sec.gov/submissions/CIK0001341439.json",
       "evidence_scope": "SEC_SUBMISSIONS_JSON",
-      "source_content_sha256": "223b7240bf99cadb61686149bc8f73c021152a24e6a3a06b05961d0474b74a19",
+      "source_content_sha256": "adaa18e843f9b1c902063816b07e7167392ecfe18b4551c04125ffb8a2525558",
       "source_content_bytes": 158819,
       "content_type": "application/json",
-      "verified_at": "2026-12-16T02:27:50.632072Z",
+      "verified_at": "2026-12-16T09:47:14.575245Z",
       "status": "PASS"
     }
   ],
