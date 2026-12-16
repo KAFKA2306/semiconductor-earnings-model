@@ -5815,9 +5815,20 @@
           "filed_at": "2026-10-26",
           "original_source_url": "https://www.sec.gov/Archives/edgar/data/2130357/000162828026067168/anthropicpbc-sx1.htm",
           "verification_status": "SEC primary filing"
+        },
+        {
+          "document_form": "424B4",
+          "filed_at": "2026-11-19",
+          "original_source_url": "https://www.sec.gov/Archives/edgar/data/2130357/000162828026074944/anthropicpbc-424b4.htm",
+          "verification_status": "SEC final prospectus"
+        },
+        {
+          "original_source_url": "https://www.anthropic.com/news/ipo-close",
+          "verification_status": "Issuer confirmed first trading 2026-11-19"
         }
       ],
-      "role": "model-lab"
+      "role": "model-lab",
+      "ticker": "ANT"
     },
     {
       "cik": "1297996",
@@ -6227,6 +6238,102 @@
           "verification_status": "Official investor relations listing"
         }
       ]
+    },
+    {
+      "id": "US:BE",
+      "entity_id": "US:BE",
+      "name": "Bloom Energy",
+      "company_name": "Bloom Energy",
+      "ticker": "BE",
+      "cik": "1664703",
+      "role": "power_infrastructure",
+      "provenance": [
+        {
+          "original_source_url": "https://www.sec.gov/Archives/edgar/data/1664703/000162828026066931/be-20260930.htm",
+          "verification_status": "primary regulatory filing"
+        }
+      ],
+      "index_membership": []
+    },
+    {
+      "id": "US:FRMI",
+      "entity_id": "US:FRMI",
+      "name": "Fermi",
+      "company_name": "Fermi",
+      "ticker": "FRMI",
+      "cik": "2071778",
+      "role": "power_infrastructure",
+      "provenance": [
+        {
+          "original_source_url": "https://www.sec.gov/Archives/edgar/data/2071778/000207177826000058/frmi-20260930.htm",
+          "verification_status": "primary regulatory filing"
+        }
+      ],
+      "index_membership": []
+    },
+    {
+      "id": "US:CLSK",
+      "entity_id": "US:CLSK",
+      "name": "CleanSpark",
+      "company_name": "CleanSpark",
+      "ticker": "CLSK",
+      "cik": "827876",
+      "role": "power_infrastructure",
+      "provenance": [
+        {
+          "original_source_url": "https://www.sec.gov/Archives/edgar/data/827876/000119312526476040/clsk-20260930.htm",
+          "verification_status": "primary regulatory filing"
+        }
+      ],
+      "index_membership": []
+    },
+    {
+      "id": "US:IREN",
+      "entity_id": "US:IREN",
+      "name": "IREN",
+      "company_name": "IREN",
+      "ticker": "IREN",
+      "cik": "1878848",
+      "role": "neocloud",
+      "provenance": [
+        {
+          "original_source_url": "https://www.sec.gov/Archives/edgar/data/1878848/000187884826000066/iren-20260930.htm",
+          "verification_status": "primary regulatory filing"
+        }
+      ],
+      "index_membership": []
+    },
+    {
+      "id": "US:BTDR",
+      "entity_id": "US:BTDR",
+      "name": "Bitdeer Technologies Group",
+      "company_name": "Bitdeer Technologies Group",
+      "ticker": "BTDR",
+      "cik": "1899123",
+      "role": "neocloud",
+      "provenance": [
+        {
+          "original_source_url": "https://www.sec.gov/Archives/edgar/data/1899123/000121390026117797/ea031140301ex99-1.htm",
+          "verification_status": "primary regulatory filing"
+        }
+      ],
+      "index_membership": []
+    },
+    {
+      "id": "US:SHAZ",
+      "entity_id": "US:SHAZ",
+      "name": "SharonAI Holdings",
+      "company_name": "SharonAI Holdings",
+      "ticker": "SHAZ",
+      "cik": "2068385",
+      "role": "neocloud",
+      "provenance": [
+        {
+          "original_source_url": "https://www.sec.gov/Archives/edgar/data/2068385/000149315226054225/form424b3.htm",
+          "verification_status": "primary regulatory filing"
+        }
+      ],
+      "index_membership": []
     }
   ],
   "schema_version": "semiconductor-entity-registry.v2",
@@ -6526,6 +6633,227 @@
         }
       ],
       "value_chain_stage_policy": "Single dominant function for company-level comparison. Stage assignment is an analytical classification, not a company-reported financial fact; the taxonomy includes cloud demanders that are outside this 50-company universe."
+    },
+    {
+      "id": "ai-bottleneck-research",
+      "name": "AI供給制約の企業研究",
+      "as_of_date": "2026-12-16",
+      "selection_status": "research_candidates_not_approved_investment_targets",
+      "source_url": "https://gwern.net/doc/ai/scaling/economics/2026-11-24-leopoldaschenbrenner-situationalwareness-lpletter-5-q32026.pdf",
+      "reference_13f_url": "https://www.sec.gov/Archives/edgar/data/2045724/000093583626000610/0000935836-26-000610-index.htm",
+      "source_policy": "企業の採否は一次資料、供給制約、利益帰属、現金回収、価値評価、反証で決める。候補や13F保有を投資適格とみなさない。",
+      "members": [
+        {
+          "entity_id": "anthropic",
+          "security_ticker_or_code": "ANT",
+          "market": "US",
+          "value_chain_stage": "frontier_lab",
+          "classification_basis": "research_hypothesis_not_pure_play_or_approval",
+          "research_question": "外部売上・計算原価・支払義務・希薄化",
+          "primary_source_url": "https://www.sec.gov/Archives/edgar/data/2130357/000162828026074944/anthropicpbc-424b4.htm",
+          "collection_source_id": "anthropic",
+          "research_status": "pending_valuation",
+          "etf_target_eligible": false
+        },
+        {
+          "entity_id": "US:MU",
+          "security_ticker_or_code": "MU",
+          "market": "US",
+          "value_chain_stage": "memory_storage",
+          "classification_basis": "research_hypothesis_not_pure_play_or_approval",
+          "research_question": "HBM/DRAM/NANDの数量・ASP・増産・価格競争",
+          "primary_source_url": "https://investors.micron.com/",
+          "collection_source_id": "micron",
+          "research_status": "pending_valuation",
+          "etf_target_eligible": false
+        },
+        {
+          "entity_id": "KR:005930",
+          "security_ticker_or_code": "005930",
+          "market": "KR",
+          "value_chain_stage": "memory_storage",
+          "classification_basis": "research_hypothesis_not_pure_play_or_approval",
+          "research_question": "メモリ事業の利益と非メモリ事業の分離",
+          "primary_source_url": "https://www.samsung.com/global/ir/stock-information/listing-Info/",
+          "collection_source_id": "samsung-electronics",
+          "research_status": "pending_valuation",
+          "etf_target_eligible": false
+        },
+        {
+          "entity_id": "sk-hynix",
+          "security_ticker_or_code": "000660",
+          "market": "KR",
+          "value_chain_stage": "memory_storage",
+          "classification_basis": "research_hypothesis_not_pure_play_or_approval",
+          "research_question": "HBMの供給能力と契約・価格",
+          "primary_source_url": "https://www.sec.gov/Archives/edgar/data/2120882/000119312526339011/d140960d6k.htm",
+          "collection_source_id": "sk-hynix",
+          "research_status": "pending_valuation",
+          "etf_target_eligible": false
+        },
+        {
+          "entity_id": "US:SNDK",
+          "security_ticker_or_code": "SNDK",
+          "market": "US",
+          "value_chain_stage": "memory_storage",
+          "classification_basis": "research_hypothesis_not_pure_play_or_approval",
+          "research_question": "NAND価格・ビット出荷・設備投資",
+          "primary_source_url": "https://www.sec.gov/edgar/browse/?CIK=2023554",
+          "collection_source_id": "sandisk",
+          "research_status": "pending_valuation",
+          "etf_target_eligible": false
+        },
+        {
+          "entity_id": "JP:285A",
+          "security_ticker_or_code": "285A",
+          "market": "JP",
+          "value_chain_stage": "memory_storage",
+          "classification_basis": "research_hypothesis_not_pure_play_or_approval",
+          "research_question": "NAND価格・数量・製造投資・負債",
+          "primary_source_url": "https://www.kioxia-holdings.com/en-jp/ir.html",
+          "collection_source_id": null,
+          "research_status": "pending_valuation",
+          "etf_target_eligible": false
+        },
+        {
+          "entity_id": "US:STX",
+          "security_ticker_or_code": "STX",
+          "market": "US",
+          "value_chain_stage": "memory_storage",
+          "classification_basis": "research_hypothesis_not_pure_play_or_approval",
+          "research_question": "HDDの供給能力・数量・単価",
+          "primary_source_url": "https://www.sec.gov/edgar/browse/?CIK=1137789",
+          "collection_source_id": "seagate",
+          "research_status": "pending_valuation",
+          "etf_target_eligible": false
+        },
+        {
+          "entity_id": "US:WDC",
+          "security_ticker_or_code": "WDC",
+          "market": "US",
+          "value_chain_stage": "memory_storage",
+          "classification_basis": "research_hypothesis_not_pure_play_or_approval",
+          "research_question": "HDDの供給能力・数量・単価",
+          "primary_source_url": "https://www.sec.gov/edgar/browse/?CIK=106040",
+          "collection_source_id": "western-digital",
+          "research_status": "pending_valuation",
+          "etf_target_eligible": false
+        },
+        {
+          "entity_id": "US:BE",
+          "security_ticker_or_code": "BE",
+          "market": "US",
+          "value_chain_stage": "power_infrastructure",
+          "classification_basis": "research_hypothesis_not_pure_play_or_approval",
+          "research_question": "発電設備の受注・稼働・粗利・燃料調達",
+          "primary_source_url": "https://www.sec.gov/Archives/edgar/data/1664703/000162828026066931/be-20260930.htm",
+          "collection_source_id": "bloom-energy",
+          "research_status": "pending_valuation",
+          "etf_target_eligible": false
+        },
+        {
+          "entity_id": "US:FRMI",
+          "security_ticker_or_code": "FRMI",
+          "market": "US",
+          "value_chain_stage": "power_infrastructure",
+          "classification_basis": "research_hypothesis_not_pure_play_or_approval",
+          "research_question": "電力確保・契約解除・建設資金",
+          "primary_source_url": "https://www.sec.gov/Archives/edgar/data/2071778/000207177826000058/frmi-20260930.htm",
+          "collection_source_id": "fermi",
+          "research_status": "pending_valuation",
+          "etf_target_eligible": false
+        },
+        {
+          "entity_id": "US:CLSK",
+          "security_ticker_or_code": "CLSK",
+          "market": "US",
+          "value_chain_stage": "power_infrastructure",
+          "classification_basis": "research_hypothesis_not_pure_play_or_approval",
+          "research_question": "既存採掘事業とデータセンター契約・電力・資金調達",
+          "primary_source_url": "https://www.sec.gov/Archives/edgar/data/827876/000119312526476040/clsk-20260930.htm",
+          "collection_source_id": "cleanspark",
+          "research_status": "pending_valuation",
+          "etf_target_eligible": false
+        },
+        {
+          "entity_id": "US:IREN",
+          "security_ticker_or_code": "IREN",
+          "market": "US",
+          "value_chain_stage": "neocloud",
+          "classification_basis": "research_hypothesis_not_pure_play_or_approval",
+          "research_question": "AI計算売上・確保電力・設備投資・債務",
+          "primary_source_url": "https://www.sec.gov/Archives/edgar/data/1878848/000187884826000066/iren-20260930.htm",
+          "collection_source_id": "iren",
+          "research_status": "pending_valuation",
+          "etf_target_eligible": false
+        },
+        {
+          "entity_id": "US:BTDR",
+          "security_ticker_or_code": "BTDR",
+          "market": "US",
+          "value_chain_stage": "neocloud",
+          "classification_basis": "research_hypothesis_not_pure_play_or_approval",
+          "research_question": "AI事業と採掘・ASIC事業の分離",
+          "primary_source_url": "https://www.sec.gov/Archives/edgar/data/1899123/000121390026117797/ea031140301ex99-1.htm",
+          "collection_source_id": "bitdeer",
+          "research_status": "pending_valuation",
+          "etf_target_eligible": false
+        },
+        {
+          "entity_id": "US:NBIS",
+          "security_ticker_or_code": "NBIS",
+          "market": "US",
+          "value_chain_stage": "neocloud",
+          "classification_basis": "research_hypothesis_not_pure_play_or_approval",
+          "research_question": "稼働GPU・契約売上・設備投資・希薄化",
+          "primary_source_url": "https://www.sec.gov/Archives/edgar/data/1513845/000110465926126008/tm2629571d1_ex99-1.htm",
+          "collection_source_id": "nebius",
+          "research_status": "pending_valuation",
+          "etf_target_eligible": false
+        },
+        {
+          "entity_id": "US:SHAZ",
+          "security_ticker_or_code": "SHAZ",
+          "market": "US",
+          "value_chain_stage": "neocloud",
+          "classification_basis": "research_hypothesis_not_pure_play_or_approval",
+          "research_question": "稼働設備・顧客集中・資金繰り・希薄化",
+          "primary_source_url": "https://www.sec.gov/Archives/edgar/data/2068385/000149315226054225/form424b3.htm",
+          "collection_source_id": "sharon-ai",
+          "research_status": "pending_valuation",
+          "etf_target_eligible": false
+        },
+        {
+          "entity_id": "US:CRWV",
+          "security_ticker_or_code": "CRWV",
+          "market": "US",
+          "value_chain_stage": "neocloud",
+          "classification_basis": "research_hypothesis_not_pure_play_or_approval",
+          "research_question": "受注残・稼働GPU・設備投資・債務",
+          "primary_source_url": "https://www.sec.gov/edgar/browse/?CIK=1769628",
+          "collection_source_id": "coreweave",
+          "research_status": "pending_valuation",
+          "etf_target_eligible": false
+        }
+      ],
+      "value_chain_stages": [
+        {
+          "id": "frontier_lab",
+          "definition": "最先端モデルの外部収益化"
+        },
+        {
+          "id": "memory_storage",
+          "definition": "メモリ・記憶装置の供給制約"
+        },
+        {
+          "id": "power_infrastructure",
+          "definition": "電源・電力確保と設備供給"
+        },
+        {
+          "id": "neocloud",
+          "definition": "計算設備の供給と収益化"
+        }
+      ]
     }
   ]
 }

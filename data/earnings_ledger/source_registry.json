@@ -9,76 +9,571 @@
     "require_explicit_sec_cik": true
   },
   "sources": [
-    {"id":"nvidia","name":"NVIDIA","ticker":"NVDA","cik":1045810,"adapter":"sec_edgar","enabled":true,"official_source":"https://www.sec.gov/edgar/browse/?CIK=1045810"},
-    {"id":"amd","name":"Advanced Micro Devices","ticker":"AMD","cik":2488,"adapter":"sec_edgar","enabled":true,"official_source":"https://www.sec.gov/edgar/browse/?CIK=2488"},
-    {"id":"broadcom","name":"Broadcom","ticker":"AVGO","cik":1730168,"adapter":"sec_edgar","enabled":true,"official_source":"https://www.sec.gov/edgar/browse/?CIK=1730168"},
-    {"id":"tsmc","name":"Taiwan Semiconductor Manufacturing Company","ticker":"TSM","cik":1046179,"reporting_currency":"TWD","adapter":"sec_edgar","enabled":true,"official_source":"https://www.sec.gov/edgar/browse/?CIK=1046179"},
-    {"id":"asml","name":"ASML Holding","ticker":"ASML","cik":937966,"reporting_currency":"EUR","adapter":"sec_edgar","enabled":true,"official_source":"https://www.sec.gov/edgar/browse/?CIK=937966"},
-    {"id":"applied-materials","name":"Applied Materials","ticker":"AMAT","cik":6951,"adapter":"sec_edgar","enabled":true,"official_source":"https://www.sec.gov/edgar/browse/?CIK=6951"},
-    {"id":"lam-research","name":"Lam Research","ticker":"LRCX","cik":707549,"adapter":"sec_edgar","enabled":true,"official_source":"https://www.sec.gov/edgar/browse/?CIK=707549"},
-    {"id":"kla","name":"KLA","ticker":"KLAC","cik":319201,"adapter":"sec_edgar","enabled":true,"official_source":"https://www.sec.gov/edgar/browse/?CIK=319201"},
-    {"id":"micron","name":"Micron Technology","ticker":"MU","cik":723125,"adapter":"sec_edgar","enabled":true,"official_source":"https://www.sec.gov/edgar/browse/?CIK=723125"},
-    {"id":"western-digital","name":"Western Digital Corporation","ticker":"WDC","cik":106040,"adapter":"sec_edgar","enabled":true,"official_source":"https://www.sec.gov/edgar/browse/?CIK=106040"},
-    {"id":"seagate","name":"Seagate Technology Holdings plc","ticker":"STX","cik":1137789,"adapter":"sec_edgar","enabled":true,"official_source":"https://www.sec.gov/edgar/browse/?CIK=1137789"},
-    {"id":"arm","name":"Arm Holdings","ticker":"ARM","cik":1973239,"adapter":"sec_edgar","enabled":true,"official_source":"https://www.sec.gov/edgar/browse/?CIK=1973239"},
-    {"id":"synopsys","name":"Synopsys","ticker":"SNPS","cik":883241,"adapter":"sec_edgar","enabled":true,"official_source":"https://www.sec.gov/edgar/browse/?CIK=883241"},
-    {"id":"cadence","name":"Cadence Design Systems","ticker":"CDNS","cik":813672,"adapter":"sec_edgar","enabled":true,"official_source":"https://www.sec.gov/edgar/browse/?CIK=813672"},
-    {"id":"analog-devices","name":"Analog Devices","ticker":"ADI","cik":6281,"adapter":"sec_edgar","enabled":true,"official_source":"https://www.sec.gov/edgar/browse/?CIK=6281"},
-    {"id":"astera-labs","name":"Astera Labs","ticker":"ALAB","cik":1736297,"adapter":"sec_edgar","enabled":true,"official_source":"https://www.sec.gov/edgar/browse/?CIK=1736297"},
-    {"id":"amkor","name":"Amkor Technology","ticker":"AMKR","cik":1047127,"adapter":"sec_edgar","enabled":true,"official_source":"https://www.sec.gov/edgar/browse/?CIK=1047127"},
-    {"id":"coherent","name":"Coherent","ticker":"COHR","cik":820318,"adapter":"sec_edgar","enabled":true,"official_source":"https://www.sec.gov/edgar/browse/?CIK=820318"},
-    {"id":"credo","name":"Credo Technology Group","ticker":"CRDO","cik":1807794,"adapter":"sec_edgar","enabled":true,"official_source":"https://www.sec.gov/edgar/browse/?CIK=1807794"},
-    {"id":"entegris","name":"Entegris","ticker":"ENTG","cik":1101302,"adapter":"sec_edgar","enabled":true,"official_source":"https://www.sec.gov/edgar/browse/?CIK=1101302"},
-    {"id":"globalfoundries","name":"GlobalFoundries","ticker":"GFS","cik":1709048,"adapter":"sec_edgar","enabled":true,"official_source":"https://www.sec.gov/edgar/browse/?CIK=1709048"},
-    {"id":"intel","name":"Intel","ticker":"INTC","cik":50863,"adapter":"sec_edgar","enabled":true,"official_source":"https://www.sec.gov/edgar/browse/?CIK=50863"},
-    {"id":"lattice","name":"Lattice Semiconductor","ticker":"LSCC","cik":855658,"adapter":"sec_edgar","enabled":true,"official_source":"https://www.sec.gov/edgar/browse/?CIK=855658"},
-    {"id":"microchip","name":"Microchip Technology","ticker":"MCHP","cik":827054,"adapter":"sec_edgar","enabled":true,"official_source":"https://www.sec.gov/edgar/browse/?CIK=827054"},
-    {"id":"monolithic-power","name":"Monolithic Power Systems","ticker":"MPWR","cik":1280452,"adapter":"sec_edgar","enabled":true,"official_source":"https://www.sec.gov/edgar/browse/?CIK=1280452"},
-    {"id":"marvell","name":"Marvell Technology","ticker":"MRVL","cik":1835632,"adapter":"sec_edgar","enabled":true,"official_source":"https://www.sec.gov/edgar/browse/?CIK=1835632"},
-    {"id":"macom","name":"MACOM Technology Solutions","ticker":"MTSI","cik":1493594,"adapter":"sec_edgar","enabled":true,"official_source":"https://www.sec.gov/edgar/browse/?CIK=1493594"},
-    {"id":"nxp","name":"NXP Semiconductors","ticker":"NXPI","cik":1413447,"adapter":"sec_edgar","enabled":true,"official_source":"https://www.sec.gov/edgar/browse/?CIK=1413447"},
-    {"id":"onsemi","name":"onsemi","ticker":"ON","cik":1097864,"adapter":"sec_edgar","enabled":true,"official_source":"https://www.sec.gov/edgar/browse/?CIK=1097864"},
-    {"id":"qnity","name":"Qnity Electronics","ticker":"Q","cik":2058873,"adapter":"sec_edgar","enabled":true,"official_source":"https://www.sec.gov/edgar/browse/?CIK=2058873"},
-    {"id":"qualcomm","name":"Qualcomm","ticker":"QCOM","cik":804328,"adapter":"sec_edgar","enabled":true,"official_source":"https://www.sec.gov/edgar/browse/?CIK=804328"},
-    {"id":"sitime","name":"SiTime","ticker":"SITM","cik":1451809,"adapter":"sec_edgar","enabled":true,"official_source":"https://www.sec.gov/edgar/browse/?CIK=1451809"},
-    {"id":"sandisk","name":"Sandisk","ticker":"SNDK","cik":2023554,"adapter":"sec_edgar","enabled":true,"official_source":"https://www.sec.gov/edgar/browse/?CIK=2023554"},
-    {"id":"teradyne","name":"Teradyne","ticker":"TER","cik":97210,"adapter":"sec_edgar","enabled":true,"official_source":"https://www.sec.gov/edgar/browse/?CIK=97210"},
-    {"id":"tower-semiconductor","name":"Tower Semiconductor","ticker":"TSEM","cik":928876,"adapter":"sec_edgar","enabled":true,"official_source":"https://www.sec.gov/edgar/browse/?CIK=928876"},
-    {"id":"texas-instruments","name":"Texas Instruments","ticker":"TXN","cik":97476,"adapter":"sec_edgar","enabled":true,"official_source":"https://www.sec.gov/edgar/browse/?CIK=97476"},
-    {"id":"microsoft","name":"Microsoft","ticker":"MSFT","cik":789019,"adapter":"sec_edgar","enabled":true,"official_source":"https://www.sec.gov/edgar/browse/?CIK=789019"},
-    {"id":"alphabet","name":"Alphabet","ticker":"GOOGL","cik":1652044,"adapter":"sec_edgar","enabled":true,"official_source":"https://www.sec.gov/edgar/browse/?CIK=1652044"},
-    {"id":"amazon","name":"Amazon","ticker":"AMZN","cik":1018724,"adapter":"sec_edgar","enabled":true,"official_source":"https://www.sec.gov/edgar/browse/?CIK=1018724"},
-    {"id":"meta","name":"Meta Platforms","ticker":"META","cik":1326801,"adapter":"sec_edgar","enabled":true,"official_source":"https://www.sec.gov/edgar/browse/?CIK=1326801"},
-    {"id":"apple","name":"Apple","ticker":"AAPL","cik":320193,"adapter":"sec_edgar","enabled":true,"official_source":"https://www.sec.gov/edgar/browse/?CIK=320193"},
-    {"id":"oracle","name":"Oracle","ticker":"ORCL","cik":1341439,"adapter":"sec_edgar","enabled":true,"official_source":"https://www.sec.gov/edgar/browse/?CIK=1341439"},
     {
-      "id":"tdnet-japan-priority",
-      "name":"JPX TDnet priority issuers",
-      "adapter":"tdnet_public",
-      "enabled":true,
-      "official_source":"https://www.release.tdnet.info/inbs/I_main_00.html",
-      "codes":["8035","6857","6146","6920","6526"],
-      "companies":{
-        "8035":{"id":"tokyo-electron","name":"東京エレクトロン","ticker":"8035"},
-        "6857":{"id":"advantest","name":"アドバンテスト","ticker":"6857"},
-        "6146":{"id":"disco","name":"ディスコ","ticker":"6146"},
-        "6920":{"id":"lasertec","name":"レーザーテック","ticker":"6920"},
-        "6526":{"id":"socionext","name":"ソシオネクスト","ticker":"6526"}
+      "id": "nvidia",
+      "name": "NVIDIA",
+      "ticker": "NVDA",
+      "cik": 1045810,
+      "adapter": "sec_edgar",
+      "enabled": true,
+      "official_source": "https://www.sec.gov/edgar/browse/?CIK=1045810"
+    },
+    {
+      "id": "amd",
+      "name": "Advanced Micro Devices",
+      "ticker": "AMD",
+      "cik": 2488,
+      "adapter": "sec_edgar",
+      "enabled": true,
+      "official_source": "https://www.sec.gov/edgar/browse/?CIK=2488"
+    },
+    {
+      "id": "broadcom",
+      "name": "Broadcom",
+      "ticker": "AVGO",
+      "cik": 1730168,
+      "adapter": "sec_edgar",
+      "enabled": true,
+      "official_source": "https://www.sec.gov/edgar/browse/?CIK=1730168"
+    },
+    {
+      "id": "tsmc",
+      "name": "Taiwan Semiconductor Manufacturing Company",
+      "ticker": "TSM",
+      "cik": 1046179,
+      "reporting_currency": "TWD",
+      "adapter": "sec_edgar",
+      "enabled": true,
+      "official_source": "https://www.sec.gov/edgar/browse/?CIK=1046179"
+    },
+    {
+      "id": "asml",
+      "name": "ASML Holding",
+      "ticker": "ASML",
+      "cik": 937966,
+      "reporting_currency": "EUR",
+      "adapter": "sec_edgar",
+      "enabled": true,
+      "official_source": "https://www.sec.gov/edgar/browse/?CIK=937966"
+    },
+    {
+      "id": "applied-materials",
+      "name": "Applied Materials",
+      "ticker": "AMAT",
+      "cik": 6951,
+      "adapter": "sec_edgar",
+      "enabled": true,
+      "official_source": "https://www.sec.gov/edgar/browse/?CIK=6951"
+    },
+    {
+      "id": "lam-research",
+      "name": "Lam Research",
+      "ticker": "LRCX",
+      "cik": 707549,
+      "adapter": "sec_edgar",
+      "enabled": true,
+      "official_source": "https://www.sec.gov/edgar/browse/?CIK=707549"
+    },
+    {
+      "id": "kla",
+      "name": "KLA",
+      "ticker": "KLAC",
+      "cik": 319201,
+      "adapter": "sec_edgar",
+      "enabled": true,
+      "official_source": "https://www.sec.gov/edgar/browse/?CIK=319201"
+    },
+    {
+      "id": "micron",
+      "name": "Micron Technology",
+      "ticker": "MU",
+      "cik": 723125,
+      "adapter": "sec_edgar",
+      "enabled": true,
+      "official_source": "https://www.sec.gov/edgar/browse/?CIK=723125"
+    },
+    {
+      "id": "western-digital",
+      "name": "Western Digital Corporation",
+      "ticker": "WDC",
+      "cik": 106040,
+      "adapter": "sec_edgar",
+      "enabled": true,
+      "official_source": "https://www.sec.gov/edgar/browse/?CIK=106040"
+    },
+    {
+      "id": "seagate",
+      "name": "Seagate Technology Holdings plc",
+      "ticker": "STX",
+      "cik": 1137789,
+      "adapter": "sec_edgar",
+      "enabled": true,
+      "official_source": "https://www.sec.gov/edgar/browse/?CIK=1137789"
+    },
+    {
+      "id": "arm",
+      "name": "Arm Holdings",
+      "ticker": "ARM",
+      "cik": 1973239,
+      "adapter": "sec_edgar",
+      "enabled": true,
+      "official_source": "https://www.sec.gov/edgar/browse/?CIK=1973239"
+    },
+    {
+      "id": "synopsys",
+      "name": "Synopsys",
+      "ticker": "SNPS",
+      "cik": 883241,
+      "adapter": "sec_edgar",
+      "enabled": true,
+      "official_source": "https://www.sec.gov/edgar/browse/?CIK=883241"
+    },
+    {
+      "id": "cadence",
+      "name": "Cadence Design Systems",
+      "ticker": "CDNS",
+      "cik": 813672,
+      "adapter": "sec_edgar",
+      "enabled": true,
+      "official_source": "https://www.sec.gov/edgar/browse/?CIK=813672"
+    },
+    {
+      "id": "analog-devices",
+      "name": "Analog Devices",
+      "ticker": "ADI",
+      "cik": 6281,
+      "adapter": "sec_edgar",
+      "enabled": true,
+      "official_source": "https://www.sec.gov/edgar/browse/?CIK=6281"
+    },
+    {
+      "id": "astera-labs",
+      "name": "Astera Labs",
+      "ticker": "ALAB",
+      "cik": 1736297,
+      "adapter": "sec_edgar",
+      "enabled": true,
+      "official_source": "https://www.sec.gov/edgar/browse/?CIK=1736297"
+    },
+    {
+      "id": "amkor",
+      "name": "Amkor Technology",
+      "ticker": "AMKR",
+      "cik": 1047127,
+      "adapter": "sec_edgar",
+      "enabled": true,
+      "official_source": "https://www.sec.gov/edgar/browse/?CIK=1047127"
+    },
+    {
+      "id": "coherent",
+      "name": "Coherent",
+      "ticker": "COHR",
+      "cik": 820318,
+      "adapter": "sec_edgar",
+      "enabled": true,
+      "official_source": "https://www.sec.gov/edgar/browse/?CIK=820318"
+    },
+    {
+      "id": "credo",
+      "name": "Credo Technology Group",
+      "ticker": "CRDO",
+      "cik": 1807794,
+      "adapter": "sec_edgar",
+      "enabled": true,
+      "official_source": "https://www.sec.gov/edgar/browse/?CIK=1807794"
+    },
+    {
+      "id": "entegris",
+      "name": "Entegris",
+      "ticker": "ENTG",
+      "cik": 1101302,
+      "adapter": "sec_edgar",
+      "enabled": true,
+      "official_source": "https://www.sec.gov/edgar/browse/?CIK=1101302"
+    },
+    {
+      "id": "globalfoundries",
+      "name": "GlobalFoundries",
+      "ticker": "GFS",
+      "cik": 1709048,
+      "adapter": "sec_edgar",
+      "enabled": true,
+      "official_source": "https://www.sec.gov/edgar/browse/?CIK=1709048"
+    },
+    {
+      "id": "intel",
+      "name": "Intel",
+      "ticker": "INTC",
+      "cik": 50863,
+      "adapter": "sec_edgar",
+      "enabled": true,
+      "official_source": "https://www.sec.gov/edgar/browse/?CIK=50863"
+    },
+    {
+      "id": "lattice",
+      "name": "Lattice Semiconductor",
+      "ticker": "LSCC",
+      "cik": 855658,
+      "adapter": "sec_edgar",
+      "enabled": true,
+      "official_source": "https://www.sec.gov/edgar/browse/?CIK=855658"
+    },
+    {
+      "id": "microchip",
+      "name": "Microchip Technology",
+      "ticker": "MCHP",
+      "cik": 827054,
+      "adapter": "sec_edgar",
+      "enabled": true,
+      "official_source": "https://www.sec.gov/edgar/browse/?CIK=827054"
+    },
+    {
+      "id": "monolithic-power",
+      "name": "Monolithic Power Systems",
+      "ticker": "MPWR",
+      "cik": 1280452,
+      "adapter": "sec_edgar",
+      "enabled": true,
+      "official_source": "https://www.sec.gov/edgar/browse/?CIK=1280452"
+    },
+    {
+      "id": "marvell",
+      "name": "Marvell Technology",
+      "ticker": "MRVL",
+      "cik": 1835632,
+      "adapter": "sec_edgar",
+      "enabled": true,
+      "official_source": "https://www.sec.gov/edgar/browse/?CIK=1835632"
+    },
+    {
+      "id": "macom",
+      "name": "MACOM Technology Solutions",
+      "ticker": "MTSI",
+      "cik": 1493594,
+      "adapter": "sec_edgar",
+      "enabled": true,
+      "official_source": "https://www.sec.gov/edgar/browse/?CIK=1493594"
+    },
+    {
+      "id": "nxp",
+      "name": "NXP Semiconductors",
+      "ticker": "NXPI",
+      "cik": 1413447,
+      "adapter": "sec_edgar",
+      "enabled": true,
+      "official_source": "https://www.sec.gov/edgar/browse/?CIK=1413447"
+    },
+    {
+      "id": "onsemi",
+      "name": "onsemi",
+      "ticker": "ON",
+      "cik": 1097864,
+      "adapter": "sec_edgar",
+      "enabled": true,
+      "official_source": "https://www.sec.gov/edgar/browse/?CIK=1097864"
+    },
+    {
+      "id": "qnity",
+      "name": "Qnity Electronics",
+      "ticker": "Q",
+      "cik": 2058873,
+      "adapter": "sec_edgar",
+      "enabled": true,
+      "official_source": "https://www.sec.gov/edgar/browse/?CIK=2058873"
+    },
+    {
+      "id": "qualcomm",
+      "name": "Qualcomm",
+      "ticker": "QCOM",
+      "cik": 804328,
+      "adapter": "sec_edgar",
+      "enabled": true,
+      "official_source": "https://www.sec.gov/edgar/browse/?CIK=804328"
+    },
+    {
+      "id": "sitime",
+      "name": "SiTime",
+      "ticker": "SITM",
+      "cik": 1451809,
+      "adapter": "sec_edgar",
+      "enabled": true,
+      "official_source": "https://www.sec.gov/edgar/browse/?CIK=1451809"
+    },
+    {
+      "id": "sandisk",
+      "name": "Sandisk",
+      "ticker": "SNDK",
+      "cik": 2023554,
+      "adapter": "sec_edgar",
+      "enabled": true,
+      "official_source": "https://www.sec.gov/edgar/browse/?CIK=2023554"
+    },
+    {
+      "id": "teradyne",
+      "name": "Teradyne",
+      "ticker": "TER",
+      "cik": 97210,
+      "adapter": "sec_edgar",
+      "enabled": true,
+      "official_source": "https://www.sec.gov/edgar/browse/?CIK=97210"
+    },
+    {
+      "id": "tower-semiconductor",
+      "name": "Tower Semiconductor",
+      "ticker": "TSEM",
+      "cik": 928876,
+      "adapter": "sec_edgar",
+      "enabled": true,
+      "official_source": "https://www.sec.gov/edgar/browse/?CIK=928876"
+    },
+    {
+      "id": "texas-instruments",
+      "name": "Texas Instruments",
+      "ticker": "TXN",
+      "cik": 97476,
+      "adapter": "sec_edgar",
+      "enabled": true,
+      "official_source": "https://www.sec.gov/edgar/browse/?CIK=97476"
+    },
+    {
+      "id": "microsoft",
+      "name": "Microsoft",
+      "ticker": "MSFT",
+      "cik": 789019,
+      "adapter": "sec_edgar",
+      "enabled": true,
+      "official_source": "https://www.sec.gov/edgar/browse/?CIK=789019"
+    },
+    {
+      "id": "alphabet",
+      "name": "Alphabet",
+      "ticker": "GOOGL",
+      "cik": 1652044,
+      "adapter": "sec_edgar",
+      "enabled": true,
+      "official_source": "https://www.sec.gov/edgar/browse/?CIK=1652044"
+    },
+    {
+      "id": "amazon",
+      "name": "Amazon",
+      "ticker": "AMZN",
+      "cik": 1018724,
+      "adapter": "sec_edgar",
+      "enabled": true,
+      "official_source": "https://www.sec.gov/edgar/browse/?CIK=1018724"
+    },
+    {
+      "id": "meta",
+      "name": "Meta Platforms",
+      "ticker": "META",
+      "cik": 1326801,
+      "adapter": "sec_edgar",
+      "enabled": true,
+      "official_source": "https://www.sec.gov/edgar/browse/?CIK=1326801"
+    },
+    {
+      "id": "apple",
+      "name": "Apple",
+      "ticker": "AAPL",
+      "cik": 320193,
+      "adapter": "sec_edgar",
+      "enabled": true,
+      "official_source": "https://www.sec.gov/edgar/browse/?CIK=320193"
+    },
+    {
+      "id": "oracle",
+      "name": "Oracle",
+      "ticker": "ORCL",
+      "cik": 1341439,
+      "adapter": "sec_edgar",
+      "enabled": true,
+      "official_source": "https://www.sec.gov/edgar/browse/?CIK=1341439"
+    },
+    {
+      "id": "tdnet-japan-priority",
+      "name": "JPX TDnet priority issuers",
+      "adapter": "tdnet_public",
+      "enabled": true,
+      "official_source": "https://www.release.tdnet.info/inbs/I_main_00.html",
+      "codes": [
+        "8035",
+        "6857",
+        "6146",
+        "6920",
+        "6526"
+      ],
+      "companies": {
+        "6146": {
+          "id": "disco",
+          "name": "ディスコ",
+          "ticker": "6146"
+        },
+        "6526": {
+          "id": "socionext",
+          "name": "ソシオネクスト",
+          "ticker": "6526"
+        },
+        "6857": {
+          "id": "advantest",
+          "name": "アドバンテスト",
+          "ticker": "6857"
+        },
+        "6920": {
+          "id": "lasertec",
+          "name": "レーザーテック",
+          "ticker": "6920"
+        },
+        "8035": {
+          "id": "tokyo-electron",
+          "name": "東京エレクトロン",
+          "ticker": "8035"
+        }
       }
     },
     {
-      "id":"sk-hynix","name":"SK hynix","ticker":"000660","adapter":"opendart","enabled":false,
-      "official_source":"https://englishdart.fss.or.kr/",
-      "disabled_reason":"OpenDART authenticated adapter not yet configured; fail-closed until exact filing timestamp retrieval is implemented."
+      "id": "sk-hynix",
+      "name": "SK hynix",
+      "ticker": "000660",
+      "adapter": "opendart",
+      "enabled": false,
+      "official_source": "https://englishdart.fss.or.kr/",
+      "disabled_reason": "OpenDART authenticated adapter not yet configured; fail-closed until exact filing timestamp retrieval is implemented."
     },
     {
-      "id":"samsung-electronics","name":"Samsung Electronics","ticker":"005930","adapter":"opendart","enabled":false,
-      "official_source":"https://englishdart.fss.or.kr/",
-      "disabled_reason":"OpenDART authenticated adapter not yet configured; fail-closed until exact filing timestamp retrieval is implemented."
+      "id": "samsung-electronics",
+      "name": "Samsung Electronics",
+      "ticker": "005930",
+      "adapter": "opendart",
+      "enabled": false,
+      "official_source": "https://englishdart.fss.or.kr/",
+      "disabled_reason": "OpenDART authenticated adapter not yet configured; fail-closed until exact filing timestamp retrieval is implemented."
     },
-    {"id":"stmicroelectronics","name":"STMicroelectronics N.V.","ticker":"STM","cik":932787,"reporting_currency":"USD","adapter":"sec_edgar","enabled":false,"disabled_reason":"Research backfill only; no 24-hour earnings event collection configured for this foreign filing identity.","official_source":"https://www.sec.gov/edgar/browse/?CIK=932787","research_entity_id":"FR:STMPA"},
-    {"id":"ase-technology","name":"ASE Technology Holding Co., Ltd.","ticker":"ASX","cik":1122411,"reporting_currency":"TWD","adapter":"sec_edgar","enabled":false,"disabled_reason":"Research backfill only; no 24-hour earnings event collection configured for this foreign filing identity.","official_source":"https://www.sec.gov/edgar/browse/?CIK=1122411","research_entity_id":"TW:3711"},
-    {"id":"sk-hynix-sec","name":"SK hynix Inc.","ticker":"SKHY","cik":2120882,"adapter":"sec_edgar","enabled":false,"disabled_reason":"Research backfill only; no 24-hour earnings event collection configured for this foreign filing identity.","official_source":"https://www.sec.gov/edgar/browse/?CIK=2120882","research_entity_id":"sk-hynix"},
-    {"id":"kioxia-sec-adr","name":"Kioxia Holdings Corporation/ADR","ticker":"KXHCF","cik":2053383,"adapter":"sec_edgar","enabled":false,"disabled_reason":"Research backfill only; no 24-hour earnings event collection configured for this foreign filing identity.","official_source":"https://www.sec.gov/edgar/browse/?CIK=2053383","research_entity_id":"JP:285A"}
+    {
+      "id": "stmicroelectronics",
+      "name": "STMicroelectronics N.V.",
+      "ticker": "STM",
+      "cik": 932787,
+      "reporting_currency": "USD",
+      "adapter": "sec_edgar",
+      "enabled": false,
+      "disabled_reason": "Research backfill only; no 24-hour earnings event collection configured for this foreign filing identity.",
+      "official_source": "https://www.sec.gov/edgar/browse/?CIK=932787",
+      "research_entity_id": "FR:STMPA"
+    },
+    {
+      "id": "ase-technology",
+      "name": "ASE Technology Holding Co., Ltd.",
+      "ticker": "ASX",
+      "cik": 1122411,
+      "reporting_currency": "TWD",
+      "adapter": "sec_edgar",
+      "enabled": false,
+      "disabled_reason": "Research backfill only; no 24-hour earnings event collection configured for this foreign filing identity.",
+      "official_source": "https://www.sec.gov/edgar/browse/?CIK=1122411",
+      "research_entity_id": "TW:3711"
+    },
+    {
+      "id": "sk-hynix-sec",
+      "name": "SK hynix Inc.",
+      "ticker": "SKHY",
+      "cik": 2120882,
+      "adapter": "sec_edgar",
+      "enabled": false,
+      "disabled_reason": "Research backfill only; no 24-hour earnings event collection configured for this foreign filing identity.",
+      "official_source": "https://www.sec.gov/edgar/browse/?CIK=2120882",
+      "research_entity_id": "sk-hynix"
+    },
+    {
+      "id": "kioxia-sec-adr",
+      "name": "Kioxia Holdings Corporation/ADR",
+      "ticker": "KXHCF",
+      "cik": 2053383,
+      "adapter": "sec_edgar",
+      "enabled": false,
+      "disabled_reason": "Research backfill only; no 24-hour earnings event collection configured for this foreign filing identity.",
+      "official_source": "https://www.sec.gov/edgar/browse/?CIK=2053383",
+      "research_entity_id": "JP:285A"
+    },
+    {
+      "id": "anthropic",
+      "name": "Anthropic, PBC",
+      "ticker": "ANT",
+      "cik": 2130357,
+      "adapter": "sec_edgar",
+      "enabled": true,
+      "official_source": "https://www.sec.gov/edgar/browse/?CIK=2130357"
+    },
+    {
+      "id": "bloom-energy",
+      "name": "Bloom Energy",
+      "ticker": "BE",
+      "cik": 1664703,
+      "adapter": "sec_edgar",
+      "enabled": true,
+      "official_source": "https://www.sec.gov/edgar/browse/?CIK=1664703"
+    },
+    {
+      "id": "fermi",
+      "name": "Fermi",
+      "ticker": "FRMI",
+      "cik": 2071778,
+      "adapter": "sec_edgar",
+      "enabled": true,
+      "official_source": "https://www.sec.gov/edgar/browse/?CIK=2071778"
+    },
+    {
+      "id": "cleanspark",
+      "name": "CleanSpark",
+      "ticker": "CLSK",
+      "cik": 827876,
+      "adapter": "sec_edgar",
+      "enabled": true,
+      "official_source": "https://www.sec.gov/edgar/browse/?CIK=827876"
+    },
+    {
+      "id": "iren",
+      "name": "IREN",
+      "ticker": "IREN",
+      "cik": 1878848,
+      "adapter": "sec_edgar",
+      "enabled": true,
+      "official_source": "https://www.sec.gov/edgar/browse/?CIK=1878848"
+    },
+    {
+      "id": "bitdeer",
+      "name": "Bitdeer Technologies Group",
+      "ticker": "BTDR",
+      "cik": 1899123,
+      "adapter": "sec_edgar",
+      "enabled": true,
+      "official_source": "https://www.sec.gov/edgar/browse/?CIK=1899123"
+    },
+    {
+      "id": "nebius",
+      "name": "Nebius Group",
+      "ticker": "NBIS",
+      "cik": 1513845,
+      "adapter": "sec_edgar",
+      "enabled": true,
+      "official_source": "https://www.sec.gov/edgar/browse/?CIK=1513845"
+    },
+    {
+      "id": "sharon-ai",
+      "name": "SharonAI Holdings",
+      "ticker": "SHAZ",
+      "cik": 2068385,
+      "adapter": "sec_edgar",
+      "enabled": true,
+      "official_source": "https://www.sec.gov/edgar/browse/?CIK=2068385"
+    },
+    {
+      "id": "coreweave",
+      "name": "CoreWeave",
+      "ticker": "CRWV",
+      "cik": 1769628,
+      "adapter": "sec_edgar",
+      "enabled": true,
+      "official_source": "https://www.sec.gov/edgar/browse/?CIK=1769628"
+    }
   ]
 }

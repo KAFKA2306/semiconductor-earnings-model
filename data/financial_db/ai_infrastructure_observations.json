@@ -346,6 +346,16 @@
         "source_locator": "Note 16, Revenue, remaining performance obligations",
         "context_note": "約1340億USD、約4分の1が今後12か月の収益認識見込み。数量・最低価格に基づく契約額で、将来の総売上予測ではない。顧客預り金のほぼ全額は2029–2031年に返済予定。",
         "value_precision": "approximate"
+      },
+      {
+        "company": "Anthropic",
+        "kind": "purchase_commitment",
+        "scope": "noncancelable_purchase_commitments_remaining_term_over_one_year",
+        "as_of": "2026-09-30",
+        "published_on": "2026-11-19",
+        "amount_usd_m": 313819,
+        "source_url": "https://www.sec.gov/Archives/edgar/data/2130357/000162828026074944/anthropicpbc-424b4.htm",
+        "source_locator": "MD&A, Contractual Obligations, Payments Due by Year; Note 13. Excludes leases and subsequent commitments."
       }
     ],
     "operator_costs": [
