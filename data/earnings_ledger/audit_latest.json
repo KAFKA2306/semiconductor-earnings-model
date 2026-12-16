@@ -1,8 +1,8 @@
 {
   "schema_version": "earnings-ledger-audit.v1",
-  "run_at": "2026-12-16T09:46:53.051209Z",
+  "run_at": "2026-12-16T11:55:25.140897Z",
   "accepted_events_total": 41,
-  "rejected_events_total": 922,
+  "rejected_events_total": 923,
   "source_status": [
     {
       "source_id": "nvidia",
@@ -26,7 +26,7 @@
       "source_id": "tsmc",
       "status": "success",
       "accepted": 0,
-      "rejected": 0
+      "rejected": 1
     },
     {
       "source_id": "asml",
