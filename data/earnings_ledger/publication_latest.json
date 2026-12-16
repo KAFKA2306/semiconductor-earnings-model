@@ -1,11 +1,11 @@
 {
   "schema_version": "earnings-ledger-publication.v1",
-  "generated_from_run_at": "2026-12-15T01:57:26.163130Z",
+  "generated_from_run_at": "2026-12-16T02:25:40.681438Z",
   "audit_status": "PASS",
   "accepted_events_total": 1,
-  "ledger_accepted_events_total": 40,
-  "expired_events_total": 39,
-  "rejected_events_total": 897,
+  "ledger_accepted_events_total": 41,
+  "expired_events_total": 40,
+  "rejected_events_total": 919,
   "unsupported_or_disabled_sources": [
     "sk-hynix",
     "samsung-electronics",
@@ -16,12 +16,12 @@
   ],
   "events": [
     {
-      "event_id": "b5e1dc573ce08ea0274c66c8",
+      "event_id": "84b0bc837e06101fe41d1df0",
       "company_id": "oracle",
       "company_name": "Oracle",
-      "document_type": "8-K",
-      "published_at": "2026-12-14T21:15:02Z",
-      "source_url": "https://www.sec.gov/Archives/edgar/data/1341439/000119312526495937/0001193125-26-495937-index.html",
+      "document_type": "10-Q",
+      "published_at": "2026-12-15T21:10:12Z",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/1341439/000119312526497485/0001193125-26-497485-index.html",
       "freshness": "PASS"
     }
   ],
