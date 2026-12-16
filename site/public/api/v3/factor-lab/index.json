@@ -1,14 +1,54 @@
 {
   "audit": {
-    "attached_row_count": 214,
-    "factor_count": 27,
-    "factor_row_count": 214,
+    "attached_row_count": 259,
+    "factor_count": 32,
+    "factor_row_count": 259,
     "rows_with_any_forward_return": 202,
     "rows_without_start_price": 12,
-    "test_count": 108
+    "test_count": 128
   },
-  "content_hash": "b8db46d9bae8c1c1bffeda37ed47ad3dc47b6010df475ab2c5e9cea17e939c38",
+  "content_hash": "d26fb3ac9ed5a4a128ee77c3d6941cd2464fb19b838d99257c19005f38a6ee29",
   "factor_observations": [
+    {
+      "age_days": 11,
+      "as_of": "2026-11-30",
+      "entity_id": "anthropic",
+      "evidence_ids": [
+        "anthropic:2026-09-30:accounts_receivable:consolidated:actual:424b4-20261119"
+      ],
+      "factor_name": "actual:accounts_receivable:USD:instant:consolidated:all_segments",
+      "forward_returns": {
+        "12m": null,
+        "1m": null,
+        "3m": null,
+        "6m": null
+      },
+      "known_at": "2026-11-19",
+      "raw_value": 7892000000.0,
+      "source_type": "actual",
+      "unit": "USD",
+      "zscore": 0.0
+    },
+    {
+      "age_days": 11,
+      "as_of": "2026-11-30",
+      "entity_id": "anthropic",
+      "evidence_ids": [
+        "anthropic:2026-09-30:capital_expenditures:consolidated:actual:424b4-20261119"
+      ],
+      "factor_name": "actual:capital_expenditures:USD:duration:consolidated:all_segments",
+      "forward_returns": {
+        "12m": null,
+        "1m": null,
+        "3m": null,
+        "6m": null
+      },
+      "known_at": "2026-11-19",
+      "raw_value": -925000000.0,
+      "source_type": "actual",
+      "unit": "USD",
+      "zscore": 0.0
+    },
     {
       "age_days": 0,
       "as_of": "2026-04-30",
@@ -630,6 +670,146 @@
       "zscore": -0.05673862047686714
     },
     {
+      "age_days": 214,
+      "as_of": "2026-11-30",
+      "entity_id": "alphabet",
+      "evidence_ids": [
+        "observation:7ed9dbf6aa9cc5f411404da1"
+      ],
+      "factor_name": "actual:capital_expenditures:USD:quarter:consolidated:all_segments",
+      "forward_returns": {
+        "12m": null,
+        "1m": null,
+        "3m": null,
+        "6m": null
+      },
+      "known_at": "2026-04-30",
+      "raw_value": 35674000000.0,
+      "source_type": "actual",
+      "unit": "USD",
+      "zscore": 0.2512035897512128
+    },
+    {
+      "age_days": 31,
+      "as_of": "2026-11-30",
+      "entity_id": "amazon",
+      "evidence_ids": [
+        "observation:e8e6aef398a78ecd8f4d5a98"
+      ],
+      "factor_name": "actual:capital_expenditures:USD:quarter:consolidated:all_segments",
+      "forward_returns": {
+        "12m": null,
+        "1m": null,
+        "3m": null,
+        "6m": null
+      },
+      "known_at": "2026-10-30",
+      "raw_value": 77259000000.0,
+      "source_type": "actual",
+      "unit": "USD",
+      "zscore": 2.0359808458257365
+    },
+    {
+      "age_days": 206,
+      "as_of": "2026-11-30",
+      "entity_id": "coreweave",
+      "evidence_ids": [
+        "observation:70e5f3bef8234157b6f3e9a8"
+      ],
+      "factor_name": "actual:capital_expenditures:USD:quarter:consolidated:all_segments",
+      "forward_returns": {
+        "12m": null,
+        "1m": null,
+        "3m": null,
+        "6m": null
+      },
+      "known_at": "2026-05-08",
+      "raw_value": 7695000000.0,
+      "source_type": "actual",
+      "unit": "USD",
+      "zscore": -0.9496208144259927
+    },
+    {
+      "age_days": 215,
+      "as_of": "2026-11-30",
+      "entity_id": "equinix",
+      "evidence_ids": [
+        "observation:8fda2906845f4e31bfe01559"
+      ],
+      "factor_name": "actual:capital_expenditures:USD:quarter:consolidated:all_segments",
+      "forward_returns": {
+        "12m": null,
+        "1m": null,
+        "3m": null,
+        "6m": null
+      },
+      "known_at": "2026-04-29",
+      "raw_value": 1256000000.0,
+      "source_type": "actual",
+      "unit": "USD",
+      "zscore": -1.2259748062947882
+    },
+    {
+      "age_days": 214,
+      "as_of": "2026-11-30",
+      "entity_id": "meta",
+      "evidence_ids": [
+        "observation:f1c47b9d75ab41f7385d005d"
+      ],
+      "factor_name": "actual:capital_expenditures:USD:quarter:consolidated:all_segments",
+      "forward_returns": {
+        "12m": null,
+        "1m": null,
+        "3m": null,
+        "6m": null
+      },
+      "known_at": "2026-04-30",
+      "raw_value": 18997000000.0,
+      "source_type": "actual",
+      "unit": "USD",
+      "zscore": -0.4645528200012178
+    },
+    {
+      "age_days": 33,
+      "as_of": "2026-11-30",
+      "entity_id": "microsoft",
+      "evidence_ids": [
+        "observation:930e2005f6d6efad1617b9d0"
+      ],
+      "factor_name": "actual:capital_expenditures:USD:quarter:consolidated:all_segments",
+      "forward_returns": {
+        "12m": null,
+        "1m": null,
+        "3m": null,
+        "6m": null
+      },
+      "known_at": "2026-10-28",
+      "raw_value": 39367000000.0,
+      "source_type": "actual",
+      "unit": "USD",
+      "zscore": 0.40970262562191656
+    },
+    {
+      "age_days": 80,
+      "as_of": "2026-11-30",
+      "entity_id": "oracle",
+      "evidence_ids": [
+        "observation:977bd4a889498a040999bc98"
+      ],
+      "factor_name": "actual:capital_expenditures:USD:quarter:consolidated:all_segments",
+      "forward_returns": {
+        "12m": null,
+        "1m": null,
+        "3m": null,
+        "6m": null
+      },
+      "known_at": "2026-09-11",
+      "raw_value": 28499000000.0,
+      "source_type": "actual",
+      "unit": "USD",
+      "zscore": -0.05673862047686714
+    },
+    {
       "age_days": 5,
       "as_of": "2026-10-31",
       "entity_id": "anthropic",
@@ -640,6 +820,26 @@
       "forward_returns": {},
       "known_at": "2026-10-26",
       "raw_value": 112389000000.0,
+      "source_type": "actual",
+      "unit": "USD",
+      "zscore": 0.0
+    },
+    {
+      "age_days": 11,
+      "as_of": "2026-11-30",
+      "entity_id": "anthropic",
+      "evidence_ids": [
+        "anthropic:2026-09-30:cash:consolidated:actual:424b4-20261119"
+      ],
+      "factor_name": "actual:cash:USD:instant:consolidated:all_segments",
+      "forward_returns": {
+        "12m": null,
+        "1m": null,
+        "3m": null,
+        "6m": null
+      },
+      "known_at": "2026-11-19",
+      "raw_value": 95562000000.0,
       "source_type": "actual",
       "unit": "USD",
       "zscore": 0.0
@@ -660,6 +860,26 @@
       "zscore": 0.0
     },
     {
+      "age_days": 11,
+      "as_of": "2026-11-30",
+      "entity_id": "anthropic",
+      "evidence_ids": [
+        "anthropic:2026-09-30:current_assets:consolidated:actual:424b4-20261119"
+      ],
+      "factor_name": "actual:current_assets:USD:instant:consolidated:all_segments",
+      "forward_returns": {
+        "12m": null,
+        "1m": null,
+        "3m": null,
+        "6m": null
+      },
+      "known_at": "2026-11-19",
+      "raw_value": 141020000000.0,
+      "source_type": "actual",
+      "unit": "USD",
+      "zscore": 0.0
+    },
+    {
       "age_days": 5,
       "as_of": "2026-10-31",
       "entity_id": "anthropic",
@@ -670,6 +890,66 @@
       "forward_returns": {},
       "known_at": "2026-10-26",
       "raw_value": 7220000000.0,
+      "source_type": "actual",
+      "unit": "USD",
+      "zscore": 0.0
+    },
+    {
+      "age_days": 11,
+      "as_of": "2026-11-30",
+      "entity_id": "anthropic",
+      "evidence_ids": [
+        "anthropic:2026-09-30:current_liabilities:consolidated:actual:424b4-20261119"
+      ],
+      "factor_name": "actual:current_liabilities:USD:instant:consolidated:all_segments",
+      "forward_returns": {
+        "12m": null,
+        "1m": null,
+        "3m": null,
+        "6m": null
+      },
+      "known_at": "2026-11-19",
+      "raw_value": 11671000000.0,
+      "source_type": "actual",
+      "unit": "USD",
+      "zscore": 0.0
+    },
+    {
+      "age_days": 11,
+      "as_of": "2026-11-30",
+      "entity_id": "anthropic",
+      "evidence_ids": [
+        "anthropic:2026-09-30:deferred_revenue:consolidated:actual:424b4-20261119"
+      ],
+      "factor_name": "actual:deferred_revenue:USD:instant:consolidated:all_segments",
+      "forward_returns": {
+        "12m": null,
+        "1m": null,
+        "3m": null,
+        "6m": null
+      },
+      "known_at": "2026-11-19",
+      "raw_value": 1971000000.0,
+      "source_type": "actual",
+      "unit": "USD",
+      "zscore": 0.0
+    },
+    {
+      "age_days": 11,
+      "as_of": "2026-11-30",
+      "entity_id": "anthropic",
+      "evidence_ids": [
+        "anthropic:2026-09-30:depreciation_amortization:consolidated:actual:424b4-20261119"
+      ],
+      "factor_name": "actual:depreciation_amortization:USD:duration:consolidated:all_segments",
+      "forward_returns": {
+        "12m": null,
+        "1m": null,
+        "3m": null,
+        "6m": null
+      },
+      "known_at": "2026-11-19",
+      "raw_value": 250000000.0,
       "source_type": "actual",
       "unit": "USD",
       "zscore": 0.0
@@ -775,6 +1055,26 @@
       "zscore": 0.0
     },
     {
+      "age_days": 159,
+      "as_of": "2026-11-30",
+      "entity_id": "micron",
+      "evidence_ids": [
+        "micron:2026-05-28:eps_diluted:consolidated:actual:gaap"
+      ],
+      "factor_name": "actual:eps_diluted:USD_per_share:quarter:consolidated:all_segments",
+      "forward_returns": {
+        "12m": null,
+        "1m": null,
+        "3m": null,
+        "6m": null
+      },
+      "known_at": "2026-06-24",
+      "raw_value": 24.67,
+      "source_type": "actual",
+      "unit": "USD_per_share",
+      "zscore": 0.0
+    },
+    {
       "age_days": 5,
       "as_of": "2026-10-31",
       "entity_id": "anthropic",
@@ -783,6 +1083,26 @@
       ],
       "factor_name": "actual:net_income:USD:annual:consolidated:all_segments",
       "forward_returns": {},
+      "known_at": "2026-10-26",
+      "raw_value": -41965000000.0,
+      "source_type": "actual",
+      "unit": "USD",
+      "zscore": 0.0
+    },
+    {
+      "age_days": 35,
+      "as_of": "2026-11-30",
+      "entity_id": "anthropic",
+      "evidence_ids": [
+        "anthropic:2025-12-31:net_income:consolidated:actual:s1-20261026"
+      ],
+      "factor_name": "actual:net_income:USD:annual:consolidated:all_segments",
+      "forward_returns": {
+        "12m": null,
+        "1m": null,
+        "3m": null,
+        "6m": null
+      },
       "known_at": "2026-10-26",
       "raw_value": -41965000000.0,
       "source_type": "actual",
@@ -805,6 +1125,26 @@
       "zscore": 0.0
     },
     {
+      "age_days": 11,
+      "as_of": "2026-11-30",
+      "entity_id": "anthropic",
+      "evidence_ids": [
+        "anthropic:2026-09-30:net_income:consolidated:actual:424b4-20261119"
+      ],
+      "factor_name": "actual:net_income:USD:duration:consolidated:all_segments",
+      "forward_returns": {
+        "12m": null,
+        "1m": null,
+        "3m": null,
+        "6m": null
+      },
+      "known_at": "2026-11-19",
+      "raw_value": -104039000000.0,
+      "source_type": "actual",
+      "unit": "USD",
+      "zscore": 0.0
+    },
+    {
       "age_days": 5,
       "as_of": "2026-10-31",
       "entity_id": "anthropic",
@@ -815,6 +1155,26 @@
       "forward_returns": {},
       "known_at": "2026-10-26",
       "raw_value": 3929000000.0,
+      "source_type": "actual",
+      "unit": "USD",
+      "zscore": 0.0
+    },
+    {
+      "age_days": 11,
+      "as_of": "2026-11-30",
+      "entity_id": "anthropic",
+      "evidence_ids": [
+        "anthropic:2026-09-30:operating_cash_flow:consolidated:actual:424b4-20261119"
+      ],
+      "factor_name": "actual:operating_cash_flow:USD:duration:consolidated:all_segments",
+      "forward_returns": {
+        "12m": null,
+        "1m": null,
+        "3m": null,
+        "6m": null
+      },
+      "known_at": "2026-11-19",
+      "raw_value": 6569000000.0,
       "source_type": "actual",
       "unit": "USD",
       "zscore": 0.0
@@ -1560,6 +1920,166 @@
       "zscore": -0.12432791730078309
     },
     {
+      "age_days": 214,
+      "as_of": "2026-11-30",
+      "entity_id": "alphabet",
+      "evidence_ids": [
+        "observation:87da93ea05ea0ac3218fa4b1"
+      ],
+      "factor_name": "actual:operating_cash_flow:USD:quarter:consolidated:all_segments",
+      "forward_returns": {
+        "12m": null,
+        "1m": null,
+        "3m": null,
+        "6m": null
+      },
+      "known_at": "2026-04-30",
+      "raw_value": 45790000000.0,
+      "source_type": "actual",
+      "unit": "USD",
+      "zscore": 0.9527396833179791
+    },
+    {
+      "age_days": 31,
+      "as_of": "2026-11-30",
+      "entity_id": "amazon",
+      "evidence_ids": [
+        "observation:d26dbeb539b6c2efc135d1fb"
+      ],
+      "factor_name": "actual:operating_cash_flow:USD:quarter:consolidated:all_segments",
+      "forward_returns": {
+        "12m": null,
+        "1m": null,
+        "3m": null,
+        "6m": null
+      },
+      "known_at": "2026-10-30",
+      "raw_value": 42422000000.0,
+      "source_type": "actual",
+      "unit": "USD",
+      "zscore": 0.7928435454908538
+    },
+    {
+      "age_days": 206,
+      "as_of": "2026-11-30",
+      "entity_id": "coreweave",
+      "evidence_ids": [
+        "observation:bdcb44a9b2dc6d5421d33e45"
+      ],
+      "factor_name": "actual:operating_cash_flow:USD:quarter:consolidated:all_segments",
+      "forward_returns": {
+        "12m": null,
+        "1m": null,
+        "3m": null,
+        "6m": null
+      },
+      "known_at": "2026-05-08",
+      "raw_value": 2984000000.0,
+      "source_type": "actual",
+      "unit": "USD",
+      "zscore": -1.0794794603363929
+    },
+    {
+      "age_days": 213,
+      "as_of": "2026-11-30",
+      "entity_id": "digital-realty",
+      "evidence_ids": [
+        "observation:b5e3c63e22364e41132e756f"
+      ],
+      "factor_name": "actual:operating_cash_flow:USD:quarter:consolidated:all_segments",
+      "forward_returns": {
+        "12m": null,
+        "1m": null,
+        "3m": null,
+        "6m": null
+      },
+      "known_at": "2026-05-01",
+      "raw_value": 532421000.0,
+      "source_type": "actual",
+      "unit": "USD",
+      "zscore": -1.1958684192669409
+    },
+    {
+      "age_days": 215,
+      "as_of": "2026-11-30",
+      "entity_id": "equinix",
+      "evidence_ids": [
+        "observation:b6a66a443b837772140034c6"
+      ],
+      "factor_name": "actual:operating_cash_flow:USD:quarter:consolidated:all_segments",
+      "forward_returns": {
+        "12m": null,
+        "1m": null,
+        "3m": null,
+        "6m": null
+      },
+      "known_at": "2026-04-29",
+      "raw_value": 717000000.0,
+      "source_type": "actual",
+      "unit": "USD",
+      "zscore": -1.1871055127277506
+    },
+    {
+      "age_days": 214,
+      "as_of": "2026-11-30",
+      "entity_id": "meta",
+      "evidence_ids": [
+        "observation:f526d315a5dbcf3d6e58f938"
+      ],
+      "factor_name": "actual:operating_cash_flow:USD:quarter:consolidated:all_segments",
+      "forward_returns": {
+        "12m": null,
+        "1m": null,
+        "3m": null,
+        "6m": null
+      },
+      "known_at": "2026-04-30",
+      "raw_value": 32226000000.0,
+      "source_type": "actual",
+      "unit": "USD",
+      "zscore": 0.30878742278142113
+    },
+    {
+      "age_days": 33,
+      "as_of": "2026-11-30",
+      "entity_id": "microsoft",
+      "evidence_ids": [
+        "observation:89221ad6a8dbed889ec49fd0"
+      ],
+      "factor_name": "actual:operating_cash_flow:USD:quarter:consolidated:all_segments",
+      "forward_returns": {
+        "12m": null,
+        "1m": null,
+        "3m": null,
+        "6m": null
+      },
+      "known_at": "2026-10-28",
+      "raw_value": 58000000000.0,
+      "source_type": "actual",
+      "unit": "USD",
+      "zscore": 1.5324106580416132
+    },
+    {
+      "age_days": 80,
+      "as_of": "2026-11-30",
+      "entity_id": "oracle",
+      "evidence_ids": [
+        "observation:761831b5a3b33dfb1ce276c8"
+      ],
+      "factor_name": "actual:operating_cash_flow:USD:quarter:consolidated:all_segments",
+      "forward_returns": {
+        "12m": null,
+        "1m": null,
+        "3m": null,
+        "6m": null
+      },
+      "known_at": "2026-09-11",
+      "raw_value": 23103000000.0,
+      "source_type": "actual",
+      "unit": "USD",
+      "zscore": -0.12432791730078309
+    },
+    {
       "age_days": 5,
       "as_of": "2026-10-31",
       "entity_id": "anthropic",
@@ -1568,6 +2088,26 @@
       ],
       "factor_name": "actual:operating_income:USD:annual:consolidated:all_segments",
       "forward_returns": {},
+      "known_at": "2026-10-26",
+      "raw_value": -8060000000.0,
+      "source_type": "actual",
+      "unit": "USD",
+      "zscore": 0.0
+    },
+    {
+      "age_days": 35,
+      "as_of": "2026-11-30",
+      "entity_id": "anthropic",
+      "evidence_ids": [
+        "anthropic:2025-12-31:operating_income:consolidated:actual:s1-20261026"
+      ],
+      "factor_name": "actual:operating_income:USD:annual:consolidated:all_segments",
+      "forward_returns": {
+        "12m": null,
+        "1m": null,
+        "3m": null,
+        "6m": null
+      },
       "known_at": "2026-10-26",
       "raw_value": -8060000000.0,
       "source_type": "actual",
@@ -1590,6 +2130,26 @@
       "zscore": 0.0
     },
     {
+      "age_days": 11,
+      "as_of": "2026-11-30",
+      "entity_id": "anthropic",
+      "evidence_ids": [
+        "anthropic:2026-09-30:operating_income:consolidated:actual:424b4-20261119"
+      ],
+      "factor_name": "actual:operating_income:USD:duration:consolidated:all_segments",
+      "forward_returns": {
+        "12m": null,
+        "1m": null,
+        "3m": null,
+        "6m": null
+      },
+      "known_at": "2026-11-19",
+      "raw_value": -1260000000.0,
+      "source_type": "actual",
+      "unit": "USD",
+      "zscore": 0.0
+    },
+    {
       "age_days": 14,
       "as_of": "2025-12-31",
       "entity_id": "micron",
@@ -1800,6 +2360,26 @@
       "forward_returns": {
         "12m": null,
         "1m": -0.1717031157663178,
+        "3m": null,
+        "6m": null
+      },
+      "known_at": "2026-06-24",
+      "raw_value": 0.75,
+      "source_type": "actual",
+      "unit": "ratio",
+      "zscore": 0.0
+    },
+    {
+      "age_days": 159,
+      "as_of": "2026-11-30",
+      "entity_id": "micron",
+      "evidence_ids": [
+        "micron:2026-05-28:operating_margin:aebu:actual"
+      ],
+      "factor_name": "actual:operating_margin:ratio:quarter:segment:Automotive and Embedded Business Unit",
+      "forward_returns": {
+        "12m": null,
+        "1m": null,
         "3m": null,
         "6m": null
       },
@@ -2030,6 +2610,26 @@
       "zscore": 0.0
     },
     {
+      "age_days": 159,
+      "as_of": "2026-11-30",
+      "entity_id": "micron",
+      "evidence_ids": [
+        "micron:2026-05-28:operating_margin:cmbu:actual"
+      ],
+      "factor_name": "actual:operating_margin:ratio:quarter:segment:Cloud Memory Business Unit",
+      "forward_returns": {
+        "12m": null,
+        "1m": null,
+        "3m": null,
+        "6m": null
+      },
+      "known_at": "2026-06-24",
+      "raw_value": 0.78,
+      "source_type": "actual",
+      "unit": "ratio",
+      "zscore": 0.0
+    },
+    {
       "age_days": 14,
       "as_of": "2025-12-31",
       "entity_id": "micron",
@@ -2250,6 +2850,26 @@
       "zscore": 0.0
     },
     {
+      "age_days": 159,
+      "as_of": "2026-11-30",
+      "entity_id": "micron",
+      "evidence_ids": [
+        "micron:2026-05-28:operating_margin:cdbu:actual"
+      ],
+      "factor_name": "actual:operating_margin:ratio:quarter:segment:Core Data Center Business Unit",
+      "forward_returns": {
+        "12m": null,
+        "1m": null,
+        "3m": null,
+        "6m": null
+      },
+      "known_at": "2026-06-24",
+      "raw_value": 0.83,
+      "source_type": "actual",
+      "unit": "ratio",
+      "zscore": 0.0
+    },
+    {
       "age_days": 14,
       "as_of": "2025-12-31",
       "entity_id": "micron",
@@ -2460,6 +3080,26 @@
       "forward_returns": {
         "12m": null,
         "1m": -0.1717031157663178,
+        "3m": null,
+        "6m": null
+      },
+      "known_at": "2026-06-24",
+      "raw_value": 0.86,
+      "source_type": "actual",
+      "unit": "ratio",
+      "zscore": 0.0
+    },
+    {
+      "age_days": 159,
+      "as_of": "2026-11-30",
+      "entity_id": "micron",
+      "evidence_ids": [
+        "micron:2026-05-28:operating_margin:mcbu:actual"
+      ],
+      "factor_name": "actual:operating_margin:ratio:quarter:segment:Mobile and Client Business Unit",
+      "forward_returns": {
+        "12m": null,
+        "1m": null,
         "3m": null,
         "6m": null
       },
@@ -2485,6 +3125,26 @@
       "zscore": 0.0
     },
     {
+      "age_days": 35,
+      "as_of": "2026-11-30",
+      "entity_id": "anthropic",
+      "evidence_ids": [
+        "anthropic:2025-12-31:revenue:consolidated:actual:s1-20261026"
+      ],
+      "factor_name": "actual:revenue:USD:annual:consolidated:all_segments",
+      "forward_returns": {
+        "12m": null,
+        "1m": null,
+        "3m": null,
+        "6m": null
+      },
+      "known_at": "2026-10-26",
+      "raw_value": 4585000000.0,
+      "source_type": "actual",
+      "unit": "USD",
+      "zscore": 0.0
+    },
+    {
       "age_days": 5,
       "as_of": "2026-10-31",
       "entity_id": "anthropic",
@@ -2495,6 +3155,26 @@
       "forward_returns": {},
       "known_at": "2026-10-26",
       "raw_value": 16286000000.0,
+      "source_type": "actual",
+      "unit": "USD",
+      "zscore": 0.0
+    },
+    {
+      "age_days": 11,
+      "as_of": "2026-11-30",
+      "entity_id": "anthropic",
+      "evidence_ids": [
+        "anthropic:2026-09-30:revenue:consolidated:actual:424b4-20261119"
+      ],
+      "factor_name": "actual:revenue:USD:duration:consolidated:all_segments",
+      "forward_returns": {
+        "12m": null,
+        "1m": null,
+        "3m": null,
+        "6m": null
+      },
+      "known_at": "2026-11-19",
+      "raw_value": 33242000000.0,
       "source_type": "actual",
       "unit": "USD",
       "zscore": 0.0
@@ -2600,6 +3280,26 @@
       "zscore": 0.0
     },
     {
+      "age_days": 159,
+      "as_of": "2026-11-30",
+      "entity_id": "micron",
+      "evidence_ids": [
+        "micron:2026-05-28:revenue:consolidated:actual"
+      ],
+      "factor_name": "actual:revenue:USD:quarter:consolidated:all_segments",
+      "forward_returns": {
+        "12m": null,
+        "1m": null,
+        "3m": null,
+        "6m": null
+      },
+      "known_at": "2026-06-24",
+      "raw_value": 41460000000.0,
+      "source_type": "actual",
+      "unit": "USD",
+      "zscore": 0.0
+    },
+    {
       "age_days": 14,
       "as_of": "2025-12-31",
       "entity_id": "micron",
@@ -2820,6 +3520,26 @@
       "zscore": 0.0
     },
     {
+      "age_days": 257,
+      "as_of": "2026-11-30",
+      "entity_id": "micron",
+      "evidence_ids": [
+        "micron:2026-02-26:revenue:aebu:actual"
+      ],
+      "factor_name": "actual:revenue:USD:quarter:segment:Automotive and Embedded Business Unit",
+      "forward_returns": {
+        "12m": null,
+        "1m": null,
+        "3m": null,
+        "6m": null
+      },
+      "known_at": "2026-03-18",
+      "raw_value": 2708000000.0,
+      "source_type": "actual",
+      "unit": "USD",
+      "zscore": 0.0
+    },
+    {
       "age_days": 14,
       "as_of": "2025-12-31",
       "entity_id": "micron",
@@ -3030,6 +3750,26 @@
       "forward_returns": {
         "12m": null,
         "1m": -0.1717031157663178,
+        "3m": null,
+        "6m": null
+      },
+      "known_at": "2026-03-18",
+      "raw_value": 7749000000.0,
+      "source_type": "actual",
+      "unit": "USD",
+      "zscore": 0.0
+    },
+    {
+      "age_days": 257,
+      "as_of": "2026-11-30",
+      "entity_id": "micron",
+      "evidence_ids": [
+        "micron:2026-02-26:revenue:cmbu:actual"
+      ],
+      "factor_name": "actual:revenue:USD:quarter:segment:Cloud Memory Business Unit",
+      "forward_returns": {
+        "12m": null,
+        "1m": null,
         "3m": null,
         "6m": null
       },
@@ -3280,6 +4020,26 @@
       "zscore": 0.0
     },
     {
+      "age_days": 214,
+      "as_of": "2026-11-30",
+      "entity_id": "sandisk",
+      "evidence_ids": [
+        "sandisk:2026-04-03:revenue:consumer:actual"
+      ],
+      "factor_name": "actual:revenue:USD:quarter:segment:Consumer",
+      "forward_returns": {
+        "12m": null,
+        "1m": null,
+        "3m": null,
+        "6m": null
+      },
+      "known_at": "2026-04-30",
+      "raw_value": 820000000.0,
+      "source_type": "actual",
+      "unit": "USD",
+      "zscore": 0.0
+    },
+    {
       "age_days": 14,
       "as_of": "2025-12-31",
       "entity_id": "micron",
@@ -3490,6 +4250,26 @@
       "forward_returns": {
         "12m": null,
         "1m": -0.1717031157663178,
+        "3m": null,
+        "6m": null
+      },
+      "known_at": "2026-03-18",
+      "raw_value": 5687000000.0,
+      "source_type": "actual",
+      "unit": "USD",
+      "zscore": 0.0
+    },
+    {
+      "age_days": 257,
+      "as_of": "2026-11-30",
+      "entity_id": "micron",
+      "evidence_ids": [
+        "micron:2026-02-26:revenue:cdbu:actual"
+      ],
+      "factor_name": "actual:revenue:USD:quarter:segment:Core Data Center Business Unit",
+      "forward_returns": {
+        "12m": null,
+        "1m": null,
         "3m": null,
         "6m": null
       },
@@ -3740,6 +4520,26 @@
       "zscore": 0.0
     },
     {
+      "age_days": 214,
+      "as_of": "2026-11-30",
+      "entity_id": "sandisk",
+      "evidence_ids": [
+        "sandisk:2026-04-03:revenue:datacenter:actual"
+      ],
+      "factor_name": "actual:revenue:USD:quarter:segment:Datacenter",
+      "forward_returns": {
+        "12m": null,
+        "1m": null,
+        "3m": null,
+        "6m": null
+      },
+      "known_at": "2026-04-30",
+      "raw_value": 1467000000.0,
+      "source_type": "actual",
+      "unit": "USD",
+      "zscore": 0.0
+    },
+    {
       "age_days": 24,
       "as_of": "2025-11-30",
       "entity_id": "sandisk",
@@ -3980,6 +4780,26 @@
       "zscore": 0.0
     },
     {
+      "age_days": 214,
+      "as_of": "2026-11-30",
+      "entity_id": "sandisk",
+      "evidence_ids": [
+        "sandisk:2026-04-03:revenue:edge:actual"
+      ],
+      "factor_name": "actual:revenue:USD:quarter:segment:Edge",
+      "forward_returns": {
+        "12m": null,
+        "1m": null,
+        "3m": null,
+        "6m": null
+      },
+      "known_at": "2026-04-30",
+      "raw_value": 3663000000.0,
+      "source_type": "actual",
+      "unit": "USD",
+      "zscore": 0.0
+    },
+    {
       "age_days": 14,
       "as_of": "2025-12-31",
       "entity_id": "micron",
@@ -4190,6 +5010,26 @@
       "forward_returns": {
         "12m": null,
         "1m": -0.1717031157663178,
+        "3m": null,
+        "6m": null
+      },
+      "known_at": "2026-03-18",
+      "raw_value": 7711000000.0,
+      "source_type": "actual",
+      "unit": "USD",
+      "zscore": 0.0
+    },
+    {
+      "age_days": 257,
+      "as_of": "2026-11-30",
+      "entity_id": "micron",
+      "evidence_ids": [
+        "micron:2026-02-26:revenue:mcbu:actual"
+      ],
+      "factor_name": "actual:revenue:USD:quarter:segment:Mobile and Client Business Unit",
+      "forward_returns": {
+        "12m": null,
+        "1m": null,
         "3m": null,
         "6m": null
       },
@@ -4215,6 +5055,46 @@
       "zscore": 0.0
     },
     {
+      "age_days": 11,
+      "as_of": "2026-11-30",
+      "entity_id": "anthropic",
+      "evidence_ids": [
+        "anthropic:2026-09-30:short_term_investments:consolidated:actual:424b4-20261119"
+      ],
+      "factor_name": "actual:short_term_investments:USD:instant:consolidated:all_segments",
+      "forward_returns": {
+        "12m": null,
+        "1m": null,
+        "3m": null,
+        "6m": null
+      },
+      "known_at": "2026-11-19",
+      "raw_value": 36283000000.0,
+      "source_type": "actual",
+      "unit": "USD",
+      "zscore": 0.0
+    },
+    {
+      "age_days": 11,
+      "as_of": "2026-11-30",
+      "entity_id": "anthropic",
+      "evidence_ids": [
+        "anthropic:2026-09-30:stock_based_compensation:consolidated:actual:424b4-20261119"
+      ],
+      "factor_name": "actual:stock_based_compensation:USD:duration:consolidated:all_segments",
+      "forward_returns": {
+        "12m": null,
+        "1m": null,
+        "3m": null,
+        "6m": null
+      },
+      "known_at": "2026-11-19",
+      "raw_value": 3255000000.0,
+      "source_type": "actual",
+      "unit": "USD",
+      "zscore": 0.0
+    },
+    {
       "age_days": 5,
       "as_of": "2026-10-31",
       "entity_id": "anthropic",
@@ -4228,9 +5108,165 @@
       "source_type": "actual",
       "unit": "USD",
       "zscore": 0.0
+    },
+    {
+      "age_days": 11,
+      "as_of": "2026-11-30",
+      "entity_id": "anthropic",
+      "evidence_ids": [
+        "anthropic:2026-09-30:total_assets:consolidated:actual:424b4-20261119"
+      ],
+      "factor_name": "actual:total_assets:USD:instant:consolidated:all_segments",
+      "forward_returns": {
+        "12m": null,
+        "1m": null,
+        "3m": null,
+        "6m": null
+      },
+      "known_at": "2026-11-19",
+      "raw_value": 154320000000.0,
+      "source_type": "actual",
+      "unit": "USD",
+      "zscore": 0.0
     }
   ],
   "factor_tests": [
+    {
+      "cross_section_count": 0,
+      "cross_sections": [],
+      "factor_name": "actual:accounts_receivable:USD:instant:consolidated:all_segments",
+      "horizon": "1m",
+      "pooled_ic": null,
+      "pooled_rank_ic": null,
+      "quantile_mean_returns": {},
+      "quantile_monotonicity": null,
+      "rank_ic_ir": null,
+      "rank_ic_mean": null,
+      "rank_ic_positive_ratio": null,
+      "rank_ic_std": null,
+      "rank_ic_tstat": null,
+      "sample_size": 0,
+      "top_minus_bottom": null
+    },
+    {
+      "cross_section_count": 0,
+      "cross_sections": [],
+      "factor_name": "actual:accounts_receivable:USD:instant:consolidated:all_segments",
+      "horizon": "3m",
+      "pooled_ic": null,
+      "pooled_rank_ic": null,
+      "quantile_mean_returns": {},
+      "quantile_monotonicity": null,
+      "rank_ic_ir": null,
+      "rank_ic_mean": null,
+      "rank_ic_positive_ratio": null,
+      "rank_ic_std": null,
+      "rank_ic_tstat": null,
+      "sample_size": 0,
+      "top_minus_bottom": null
+    },
+    {
+      "cross_section_count": 0,
+      "cross_sections": [],
+      "factor_name": "actual:accounts_receivable:USD:instant:consolidated:all_segments",
+      "horizon": "6m",
+      "pooled_ic": null,
+      "pooled_rank_ic": null,
+      "quantile_mean_returns": {},
+      "quantile_monotonicity": null,
+      "rank_ic_ir": null,
+      "rank_ic_mean": null,
+      "rank_ic_positive_ratio": null,
+      "rank_ic_std": null,
+      "rank_ic_tstat": null,
+      "sample_size": 0,
+      "top_minus_bottom": null
+    },
+    {
+      "cross_section_count": 0,
+      "cross_sections": [],
+      "factor_name": "actual:accounts_receivable:USD:instant:consolidated:all_segments",
+      "horizon": "12m",
+      "pooled_ic": null,
+      "pooled_rank_ic": null,
+      "quantile_mean_returns": {},
+      "quantile_monotonicity": null,
+      "rank_ic_ir": null,
+      "rank_ic_mean": null,
+      "rank_ic_positive_ratio": null,
+      "rank_ic_std": null,
+      "rank_ic_tstat": null,
+      "sample_size": 0,
+      "top_minus_bottom": null
+    },
+    {
+      "cross_section_count": 0,
+      "cross_sections": [],
+      "factor_name": "actual:capital_expenditures:USD:duration:consolidated:all_segments",
+      "horizon": "1m",
+      "pooled_ic": null,
+      "pooled_rank_ic": null,
+      "quantile_mean_returns": {},
+      "quantile_monotonicity": null,
+      "rank_ic_ir": null,
+      "rank_ic_mean": null,
+      "rank_ic_positive_ratio": null,
+      "rank_ic_std": null,
+      "rank_ic_tstat": null,
+      "sample_size": 0,
+      "top_minus_bottom": null
+    },
+    {
+      "cross_section_count": 0,
+      "cross_sections": [],
+      "factor_name": "actual:capital_expenditures:USD:duration:consolidated:all_segments",
+      "horizon": "3m",
+      "pooled_ic": null,
+      "pooled_rank_ic": null,
+      "quantile_mean_returns": {},
+      "quantile_monotonicity": null,
+      "rank_ic_ir": null,
+      "rank_ic_mean": null,
+      "rank_ic_positive_ratio": null,
+      "rank_ic_std": null,
+      "rank_ic_tstat": null,
+      "sample_size": 0,
+      "top_minus_bottom": null
+    },
+    {
+      "cross_section_count": 0,
+      "cross_sections": [],
+      "factor_name": "actual:capital_expenditures:USD:duration:consolidated:all_segments",
+      "horizon": "6m",
+      "pooled_ic": null,
+      "pooled_rank_ic": null,
+      "quantile_mean_returns": {},
+      "quantile_monotonicity": null,
+      "rank_ic_ir": null,
+      "rank_ic_mean": null,
+      "rank_ic_positive_ratio": null,
+      "rank_ic_std": null,
+      "rank_ic_tstat": null,
+      "sample_size": 0,
+      "top_minus_bottom": null
+    },
+    {
+      "cross_section_count": 0,
+      "cross_sections": [],
+      "factor_name": "actual:capital_expenditures:USD:duration:consolidated:all_segments",
+      "horizon": "12m",
+      "pooled_ic": null,
+      "pooled_rank_ic": null,
+      "quantile_mean_returns": {},
+      "quantile_monotonicity": null,
+      "rank_ic_ir": null,
+      "rank_ic_mean": null,
+      "rank_ic_positive_ratio": null,
+      "rank_ic_std": null,
+      "rank_ic_tstat": null,
+      "sample_size": 0,
+      "top_minus_bottom": null
+    },
     {
       "cross_section_count": 7,
       "cross_sections": [
@@ -4593,6 +5629,142 @@
       "cross_section_count": 0,
       "cross_sections": [],
       "factor_name": "actual:current_liabilities:USD:instant:consolidated:all_segments",
+      "horizon": "12m",
+      "pooled_ic": null,
+      "pooled_rank_ic": null,
+      "quantile_mean_returns": {},
+      "quantile_monotonicity": null,
+      "rank_ic_ir": null,
+      "rank_ic_mean": null,
+      "rank_ic_positive_ratio": null,
+      "rank_ic_std": null,
+      "rank_ic_tstat": null,
+      "sample_size": 0,
+      "top_minus_bottom": null
+    },
+    {
+      "cross_section_count": 0,
+      "cross_sections": [],
+      "factor_name": "actual:deferred_revenue:USD:instant:consolidated:all_segments",
+      "horizon": "1m",
+      "pooled_ic": null,
+      "pooled_rank_ic": null,
+      "quantile_mean_returns": {},
+      "quantile_monotonicity": null,
+      "rank_ic_ir": null,
+      "rank_ic_mean": null,
+      "rank_ic_positive_ratio": null,
+      "rank_ic_std": null,
+      "rank_ic_tstat": null,
+      "sample_size": 0,
+      "top_minus_bottom": null
+    },
+    {
+      "cross_section_count": 0,
+      "cross_sections": [],
+      "factor_name": "actual:deferred_revenue:USD:instant:consolidated:all_segments",
+      "horizon": "3m",
+      "pooled_ic": null,
+      "pooled_rank_ic": null,
+      "quantile_mean_returns": {},
+      "quantile_monotonicity": null,
+      "rank_ic_ir": null,
+      "rank_ic_mean": null,
+      "rank_ic_positive_ratio": null,
+      "rank_ic_std": null,
+      "rank_ic_tstat": null,
+      "sample_size": 0,
+      "top_minus_bottom": null
+    },
+    {
+      "cross_section_count": 0,
+      "cross_sections": [],
+      "factor_name": "actual:deferred_revenue:USD:instant:consolidated:all_segments",
+      "horizon": "6m",
+      "pooled_ic": null,
+      "pooled_rank_ic": null,
+      "quantile_mean_returns": {},
+      "quantile_monotonicity": null,
+      "rank_ic_ir": null,
+      "rank_ic_mean": null,
+      "rank_ic_positive_ratio": null,
+      "rank_ic_std": null,
+      "rank_ic_tstat": null,
+      "sample_size": 0,
+      "top_minus_bottom": null
+    },
+    {
+      "cross_section_count": 0,
+      "cross_sections": [],
+      "factor_name": "actual:deferred_revenue:USD:instant:consolidated:all_segments",
+      "horizon": "12m",
+      "pooled_ic": null,
+      "pooled_rank_ic": null,
+      "quantile_mean_returns": {},
+      "quantile_monotonicity": null,
+      "rank_ic_ir": null,
+      "rank_ic_mean": null,
+      "rank_ic_positive_ratio": null,
+      "rank_ic_std": null,
+      "rank_ic_tstat": null,
+      "sample_size": 0,
+      "top_minus_bottom": null
+    },
+    {
+      "cross_section_count": 0,
+      "cross_sections": [],
+      "factor_name": "actual:depreciation_amortization:USD:duration:consolidated:all_segments",
+      "horizon": "1m",
+      "pooled_ic": null,
+      "pooled_rank_ic": null,
+      "quantile_mean_returns": {},
+      "quantile_monotonicity": null,
+      "rank_ic_ir": null,
+      "rank_ic_mean": null,
+      "rank_ic_positive_ratio": null,
+      "rank_ic_std": null,
+      "rank_ic_tstat": null,
+      "sample_size": 0,
+      "top_minus_bottom": null
+    },
+    {
+      "cross_section_count": 0,
+      "cross_sections": [],
+      "factor_name": "actual:depreciation_amortization:USD:duration:consolidated:all_segments",
+      "horizon": "3m",
+      "pooled_ic": null,
+      "pooled_rank_ic": null,
+      "quantile_mean_returns": {},
+      "quantile_monotonicity": null,
+      "rank_ic_ir": null,
+      "rank_ic_mean": null,
+      "rank_ic_positive_ratio": null,
+      "rank_ic_std": null,
+      "rank_ic_tstat": null,
+      "sample_size": 0,
+      "top_minus_bottom": null
+    },
+    {
+      "cross_section_count": 0,
+      "cross_sections": [],
+      "factor_name": "actual:depreciation_amortization:USD:duration:consolidated:all_segments",
+      "horizon": "6m",
+      "pooled_ic": null,
+      "pooled_rank_ic": null,
+      "quantile_mean_returns": {},
+      "quantile_monotonicity": null,
+      "rank_ic_ir": null,
+      "rank_ic_mean": null,
+      "rank_ic_positive_ratio": null,
+      "rank_ic_std": null,
+      "rank_ic_tstat": null,
+      "sample_size": 0,
+      "top_minus_bottom": null
+    },
+    {
+      "cross_section_count": 0,
+      "cross_sections": [],
+      "factor_name": "actual:depreciation_amortization:USD:duration:consolidated:all_segments",
       "horizon": "12m",
       "pooled_ic": null,
       "pooled_rank_ic": null,
@@ -6210,6 +7382,74 @@
     {
       "cross_section_count": 0,
       "cross_sections": [],
+      "factor_name": "actual:stock_based_compensation:USD:duration:consolidated:all_segments",
+      "horizon": "1m",
+      "pooled_ic": null,
+      "pooled_rank_ic": null,
+      "quantile_mean_returns": {},
+      "quantile_monotonicity": null,
+      "rank_ic_ir": null,
+      "rank_ic_mean": null,
+      "rank_ic_positive_ratio": null,
+      "rank_ic_std": null,
+      "rank_ic_tstat": null,
+      "sample_size": 0,
+      "top_minus_bottom": null
+    },
+    {
+      "cross_section_count": 0,
+      "cross_sections": [],
+      "factor_name": "actual:stock_based_compensation:USD:duration:consolidated:all_segments",
+      "horizon": "3m",
+      "pooled_ic": null,
+      "pooled_rank_ic": null,
+      "quantile_mean_returns": {},
+      "quantile_monotonicity": null,
+      "rank_ic_ir": null,
+      "rank_ic_mean": null,
+      "rank_ic_positive_ratio": null,
+      "rank_ic_std": null,
+      "rank_ic_tstat": null,
+      "sample_size": 0,
+      "top_minus_bottom": null
+    },
+    {
+      "cross_section_count": 0,
+      "cross_sections": [],
+      "factor_name": "actual:stock_based_compensation:USD:duration:consolidated:all_segments",
+      "horizon": "6m",
+      "pooled_ic": null,
+      "pooled_rank_ic": null,
+      "quantile_mean_returns": {},
+      "quantile_monotonicity": null,
+      "rank_ic_ir": null,
+      "rank_ic_mean": null,
+      "rank_ic_positive_ratio": null,
+      "rank_ic_std": null,
+      "rank_ic_tstat": null,
+      "sample_size": 0,
+      "top_minus_bottom": null
+    },
+    {
+      "cross_section_count": 0,
+      "cross_sections": [],
+      "factor_name": "actual:stock_based_compensation:USD:duration:consolidated:all_segments",
+      "horizon": "12m",
+      "pooled_ic": null,
+      "pooled_rank_ic": null,
+      "quantile_mean_returns": {},
+      "quantile_monotonicity": null,
+      "rank_ic_ir": null,
+      "rank_ic_mean": null,
+      "rank_ic_positive_ratio": null,
+      "rank_ic_std": null,
+      "rank_ic_tstat": null,
+      "sample_size": 0,
+      "top_minus_bottom": null
+    },
+    {
+      "cross_section_count": 0,
+      "cross_sections": [],
       "factor_name": "actual:total_assets:USD:instant:consolidated:all_segments",
       "horizon": "1m",
       "pooled_ic": null,
@@ -6277,13 +7517,13 @@
     }
   ],
   "input_contract": {
-    "factor_panel_rows": 214,
+    "factor_panel_rows": 259,
     "financial_schema_version": "financial-database.v3",
     "raw_market_prices_persisted": false
   },
   "market_data": {
     "raw_persisted": false,
-    "raw_sha256": "eace605ec68ed8e96a98a91e3662c48e8d4afb404662dfae89eff16a9f26fa88",
+    "raw_sha256": "07d97f57b6d730788775d02e9b3c1e6ddbf5aecdd7cb9fa39b4d889a2d431a9f",
     "source": "Yahoo Finance via yfinance",
     "symbols": {
       "FR:STMPA": "STM",
@@ -6317,6 +7557,7 @@
       "amazon": "AMZN",
       "amd": "AMD",
       "analog-devices": "ADI",
+      "anthropic": "ANT",
       "applied-materials": "AMAT",
       "broadcom": "AVGO",
       "coreweave": "CRWV",
