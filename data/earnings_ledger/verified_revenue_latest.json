@@ -1,8 +1,8 @@
 {
   "schema_version": "verified-sec-revenue.v1",
-  "run_at": "2026-12-15T01:58:41.689479Z",
-  "eligible_events_total": 16,
-  "verified_metrics_total": 16,
+  "run_at": "2026-12-16T02:26:58.423140Z",
+  "eligible_events_total": 17,
+  "verified_metrics_total": 17,
   "metrics": [
     {
       "event_id": "eaf7cce59f6f7acaabe282cc",
@@ -353,6 +353,28 @@
       "filed": "2026-12-11",
       "source": "SEC Company Facts API freshness delta",
       "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000006951.json",
+      "source_kind": "api_freshness_delta",
+      "verification": "exact accession + exact form + exact period end + USD + standard us-gaap taxonomy"
+    },
+    {
+      "event_id": "84b0bc837e06101fe41d1df0",
+      "company_id": "oracle",
+      "ticker": "ORCL",
+      "cik": 1341439,
+      "accession_number": "0001193125-26-497485",
+      "period_end": "2026-11-30",
+      "document_type": "10-Q",
+      "metric": "revenue",
+      "value": 22089000000,
+      "unit": "USD",
+      "taxonomy": "us-gaap",
+      "concept": "RevenueFromContractWithCustomerExcludingAssessedTax",
+      "frame": "CY2026Q4",
+      "fiscal_year": 2027,
+      "fiscal_period": "Q2",
+      "filed": "2026-12-15",
+      "source": "SEC Company Facts API freshness delta",
+      "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001341439.json",
       "source_kind": "api_freshness_delta",
       "verification": "exact accession + exact form + exact period end + USD + standard us-gaap taxonomy"
     }
