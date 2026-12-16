@@ -4332,7 +4332,7 @@ class DataPlatformService:
             )
         return {"schema_version": STANDARD_SCHEMA_VERSION, "query": query, "count": len(records), "records": records}
 
-    def _event_envelope(self, event: dict[str, Any]) -> dict[str, Any]:
+    def _event_envelope(self, event: dict[str, Any], source_hash: str) -> dict[str, Any]:
         event_id = str(event.get("event_id") or "").strip()
         company_id = str(event.get("company_id") or "").strip()
         if not event_id or not company_id:
@@ -4342,6 +4342,7 @@ class DataPlatformService:
             canonical_id=f"earnings-event:{event_id}",
             data_layer="normalized/silver",
             source_path="data/earnings_ledger/events.ndjson",
+            source_hash=source_hash,
             record=event,
             source_type=str(event.get("source_adapter") or "canonical_ledger"),
             source_id=company_id,
@@ -4357,10 +4358,19 @@ class DataPlatformService:
             provenance_extra={"event_id": event_id},
         )
 
+    def _company_earnings_events(self, company_id: str, *, reverse: bool = False) -> tuple[list[dict], str]:
+        path = "data/earnings_ledger/events.ndjson"
+        content = self._read_source_bytes(path)
+        matches = [
+            event for event in self._decode_ndjson(path, content)
+            if str(event.get("company_id") or "").casefold() == company_id
+        ]
+        matches.sort(key=lambda row: (str(row.get("report_date") or ""), str(row.get("published_at") or "")), reverse=reverse)
+        return matches, hashlib.sha256(content).hexdigest()
+
     def get_company_earnings(self, company_id: str) -> dict[str, Any]:
         company_id = self._validate_query(company_id)
-        matches = [event for event in self._events() if str(event.get("company_id") or "").casefold() == company_id]
-        matches.sort(key=lambda row: (str(row.get("report_date") or ""), str(row.get("published_at") or "")), reverse=True)
+        matches, source_hash = self._company_earnings_events(company_id, reverse=True)
         if not matches:
             return {
                 "schema_version": STANDARD_SCHEMA_VERSION,
@@ -4369,14 +4379,13 @@ class DataPlatformService:
                 "records": [],
                 "null_reason": "NOT_FOUND",
             }
-        record = self._event_envelope(matches[0])
+        record = self._event_envelope(matches[0], source_hash)
         return {"schema_version": STANDARD_SCHEMA_VERSION, "company_id": company_id, "count": 1, "records": [record], "null_reason": None}
 
     def get_earnings_history(self, company_id: str) -> dict[str, Any]:
         company_id = self._validate_query(company_id)
-        matches = [event for event in self._events() if str(event.get("company_id") or "").casefold() == company_id]
-        matches.sort(key=lambda row: (str(row.get("report_date") or ""), str(row.get("published_at") or "")))
-        records = [self._event_envelope(event) for event in matches]
+        matches, source_hash = self._company_earnings_events(company_id)
+        records = [self._event_envelope(event, source_hash) for event in matches]
         return {
             "schema_version": STANDARD_SCHEMA_VERSION,
             "company_id": company_id,
