@@ -13,7 +13,7 @@
     "UNVERIFIED_NUMBER"
   ],
   "detail_reason_counts": {
-    "NOT_EARNINGS_RELATED": 902,
+    "NOT_EARNINGS_RELATED": 903,
     "SOURCE_FETCH_FAILED": 21
   },
   "discovery_detail_reasons": [
@@ -27,7 +27,7 @@
     "144/A": 4,
     "25-NSE": 1,
     "3": 8,
-    "4": 584,
+    "4": 585,
     "424B2": 8,
     "424B3": 1,
     "424B5": 15,
@@ -55,7 +55,7 @@
     "SCHEDULE 13G/A": 1,
     "TDNET_DISCLOSURE": 17
   },
-  "generated_at": "2026-12-16T13:22:57.516783Z",
+  "generated_at": "2026-12-16T17:20:52.547485Z",
   "issues": [],
   "policy": {
     "accepted_rejected_collision_fails_closed": true,
@@ -70,16 +70,16 @@
     "unknown_reason_fails_closed": true
   },
   "raw_reason_counts": {
-    "NOT_EARNINGS_RELATED": 902,
+    "NOT_EARNINGS_RELATED": 903,
     "SOURCE_FETCH_FAILED": 21
   },
-  "rejected_events_total": 923,
+  "rejected_events_total": 924,
   "rejection_stage_counts": {
-    "DISCOVERY_FILTER": 923
+    "DISCOVERY_FILTER": 924
   },
   "schema_version": "earnings-rejection-reason-audit.v3",
   "source_adapter_counts": {
-    "sec_edgar": 906,
+    "sec_edgar": 907,
     "tdnet_public": 17
   },
   "status": "PASS"
