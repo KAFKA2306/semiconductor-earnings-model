@@ -149,27 +149,77 @@ combined as (
     where scope in ('investment_index_valuation', 'investment_fund_terms', 'investment_earnings_quality')
 ), earnings_quality_periods as (
     select entity, period_start, period_end, source_url,
-        case when count(distinct value) filter (where metric = 'operating_income' and unit = 'USD_million') = 1
-            then max(value) filter (where metric = 'operating_income' and unit = 'USD_million') end as operating_income,
-        case when count(distinct value) filter (where metric = 'other_income_net' and unit = 'USD_million') = 1
-            then max(value) filter (where metric = 'other_income_net' and unit = 'USD_million') end as other_income_net,
-        case when count(distinct value) filter (where metric = 'diluted_eps' and unit = 'USD_per_share') = 1
-            then max(value) filter (where metric = 'diluted_eps' and unit = 'USD_per_share') end as gaap_eps,
-        max(basis) filter (where metric = 'other_income_net') as attribution_basis
+        {% for metric, unit, field in [
+            ('operating_income', 'USD_million', 'operating_income'),
+            ('other_income_net', 'USD_million', 'other_income_net'),
+            ('pretax_income', 'USD_million', 'pretax_income'),
+            ('equity_securities_net_gain', 'USD_million', 'equity_securities_net_gain'),
+            ('marketable_equity_valuation_gain', 'USD_million', 'marketable_equity_valuation_gain'),
+            ('equity_warrant_valuation_gain', 'USD_million', 'equity_warrant_valuation_gain'),
+            ('debt_securities_reclassification_gain', 'USD_million', 'debt_securities_reclassification_gain'),
+            ('private_equity_valuation_gain', 'USD_million', 'private_equity_valuation_gain'),
+            ('diluted_eps', 'USD_per_share', 'gaap_eps')
+        ] %}
+        case when count(distinct value) filter (where metric = '{{ metric }}' and unit = '{{ unit }}') = 1
+            then max(value) filter (where metric = '{{ metric }}' and unit = '{{ unit }}') end as {{ field }},
+        {% endfor %}
+        case when count(distinct basis) filter (where metric = 'other_income_net') = 1
+            then max(basis) filter (where metric = 'other_income_net') end as attribution_basis
     from market_observations
     where scope = 'investment_earnings_quality' and period_kind = 'quarter'
+        and metric <> 'investment_effect_diluted_eps'
     group by all
+), issuer_eps_effects as (
+    select entity, period_start, period_end,
+        case when count(distinct value) = 1 and count(distinct basis) = 1
+            then min(value) end as investment_effect_diluted_eps,
+        case when count(distinct basis) = 1 then min(basis) end as eps_adjustment_basis,
+        string_agg(distinct source_url, ' | ' order by source_url) as eps_adjustment_source_url
+    from market_observations
+    where scope = 'investment_earnings_quality' and period_kind = 'quarter'
+        and metric = 'investment_effect_diluted_eps' and unit = 'USD_per_share'
+        and basis in ('issuer_disclosed_equity_securities_effect',
+            'issuer_disclosed_equity_securities_and_performance_fees_effect')
+    group by entity, period_start, period_end
+), earnings_quality_adjustments as (
+    select q.*, e.investment_effect_diluted_eps, e.eps_adjustment_basis, e.eps_adjustment_source_url,
+        case when q.entity = 'GOOGL' then equity_securities_net_gain
+            when q.entity = 'AMZN' then marketable_equity_valuation_gain + equity_warrant_valuation_gain
+                + debt_securities_reclassification_gain + private_equity_valuation_gain
+        end as identified_investment_gain,
+        case when q.entity = 'GOOGL' then 'net_equity_securities_gain'
+            when q.entity = 'AMZN' then 'equity_warrant_debt_and_private_equity_gain'
+        end as pretax_adjustment_basis
+    from earnings_quality_periods q left join issuer_eps_effects e using (entity, period_start, period_end)
+), earnings_quality_values as (
+    select *, pretax_income - identified_investment_gain as investment_adjusted_pretax_income,
+        gaap_eps - investment_effect_diluted_eps as investment_adjusted_eps,
+        identified_investment_gain / nullif(pretax_income, 0) as investment_gain_share_of_pretax
+    from earnings_quality_adjustments
 ), earnings_quality as (
     select c.*, p.operating_income as prior_operating_income, p.gaap_eps as prior_gaap_eps,
-        100 * (c.operating_income / nullif(p.operating_income, 0) - 1) as operating_income_yoy_pct,
-        100 * (c.gaap_eps / nullif(p.gaap_eps, 0) - 1) as gaap_eps_yoy_pct,
-        null::double as normalized_eps_yoy_pct,
-        'requires separately identified after-tax adjustments for both periods; operating income growth is not adjusted EPS' as normalization_basis
-    from earnings_quality_periods c left join earnings_quality_periods p
+        p.investment_adjusted_pretax_income as prior_investment_adjusted_pretax_income,
+        p.investment_adjusted_eps as prior_investment_adjusted_eps,
+        p.eps_adjustment_basis as prior_eps_adjustment_basis,
+        p.eps_adjustment_source_url as prior_eps_adjustment_source_url,
+        case when p.operating_income > 0 then 100 * (c.operating_income / p.operating_income - 1) end as operating_income_yoy_pct,
+        case when p.gaap_eps > 0 then 100 * (c.gaap_eps / p.gaap_eps - 1) end as gaap_eps_yoy_pct,
+        case when p.investment_adjusted_pretax_income > 0 and c.pretax_adjustment_basis = p.pretax_adjustment_basis
+            then 100 * (c.investment_adjusted_pretax_income / p.investment_adjusted_pretax_income - 1)
+        end as investment_adjusted_pretax_yoy_pct,
+        case when p.investment_adjusted_eps > 0 and c.eps_adjustment_basis = p.eps_adjustment_basis
+            then 100 * (c.investment_adjusted_eps / p.investment_adjusted_eps - 1)
+        end as normalized_eps_yoy_pct,
+        case when c.investment_adjusted_eps is null or p.investment_adjusted_eps is null
+            then 'issuer_disclosed_after_tax_effect_missing'
+            when c.eps_adjustment_basis is distinct from p.eps_adjustment_basis
+            then 'issuer_disclosed_adjustment_scope_differs'
+            when p.investment_adjusted_eps <= 0 then 'nonpositive_prior_adjusted_eps'
+            else 'same_scope_issuer_disclosed_investment_effect_only' end as normalization_basis
+    from earnings_quality_values c join earnings_quality_values p
       on p.entity = c.entity and p.source_url = c.source_url
       and p.period_start = (c.period_start - interval 1 year)::date
       and p.period_end = (c.period_end - interval 1 year)::date
-    where p.period_end is not null
 ), market_latest as (
     select * from market_observations
     qualify dense_rank() over (partition by scope, entity, metric, unit order by period_end desc) = 1
