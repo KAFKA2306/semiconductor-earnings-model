@@ -1392,8 +1392,8 @@ AUDITS = {
 
 
 
-def load_events(path: Path) -> list[dict]:
-    if not path.exists():
+def load_events(path: Path, *, required: bool = False) -> list[dict]:
+    if not required and not path.exists():
         return []
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
 
@@ -1585,17 +1585,13 @@ def build_source_state(
     }
 
 
-def _load_required_events(path: Path) -> list[dict]:
-    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
-
-
 def write_source_state() -> int:
     result = build_source_state(
         load_json(LEDGER / "source_registry.json"),
         load_json(LEDGER / "audit_latest.json"),
         load_json(LEDGER / "state.json"),
-        _load_required_events(LEDGER / "events.ndjson"),
-        _load_required_events(LEDGER / "rejected.ndjson"),
+        load_events(LEDGER / "events.ndjson", required=True),
+        load_events(LEDGER / "rejected.ndjson", required=True),
     )
     (LEDGER / "source_state.json").write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({"status": "PASS", "sources": len(result["sources"])}, ensure_ascii=False))
