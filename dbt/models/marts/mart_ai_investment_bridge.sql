@@ -217,6 +217,167 @@ combined as (
         'illustrative_weights_not_optimized; no personal balance stored; excludes dividends, FX, other costs and rebalancing' as basis
     from fund_comparison where illustrative_weight_pct > 0
     having sum(illustrative_weight_pct) = 100 and count(*) = count(illustrative_fee_adjusted_price_multiple)
+), research_registry as (
+    select content::json as document
+    from read_text('{{ var("repo_root") | replace("'", "''") }}/data/registry/entities.json')
+), research_candidates as (
+    select member.value->>'entity_id' as entity_id,
+        member.value->>'market' as market,
+        member.value->>'security_ticker_or_code' as ticker,
+        member.value->>'value_chain_stage' as layer,
+        member.value->>'research_question' as research_question,
+        member.value->>'primary_source_url' as primary_source_url,
+        member.value->>'collection_source_id' as collection_source_id,
+        try_cast(universe.value->>'as_of_date' as date) as universe_as_of,
+        member.value->'assessment' as assessment
+    from research_registry,
+        lateral json_each(document, '$.research_universes') universe,
+        lateral json_each(universe.value, '$.members') member
+    where universe.value->>'id' = 'ai-bottleneck-research'
+), collection_sources as (
+    select s.value->>'id' as collection_source_id,
+        try_cast(s.value->>'enabled' as boolean) as collection_enabled
+    from read_text('{{ var("repo_root") | replace("'", "''") }}/data/earnings_ledger/source_registry.json') f,
+        lateral json_each(f.content::json, '$.sources') s
+), manual_facts as (
+    select r.value->>'entity_id' as entity_id,
+        r.value->>'concept_id' as metric, r.value->>'unit' as currency,
+        try_cast(r.value->>'period_start' as date) as period_start,
+        try_cast(r.value->>'period_end' as date) as period_end,
+        try_cast(r.value->>'filed_at' as date) as filed_date,
+        r.value->>'source_url' as source_url,
+        r.value->>'source_url' as document_id,
+        r.value->>'basis' as accounting_basis,
+        try_cast(r.value->>'value' as double) as amount
+    from read_text('{{ var("repo_root") | replace("'", "''") }}/data/financial_db/manual_observations.json') f,
+        lateral json_each(f.content::json, '$.observations') r
+    where r.value->>'value_type' = 'actual'
+        and r.value->>'scope' = 'consolidated'
+        and r.value->>'source_tier' in ('primary_regulatory', 'primary_company')
+        and r.value->>'period_type' in ('annual','duration','quarter')
+        and r.value->>'concept_id' in ('revenue','operating_income','operating_cash_flow','capital_expenditures')
+), sec_facts as (
+    select c.entity_id, f.metric, f.unit as currency, f.period_start, f.period_end,
+        f.filed_date, f.source_url, f.accession_number as document_id, f.taxonomy as accounting_basis, f.value::double as amount
+    from {{ ref('mart_verified_revenue_actuals') }} f
+    join research_candidates c on f.entity_id = c.entity_id
+    union all
+    select c.entity_id, f.metric, f.unit, f.period_start, f.period_end, f.filed_date,
+        f.source_url, f.accession_number, f.taxonomy, f.value::double
+    from {{ ref('int_verified_sec_financial_actuals') }} f
+    join research_candidates c on f.entity_id = c.entity_id
+    where f.metric in ('operating_income','operating_cash_flow','capital_expenditures')
+), ledger_facts as (
+    select c.entity_id,
+        case f.concept when 'operating_cf' then 'operating_cash_flow'
+            when 'property_equipment_purchases' then 'capital_expenditures' else f.concept end as metric,
+        f.currency, f.start::date as period_start, f.end::date as period_end,
+        f.source_date::date as filed_date, f.source_url, f.source_id as document_id, f.accounting_standard as accounting_basis,
+        (f.value * f.unit_scale)::double as amount
+    from {{ ref('stg_earnings_ledger__statement_facts') }} f
+    join research_candidates c on f.entity_id = c.entity_id or f.company_id = c.collection_source_id
+    where f.scope in ('連結','consolidated') and f.comparison_basis is null
+        and f.disclosure_status is distinct from 'not_disclosed'
+        and f.end = f.current_end and length(f.source_sha256) = 64
+        and ((f.statement = 'PL' and f.concept in ('revenue','operating_income'))
+            or (f.statement = 'CF' and f.concept in ('operating_cf','property_equipment_purchases')))
+), financial_facts as (
+    select * from manual_facts
+    union all select * from sec_facts
+    union all select * from ledger_facts
+), comparable_facts as (
+    select entity_id, currency, period_start, period_end, filed_date, source_url, document_id, accounting_basis, metric,
+        case when count(distinct amount) = 1 then min(amount) end as amount
+    from financial_facts
+    where isfinite(amount) and currency in ('USD','JPY','KRW','EUR','TWD')
+        and period_start <= period_end and period_end <= filed_date
+        and source_url like 'https://%' and nullif(document_id, '') is not null and nullif(accounting_basis, '') is not null
+    group by all
+), financial_periods as (
+    select entity_id, currency, period_start, period_end, filed_date, source_url, document_id, accounting_basis,
+        max(amount) filter (where metric = 'revenue') as revenue,
+        max(amount) filter (where metric = 'operating_income') as operating_income,
+        max(amount) filter (where metric = 'operating_cash_flow') as operating_cash_flow,
+        abs(max(amount) filter (where metric = 'capital_expenditures')) as cash_capex
+    from comparable_facts
+    group by all
+), latest_financials as (
+    select *, operating_cash_flow - cash_capex as cash_purchase_fcf,
+        operating_income / nullif(revenue, 0) as operating_margin
+    from financial_periods f
+    where revenue > 0 and exists (select 1 from research_candidates c where c.entity_id = f.entity_id
+        and (try_cast(c.assessment->>'decision_date' as date) is null
+            or f.filed_date <= try_cast(c.assessment->>'decision_date' as date)))
+    qualify row_number() over (partition by entity_id order by period_end desc,
+        date_diff('day', period_start, period_end) asc, filed_date desc,
+        (operating_income is not null)::integer + (operating_cash_flow is not null)::integer
+            + (cash_capex is not null)::integer desc, source_url, document_id, accounting_basis, currency) = 1
+), research_evidence as (
+    select c.*, coalesce(s.collection_enabled, false) as collection_enabled,
+        f.currency, f.period_start, f.period_end, f.filed_date, f.source_url as financial_source_url, f.document_id as financial_document_id,
+        f.accounting_basis, f.revenue, f.operating_income, f.operating_cash_flow, f.cash_capex,
+        f.cash_purchase_fcf, f.operating_margin,
+        try_cast(c.assessment->>'decision_date' as date) as decision_date,
+        try_cast(c.assessment->>'annual_excess_fcfe_per_share' as double) as excess_fcfe,
+        try_cast(c.assessment->>'excess_years' as integer) as excess_years,
+        try_cast(c.assessment->>'discount_rate' as double) as discount_rate,
+        try_cast(c.assessment->>'baseline_equity_value_per_share' as double) as baseline_value,
+        try_cast(c.assessment->>'market_price_per_share' as double) as market_price,
+        try_cast(c.assessment->>'funding_gap_after_committed_financing' as double) as funding_gap,
+        c.assessment->>'currency' as valuation_currency,
+        c.assessment->>'supply_evidence_url' as supply_evidence_url,
+        c.assessment->>'valuation_source_url' as valuation_source_url,
+        c.assessment->>'funding_evidence_url' as funding_evidence_url,
+        c.assessment->>'refutation_condition' as refutation_condition,
+        c.assessment->>'market_price_source_url' as market_price_source_url,
+        c.assessment->>'assessment_model_id' as assessment_model_id,
+        c.assessment->>'supply_evidence_sha256' as supply_evidence_sha256,
+        c.assessment->>'valuation_source_sha256' as valuation_source_sha256,
+        c.assessment->>'funding_evidence_sha256' as funding_evidence_sha256,
+        try_cast(c.assessment->>'available_at' as date) as assessment_available_at
+    from research_candidates c left join collection_sources s using (collection_source_id)
+    left join latest_financials f using (entity_id)
+), research_values as (
+    select *,
+        case when isfinite(excess_fcfe) and excess_fcfe >= 0 and excess_years > 0
+            and isfinite(discount_rate) and discount_rate > 0
+            and isfinite(baseline_value) and baseline_value >= 0
+            and isfinite(market_price) and market_price > 0
+            and valuation_currency = currency
+            and filed_date <= decision_date and assessment_available_at <= decision_date
+            and decision_date >= universe_as_of
+            and supply_evidence_url like 'https://%' and valuation_source_url like 'https://%'
+            and funding_evidence_url like 'https://%' and market_price_source_url like 'https://%'
+            and nullif(trim(assessment_model_id), '') is not null
+            and regexp_full_match(supply_evidence_sha256, '[a-f0-9]{64}')
+            and regexp_full_match(valuation_source_sha256, '[a-f0-9]{64}')
+            and regexp_full_match(funding_evidence_sha256, '[a-f0-9]{64}')
+            and nullif(trim(refutation_condition), '') is not null
+            then baseline_value + excess_fcfe * (1 - pow(1 + discount_rate, -excess_years)) / discount_rate
+        end as conditional_equity_value_per_share
+    from research_evidence
+), company_research as (
+    select * exclude (assessment),
+        conditional_equity_value_per_share / nullif(market_price, 0) - 1 as conditional_value_gap,
+        case when revenue is null then 'financial_evidence_missing'
+            when operating_income is null or cash_purchase_fcf is null then 'financial_evidence_partial'
+            when not coalesce(isfinite(conditional_equity_value_per_share), false) or not coalesce(isfinite(funding_gap), false)
+                then 'valuation_evidence_pending'
+            when funding_gap > 0 then 'funding_gap'
+            when conditional_equity_value_per_share <= market_price then 'no_positive_value_gap'
+            else 'eligible_for_etf_research' end as research_status,
+        coalesce(revenue > 0 and operating_income is not null and cash_purchase_fcf is not null
+            and isfinite(conditional_equity_value_per_share) and conditional_equity_value_per_share > market_price
+            and isfinite(funding_gap) and funding_gap <= 0, false) as etf_target_eligible
+    from research_values
+), company_research_summary as (
+    select layer, count(*) as candidate_count,
+        count(revenue) as financial_observed_count,
+        count(*) filter (where operating_income is not null and cash_purchase_fcf is not null) as financial_complete_count,
+        count(conditional_equity_value_per_share) as conditional_valuation_count,
+        count(*) filter (where etf_target_eligible) as etf_target_count
+    from company_research group by layer
+
 )
 
 select 'digital' as kind, scenario, to_json(d) as record from digital d
@@ -232,3 +393,11 @@ union all
 select 'bottleneck_sensitivity', scenario, to_json(b) from bottleneck_sensitivity b
 union all
 select 'investment_observation', scope || ':' || entity || ':' || metric || ':' || period_end::varchar || ':' || source_url, to_json(o) from market_observations o
+union all
+select 'company_research', entity_id, to_json(c) from company_research c
+union all
+select 'company_research_summary', layer, to_json(s) from company_research_summary s
+union all
+select 'etf_research_target', entity_id, json_object('entity_id', entity_id, 'market', market,
+    'ticker', ticker, 'layer', layer, 'decision_date', decision_date, 'valuation_source_url', valuation_source_url)
+from company_research where etf_target_eligible

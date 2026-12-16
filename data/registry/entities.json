@@ -6641,7 +6641,7 @@
       "selection_status": "research_candidates_not_approved_investment_targets",
       "source_url": "https://gwern.net/doc/ai/scaling/economics/2026-11-24-leopoldaschenbrenner-situationalwareness-lpletter-5-q32026.pdf",
       "reference_13f_url": "https://www.sec.gov/Archives/edgar/data/2045724/000093583626000610/0000935836-26-000610-index.htm",
-      "source_policy": "企業の採否は一次資料、供給制約、利益帰属、現金回収、価値評価、反証で決める。候補や13F保有を投資適格とみなさない。",
+      "source_policy": "企業の採否は一次資料、供給制約、利益帰属、現金回収、価値評価、反証で決める。候補や13F保有を投資適格とみなさない。 採否と集計はdbtで算出する。assessmentは出典付き判断日・利用可能日、株式通貨、現在価格、基礎株主価値、年末追加株主FCF/株、その継続年数、割引率、資金調達後の不足額、反証条件の仮定入力。基礎価値と追加FCFを重複計上せず、希薄化後の初期1株当たりで揃える。 供給・評価・資金調達の根拠ハッシュ、株価出典、モデルIDを必須とする。",
       "members": [
         {
           "entity_id": "anthropic",
@@ -6651,9 +6651,7 @@
           "classification_basis": "research_hypothesis_not_pure_play_or_approval",
           "research_question": "外部売上・計算原価・支払義務・希薄化",
           "primary_source_url": "https://www.sec.gov/Archives/edgar/data/2130357/000162828026074944/anthropicpbc-424b4.htm",
-          "collection_source_id": "anthropic",
-          "research_status": "pending_valuation",
-          "etf_target_eligible": false
+          "collection_source_id": "anthropic"
         },
         {
           "entity_id": "US:MU",
@@ -6663,9 +6661,7 @@
           "classification_basis": "research_hypothesis_not_pure_play_or_approval",
           "research_question": "HBM/DRAM/NANDの数量・ASP・増産・価格競争",
           "primary_source_url": "https://investors.micron.com/",
-          "collection_source_id": "micron",
-          "research_status": "pending_valuation",
-          "etf_target_eligible": false
+          "collection_source_id": "micron"
         },
         {
           "entity_id": "KR:005930",
@@ -6675,9 +6671,7 @@
           "classification_basis": "research_hypothesis_not_pure_play_or_approval",
           "research_question": "メモリ事業の利益と非メモリ事業の分離",
           "primary_source_url": "https://www.samsung.com/global/ir/stock-information/listing-Info/",
-          "collection_source_id": "samsung-electronics",
-          "research_status": "pending_valuation",
-          "etf_target_eligible": false
+          "collection_source_id": "samsung-electronics"
         },
         {
           "entity_id": "sk-hynix",
@@ -6687,9 +6681,7 @@
           "classification_basis": "research_hypothesis_not_pure_play_or_approval",
           "research_question": "HBMの供給能力と契約・価格",
           "primary_source_url": "https://www.sec.gov/Archives/edgar/data/2120882/000119312526339011/d140960d6k.htm",
-          "collection_source_id": "sk-hynix",
-          "research_status": "pending_valuation",
-          "etf_target_eligible": false
+          "collection_source_id": "sk-hynix"
         },
         {
           "entity_id": "US:SNDK",
@@ -6699,9 +6691,7 @@
           "classification_basis": "research_hypothesis_not_pure_play_or_approval",
           "research_question": "NAND価格・ビット出荷・設備投資",
           "primary_source_url": "https://www.sec.gov/edgar/browse/?CIK=2023554",
-          "collection_source_id": "sandisk",
-          "research_status": "pending_valuation",
-          "etf_target_eligible": false
+          "collection_source_id": "sandisk"
         },
         {
           "entity_id": "JP:285A",
@@ -6711,9 +6701,7 @@
           "classification_basis": "research_hypothesis_not_pure_play_or_approval",
           "research_question": "NAND価格・数量・製造投資・負債",
           "primary_source_url": "https://www.kioxia-holdings.com/en-jp/ir.html",
-          "collection_source_id": null,
-          "research_status": "pending_valuation",
-          "etf_target_eligible": false
+          "collection_source_id": null
         },
         {
           "entity_id": "US:STX",
@@ -6723,9 +6711,7 @@
           "classification_basis": "research_hypothesis_not_pure_play_or_approval",
           "research_question": "HDDの供給能力・数量・単価",
           "primary_source_url": "https://www.sec.gov/edgar/browse/?CIK=1137789",
-          "collection_source_id": "seagate",
-          "research_status": "pending_valuation",
-          "etf_target_eligible": false
+          "collection_source_id": "seagate"
         },
         {
           "entity_id": "US:WDC",
@@ -6735,9 +6721,7 @@
           "classification_basis": "research_hypothesis_not_pure_play_or_approval",
           "research_question": "HDDの供給能力・数量・単価",
           "primary_source_url": "https://www.sec.gov/edgar/browse/?CIK=106040",
-          "collection_source_id": "western-digital",
-          "research_status": "pending_valuation",
-          "etf_target_eligible": false
+          "collection_source_id": "western-digital"
         },
         {
           "entity_id": "US:BE",
@@ -6747,9 +6731,7 @@
           "classification_basis": "research_hypothesis_not_pure_play_or_approval",
           "research_question": "発電設備の受注・稼働・粗利・燃料調達",
           "primary_source_url": "https://www.sec.gov/Archives/edgar/data/1664703/000162828026066931/be-20260930.htm",
-          "collection_source_id": "bloom-energy",
-          "research_status": "pending_valuation",
-          "etf_target_eligible": false
+          "collection_source_id": "bloom-energy"
         },
         {
           "entity_id": "US:FRMI",
@@ -6759,9 +6741,7 @@
           "classification_basis": "research_hypothesis_not_pure_play_or_approval",
           "research_question": "電力確保・契約解除・建設資金",
           "primary_source_url": "https://www.sec.gov/Archives/edgar/data/2071778/000207177826000058/frmi-20260930.htm",
-          "collection_source_id": "fermi",
-          "research_status": "pending_valuation",
-          "etf_target_eligible": false
+          "collection_source_id": "fermi"
         },
         {
           "entity_id": "US:CLSK",
@@ -6771,9 +6751,7 @@
           "classification_basis": "research_hypothesis_not_pure_play_or_approval",
           "research_question": "既存採掘事業とデータセンター契約・電力・資金調達",
           "primary_source_url": "https://www.sec.gov/Archives/edgar/data/827876/000119312526476040/clsk-20260930.htm",
-          "collection_source_id": "cleanspark",
-          "research_status": "pending_valuation",
-          "etf_target_eligible": false
+          "collection_source_id": "cleanspark"
         },
         {
           "entity_id": "US:IREN",
@@ -6783,9 +6761,7 @@
           "classification_basis": "research_hypothesis_not_pure_play_or_approval",
           "research_question": "AI計算売上・確保電力・設備投資・債務",
           "primary_source_url": "https://www.sec.gov/Archives/edgar/data/1878848/000187884826000066/iren-20260930.htm",
-          "collection_source_id": "iren",
-          "research_status": "pending_valuation",
-          "etf_target_eligible": false
+          "collection_source_id": "iren"
         },
         {
           "entity_id": "US:BTDR",
@@ -6795,9 +6771,7 @@
           "classification_basis": "research_hypothesis_not_pure_play_or_approval",
           "research_question": "AI事業と採掘・ASIC事業の分離",
           "primary_source_url": "https://www.sec.gov/Archives/edgar/data/1899123/000121390026117797/ea031140301ex99-1.htm",
-          "collection_source_id": "bitdeer",
-          "research_status": "pending_valuation",
-          "etf_target_eligible": false
+          "collection_source_id": "bitdeer"
         },
         {
           "entity_id": "US:NBIS",
@@ -6807,9 +6781,7 @@
           "classification_basis": "research_hypothesis_not_pure_play_or_approval",
           "research_question": "稼働GPU・契約売上・設備投資・希薄化",
           "primary_source_url": "https://www.sec.gov/Archives/edgar/data/1513845/000110465926126008/tm2629571d1_ex99-1.htm",
-          "collection_source_id": "nebius",
-          "research_status": "pending_valuation",
-          "etf_target_eligible": false
+          "collection_source_id": "nebius"
         },
         {
           "entity_id": "US:SHAZ",
@@ -6819,9 +6791,7 @@
           "classification_basis": "research_hypothesis_not_pure_play_or_approval",
           "research_question": "稼働設備・顧客集中・資金繰り・希薄化",
           "primary_source_url": "https://www.sec.gov/Archives/edgar/data/2068385/000149315226054225/form424b3.htm",
-          "collection_source_id": "sharon-ai",
-          "research_status": "pending_valuation",
-          "etf_target_eligible": false
+          "collection_source_id": "sharon-ai"
         },
         {
           "entity_id": "US:CRWV",
@@ -6831,9 +6801,7 @@
           "classification_basis": "research_hypothesis_not_pure_play_or_approval",
           "research_question": "受注残・稼働GPU・設備投資・債務",
           "primary_source_url": "https://www.sec.gov/edgar/browse/?CIK=1769628",
-          "collection_source_id": "coreweave",
-          "research_status": "pending_valuation",
-          "etf_target_eligible": false
+          "collection_source_id": "coreweave"
         }
       ],
       "value_chain_stages": [
