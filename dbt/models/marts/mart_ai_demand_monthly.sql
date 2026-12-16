@@ -32,6 +32,7 @@
     ~ "(select coalesce(list(record order by scenario), []::json[]) from {{ ref('mart_ai_investment_bridge') }} where kind = 'etf_research_target') as etf_research_targets, "
     ~ "(select list(record order by scenario) from {{ ref('mart_ai_investment_bridge') }} where kind = 'index_comparison') as index_comparison, "
     ~ "(select list(record order by scenario) from {{ ref('mart_ai_investment_bridge') }} where kind = 'portfolio_sensitivity') as portfolio_sensitivity, "
+    ~ "(select coalesce(list(record order by scenario), []::json[]) from {{ ref('mart_ai_investment_bridge') }} where kind = 'earnings_quality') as earnings_quality, "
     ~ "(select list(record order by scenario) from {{ ref('mart_ai_investment_bridge') }} where kind = 'investment_observation') as investment_observation, "
     ~ "(select list(x order by scope, period_start, entity, metric, unit, basis, source_url) from {{ ref('stg_ai_demand_archive__observations') }} x "
     ~ "where period_kind = 'month' and scope <> 'openrouter_public') as other_monthly_observations) to '"

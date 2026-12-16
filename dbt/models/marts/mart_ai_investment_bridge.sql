@@ -146,7 +146,30 @@ combined as (
     cross join (values (8), (12), (16)) discount(discount_rate_pct)
 ), market_observations as (
     select * from {{ ref('stg_ai_demand_archive__observations') }}
-    where scope in ('investment_index_valuation', 'investment_fund_terms')
+    where scope in ('investment_index_valuation', 'investment_fund_terms', 'investment_earnings_quality')
+), earnings_quality_periods as (
+    select entity, period_start, period_end, source_url,
+        case when count(distinct value) filter (where metric = 'operating_income' and unit = 'USD_million') = 1
+            then max(value) filter (where metric = 'operating_income' and unit = 'USD_million') end as operating_income,
+        case when count(distinct value) filter (where metric = 'other_income_net' and unit = 'USD_million') = 1
+            then max(value) filter (where metric = 'other_income_net' and unit = 'USD_million') end as other_income_net,
+        case when count(distinct value) filter (where metric = 'diluted_eps' and unit = 'USD_per_share') = 1
+            then max(value) filter (where metric = 'diluted_eps' and unit = 'USD_per_share') end as gaap_eps,
+        max(basis) filter (where metric = 'other_income_net') as attribution_basis
+    from market_observations
+    where scope = 'investment_earnings_quality' and period_kind = 'quarter'
+    group by all
+), earnings_quality as (
+    select c.*, p.operating_income as prior_operating_income, p.gaap_eps as prior_gaap_eps,
+        100 * (c.operating_income / nullif(p.operating_income, 0) - 1) as operating_income_yoy_pct,
+        100 * (c.gaap_eps / nullif(p.gaap_eps, 0) - 1) as gaap_eps_yoy_pct,
+        null::double as normalized_eps_yoy_pct,
+        'requires separately identified after-tax adjustments for both periods; operating income growth is not adjusted EPS' as normalization_basis
+    from earnings_quality_periods c left join earnings_quality_periods p
+      on p.entity = c.entity and p.source_url = c.source_url
+      and p.period_start = (c.period_start - interval 1 year)::date
+      and p.period_end = (c.period_end - interval 1 year)::date
+    where p.period_end is not null
 ), market_latest as (
     select * from market_observations
     qualify dense_rank() over (partition by scope, entity, metric, unit order by period_end desc) = 1
@@ -401,3 +424,5 @@ union all
 select 'etf_research_target', entity_id, json_object('entity_id', entity_id, 'market', market,
     'ticker', ticker, 'layer', layer, 'decision_date', decision_date, 'valuation_source_url', valuation_source_url)
 from company_research where etf_target_eligible
+union all
+select 'earnings_quality', entity || ':' || period_end::varchar || ':' || source_url, to_json(q) from earnings_quality q
