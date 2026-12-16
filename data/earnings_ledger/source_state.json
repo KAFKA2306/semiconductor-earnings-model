@@ -1,6 +1,6 @@
 {
   "schema_version": "earnings-source-state.v1",
-  "generated_from_run_at": "2026-12-16T02:25:40.681438Z",
+  "generated_from_run_at": "2026-12-16T09:46:53.051209Z",
   "sources": [
     {
       "source_id": "nvidia",
@@ -442,6 +442,87 @@
       "last_seen_id": null,
       "last_seen_published_at": null,
       "last_seen_disposition": null
+    },
+    {
+      "source_id": "anthropic",
+      "adapter": "sec_edgar",
+      "enabled": true,
+      "collection_status": "success",
+      "last_seen_id": null,
+      "last_seen_published_at": null,
+      "last_seen_disposition": null
+    },
+    {
+      "source_id": "bloom-energy",
+      "adapter": "sec_edgar",
+      "enabled": true,
+      "collection_status": "success",
+      "last_seen_id": null,
+      "last_seen_published_at": null,
+      "last_seen_disposition": null
+    },
+    {
+      "source_id": "fermi",
+      "adapter": "sec_edgar",
+      "enabled": true,
+      "collection_status": "success",
+      "last_seen_id": null,
+      "last_seen_published_at": null,
+      "last_seen_disposition": null
+    },
+    {
+      "source_id": "cleanspark",
+      "adapter": "sec_edgar",
+      "enabled": true,
+      "collection_status": "success",
+      "last_seen_id": null,
+      "last_seen_published_at": null,
+      "last_seen_disposition": null
+    },
+    {
+      "source_id": "iren",
+      "adapter": "sec_edgar",
+      "enabled": true,
+      "collection_status": "success",
+      "last_seen_id": null,
+      "last_seen_published_at": null,
+      "last_seen_disposition": null
+    },
+    {
+      "source_id": "bitdeer",
+      "adapter": "sec_edgar",
+      "enabled": true,
+      "collection_status": "success",
+      "last_seen_id": null,
+      "last_seen_published_at": null,
+      "last_seen_disposition": null
+    },
+    {
+      "source_id": "nebius",
+      "adapter": "sec_edgar",
+      "enabled": true,
+      "collection_status": "success",
+      "last_seen_id": null,
+      "last_seen_published_at": null,
+      "last_seen_disposition": null
+    },
+    {
+      "source_id": "sharon-ai",
+      "adapter": "sec_edgar",
+      "enabled": true,
+      "collection_status": "success",
+      "last_seen_id": null,
+      "last_seen_published_at": null,
+      "last_seen_disposition": null
+    },
+    {
+      "source_id": "coreweave",
+      "adapter": "sec_edgar",
+      "enabled": true,
+      "collection_status": "success",
+      "last_seen_id": "148c5e85ffa9a9d073c05168",
+      "last_seen_published_at": "2026-12-16T00:05:13Z",
+      "last_seen_disposition": "rejected"
     }
   ],
   "contract": {
