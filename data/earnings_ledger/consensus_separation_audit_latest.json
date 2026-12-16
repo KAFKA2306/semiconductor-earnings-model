@@ -8,8 +8,8 @@
     "site/public/api/v1/earnings-ledger/index.json"
   ],
   "checked_artifacts_total": 5,
-  "checked_keys_total": 1347,
-  "checked_string_values_total": 1190,
+  "checked_keys_total": 1377,
+  "checked_string_values_total": 1219,
   "forbidden_key_tokens": [
     "consensus",
     "estimate",

@@ -1,25 +1,25 @@
 {
   "schema_version": "earnings-ledger-audit.v1",
-  "run_at": "2026-12-16T21:23:01.446146Z",
-  "accepted_events_total": 41,
-  "rejected_events_total": 933,
+  "run_at": "2026-12-16T23:53:02.525355Z",
+  "accepted_events_total": 42,
+  "rejected_events_total": 950,
   "source_status": [
     {
       "source_id": "nvidia",
       "status": "success",
       "accepted": 0,
-      "rejected": 0
+      "rejected": 1
     },
     {
       "source_id": "amd",
       "status": "success",
       "accepted": 0,
-      "rejected": 1
+      "rejected": 0
     },
     {
       "source_id": "broadcom",
       "status": "success",
-      "accepted": 0,
+      "accepted": 1,
       "rejected": 2
     },
     {
@@ -68,7 +68,7 @@
       "source_id": "seagate",
       "status": "success",
       "accepted": 0,
-      "rejected": 5
+      "rejected": 0
     },
     {
       "source_id": "arm",
@@ -80,7 +80,7 @@
       "source_id": "synopsys",
       "status": "success",
       "accepted": 0,
-      "rejected": 0
+      "rejected": 3
     },
     {
       "source_id": "cadence",
@@ -92,7 +92,7 @@
       "source_id": "analog-devices",
       "status": "success",
       "accepted": 0,
-      "rejected": 0
+      "rejected": 1
     },
     {
       "source_id": "astera-labs",
@@ -110,7 +110,7 @@
       "source_id": "coherent",
       "status": "success",
       "accepted": 0,
-      "rejected": 1
+      "rejected": 2
     },
     {
       "source_id": "credo",
@@ -188,7 +188,7 @@
       "source_id": "qualcomm",
       "status": "success",
       "accepted": 0,
-      "rejected": 2
+      "rejected": 6
     },
     {
       "source_id": "sitime",
@@ -206,7 +206,7 @@
       "source_id": "teradyne",
       "status": "success",
       "accepted": 0,
-      "rejected": 1
+      "rejected": 2
     },
     {
       "source_id": "tower-semiconductor",
@@ -224,7 +224,7 @@
       "source_id": "microsoft",
       "status": "success",
       "accepted": 0,
-      "rejected": 3
+      "rejected": 0
     },
     {
       "source_id": "alphabet",
@@ -242,7 +242,7 @@
       "source_id": "meta",
       "status": "success",
       "accepted": 0,
-      "rejected": 0
+      "rejected": 1
     },
     {
       "source_id": "apple",
@@ -302,7 +302,7 @@
       "source_id": "bloom-energy",
       "status": "success",
       "accepted": 0,
-      "rejected": 0
+      "rejected": 4
     },
     {
       "source_id": "fermi",
@@ -344,7 +344,7 @@
       "source_id": "coreweave",
       "status": "success",
       "accepted": 0,
-      "rejected": 3
+      "rejected": 2
     }
   ],
   "unsupported_or_disabled_sources": [

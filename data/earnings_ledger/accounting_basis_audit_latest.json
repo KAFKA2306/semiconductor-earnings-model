@@ -1,8 +1,8 @@
 {
   "schema_version": "earnings-accounting-basis-audit.v1",
-  "run_at": "2026-12-16T21:23:20.405173Z",
-  "events_total": 41,
-  "classified_events_total": 41,
+  "run_at": "2026-12-16T23:53:12.789907Z",
+  "events_total": 42,
+  "classified_events_total": 42,
   "items": [
     {
       "event_id": "065789d0dc10dfd8b5fdf231",
@@ -233,6 +233,16 @@
       "event_accounting_context": "UNVERIFIED_PRIMARY_SOURCE_BASIS",
       "automatic_gaap_metric_use": false,
       "reason": "No deterministic accounting-basis rule is implemented for this source adapter."
+    },
+    {
+      "event_id": "7b6e00a874466fb00d0c2fba",
+      "company_id": "broadcom",
+      "document_type": "10-K",
+      "source_adapter": "sec_edgar",
+      "metric_level_basis_required": true,
+      "event_accounting_context": "US_GAAP_PRIMARY_FINANCIAL_STATEMENTS_PRESENT",
+      "automatic_gaap_metric_use": false,
+      "reason": "The filing contains primary US-GAAP financial statements, but individual extracted metrics still require statement/XBRL provenance before being labeled GAAP."
     },
     {
       "event_id": "837e53975925d9b420b0dc5e",

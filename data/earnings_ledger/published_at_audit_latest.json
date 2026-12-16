@@ -1,8 +1,8 @@
 {
   "schema_version": "earnings-published-at-audit.v1",
-  "run_at": "2026-12-16T21:23:22.304988Z",
-  "events_total": 41,
-  "sec_events_total": 35,
+  "run_at": "2026-12-16T23:53:14.764788Z",
+  "events_total": 42,
+  "sec_events_total": 36,
   "non_sec_events_not_independently_reverified": 6,
   "items": [
     {
@@ -422,6 +422,18 @@
       "primary_acceptance_at": "2026-12-15T21:10:12.000Z",
       "ledger_published_at_utc": "2026-12-15T21:10:12Z",
       "primary_acceptance_at_utc": "2026-12-15T21:10:12Z",
+      "delta_seconds": 0.0,
+      "status": "PASS"
+    },
+    {
+      "event_id": "7b6e00a874466fb00d0c2fba",
+      "company_id": "broadcom",
+      "accession_number": "0001730168-26-000094",
+      "ledger_published_at": "2026-12-16T21:55:54Z",
+      "verification_source": "SEC submissions acceptanceDateTime",
+      "primary_acceptance_at": "2026-12-16T21:55:54.000Z",
+      "ledger_published_at_utc": "2026-12-16T21:55:54Z",
+      "primary_acceptance_at_utc": "2026-12-16T21:55:54Z",
       "delta_seconds": 0.0,
       "status": "PASS"
     }
