@@ -5367,6 +5367,17 @@ def main_check_data_platform_standard(argv: Sequence[str] | None = None) -> int:
     assert missing_history["records"] == []
     assert missing_history["null_reason"] == "NOT_FOUND"
 
+    earnings_mcp_cases = []
+    for issuer in (company_id, "__missing__"):
+        base = f"/api/data-platform/v1/companies/{issuer}"
+        for operation, suffix, expected in (
+            ("get_company_earnings", "earnings", service.get_company_earnings(issuer)),
+            ("get_earnings_history", "history", service.get_earnings_history(issuer)),
+        ):
+            assert canonical_json(execute(operation, issuer)) == canonical_json(expected)
+            assert canonical_json(dispatch_rest(f"{base}/{suffix}")) == canonical_json(expected)
+            earnings_mcp_cases.append((operation, {"company_id": issuer}, expected))
+
     publication_record = publication["records"][0]
     if not publication_record["record"].get("events"):
         assert publication_record["null_reason"] == "NO_FRESH_PUBLISHABLE_EVENTS"
@@ -5416,6 +5427,7 @@ def main_check_data_platform_standard(argv: Sequence[str] | None = None) -> int:
     # Reuse the same canonical results already checked through CLI and REST.
     asyncio.run(check_mcp(config["protocol_version"], (
         ("search_companies", {"query": ""}, companies_a),
+        *earnings_mcp_cases,
         ("get_data_quality", {}, quality),
         ("get_ontology_snapshot", {}, ontology_snapshot),
         ("search_ontology_objects", {"object_type": "Issuer", "query": "Micron", "limit": 10}, ontology_search),
