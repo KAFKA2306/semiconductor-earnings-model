@@ -128,6 +128,22 @@ combined as (
         'illustrative_not_calibrated' as evidence_status,
         'insufficient_evidence_for_actual_index_ranking' as investment_decision_status
     from digital d cross join physical p
+), bottleneck_sensitivity as (
+    select
+        'bottleneck_' || years_of_excess_cash_flow || 'y_' || discount_rate_pct || 'pct' as scenario,
+        years_of_excess_cash_flow,
+        discount_rate_pct,
+        100.0 as price_premium_reference,
+        100.0 * (discount_rate_pct / 100.0)
+            / (1 - pow(1 + discount_rate_pct / 100.0, -years_of_excess_cash_flow))
+            as required_annual_excess_equity_fcf_per_100_premium,
+        'illustrative_break_even_not_company_valuation' as evidence_status,
+        'level_year_end_incremental_equity_fcf; zero_after_stated_year; no_terminal_premium'
+            as cash_flow_basis,
+        'https://gwern.net/doc/ai/scaling/economics/2026-11-24-leopoldaschenbrenner-situationalawareness-lpletter-5-q32026.pdf'
+            as hypothesis_source_url
+    from (values (1), (3), (5)) duration(years_of_excess_cash_flow)
+    cross join (values (8), (12), (16)) discount(discount_rate_pct)
 ), market_observations as (
     select * from {{ ref('stg_ai_demand_archive__observations') }}
     where scope in ('investment_index_valuation', 'investment_fund_terms')
@@ -212,5 +228,7 @@ union all
 select 'index_comparison', index_id, to_json(x) from fund_comparison x
 union all
 select 'portfolio_sensitivity', 'illustrative_60_25_15', to_json(p) from portfolio p
+union all
+select 'bottleneck_sensitivity', scenario, to_json(b) from bottleneck_sensitivity b
 union all
 select 'investment_observation', scope || ':' || entity || ':' || metric || ':' || period_end::varchar || ':' || source_url, to_json(o) from market_observations o

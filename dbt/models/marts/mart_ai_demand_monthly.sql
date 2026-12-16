@@ -26,6 +26,7 @@
     ~ "(select list(record order by scenario) from {{ ref('mart_ai_investment_bridge') }} where kind = 'physical') as ai_physical_outcome_sensitivity, "
     ~ "(select list(record order by scenario) from {{ ref('mart_ai_investment_bridge') }} where kind = 'digital') as ai_investment_bridge, "
     ~ "(select list(record order by scenario) from {{ ref('mart_ai_investment_bridge') }} where kind = 'combined') as ai_combined_investment_sensitivity, "
+    ~ "(select list(record order by scenario) from {{ ref('mart_ai_investment_bridge') }} where kind = 'bottleneck_sensitivity') as ai_bottleneck_cash_flow_sensitivity, "
     ~ "(select list(record order by scenario) from {{ ref('mart_ai_investment_bridge') }} where kind = 'index_comparison') as index_comparison, "
     ~ "(select list(record order by scenario) from {{ ref('mart_ai_investment_bridge') }} where kind = 'portfolio_sensitivity') as portfolio_sensitivity, "
     ~ "(select list(record order by scenario) from {{ ref('mart_ai_investment_bridge') }} where kind = 'investment_observation') as investment_observation, "
