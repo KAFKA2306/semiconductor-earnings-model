@@ -21,7 +21,7 @@ with registry as (
         null::json as fact_tags, null::json as registry_entity where false
     {% endif %}
 ), companies as (
-    select * from registry where path is not null
+    select * from registry where cik is not null
 ), source_facts as (
     {{ sec_companyfacts_us_gaap(sec_paths) }}
 ), tagged as materialized (
@@ -108,9 +108,9 @@ left join selected capex on c.entity_id = capex.entity_id and capex.metric = 'ca
 
 )
 select company_ordinal, json_merge_patch(registry_entity, case
-    when path is null then json_object('availability', 'no_public_sec_10q_10k',
+    when cik is null then json_object('availability', 'no_public_sec_10q_10k',
         'facts', '[]'::json, 'quantitative_status', 'excluded_without_estimate')
-    else json_object('availability', 'sec_companyfacts', 'facts', facts,
+    else json_object('availability', case when path is null then 'sec_submissions' else 'sec_companyfacts' end, 'facts', facts,
         'recent_filings', recent_filings, 'quantitative_status', quantitative_status)
     end) as record
 from registry left join reported using (entity_id)

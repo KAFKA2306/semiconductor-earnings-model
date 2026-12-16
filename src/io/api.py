@@ -93,11 +93,13 @@ def build_primary_companies(
                "registry_entity": entity}
         if entity["class"] == "public":
             cik = str(entity["cik"]).zfill(10)
-            path, retrieved_at = companyfacts_file(cik, user_agent, work)
-            sources.add(str(path))
-            row.update(cik=int(cik), source_api_url=SEC_COMPANYFACTS.format(cik=int(cik)),
-                       retrieved_at=retrieved_at, path=str(path),
-                       submissions=sec_submissions(cik, user_agent), fact_tags=entity["fact_tags"])
+            fact_tags = entity["fact_tags"]
+            row.update(cik=int(cik), submissions=sec_submissions(cik, user_agent), fact_tags=fact_tags)
+            if fact_tags:
+                path, retrieved_at = companyfacts_file(cik, user_agent, work)
+                sources.add(str(path))
+                row.update(source_api_url=SEC_COMPANYFACTS.format(cik=int(cik)),
+                           retrieved_at=retrieved_at, path=str(path))
         companies.append(row)
     context.write_text(json.dumps(companies, ensure_ascii=False), encoding="utf-8")
     run_dbt(work, "run", "--select", "int_primary_sec_quarterly_facts", "--vars", json.dumps({
