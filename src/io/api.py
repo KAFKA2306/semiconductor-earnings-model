@@ -163,7 +163,7 @@ def publish_company_files(args: argparse.Namespace) -> None:
         write_company_files(directory, payload["companies"])
 
 
-def content_hash(payload: dict[str, Any]) -> str:
+def content_hash(payload: object) -> str:
     canonical = json.dumps(payload, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
@@ -6268,11 +6268,6 @@ TERMS_URL = "https://jpx-jquants.com/"
 USER_AGENT = "KAFKA2306 investor2 private J-Quants collector"
 
 
-def canonical_hash(value: Any) -> str:
-    raw = json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
-    return hashlib.sha256(raw.encode()).hexdigest()
-
-
 def number(value: Any) -> float | None:
     if value is None or isinstance(value, bool):
         return None
@@ -6480,7 +6475,7 @@ def build_dataset(*, lookback_days: int, interval: float) -> dict[str, Any]:
             "name": name,
             "analysis": analyze_bars(bars),
             "bars": bars,
-            "response_url_sha256": [canonical_hash(url) for url in urls],
+            "response_url_sha256": [content_hash(url) for url in urls],
         })
 
     payload: dict[str, Any] = {
@@ -6509,7 +6504,7 @@ def build_dataset(*, lookback_days: int, interval: float) -> dict[str, Any]:
         "record_count": sum(len(item["bars"]) for item in series),
         "series": series,
     }
-    payload["series_sha256"] = canonical_hash(series)
+    payload["series_sha256"] = content_hash(series)
     return payload
 
 
