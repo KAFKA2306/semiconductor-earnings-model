@@ -1,6 +1,6 @@
 {
   "schema_version": "earnings-source-state.v1",
-  "generated_from_run_at": "2026-12-16T17:22:23.831179Z",
+  "generated_from_run_at": "2026-12-16T21:23:01.446146Z",
   "sources": [
     {
       "source_id": "nvidia",
@@ -25,8 +25,8 @@
       "adapter": "sec_edgar",
       "enabled": true,
       "collection_status": "success",
-      "last_seen_id": "fef9de12d9eabe0688cccb0c",
-      "last_seen_published_at": "2026-12-15T02:49:07Z",
+      "last_seen_id": "d48adf60e3ac5e62390d5709",
+      "last_seen_published_at": "2026-12-16T21:16:22Z",
       "last_seen_disposition": "rejected"
     },
     {
@@ -70,8 +70,8 @@
       "adapter": "sec_edgar",
       "enabled": true,
       "collection_status": "success",
-      "last_seen_id": "b064c74ad725fe744486adbc",
-      "last_seen_published_at": "2026-12-15T21:05:03Z",
+      "last_seen_id": "91cc905dd2b1a754eb4326a1",
+      "last_seen_published_at": "2026-12-16T21:05:09Z",
       "last_seen_disposition": "rejected"
     },
     {
@@ -160,17 +160,17 @@
       "adapter": "sec_edgar",
       "enabled": true,
       "collection_status": "success",
-      "last_seen_id": null,
-      "last_seen_published_at": null,
-      "last_seen_disposition": null
+      "last_seen_id": "ce2ab4ddb27ca368e03cb24d",
+      "last_seen_published_at": "2026-12-16T21:10:40Z",
+      "last_seen_disposition": "rejected"
     },
     {
       "source_id": "credo",
       "adapter": "sec_edgar",
       "enabled": true,
       "collection_status": "success",
-      "last_seen_id": "78061eae507e22343b637dce",
-      "last_seen_published_at": "2026-12-15T21:08:46Z",
+      "last_seen_id": "ad02b737fca20adf2ebcc1fc",
+      "last_seen_published_at": "2026-12-16T21:04:48Z",
       "last_seen_disposition": "rejected"
     },
     {
@@ -232,9 +232,9 @@
       "adapter": "sec_edgar",
       "enabled": true,
       "collection_status": "success",
-      "last_seen_id": null,
-      "last_seen_published_at": null,
-      "last_seen_disposition": null
+      "last_seen_id": "e8649dce39b07213982fbfcb",
+      "last_seen_published_at": "2026-12-16T20:05:14Z",
+      "last_seen_disposition": "rejected"
     },
     {
       "source_id": "macom",
@@ -277,9 +277,9 @@
       "adapter": "sec_edgar",
       "enabled": true,
       "collection_status": "success",
-      "last_seen_id": null,
-      "last_seen_published_at": null,
-      "last_seen_disposition": null
+      "last_seen_id": "dd00072ca6c01d3608eaadb3",
+      "last_seen_published_at": "2026-12-16T21:05:10Z",
+      "last_seen_disposition": "rejected"
     },
     {
       "source_id": "sitime",
