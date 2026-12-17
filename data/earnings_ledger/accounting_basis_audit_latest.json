@@ -1,8 +1,8 @@
 {
   "schema_version": "earnings-accounting-basis-audit.v1",
-  "run_at": "2026-12-17T13:16:26.439309Z",
-  "events_total": 42,
-  "classified_events_total": 42,
+  "run_at": "2026-12-17T22:11:48.101857Z",
+  "events_total": 43,
+  "classified_events_total": 43,
   "items": [
     {
       "event_id": "065789d0dc10dfd8b5fdf231",
@@ -327,6 +327,16 @@
     {
       "event_id": "a9a06d96aa77b2985b3a39ff",
       "company_id": "synopsys",
+      "document_type": "8-K",
+      "source_adapter": "sec_edgar",
+      "metric_level_basis_required": true,
+      "event_accounting_context": "MIXED_OR_UNVERIFIED_EARNINGS_MATERIAL",
+      "automatic_gaap_metric_use": false,
+      "reason": "Earnings materials may contain both GAAP and non-GAAP measures; classify each metric only from explicit primary-source labeling or reconciliation."
+    },
+    {
+      "event_id": "ac12c7f687781e372550164b",
+      "company_id": "micron",
       "document_type": "8-K",
       "source_adapter": "sec_edgar",
       "metric_level_basis_required": true,

@@ -1,11 +1,11 @@
 {
   "schema_version": "earnings-ledger-publication.v1",
-  "generated_from_run_at": "2026-12-17T13:16:11.150719Z",
+  "generated_from_run_at": "2026-12-17T22:11:29.080495Z",
   "audit_status": "PASS",
   "accepted_events_total": 1,
-  "ledger_accepted_events_total": 42,
-  "expired_events_total": 41,
-  "rejected_events_total": 965,
+  "ledger_accepted_events_total": 43,
+  "expired_events_total": 42,
+  "rejected_events_total": 976,
   "unsupported_or_disabled_sources": [
     "sk-hynix",
     "samsung-electronics",
@@ -16,12 +16,12 @@
   ],
   "events": [
     {
-      "event_id": "7b6e00a874466fb00d0c2fba",
-      "company_id": "broadcom",
-      "company_name": "Broadcom",
-      "document_type": "10-K",
-      "published_at": "2026-12-16T21:55:54Z",
-      "source_url": "https://www.sec.gov/Archives/edgar/data/1730168/000173016826000094/0001730168-26-000094-index.html",
+      "event_id": "ac12c7f687781e372550164b",
+      "company_id": "micron",
+      "company_name": "Micron Technology",
+      "document_type": "8-K",
+      "published_at": "2026-12-17T21:02:00Z",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/723125/000072312526000042/0000723125-26-000042-index.html",
       "freshness": "PASS"
     }
   ],

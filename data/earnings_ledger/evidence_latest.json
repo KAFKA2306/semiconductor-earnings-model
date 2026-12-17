@@ -1,11 +1,11 @@
 {
   "schema_version": "earnings-evidence-audit.v1",
-  "verified_at": "2026-12-17T13:17:54.234964Z",
-  "window_start": "2026-12-16T13:16:11.150719Z",
-  "window_end": "2026-12-17T13:16:11.150719Z",
-  "verified_events": 18,
+  "verified_at": "2026-12-17T22:11:48.939889Z",
+  "window_start": "2026-12-16T22:11:29.080495Z",
+  "window_end": "2026-12-17T22:11:29.080495Z",
+  "verified_events": 19,
   "required_metric_events": 18,
-  "reused_evidence_events": 17,
+  "reused_evidence_events": 18,
   "evidence": [
     {
       "event_id": "eaf7cce59f6f7acaabe282cc",
@@ -257,6 +257,20 @@
       "source_content_bytes": 160337,
       "content_type": "application/json",
       "verified_at": "2026-12-17T13:17:54.234964Z",
+      "status": "PASS"
+    },
+    {
+      "event_id": "ac12c7f687781e372550164b",
+      "company_id": "micron",
+      "document_type": "8-K",
+      "published_at": "2026-12-17T21:02:00Z",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/723125/000072312526000042/0000723125-26-000042-index.html",
+      "evidence_url": "https://data.sec.gov/submissions/CIK0000723125.json",
+      "evidence_scope": "SEC_SUBMISSIONS_JSON",
+      "source_content_sha256": "e07870433dd135e3c931af3582449d8c7113a26d2659ed7d720e2ade51b5e49c",
+      "source_content_bytes": 165315,
+      "content_type": "application/json",
+      "verified_at": "2026-12-17T22:11:48.939889Z",
       "status": "PASS"
     }
   ],

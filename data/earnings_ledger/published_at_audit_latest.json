@@ -1,8 +1,8 @@
 {
   "schema_version": "earnings-published-at-audit.v1",
-  "run_at": "2026-12-17T13:16:27.186725Z",
-  "events_total": 42,
-  "sec_events_total": 36,
+  "run_at": "2026-12-17T22:11:48.816730Z",
+  "events_total": 43,
+  "sec_events_total": 37,
   "non_sec_events_not_independently_reverified": 6,
   "items": [
     {
@@ -434,6 +434,18 @@
       "primary_acceptance_at": "2026-12-16T21:55:54.000Z",
       "ledger_published_at_utc": "2026-12-16T21:55:54Z",
       "primary_acceptance_at_utc": "2026-12-16T21:55:54Z",
+      "delta_seconds": 0.0,
+      "status": "PASS"
+    },
+    {
+      "event_id": "ac12c7f687781e372550164b",
+      "company_id": "micron",
+      "accession_number": "0000723125-26-000042",
+      "ledger_published_at": "2026-12-17T21:02:00Z",
+      "verification_source": "SEC submissions acceptanceDateTime",
+      "primary_acceptance_at": "2026-12-17T21:02:00.000Z",
+      "ledger_published_at_utc": "2026-12-17T21:02:00Z",
+      "primary_acceptance_at_utc": "2026-12-17T21:02:00Z",
       "delta_seconds": 0.0,
       "status": "PASS"
     }
