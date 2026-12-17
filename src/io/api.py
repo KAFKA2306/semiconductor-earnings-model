@@ -4310,13 +4310,33 @@ class DataPlatformService:
             raise ValueError(f"query exceeds {MAX_QUERY_LENGTH} characters")
         return query.casefold()
 
-    def _company_records(self, events: list[dict[str, Any]]) -> list[dict[str, Any]]:
-        by_id: dict[str, dict[str, Any]] = {}
-        for event in events:
+    def _earnings_projection(
+        self, source_hash: str, key: str, event_count: int, *, full: bool = False,
+    ) -> list[int] | None:
+        index = self._safe_path(f"data/earnings_ledger/{HISTORY_ORDER_NAME}")
+        if not index.is_file():
+            return None
+        order = json.loads(index.read_bytes())
+        if order.get("source_sha256") != source_hash:
+            return None
+        indices = order[key] if full else order.get(key)
+        if indices is None and not full:
+            return None
+        if (not isinstance(indices, list)
+                or (full and len(indices) != event_count)
+                or any(type(i) is not int or not 1 <= i <= event_count for i in indices)
+                or len(set(indices)) != len(indices)):
+            raise DataContractError("invalid earnings history order" if full else "invalid earnings company projection")
+        return indices
+
+    def _company_records(
+        self, events: list[dict[str, Any]], ordinals: list[int] | None = None,
+    ) -> list[dict[str, Any]]:
+        def project(event: dict[str, Any]) -> dict[str, Any]:
             company_id = str(event.get("company_id") or "").strip()
             if not company_id:
                 raise DataContractError("canonical earnings event missing company_id")
-            candidate = {
+            return {
                 "company_id": company_id,
                 "company_name": event.get("company_name"),
                 "ticker": event.get("ticker"),
@@ -4324,10 +4344,22 @@ class DataPlatformService:
                 "freshness": event.get("freshness"),
                 "schema_version": event.get("schema_version"),
             }
+
+        def display_order(row: dict[str, Any]) -> tuple[str, str]:
+            return str(row.get("company_name") or "").casefold(), row["company_id"]
+
+        if ordinals is not None:
+            return sorted((project(events[i - 1]) for i in ordinals), key=display_order)
+
+        # Raw-only bundles retain the same lookup when the projection is not shipped.
+        by_id: dict[str, dict[str, Any]] = {}
+        for event in events:
+            candidate = project(event)
+            company_id = candidate["company_id"]
             current = by_id.get(company_id)
             if current is None or str(candidate.get("data_as_of") or "") > str(current.get("data_as_of") or ""):
                 by_id[company_id] = candidate
-        return sorted(by_id.values(), key=lambda row: (str(row.get("company_name") or "").casefold(), row["company_id"]))
+        return sorted(by_id.values(), key=display_order)
 
     def search_companies(self, query: str = "") -> dict[str, Any]:
         needle = self._validate_query(query)
@@ -4335,7 +4367,9 @@ class DataPlatformService:
         content = self._read_source_bytes(source_path)
         source_hash = hashlib.sha256(content).hexdigest()
         records = []
-        for row in self._company_records(self._decode_ndjson(source_path, content)):
+        events = self._decode_ndjson(source_path, content)
+        ordinals = self._earnings_projection(source_hash, "companies", len(events))
+        for row in self._company_records(events, ordinals):
             haystack = " ".join(
                 str(row.get(key) or "")
                 for key in ("company_id", "company_name", "ticker")
@@ -4392,20 +4426,13 @@ class DataPlatformService:
         content = self._read_source_bytes(path)
         source_hash = hashlib.sha256(content).hexdigest()
         events = self._decode_ndjson(path, content)
-        index = self._safe_path(f"data/earnings_ledger/{HISTORY_ORDER_NAME}")
+        indices = self._earnings_projection(source_hash, "latest" if reverse else "history", len(events), full=True)
         # Raw-only checkouts and partially refreshed local ledgers still serve the same contract.
-        if index.is_file():
-            order = json.loads(index.read_bytes())
-            if order.get("source_sha256") == source_hash:
-                indices = order["latest" if reverse else "history"]
-                if (len(indices) != len(events)
-                        or any(type(i) is not int or not 1 <= i <= len(events) for i in indices)
-                        or len(set(indices)) != len(events)):
-                    raise DataContractError("invalid earnings history order")
-                return [
-                    events[i - 1] for i in indices
-                    if str(events[i - 1].get("company_id") or "").casefold() == company_id
-                ], source_hash
+        if indices is not None:
+            return [
+                events[i - 1] for i in indices
+                if str(events[i - 1].get("company_id") or "").casefold() == company_id
+            ], source_hash
         matches = [
             event for event in events
             if str(event.get("company_id") or "").casefold() == company_id
