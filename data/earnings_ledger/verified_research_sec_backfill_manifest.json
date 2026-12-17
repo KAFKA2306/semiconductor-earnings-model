@@ -1,17 +1,17 @@
 {
   "schema_version": "verified-research-sec-backfill.v1",
-  "run_at": "2026-12-16T17:24:25Z",
+  "run_at": "2026-12-17T00:15:02Z",
   "identity_source": "https://data.sec.gov/submissions/CIK{cik:010d}.json",
   "collection_policy": "Historical 10-K/10-Q/20-F/40-F/6-K SEC Company Facts rows are retained with filing date and accession across US GAAP (us-gaap) and IFRS (ifrs-full) in declared reporting currency (USD/EUR/TWD); non-XBRL or 404 foreign issuers (e.g., SKHY ffd-only, KXHCF 404) are explicitly classified out_of_scope.",
   "target_issuer_count": 38,
   "identity_verified_count": 38,
   "revenue_covered_count": 36,
-  "revenue_actual_rows_added": 0,
-  "financial_actual_rows_added": 0,
+  "revenue_actual_rows_added": 3,
+  "financial_actual_rows_added": 9,
   "financial_metrics": {
-    "operating_income": 1312,
-    "operating_cash_flow": 1179,
-    "capital_expenditures": 1237
+    "operating_income": 1315,
+    "operating_cash_flow": 1182,
+    "capital_expenditures": 1240
   },
   "out_of_scope": [
     {
@@ -53,7 +53,7 @@
       "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001045810.json",
       "source_payload_sha256": "7988499a02062e73c52c5e49154dcd9c69f82a1d0809af3b5432f087e701de66",
       "identity_source_url": "https://data.sec.gov/submissions/CIK0001045810.json",
-      "identity_payload_sha256": "12d25885a06980ee6790624db94d5076ae7ea01e266d306e958b354c2d8a4034",
+      "identity_payload_sha256": "9acef131053faf759bfb955b9bedee863337bd096d277575e7bee8a7b70e5e99",
       "identity_verified": true
     },
     {
@@ -211,9 +211,9 @@
         "capital_expenditures": "PaymentsToAcquirePropertyPlantAndEquipment"
       },
       "financial_row_counts": {
-        "operating_income": 24,
-        "operating_cash_flow": 24,
-        "capital_expenditures": 24
+        "operating_income": 27,
+        "operating_cash_flow": 27,
+        "capital_expenditures": 27
       },
       "rejected_candidates": [
         {
@@ -385,11 +385,11 @@
           "reason": "unsupported_filing_form"
         }
       ],
-      "revenue_actual_rows": 117,
+      "revenue_actual_rows": 120,
       "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001730168.json",
-      "source_payload_sha256": "3bdb6644c12addf1e63c4dc861008d7804fbf3d3f5aa6eb9b97f72c0e89a7adf",
+      "source_payload_sha256": "41cb318ed73daae2eff67e236942c4eaeb39eb8971baa6a3416e8da627967011",
       "identity_source_url": "https://data.sec.gov/submissions/CIK0001730168.json",
-      "identity_payload_sha256": "3f953718a806bdddb14b2fa42ee0e37a377e56892655d5ab5b957ec26abf310c",
+      "identity_payload_sha256": "bb46d60843c5068435065cdad8fef619a196a93dd2f9ebfd9fdd07c27f4fd0db",
       "identity_verified": true
     },
     {
@@ -490,7 +490,7 @@
       "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000804328.json",
       "source_payload_sha256": "8815957bbed4b0e3fedfd885ab4f8eba03cecf735a67aca37f6e7c0467541fbe",
       "identity_source_url": "https://data.sec.gov/submissions/CIK0000804328.json",
-      "identity_payload_sha256": "b5e57b35fa71c3ccd49db6b2d3bae9676cbde07e5f4f8532ccd555fd7633a24c",
+      "identity_payload_sha256": "cfce55452396017db07e39203e9bdce2c2c9721733976682d8c1bc43b91e8070",
       "identity_verified": true
     },
     {
@@ -518,7 +518,7 @@
       "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001835632.json",
       "source_payload_sha256": "c27d48e6c5ded6b8dc1194e893c96061d3dca964f87f7e5227f276a504e2c6fa",
       "identity_source_url": "https://data.sec.gov/submissions/CIK0001835632.json",
-      "identity_payload_sha256": "273b3ab138df065eac2e20b2f1f6256c8798d405f88260459e090ab6f398822e",
+      "identity_payload_sha256": "4fe5dc07d00b41f5deaad932e1f76c2cf643ad93623f8acc29c7bf33c0dc909d",
       "identity_verified": true
     },
     {
@@ -869,7 +869,7 @@
       "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000820318.json",
       "source_payload_sha256": "d755d49b1067037e8bd7500cdeb8fdc8df53923f988690696c4e4110148d23c2",
       "identity_source_url": "https://data.sec.gov/submissions/CIK0000820318.json",
-      "identity_payload_sha256": "bbe6f617838a0250c05a5fe3faddaa7b01d723b1039712ff03f6ca38bdb59272",
+      "identity_payload_sha256": "c4d238f2321a99965b8fa9ef2b4598ee0d15b690cd672f0408222df9ac408548",
       "identity_verified": true
     },
     {
@@ -897,7 +897,7 @@
       "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001807794.json",
       "source_payload_sha256": "295c262664ca3ef3df1f3dad3b4755fd4df321b8da7f0bfe63d632f8aa5fc1ee",
       "identity_source_url": "https://data.sec.gov/submissions/CIK0001807794.json",
-      "identity_payload_sha256": "f099e76178470bdbf095da85f008bb8238da11cff53f28b31125c9b590dea871",
+      "identity_payload_sha256": "f35744e30dcd8f87ebfabb1d0aa7c036f079b2e3922b9bf952c919965d3d2c53",
       "identity_verified": true
     },
     {
@@ -1702,7 +1702,7 @@
       "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000006281.json",
       "source_payload_sha256": "79536334886d063310079ce5b7f391648060e9116e6051de10a3eeeba3609c56",
       "identity_source_url": "https://data.sec.gov/submissions/CIK0000006281.json",
-      "identity_payload_sha256": "4669f94b608ba100b582a2b5f52be34033dbe185805d7ba05aba3f49f91d62f9",
+      "identity_payload_sha256": "e295ff6ef4bfcd143a096d170c8ee00733443b607c043f0197e4ccb06fdba43c",
       "identity_verified": true
     },
     {
@@ -3019,7 +3019,7 @@
       "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000319201.json",
       "source_payload_sha256": "8ea6c6f7736584ef70736dfcaea371bcad8d442708a590ad93332f13cff9125f",
       "identity_source_url": "https://data.sec.gov/submissions/CIK0000319201.json",
-      "identity_payload_sha256": "987b2cf530643ed3a41fb7d41afcdeedf08352db997861fccf37b073bfc354de",
+      "identity_payload_sha256": "03c2f9663912aa4c773ca4fe7ffeae60450fff0b53c884012d92eb535dd35d1b",
       "identity_verified": true
     },
     {
@@ -3176,7 +3176,7 @@
       "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000097210.json",
       "source_payload_sha256": "2fd91361ee3902917c0a1e3d72dfae1c4113bc809c0f4f375a302b7a965119fb",
       "identity_source_url": "https://data.sec.gov/submissions/CIK0000097210.json",
-      "identity_payload_sha256": "b1e89f9f8057d7fa4b0c1fb05504fdaa201b995b8977a591971c3599f72395f1",
+      "identity_payload_sha256": "869063e1e25c4637623dd6053122936d88d43cadba1ea8a5837b4c8adcf569ec",
       "identity_verified": true
     },
     {
@@ -3377,7 +3377,7 @@
       "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000883241.json",
       "source_payload_sha256": "7e9b6e13ac2481586b56f1db93af14b9b014a1b7f92af2a09075d7cbd51526d4",
       "identity_source_url": "https://data.sec.gov/submissions/CIK0000883241.json",
-      "identity_payload_sha256": "bb61d8bed00f2d51866be224151e27eb89cb1c8dab02cb24c041da61e7bdb150",
+      "identity_payload_sha256": "cd080fc75fba61f1ada906997804e88c07f082e1e60ddb84afaeab374965020f",
       "identity_verified": true
     },
     {
@@ -3478,7 +3478,7 @@
       "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000813672.json",
       "source_payload_sha256": "977d8d6f1e734ae36782942fe5dcd7a2428633ae81589c7777d1ea88af5b44da",
       "identity_source_url": "https://data.sec.gov/submissions/CIK0000813672.json",
-      "identity_payload_sha256": "9b92f277fc1a4a037c9648f520df97d048aa8e691a0783b80a831022999a7867",
+      "identity_payload_sha256": "8cafaffd2df776041404f91f0c011a585db290afef8842d7364e3c9adc038013",
       "identity_verified": true
     },
     {
@@ -3579,7 +3579,7 @@
       "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000932787.json",
       "source_payload_sha256": "e57b860523ae0e4e5dd3a04453e8d8e08f3374ddeb332b7045af2e40cb172b73",
       "identity_source_url": "https://data.sec.gov/submissions/CIK0000932787.json",
-      "identity_payload_sha256": "92a946585746a58880a1b22108cf4759e8dd2c961b0ddb89aabe71332b2f9678",
+      "identity_payload_sha256": "0e2d5d16b288521c587a1a476a45b97d95d7ed7be6871e24fe69fe11435820bd",
       "identity_verified": true
     },
     {
