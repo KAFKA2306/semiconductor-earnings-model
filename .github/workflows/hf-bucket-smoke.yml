@@ -2063,6 +2063,7 @@ jobs:
     - route
     - market-positioning-update
     - verified-sec-revenue
+    - factor-lab-update-refresh
     outputs:
       market_positioning_sha256: ${{ steps.market_digest.outputs.market_positioning_sha256 }}
     permissions:
