@@ -1354,6 +1354,7 @@ def _main_core_datasets(argv: list[str] | None = None) -> None:
 LEDGER = ROOT / "data" / "earnings_ledger"
 EARNINGS_PUBLIC_PATH = ROOT / "site" / "public" / "api" / "v1" / "earnings-ledger" / "index.json"
 SNAPSHOT = LEDGER / "publication_latest.json"
+HISTORY_ORDER_NAME = "history_order_latest.json"
 CROSS_LEDGER_IDENTITY_OUTPUT = LEDGER / "cross_ledger_identity_audit_latest.json"
 
 COHERENCE_ARTIFACTS = (
@@ -1964,6 +1965,23 @@ def write_lineage_verification(args: argparse.Namespace) -> int:
     return 0
 
 
+def _stage_history_order(ledger: Path) -> None:
+    source = ledger / "events.ndjson"
+    if not source.is_file():
+        return
+    with TemporaryDirectory(dir=ledger, prefix=".history-order-") as temp:
+        work = Path(temp)
+        snapshot, output = work / "events.ndjson", work / HISTORY_ORDER_NAME
+        snapshot.write_bytes(source.read_bytes())
+        _dbt_export("mart_earnings_history_order", work,
+                    earnings_history_input=str(snapshot), earnings_history_export=str(output))
+        result, = load_json(output)
+        if result["source_sha256"] != hashlib.sha256(source.read_bytes()).hexdigest():
+            raise RuntimeError("earnings events changed during history generation")
+        output.write_text(json.dumps(result, separators=(",", ":")) + "\n", encoding="utf-8")
+        output.replace(ledger / HISTORY_ORDER_NAME)
+
+
 def stage_publication() -> None:
     EARNINGS_PUBLIC_PATH.parent.mkdir(parents=True, exist_ok=True)
     EARNINGS_PUBLIC_PATH.write_bytes(SNAPSHOT.read_bytes())
@@ -1996,6 +2014,7 @@ def main_earnings_publication(argv: list[str] | None = None) -> int | None:
     if args.run_coherence:
         return write_run_coherence()
     payload = build_publication()
+    _stage_history_order(LEDGER)
     text = json.dumps(payload, ensure_ascii=False, indent=2) + "\n"
     SNAPSHOT.write_text(text, encoding="utf-8")
     stage_publication()
@@ -4361,12 +4380,28 @@ class DataPlatformService:
     def _company_earnings_events(self, company_id: str, *, reverse: bool = False) -> tuple[list[dict], str]:
         path = "data/earnings_ledger/events.ndjson"
         content = self._read_source_bytes(path)
+        source_hash = hashlib.sha256(content).hexdigest()
+        events = self._decode_ndjson(path, content)
+        index = self._safe_path(f"data/earnings_ledger/{HISTORY_ORDER_NAME}")
+        # Raw-only checkouts and partially refreshed local ledgers still serve the same contract.
+        if index.is_file():
+            order = json.loads(index.read_bytes())
+            if order.get("source_sha256") == source_hash:
+                indices = order["latest" if reverse else "history"]
+                if (len(indices) != len(events)
+                        or any(type(i) is not int or not 1 <= i <= len(events) for i in indices)
+                        or len(set(indices)) != len(events)):
+                    raise DataContractError("invalid earnings history order")
+                return [
+                    events[i - 1] for i in indices
+                    if str(events[i - 1].get("company_id") or "").casefold() == company_id
+                ], source_hash
         matches = [
-            event for event in self._decode_ndjson(path, content)
+            event for event in events
             if str(event.get("company_id") or "").casefold() == company_id
         ]
         matches.sort(key=lambda row: (str(row.get("report_date") or ""), str(row.get("published_at") or "")), reverse=reverse)
-        return matches, hashlib.sha256(content).hexdigest()
+        return matches, source_hash
 
     def get_company_earnings(self, company_id: str) -> dict[str, Any]:
         company_id = self._validate_query(company_id)
