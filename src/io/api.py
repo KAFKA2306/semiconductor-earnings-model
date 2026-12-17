@@ -4189,17 +4189,11 @@ class DataPlatformService:
             raise DataContractError(f"path escapes repository root: {relative_path}")
         return path
 
-    def _read_json(self, relative_path: str) -> dict[str, Any]:
-        path = self._safe_path(relative_path)
-        if not path.is_file():
-            raise DataContractError(f"required artifact missing: {relative_path}")
-        payload = json.loads(path.read_text(encoding="utf-8"))
+    def _read_json(self, relative_path: str, content: bytes | None = None) -> dict[str, Any]:
+        payload = json.loads((self._read_source_bytes(relative_path) if content is None else content).decode("utf-8"))
         if not isinstance(payload, dict):
             raise DataContractError(f"expected JSON object: {relative_path}")
         return payload
-
-    def _read_ndjson(self, relative_path: str) -> list[dict[str, Any]]:
-        return self._decode_ndjson(relative_path, self._read_source_bytes(relative_path))
 
     def _read_source_bytes(self, relative_path: str) -> bytes:
         path = self._safe_path(relative_path)
@@ -4300,9 +4294,6 @@ class DataPlatformService:
             "provenance": provenance,
             "record": record,
         }
-
-    def _events(self) -> list[dict[str, Any]]:
-        return self._read_ndjson("data/earnings_ledger/events.ndjson")
 
     def _validate_query(self, query: str) -> str:
         query = query.strip()
@@ -4468,7 +4459,10 @@ class DataPlatformService:
 
     def get_evidence(self, event_id: str = "") -> dict[str, Any]:
         event_id = self._validate_query(event_id)
-        events = self._events()
+        source_path = "data/earnings_ledger/events.ndjson"
+        content = self._read_source_bytes(source_path)
+        events = self._decode_ndjson(source_path, content)
+        source_hash = hashlib.sha256(content).hexdigest()
         if event_id:
             events = [event for event in events if str(event.get("event_id") or "").casefold() == event_id]
         records = []
@@ -4478,7 +4472,8 @@ class DataPlatformService:
                 self._envelope(
                     canonical_id=f"evidence:{event_identifier}",
                     data_layer="normalized/silver",
-                    source_path="data/earnings_ledger/events.ndjson",
+                    source_path=source_path,
+                    source_hash=source_hash,
                     record={
                         "event_id": event_identifier,
                         "company_id": event.get("company_id"),
@@ -4501,12 +4496,15 @@ class DataPlatformService:
                     provenance_extra={"event_id": event_identifier},
                 )
             )
-        audit = self._read_json("data/earnings_ledger/evidence_latest.json")
+        audit_path = "data/earnings_ledger/evidence_latest.json"
+        audit_content = self._read_source_bytes(audit_path)
+        audit = self._read_json(audit_path, audit_content)
         records.append(
             self._envelope(
                 canonical_id="evidence-audit:latest",
                 data_layer="normalized/silver",
-                source_path="data/earnings_ledger/evidence_latest.json",
+                source_path=audit_path,
+                source_hash=hashlib.sha256(audit_content).hexdigest(),
                 record=audit,
                 source_type="deterministic_audit",
                 source_id="earnings-evidence-audit",
