@@ -1,8 +1,8 @@
 {
   "schema_version": "earnings-ledger-audit.v1",
-  "run_at": "2026-12-16T23:53:02.525355Z",
+  "run_at": "2026-12-17T00:13:05.024401Z",
   "accepted_events_total": 42,
-  "rejected_events_total": 950,
+  "rejected_events_total": 952,
   "source_status": [
     {
       "source_id": "nvidia",
@@ -80,7 +80,7 @@
       "source_id": "synopsys",
       "status": "success",
       "accepted": 0,
-      "rejected": 3
+      "rejected": 5
     },
     {
       "source_id": "cadence",
@@ -344,7 +344,7 @@
       "source_id": "coreweave",
       "status": "success",
       "accepted": 0,
-      "rejected": 2
+      "rejected": 0
     }
   ],
   "unsupported_or_disabled_sources": [
