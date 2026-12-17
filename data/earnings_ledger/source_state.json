@@ -1,6 +1,6 @@
 {
   "schema_version": "earnings-source-state.v1",
-  "generated_from_run_at": "2026-12-17T02:54:19.801069Z",
+  "generated_from_run_at": "2026-12-17T03:25:51.874660Z",
   "sources": [
     {
       "source_id": "nvidia",
@@ -340,8 +340,8 @@
       "adapter": "sec_edgar",
       "enabled": true,
       "collection_status": "success",
-      "last_seen_id": "4ad4b51ccc45a94cc060a9d9",
-      "last_seen_published_at": "2026-12-17T02:46:39Z",
+      "last_seen_id": "b1bb38d5789b2338cbfc2f9c",
+      "last_seen_published_at": "2026-12-17T02:57:30Z",
       "last_seen_disposition": "rejected"
     },
     {
