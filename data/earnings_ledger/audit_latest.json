@@ -1,8 +1,8 @@
 {
   "schema_version": "earnings-ledger-audit.v1",
-  "run_at": "2026-12-17T00:13:05.024401Z",
+  "run_at": "2026-12-17T01:53:17.838962Z",
   "accepted_events_total": 42,
-  "rejected_events_total": 952,
+  "rejected_events_total": 958,
   "source_status": [
     {
       "source_id": "nvidia",
@@ -230,7 +230,7 @@
       "source_id": "alphabet",
       "status": "success",
       "accepted": 0,
-      "rejected": 0
+      "rejected": 6
     },
     {
       "source_id": "amazon",

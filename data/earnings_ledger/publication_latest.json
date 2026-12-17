@@ -1,11 +1,11 @@
 {
   "schema_version": "earnings-ledger-publication.v1",
-  "generated_from_run_at": "2026-12-17T00:13:05.024401Z",
+  "generated_from_run_at": "2026-12-17T01:53:17.838962Z",
   "audit_status": "PASS",
   "accepted_events_total": 1,
   "ledger_accepted_events_total": 42,
   "expired_events_total": 41,
-  "rejected_events_total": 952,
+  "rejected_events_total": 958,
   "unsupported_or_disabled_sources": [
     "sk-hynix",
     "samsung-electronics",
