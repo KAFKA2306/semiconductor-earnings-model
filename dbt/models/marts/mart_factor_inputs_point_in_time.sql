@@ -1,7 +1,49 @@
 {% set input_path = var('factor_inputs_source', '') %}
 {% set export_path = var('factor_inputs_export', '') %}
 {% set max_age = var('factor_inputs_max_age', 550) | int %}
-{{ config(post_hook=[
+{% set include_symbols = var('factor_inputs_export_symbols', false) %}
+{% set export_bundle %}
+copy (
+    with entities as (
+        select e.key::bigint ordinal, e.value->>'id' entity_id,
+            regexp_replace(coalesce(e.value->>'ticker', ''), '^[\s\p{Z}\x{0b}\x{85}\x{1c}-\x{1f}]+|[\s\p{Z}\x{0b}\x{85}\x{1c}-\x{1f}]+$', '', 'g') ticker,
+            lower(regexp_replace(coalesce(e.value->>'exchange', ''), '^[\s\p{Z}\x{0b}\x{85}\x{1c}-\x{1f}]+|[\s\p{Z}\x{0b}\x{85}\x{1c}-\x{1f}]+$', '', 'g')) exchange
+        from read_text('{{ input_path | replace("'", "''") }}'),
+            lateral json_each(content::json, '$.entities') e
+        where nullif(e.value->>'id', '') is not null
+    ), split as (
+        select *, split_part(entity_id, ':', 1) prefix,
+            substr(entity_id, nullif(strpos(entity_id, ':'), 0) + 1) code
+        from entities
+    ), padded as (
+        select *, case when length(ticker) >= 6 then ticker
+            when left(ticker, 1) in ('+', '-') then left(ticker, 1) || lpad(substr(ticker, 2), 5, '0')
+            else lpad(ticker, 6, '0') end tick6,
+            case when length(code) >= 6 then code
+            when left(code, 1) in ('+', '-') then left(code, 1) || lpad(substr(code, 2), 5, '0')
+            else lpad(code, 6, '0') end code6
+        from split
+    ), mapped as (
+        select ordinal, entity_id, case
+            when contains(exchange, 'kosdaq') then if(ticker = '', '', tick6 || '.KQ')
+            when contains(exchange, 'korea') or exchange in ('krx', 'kospi') then if(ticker = '', '', tick6 || '.KS')
+            when starts_with(exchange, 'tse') or contains(exchange, 'tokyo stock exchange') then if(ticker = '', '', ticker || '.T')
+            when prefix = 'JP' and code <> '' then code || '.T'
+            when prefix = 'KR' and code <> '' then code6 || '.KS'
+            when prefix = 'TW' and code <> '' then code || '.TW'
+            when entity_id = 'FR:STMPA' then 'STM'
+            else ticker end symbol
+        from padded
+    ), symbols as (
+        select entity_id, arg_max(symbol, ordinal) symbol, min(ordinal) first_ordinal
+        from mapped where symbol <> '' group by entity_id
+    )
+    select
+        (select coalesce(to_json(list(f order by as_of, factor_name, entity_id)), '[]'::json) from {{ '{{ this }}' }} f) as rows,
+        (select coalesce(to_json(list(struct_pack(entity_id := entity_id, symbol := symbol) order by first_ordinal)), '[]'::json) from symbols) as symbols
+) to '{{ export_path | replace("'", "''") }}' (format json, array true)
+{% endset %}
+{{ config(post_hook=[export_bundle if include_symbols else
     "copy (select * from {{ this }} order by as_of, factor_name, entity_id) to '"
     ~ (export_path | replace("'", "''")) ~ "' (format json, array true)"
 ] if export_path else []) }}
