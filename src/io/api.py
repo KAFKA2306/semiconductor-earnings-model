@@ -1422,17 +1422,20 @@ def parse_timestamp(value: str, field: str) -> datetime:
     return parsed.astimezone(timezone.utc)
 
 
-def _dbt_export(model: str, work: Path, **variables: str | bool) -> None:
+def _dbt_export(model: str | tuple[str, ...], work: Path, **variables: str | bool) -> None:
 
     run_source_dbt(
-        work, "run", "--select", model, "--vars", json.dumps(variables),
+        work, "run", "--select", *((model,) if isinstance(model, str) else model), "--vars", json.dumps(variables),
         database="publication", stdout=sys.stderr,
         env={"DBT_SEND_ANONYMOUS_USAGE_STATS": "false"},
     )
 
 
-def project_public_events(events: list[dict], run_at: datetime) -> tuple[list[dict], int]:
-    if not events:
+def project_public_events(
+    events: list[dict], run_at: datetime, *,
+    history_projection: tuple[bytes, Path] | None = None,
+) -> tuple[list[dict], int]:
+    if not events and history_projection is None:
         return [], 0
     with TemporaryDirectory(prefix="earnings-publication-") as temp:
         root = Path(temp)
@@ -1448,19 +1451,33 @@ def project_public_events(events: list[dict], run_at: datetime) -> tuple[list[di
                     "published_utc": published.replace(tzinfo=None).isoformat(),
                     "record": record,
                 }, ensure_ascii=False) + "\n")
-        _dbt_export(
-            "mart_earnings_ledger_publication", root,
-            earnings_publication_input=str(source),
-            earnings_publication_run_at=run_at.replace(tzinfo=None).isoformat(),
-            earnings_publication_export=str(output),
-        )
+        models = []
+        variables = {}
+        if events:
+            models.append("mart_earnings_ledger_publication")
+            variables.update(
+                earnings_publication_input=str(source),
+                earnings_publication_run_at=run_at.replace(tzinfo=None).isoformat(),
+                earnings_publication_export=str(output),
+            )
+        if history_projection is not None:
+            raw, history_output = history_projection
+            snapshot = root / "canonical.ndjson"
+            snapshot.write_bytes(raw)
+            models.append("mart_earnings_history_order")
+            variables.update(
+                earnings_history_input=str(snapshot), earnings_history_export=str(history_output),
+            )
+        _dbt_export(tuple(models), root, **variables)
+        if not events:
+            return [], 0
         result, = json.loads(output.read_text(encoding="utf-8"))
     if rejected := result["rejected"]:
         raise SystemExit(f"{rejected['disposition']} event cannot be published: {rejected['event_id']}")
     return result["events"], result["expired_total"]
 
 
-def build_publication() -> dict:
+def build_publication(*, history_output: Path | None = None) -> dict:
     audits: dict[str, dict] = {}
     for name, filename in AUDITS.items():
         path = LEDGER / filename
@@ -1472,14 +1489,17 @@ def build_publication() -> dict:
 
     ledger_audit = audits["ledger"]
     run_at = parse_timestamp(ledger_audit.get("run_at"), "audit_latest.run_at")
-    events = load_events(LEDGER / "events.ndjson")
+    source = LEDGER / "events.ndjson"
+    raw = source.read_bytes() if source.is_file() else None
+    events = [json.loads(line) for line in raw.decode("utf-8").splitlines() if line.strip()] if raw is not None else []
+    history = (raw, history_output) if raw is not None and history_output is not None else None
     ledger_accepted_total = ledger_audit.get("accepted_events_total")
     if ledger_accepted_total != len(events):
         raise SystemExit(
             f"accepted event count mismatch: audit={ledger_accepted_total} events={len(events)}"
         )
 
-    safe_events, expired_events_total = project_public_events(events, run_at)
+    safe_events, expired_events_total = project_public_events(events, run_at, history_projection=history)
 
     return {
         "schema_version": "earnings-ledger-publication.v1",
@@ -1965,23 +1985,6 @@ def write_lineage_verification(args: argparse.Namespace) -> int:
     return 0
 
 
-def _stage_history_order(ledger: Path) -> None:
-    source = ledger / "events.ndjson"
-    if not source.is_file():
-        return
-    with TemporaryDirectory(dir=ledger, prefix=".history-order-") as temp:
-        work = Path(temp)
-        snapshot, output = work / "events.ndjson", work / HISTORY_ORDER_NAME
-        snapshot.write_bytes(source.read_bytes())
-        _dbt_export("mart_earnings_history_order", work,
-                    earnings_history_input=str(snapshot), earnings_history_export=str(output))
-        result, = load_json(output)
-        if result["source_sha256"] != hashlib.sha256(source.read_bytes()).hexdigest():
-            raise RuntimeError("earnings events changed during history generation")
-        output.write_text(json.dumps(result, separators=(",", ":")) + "\n", encoding="utf-8")
-        output.replace(ledger / HISTORY_ORDER_NAME)
-
-
 def stage_publication() -> None:
     EARNINGS_PUBLIC_PATH.parent.mkdir(parents=True, exist_ok=True)
     EARNINGS_PUBLIC_PATH.write_bytes(SNAPSHOT.read_bytes())
@@ -2013,8 +2016,15 @@ def main_earnings_publication(argv: list[str] | None = None) -> int | None:
         return write_cross_ledger_identity()
     if args.run_coherence:
         return write_run_coherence()
-    payload = build_publication()
-    _stage_history_order(LEDGER)
+    with TemporaryDirectory(dir=LEDGER, prefix=".history-order-") as temp:
+        order_output = Path(temp) / HISTORY_ORDER_NAME
+        payload = build_publication(history_output=order_output)
+        if order_output.is_file():
+            result, = load_json(order_output)
+            if result["source_sha256"] != hashlib.sha256((LEDGER / "events.ndjson").read_bytes()).hexdigest():
+                raise RuntimeError("earnings events changed during history generation")
+            order_output.write_text(json.dumps(result, separators=(",", ":")) + "\n", encoding="utf-8")
+            order_output.replace(LEDGER / HISTORY_ORDER_NAME)
     text = json.dumps(payload, ensure_ascii=False, indent=2) + "\n"
     SNAPSHOT.write_text(text, encoding="utf-8")
     stage_publication()
