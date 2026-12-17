@@ -1,8 +1,8 @@
 {
   "schema_version": "earnings-ledger-audit.v1",
-  "run_at": "2026-12-17T05:59:24.795698Z",
+  "run_at": "2026-12-17T13:16:11.150719Z",
   "accepted_events_total": 42,
-  "rejected_events_total": 963,
+  "rejected_events_total": 965,
   "source_status": [
     {
       "source_id": "nvidia",
@@ -170,7 +170,7 @@
       "source_id": "nxp",
       "status": "success",
       "accepted": 0,
-      "rejected": 0
+      "rejected": 1
     },
     {
       "source_id": "onsemi",
