@@ -1,9 +1,9 @@
 {
   "schema_version": "earnings-evidence-audit.v1",
-  "verified_at": "2026-12-17T22:13:11.036012Z",
-  "window_start": "2026-12-16T22:11:29.080495Z",
-  "window_end": "2026-12-17T22:11:29.080495Z",
-  "verified_events": 19,
+  "verified_at": "2026-12-18T05:31:15.334226Z",
+  "window_start": "2026-12-17T05:30:55.478538Z",
+  "window_end": "2026-12-18T05:30:55.478538Z",
+  "verified_events": 20,
   "required_metric_events": 18,
   "reused_evidence_events": 18,
   "evidence": [
@@ -270,7 +270,21 @@
       "source_content_sha256": "e07870433dd135e3c931af3582449d8c7113a26d2659ed7d720e2ade51b5e49c",
       "source_content_bytes": 165315,
       "content_type": "application/json",
-      "verified_at": "2026-12-17T22:13:11.036012Z",
+      "verified_at": "2026-12-18T05:31:15.334226Z",
+      "status": "PASS"
+    },
+    {
+      "event_id": "fb6ef31b2fe7d0f66c1636e6",
+      "company_id": "synopsys",
+      "document_type": "10-K",
+      "published_at": "2026-12-17T22:21:31Z",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/883241/000088324126000027/0000883241-26-000027-index.html",
+      "evidence_url": "https://data.sec.gov/submissions/CIK0000883241.json",
+      "evidence_scope": "SEC_SUBMISSIONS_JSON",
+      "source_content_sha256": "62a05619426770c9327eb355c8d2d67acd19de710514d5c4064607f3107effbd",
+      "source_content_bytes": 160279,
+      "content_type": "application/json",
+      "verified_at": "2026-12-18T05:31:15.334226Z",
       "status": "PASS"
     }
   ],

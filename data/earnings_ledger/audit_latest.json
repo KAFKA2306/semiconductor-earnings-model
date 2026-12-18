@@ -1,8 +1,8 @@
 {
   "schema_version": "earnings-ledger-audit.v1",
-  "run_at": "2026-12-17T22:11:29.080495Z",
-  "accepted_events_total": 43,
-  "rejected_events_total": 976,
+  "run_at": "2026-12-18T05:30:55.478538Z",
+  "accepted_events_total": 44,
+  "rejected_events_total": 988,
   "source_status": [
     {
       "source_id": "nvidia",
@@ -20,13 +20,13 @@
       "source_id": "broadcom",
       "status": "success",
       "accepted": 0,
-      "rejected": 0
+      "rejected": 2
     },
     {
       "source_id": "tsmc",
       "status": "success",
       "accepted": 0,
-      "rejected": 1
+      "rejected": 0
     },
     {
       "source_id": "asml",
@@ -79,8 +79,8 @@
     {
       "source_id": "synopsys",
       "status": "success",
-      "accepted": 0,
-      "rejected": 6
+      "accepted": 1,
+      "rejected": 1
     },
     {
       "source_id": "cadence",
@@ -140,7 +140,7 @@
       "source_id": "lattice",
       "status": "success",
       "accepted": 0,
-      "rejected": 0
+      "rejected": 1
     },
     {
       "source_id": "microchip",
@@ -188,7 +188,7 @@
       "source_id": "qualcomm",
       "status": "success",
       "accepted": 0,
-      "rejected": 6
+      "rejected": 2
     },
     {
       "source_id": "sitime",
@@ -230,7 +230,7 @@
       "source_id": "alphabet",
       "status": "success",
       "accepted": 0,
-      "rejected": 11
+      "rejected": 2
     },
     {
       "source_id": "amazon",
@@ -242,13 +242,13 @@
       "source_id": "meta",
       "status": "success",
       "accepted": 0,
-      "rejected": 1
+      "rejected": 0
     },
     {
       "source_id": "apple",
       "status": "success",
       "accepted": 0,
-      "rejected": 0
+      "rejected": 2
     },
     {
       "source_id": "oracle",
@@ -302,7 +302,7 @@
       "source_id": "bloom-energy",
       "status": "success",
       "accepted": 0,
-      "rejected": 0
+      "rejected": 4
     },
     {
       "source_id": "fermi",
