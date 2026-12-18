@@ -1,17 +1,17 @@
 {
   "schema_version": "verified-research-sec-backfill.v1",
-  "run_at": "2026-12-17T22:13:10Z",
+  "run_at": "2026-12-18T05:32:38Z",
   "identity_source": "https://data.sec.gov/submissions/CIK{cik:010d}.json",
   "collection_policy": "Historical 10-K/10-Q/20-F/40-F/6-K SEC Company Facts rows are retained with filing date and accession across US GAAP (us-gaap) and IFRS (ifrs-full) in declared reporting currency (USD/EUR/TWD); non-XBRL or 404 foreign issuers (e.g., SKHY ffd-only, KXHCF 404) are explicitly classified out_of_scope.",
   "target_issuer_count": 38,
   "identity_verified_count": 38,
   "revenue_covered_count": 36,
-  "revenue_actual_rows_added": 0,
-  "financial_actual_rows_added": 0,
+  "revenue_actual_rows_added": 3,
+  "financial_actual_rows_added": 9,
   "financial_metrics": {
-    "operating_income": 1315,
-    "operating_cash_flow": 1182,
-    "capital_expenditures": 1240
+    "operating_income": 1318,
+    "operating_cash_flow": 1185,
+    "capital_expenditures": 1243
   },
   "out_of_scope": [
     {
@@ -389,7 +389,7 @@
       "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001730168.json",
       "source_payload_sha256": "41cb318ed73daae2eff67e236942c4eaeb39eb8971baa6a3416e8da627967011",
       "identity_source_url": "https://data.sec.gov/submissions/CIK0001730168.json",
-      "identity_payload_sha256": "c200491c8e21f8afa338052746bdfa6c60137beb92ec19c367c8b543ce465367",
+      "identity_payload_sha256": "15674ac93e9bdc6788ae54b441c8b5fb7e9099dfc8bb863b7f704f03c792e14f",
       "identity_verified": true
     },
     {
@@ -2235,7 +2235,7 @@
       "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000855658.json",
       "source_payload_sha256": "5ba6bd41fa6a23a39590ac39df2c7ec575ac6452aa14df3ae47efa487e2c6bfc",
       "identity_source_url": "https://data.sec.gov/submissions/CIK0000855658.json",
-      "identity_payload_sha256": "ec778c3c25d7740ac04e5bcefdd80fbef50cc8a62aa14f0ff89d847e79ea41b5",
+      "identity_payload_sha256": "2514aeac758650e82794e4751aea1a34c099e5e7f78874b3a4d0f1c42ac8b9c5",
       "identity_verified": true
     },
     {
@@ -3223,9 +3223,9 @@
         "capital_expenditures": "PaymentsToAcquirePropertyPlantAndEquipment"
       },
       "financial_row_counts": {
-        "operating_income": 48,
-        "operating_cash_flow": 36,
-        "capital_expenditures": 48
+        "operating_income": 51,
+        "operating_cash_flow": 39,
+        "capital_expenditures": 51
       },
       "rejected_candidates": [
         {
@@ -3373,11 +3373,11 @@
           "reason": "unsupported_filing_form"
         }
       ],
-      "revenue_actual_rows": 101,
+      "revenue_actual_rows": 104,
       "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000883241.json",
-      "source_payload_sha256": "7e9b6e13ac2481586b56f1db93af14b9b014a1b7f92af2a09075d7cbd51526d4",
+      "source_payload_sha256": "785f37a91f7ecd7992b85088c2f9644aa126848c74d3acf830d705e4a2df5b60",
       "identity_source_url": "https://data.sec.gov/submissions/CIK0000883241.json",
-      "identity_payload_sha256": "8835f30440f7aba984d12ca49be00c219fa2d9cdf3dfcb5e747e474fa73eaece",
+      "identity_payload_sha256": "62a05619426770c9327eb355c8d2d67acd19de710514d5c4064607f3107effbd",
       "identity_verified": true
     },
     {
@@ -3478,7 +3478,7 @@
       "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000813672.json",
       "source_payload_sha256": "977d8d6f1e734ae36782942fe5dcd7a2428633ae81589c7777d1ea88af5b44da",
       "identity_source_url": "https://data.sec.gov/submissions/CIK0000813672.json",
-      "identity_payload_sha256": "94fa707afd81448add3ee11d7574af833d0f9afaea5b2392b3cc28f00697df28",
+      "identity_payload_sha256": "a471861ed387292c496d4f7e598d0a5a6215195cc990681a54a6bf2d7638f724",
       "identity_verified": true
     },
     {
