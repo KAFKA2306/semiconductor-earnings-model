@@ -1,9 +1,9 @@
 {
   "schema_version": "earnings-evidence-audit.v1",
-  "verified_at": "2026-12-18T12:56:05.144901Z",
-  "window_start": "2026-12-17T12:54:27.738456Z",
-  "window_end": "2026-12-18T12:54:27.738456Z",
-  "verified_events": 21,
+  "verified_at": "2026-12-18T22:06:11.005427Z",
+  "window_start": "2026-12-17T22:05:55.155942Z",
+  "window_end": "2026-12-18T22:05:55.155942Z",
+  "verified_events": 20,
   "required_metric_events": 20,
   "reused_evidence_events": 18,
   "evidence": [
@@ -260,20 +260,6 @@
       "status": "PASS"
     },
     {
-      "event_id": "ac12c7f687781e372550164b",
-      "company_id": "micron",
-      "document_type": "8-K",
-      "published_at": "2026-12-17T21:02:00Z",
-      "source_url": "https://www.sec.gov/Archives/edgar/data/723125/000072312526000042/0000723125-26-000042-index.html",
-      "evidence_url": "https://data.sec.gov/submissions/CIK0000723125.json",
-      "evidence_scope": "SEC_SUBMISSIONS_JSON",
-      "source_content_sha256": "ae15e3a945ad71fda32534f811171f4a1d9ab565cbb303c8c0dce4749e759c85",
-      "source_content_bytes": 165572,
-      "content_type": "application/json",
-      "verified_at": "2026-12-18T12:56:05.144901Z",
-      "status": "PASS"
-    },
-    {
       "event_id": "fb6ef31b2fe7d0f66c1636e6",
       "company_id": "synopsys",
       "document_type": "10-K",
@@ -281,10 +267,10 @@
       "source_url": "https://www.sec.gov/Archives/edgar/data/883241/000088324126000027/0000883241-26-000027-index.html",
       "evidence_url": "https://data.sec.gov/submissions/CIK0000883241.json",
       "evidence_scope": "SEC_SUBMISSIONS_JSON",
-      "source_content_sha256": "6a738d0c2645f501fb46daa1470f6642deea78f94fd870e7e21b6f1e4acbaaed",
-      "source_content_bytes": 159345,
+      "source_content_sha256": "c79a38ac57cdafb188ba10b1289be63cbcd48bed7c6e1ca67c35ddfd6ed5a356",
+      "source_content_bytes": 159953,
       "content_type": "application/json",
-      "verified_at": "2026-12-18T12:56:05.144901Z",
+      "verified_at": "2026-12-18T22:06:11.005427Z",
       "status": "PASS"
     },
     {
@@ -298,7 +284,7 @@
       "source_content_sha256": "ae15e3a945ad71fda32534f811171f4a1d9ab565cbb303c8c0dce4749e759c85",
       "source_content_bytes": 165572,
       "content_type": "application/json",
-      "verified_at": "2026-12-18T12:56:05.144901Z",
+      "verified_at": "2026-12-18T22:06:11.005427Z",
       "status": "PASS"
     }
   ],

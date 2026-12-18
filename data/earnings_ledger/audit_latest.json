@@ -1,8 +1,8 @@
 {
   "schema_version": "earnings-ledger-audit.v1",
-  "run_at": "2026-12-18T12:54:27.738456Z",
+  "run_at": "2026-12-18T22:05:55.155942Z",
   "accepted_events_total": 45,
-  "rejected_events_total": 991,
+  "rejected_events_total": 1009,
   "source_status": [
     {
       "source_id": "nvidia",
@@ -14,7 +14,7 @@
       "source_id": "amd",
       "status": "success",
       "accepted": 0,
-      "rejected": 2
+      "rejected": 0
     },
     {
       "source_id": "broadcom",
@@ -50,12 +50,12 @@
       "source_id": "kla",
       "status": "success",
       "accepted": 0,
-      "rejected": 1
+      "rejected": 3
     },
     {
       "source_id": "micron",
       "status": "success",
-      "accepted": 2,
+      "accepted": 1,
       "rejected": 1
     },
     {
@@ -80,7 +80,7 @@
       "source_id": "synopsys",
       "status": "success",
       "accepted": 1,
-      "rejected": 1
+      "rejected": 4
     },
     {
       "source_id": "cadence",
@@ -110,13 +110,13 @@
       "source_id": "coherent",
       "status": "success",
       "accepted": 0,
-      "rejected": 2
+      "rejected": 0
     },
     {
       "source_id": "credo",
       "status": "success",
       "accepted": 0,
-      "rejected": 0
+      "rejected": 1
     },
     {
       "source_id": "entegris",
@@ -128,7 +128,7 @@
       "source_id": "globalfoundries",
       "status": "success",
       "accepted": 0,
-      "rejected": 0
+      "rejected": 1
     },
     {
       "source_id": "intel",
@@ -140,7 +140,7 @@
       "source_id": "lattice",
       "status": "success",
       "accepted": 0,
-      "rejected": 1
+      "rejected": 3
     },
     {
       "source_id": "microchip",
@@ -158,7 +158,7 @@
       "source_id": "marvell",
       "status": "success",
       "accepted": 0,
-      "rejected": 2
+      "rejected": 1
     },
     {
       "source_id": "macom",
@@ -188,7 +188,7 @@
       "source_id": "qualcomm",
       "status": "success",
       "accepted": 0,
-      "rejected": 2
+      "rejected": 1
     },
     {
       "source_id": "sitime",
@@ -206,7 +206,7 @@
       "source_id": "teradyne",
       "status": "success",
       "accepted": 0,
-      "rejected": 1
+      "rejected": 4
     },
     {
       "source_id": "tower-semiconductor",
@@ -218,7 +218,7 @@
       "source_id": "texas-instruments",
       "status": "success",
       "accepted": 0,
-      "rejected": 0
+      "rejected": 2
     },
     {
       "source_id": "microsoft",
