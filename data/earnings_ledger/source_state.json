@@ -1,6 +1,6 @@
 {
   "schema_version": "earnings-source-state.v1",
-  "generated_from_run_at": "2026-12-18T12:54:27.738456Z",
+  "generated_from_run_at": "2026-12-18T22:05:55.155942Z",
   "sources": [
     {
       "source_id": "nvidia",
@@ -70,8 +70,8 @@
       "adapter": "sec_edgar",
       "enabled": true,
       "collection_status": "success",
-      "last_seen_id": "efbcdd14d6fe5ea690c46747",
-      "last_seen_published_at": "2026-12-18T01:26:59Z",
+      "last_seen_id": "0dd3746002e512beba910d8f",
+      "last_seen_published_at": "2026-12-18T21:20:04Z",
       "last_seen_disposition": "rejected"
     },
     {
@@ -115,9 +115,9 @@
       "adapter": "sec_edgar",
       "enabled": true,
       "collection_status": "success",
-      "last_seen_id": "fb6ef31b2fe7d0f66c1636e6",
-      "last_seen_published_at": "2026-12-17T22:21:31Z",
-      "last_seen_disposition": "accepted"
+      "last_seen_id": "0d8ca0bb1f465ef677527841",
+      "last_seen_published_at": "2026-12-18T21:34:18Z",
+      "last_seen_disposition": "rejected"
     },
     {
       "source_id": "cadence",
@@ -169,8 +169,8 @@
       "adapter": "sec_edgar",
       "enabled": true,
       "collection_status": "success",
-      "last_seen_id": "ad02b737fca20adf2ebcc1fc",
-      "last_seen_published_at": "2026-12-16T21:04:48Z",
+      "last_seen_id": "e92ea5f270836ed5b2ea992d",
+      "last_seen_published_at": "2026-12-18T21:01:59Z",
       "last_seen_disposition": "rejected"
     },
     {
@@ -187,8 +187,8 @@
       "adapter": "sec_edgar",
       "enabled": true,
       "collection_status": "success",
-      "last_seen_id": "0b949511cf60751ab01f42d7",
-      "last_seen_published_at": "2026-12-14T21:44:24Z",
+      "last_seen_id": "93d5fcbf5923f5e379325cd6",
+      "last_seen_published_at": "2026-12-18T21:07:44Z",
       "last_seen_disposition": "rejected"
     },
     {
@@ -205,8 +205,8 @@
       "adapter": "sec_edgar",
       "enabled": true,
       "collection_status": "success",
-      "last_seen_id": "bacc119a15ad0be3c76e04eb",
-      "last_seen_published_at": "2026-12-17T22:23:51Z",
+      "last_seen_id": "c728df8e2228d2def46e8c9f",
+      "last_seen_published_at": "2026-12-18T21:25:24Z",
       "last_seen_disposition": "rejected"
     },
     {
@@ -232,8 +232,8 @@
       "adapter": "sec_edgar",
       "enabled": true,
       "collection_status": "success",
-      "last_seen_id": "fb183da46ce0268577a6c9ed",
-      "last_seen_published_at": "2026-12-17T21:22:43Z",
+      "last_seen_id": "dc0f67c8a7989e7fbf087998",
+      "last_seen_published_at": "2026-12-18T20:51:10Z",
       "last_seen_disposition": "rejected"
     },
     {
@@ -277,8 +277,8 @@
       "adapter": "sec_edgar",
       "enabled": true,
       "collection_status": "success",
-      "last_seen_id": "9e4b3b8a6944a4cf2e8e5a08",
-      "last_seen_published_at": "2026-12-17T21:03:51Z",
+      "last_seen_id": "b2e48a85d9cd01968d1f815d",
+      "last_seen_published_at": "2026-12-18T21:36:38Z",
       "last_seen_disposition": "rejected"
     },
     {
@@ -304,8 +304,8 @@
       "adapter": "sec_edgar",
       "enabled": true,
       "collection_status": "success",
-      "last_seen_id": "91d64d0f117ca09b6ff2155c",
-      "last_seen_published_at": "2026-12-17T22:04:34Z",
+      "last_seen_id": "6d3c9c0c4b5bac18b6c4c764",
+      "last_seen_published_at": "2026-12-18T22:00:42Z",
       "last_seen_disposition": "rejected"
     },
     {
@@ -322,9 +322,9 @@
       "adapter": "sec_edgar",
       "enabled": true,
       "collection_status": "success",
-      "last_seen_id": null,
-      "last_seen_published_at": null,
-      "last_seen_disposition": null
+      "last_seen_id": "d0216ef69cf6b549164ddfa5",
+      "last_seen_published_at": "2026-12-18T21:17:56Z",
+      "last_seen_disposition": "rejected"
     },
     {
       "source_id": "microsoft",
