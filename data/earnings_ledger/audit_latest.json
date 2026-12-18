@@ -1,8 +1,8 @@
 {
   "schema_version": "earnings-ledger-audit.v1",
-  "run_at": "2026-12-18T05:30:55.478538Z",
-  "accepted_events_total": 44,
-  "rejected_events_total": 988,
+  "run_at": "2026-12-18T12:54:27.738456Z",
+  "accepted_events_total": 45,
+  "rejected_events_total": 991,
   "source_status": [
     {
       "source_id": "nvidia",
@@ -50,13 +50,13 @@
       "source_id": "kla",
       "status": "success",
       "accepted": 0,
-      "rejected": 0
+      "rejected": 1
     },
     {
       "source_id": "micron",
       "status": "success",
-      "accepted": 1,
-      "rejected": 0
+      "accepted": 2,
+      "rejected": 1
     },
     {
       "source_id": "western-digital",
@@ -170,7 +170,7 @@
       "source_id": "nxp",
       "status": "success",
       "accepted": 0,
-      "rejected": 1
+      "rejected": 0
     },
     {
       "source_id": "onsemi",
@@ -338,7 +338,7 @@
       "source_id": "sharon-ai",
       "status": "success",
       "accepted": 0,
-      "rejected": 0
+      "rejected": 1
     },
     {
       "source_id": "coreweave",

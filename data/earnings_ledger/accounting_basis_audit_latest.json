@@ -1,8 +1,8 @@
 {
   "schema_version": "earnings-accounting-basis-audit.v1",
-  "run_at": "2026-12-18T05:31:13.154668Z",
-  "events_total": 44,
-  "classified_events_total": 44,
+  "run_at": "2026-12-18T12:54:39.350314Z",
+  "events_total": 45,
+  "classified_events_total": 45,
   "items": [
     {
       "event_id": "065789d0dc10dfd8b5fdf231",
@@ -297,6 +297,16 @@
     {
       "event_id": "9c69ab8ed31ee15fe168b045",
       "company_id": "amazon",
+      "document_type": "10-Q",
+      "source_adapter": "sec_edgar",
+      "metric_level_basis_required": true,
+      "event_accounting_context": "US_GAAP_PRIMARY_FINANCIAL_STATEMENTS_PRESENT",
+      "automatic_gaap_metric_use": false,
+      "reason": "The filing contains primary US-GAAP financial statements, but individual extracted metrics still require statement/XBRL provenance before being labeled GAAP."
+    },
+    {
+      "event_id": "a0e1e9dcaf83c9beba413443",
+      "company_id": "micron",
       "document_type": "10-Q",
       "source_adapter": "sec_edgar",
       "metric_level_basis_required": true,

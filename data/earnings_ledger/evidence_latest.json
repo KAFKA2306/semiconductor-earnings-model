@@ -1,9 +1,9 @@
 {
   "schema_version": "earnings-evidence-audit.v1",
-  "verified_at": "2026-12-18T05:32:38.779976Z",
-  "window_start": "2026-12-17T05:30:55.478538Z",
-  "window_end": "2026-12-18T05:30:55.478538Z",
-  "verified_events": 20,
+  "verified_at": "2026-12-18T12:54:40.498736Z",
+  "window_start": "2026-12-17T12:54:27.738456Z",
+  "window_end": "2026-12-18T12:54:27.738456Z",
+  "verified_events": 21,
   "required_metric_events": 19,
   "reused_evidence_events": 18,
   "evidence": [
@@ -267,10 +267,10 @@
       "source_url": "https://www.sec.gov/Archives/edgar/data/723125/000072312526000042/0000723125-26-000042-index.html",
       "evidence_url": "https://data.sec.gov/submissions/CIK0000723125.json",
       "evidence_scope": "SEC_SUBMISSIONS_JSON",
-      "source_content_sha256": "e07870433dd135e3c931af3582449d8c7113a26d2659ed7d720e2ade51b5e49c",
-      "source_content_bytes": 165315,
+      "source_content_sha256": "ae15e3a945ad71fda32534f811171f4a1d9ab565cbb303c8c0dce4749e759c85",
+      "source_content_bytes": 165572,
       "content_type": "application/json",
-      "verified_at": "2026-12-18T05:32:38.779976Z",
+      "verified_at": "2026-12-18T12:54:40.498736Z",
       "status": "PASS"
     },
     {
@@ -281,10 +281,24 @@
       "source_url": "https://www.sec.gov/Archives/edgar/data/883241/000088324126000027/0000883241-26-000027-index.html",
       "evidence_url": "https://data.sec.gov/submissions/CIK0000883241.json",
       "evidence_scope": "SEC_SUBMISSIONS_JSON",
-      "source_content_sha256": "62a05619426770c9327eb355c8d2d67acd19de710514d5c4064607f3107effbd",
-      "source_content_bytes": 160279,
+      "source_content_sha256": "6a738d0c2645f501fb46daa1470f6642deea78f94fd870e7e21b6f1e4acbaaed",
+      "source_content_bytes": 159345,
       "content_type": "application/json",
-      "verified_at": "2026-12-18T05:32:38.779976Z",
+      "verified_at": "2026-12-18T12:54:40.498736Z",
+      "status": "PASS"
+    },
+    {
+      "event_id": "a0e1e9dcaf83c9beba413443",
+      "company_id": "micron",
+      "document_type": "10-Q",
+      "published_at": "2026-12-18T00:07:14Z",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/723125/000072312526000044/0000723125-26-000044-index.html",
+      "evidence_url": "https://data.sec.gov/submissions/CIK0000723125.json",
+      "evidence_scope": "SEC_SUBMISSIONS_JSON",
+      "source_content_sha256": "ae15e3a945ad71fda32534f811171f4a1d9ab565cbb303c8c0dce4749e759c85",
+      "source_content_bytes": 165572,
+      "content_type": "application/json",
+      "verified_at": "2026-12-18T12:54:40.498736Z",
       "status": "PASS"
     }
   ],

@@ -1,11 +1,11 @@
 {
   "schema_version": "earnings-ledger-publication.v1",
-  "generated_from_run_at": "2026-12-18T05:30:55.478538Z",
+  "generated_from_run_at": "2026-12-18T12:54:27.738456Z",
   "audit_status": "PASS",
-  "accepted_events_total": 2,
-  "ledger_accepted_events_total": 44,
+  "accepted_events_total": 3,
+  "ledger_accepted_events_total": 45,
   "expired_events_total": 42,
-  "rejected_events_total": 988,
+  "rejected_events_total": 991,
   "unsupported_or_disabled_sources": [
     "sk-hynix",
     "samsung-electronics",
@@ -31,6 +31,15 @@
       "document_type": "10-K",
       "published_at": "2026-12-17T22:21:31Z",
       "source_url": "https://www.sec.gov/Archives/edgar/data/883241/000088324126000027/0000883241-26-000027-index.html",
+      "freshness": "PASS"
+    },
+    {
+      "event_id": "a0e1e9dcaf83c9beba413443",
+      "company_id": "micron",
+      "company_name": "Micron Technology",
+      "document_type": "10-Q",
+      "published_at": "2026-12-18T00:07:14Z",
+      "source_url": "https://www.sec.gov/Archives/edgar/data/723125/000072312526000044/0000723125-26-000044-index.html",
       "freshness": "PASS"
     }
   ],
