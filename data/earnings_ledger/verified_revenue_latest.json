@@ -1,8 +1,8 @@
 {
   "schema_version": "verified-sec-revenue.v1",
-  "run_at": "2026-12-18T05:32:12.378502Z",
-  "eligible_events_total": 19,
-  "verified_metrics_total": 19,
+  "run_at": "2026-12-18T12:55:33.069485Z",
+  "eligible_events_total": 20,
+  "verified_metrics_total": 20,
   "metrics": [
     {
       "event_id": "eaf7cce59f6f7acaabe282cc",
@@ -419,6 +419,28 @@
       "filed": "2026-12-17",
       "source": "SEC Company Facts API freshness delta",
       "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000883241.json",
+      "source_kind": "api_freshness_delta",
+      "verification": "exact accession + exact form + exact period end + USD + standard us-gaap taxonomy"
+    },
+    {
+      "event_id": "a0e1e9dcaf83c9beba413443",
+      "company_id": "micron",
+      "ticker": "MU",
+      "cik": 723125,
+      "accession_number": "0000723125-26-000044",
+      "period_end": "2026-12-03",
+      "document_type": "10-Q",
+      "metric": "revenue",
+      "value": 63613000000,
+      "unit": "USD",
+      "taxonomy": "us-gaap",
+      "concept": "RevenueFromContractWithCustomerExcludingAssessedTax",
+      "frame": "CY2026Q4",
+      "fiscal_year": 2027,
+      "fiscal_period": "Q1",
+      "filed": "2026-12-18",
+      "source": "SEC Company Facts API freshness delta",
+      "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000723125.json",
       "source_kind": "api_freshness_delta",
       "verification": "exact accession + exact form + exact period end + USD + standard us-gaap taxonomy"
     }

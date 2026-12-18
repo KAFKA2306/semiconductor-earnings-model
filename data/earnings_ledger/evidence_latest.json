@@ -1,10 +1,10 @@
 {
   "schema_version": "earnings-evidence-audit.v1",
-  "verified_at": "2026-12-18T12:54:40.498736Z",
+  "verified_at": "2026-12-18T12:56:05.144901Z",
   "window_start": "2026-12-17T12:54:27.738456Z",
   "window_end": "2026-12-18T12:54:27.738456Z",
   "verified_events": 21,
-  "required_metric_events": 19,
+  "required_metric_events": 20,
   "reused_evidence_events": 18,
   "evidence": [
     {
@@ -270,7 +270,7 @@
       "source_content_sha256": "ae15e3a945ad71fda32534f811171f4a1d9ab565cbb303c8c0dce4749e759c85",
       "source_content_bytes": 165572,
       "content_type": "application/json",
-      "verified_at": "2026-12-18T12:54:40.498736Z",
+      "verified_at": "2026-12-18T12:56:05.144901Z",
       "status": "PASS"
     },
     {
@@ -284,7 +284,7 @@
       "source_content_sha256": "6a738d0c2645f501fb46daa1470f6642deea78f94fd870e7e21b6f1e4acbaaed",
       "source_content_bytes": 159345,
       "content_type": "application/json",
-      "verified_at": "2026-12-18T12:54:40.498736Z",
+      "verified_at": "2026-12-18T12:56:05.144901Z",
       "status": "PASS"
     },
     {
@@ -298,7 +298,7 @@
       "source_content_sha256": "ae15e3a945ad71fda32534f811171f4a1d9ab565cbb303c8c0dce4749e759c85",
       "source_content_bytes": 165572,
       "content_type": "application/json",
-      "verified_at": "2026-12-18T12:54:40.498736Z",
+      "verified_at": "2026-12-18T12:56:05.144901Z",
       "status": "PASS"
     }
   ],
