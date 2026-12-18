@@ -1,6 +1,6 @@
 {
   "schema_version": "verified-sec-fcf.v1",
-  "run_at": "2026-12-18T13:00:03.306781Z",
+  "run_at": "2026-12-18T22:12:13.311818Z",
   "freshness_gate_hours": 24,
   "eligible_events_total": 2,
   "stale_events_skipped_total": 18,
