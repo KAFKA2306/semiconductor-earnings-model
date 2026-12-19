@@ -1,6 +1,6 @@
 {
   "schema_version": "earnings-ledger-audit.v1",
-  "run_at": "2026-12-19T05:21:35.661010Z",
+  "run_at": "2026-12-19T12:20:51.850778Z",
   "accepted_events_total": 45,
   "rejected_events_total": 1015,
   "source_status": [
@@ -338,7 +338,7 @@
       "source_id": "sharon-ai",
       "status": "success",
       "accepted": 0,
-      "rejected": 1
+      "rejected": 0
     },
     {
       "source_id": "coreweave",
