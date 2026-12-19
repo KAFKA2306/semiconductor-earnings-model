@@ -1,8 +1,8 @@
 {
   "schema_version": "earnings-ledger-audit.v1",
-  "run_at": "2026-12-18T22:05:55.155942Z",
+  "run_at": "2026-12-19T05:21:35.661010Z",
   "accepted_events_total": 45,
-  "rejected_events_total": 1009,
+  "rejected_events_total": 1015,
   "source_status": [
     {
       "source_id": "nvidia",
@@ -20,7 +20,7 @@
       "source_id": "broadcom",
       "status": "success",
       "accepted": 0,
-      "rejected": 2
+      "rejected": 0
     },
     {
       "source_id": "tsmc",
@@ -50,13 +50,13 @@
       "source_id": "kla",
       "status": "success",
       "accepted": 0,
-      "rejected": 3
+      "rejected": 2
     },
     {
       "source_id": "micron",
       "status": "success",
-      "accepted": 1,
-      "rejected": 1
+      "accepted": 0,
+      "rejected": 0
     },
     {
       "source_id": "western-digital",
@@ -79,14 +79,14 @@
     {
       "source_id": "synopsys",
       "status": "success",
-      "accepted": 1,
+      "accepted": 0,
       "rejected": 4
     },
     {
       "source_id": "cadence",
       "status": "success",
       "accepted": 0,
-      "rejected": 1
+      "rejected": 0
     },
     {
       "source_id": "analog-devices",
@@ -176,7 +176,7 @@
       "source_id": "onsemi",
       "status": "success",
       "accepted": 0,
-      "rejected": 0
+      "rejected": 1
     },
     {
       "source_id": "qnity",
@@ -230,7 +230,7 @@
       "source_id": "alphabet",
       "status": "success",
       "accepted": 0,
-      "rejected": 2
+      "rejected": 0
     },
     {
       "source_id": "amazon",
@@ -248,7 +248,7 @@
       "source_id": "apple",
       "status": "success",
       "accepted": 0,
-      "rejected": 2
+      "rejected": 0
     },
     {
       "source_id": "oracle",
@@ -302,13 +302,13 @@
       "source_id": "bloom-energy",
       "status": "success",
       "accepted": 0,
-      "rejected": 4
+      "rejected": 0
     },
     {
       "source_id": "fermi",
       "status": "success",
       "accepted": 0,
-      "rejected": 1
+      "rejected": 0
     },
     {
       "source_id": "cleanspark",
@@ -344,7 +344,7 @@
       "source_id": "coreweave",
       "status": "success",
       "accepted": 0,
-      "rejected": 0
+      "rejected": 4
     }
   ],
   "unsupported_or_disabled_sources": [
