@@ -1,6 +1,6 @@
 {
   "schema_version": "earnings-ledger-audit.v1",
-  "run_at": "2026-12-19T12:20:51.850778Z",
+  "run_at": "2026-12-19T21:25:41.445061Z",
   "accepted_events_total": 45,
   "rejected_events_total": 1015,
   "source_status": [
@@ -50,7 +50,7 @@
       "source_id": "kla",
       "status": "success",
       "accepted": 0,
-      "rejected": 2
+      "rejected": 0
     },
     {
       "source_id": "micron",
@@ -80,7 +80,7 @@
       "source_id": "synopsys",
       "status": "success",
       "accepted": 0,
-      "rejected": 4
+      "rejected": 1
     },
     {
       "source_id": "cadence",
@@ -116,7 +116,7 @@
       "source_id": "credo",
       "status": "success",
       "accepted": 0,
-      "rejected": 1
+      "rejected": 0
     },
     {
       "source_id": "entegris",
@@ -128,7 +128,7 @@
       "source_id": "globalfoundries",
       "status": "success",
       "accepted": 0,
-      "rejected": 1
+      "rejected": 0
     },
     {
       "source_id": "intel",
@@ -140,7 +140,7 @@
       "source_id": "lattice",
       "status": "success",
       "accepted": 0,
-      "rejected": 3
+      "rejected": 1
     },
     {
       "source_id": "microchip",
@@ -158,7 +158,7 @@
       "source_id": "marvell",
       "status": "success",
       "accepted": 0,
-      "rejected": 1
+      "rejected": 0
     },
     {
       "source_id": "macom",
@@ -206,7 +206,7 @@
       "source_id": "teradyne",
       "status": "success",
       "accepted": 0,
-      "rejected": 4
+      "rejected": 2
     },
     {
       "source_id": "tower-semiconductor",
@@ -218,7 +218,7 @@
       "source_id": "texas-instruments",
       "status": "success",
       "accepted": 0,
-      "rejected": 2
+      "rejected": 0
     },
     {
       "source_id": "microsoft",
