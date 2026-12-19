@@ -1806,7 +1806,7 @@
       "as_of": "2024-12-19",
       "source_tier": "primary_regulatory",
       "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000723125.json",
-      "source_sha256": "56d14301d93e62b0bef324765be8c70ac7519413b0ba005836886532ceb2aa5f",
+      "source_sha256": "3fa636e9b2d1c3bc9f8df30000a7423cd418b7b4d55e0dd3e6d563fda8869680",
       "formula": "Q1 year-to-date",
       "source_facts": [
         {
@@ -1839,7 +1839,7 @@
       "as_of": "2025-03-21",
       "source_tier": "primary_regulatory",
       "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000723125.json",
-      "source_sha256": "56d14301d93e62b0bef324765be8c70ac7519413b0ba005836886532ceb2aa5f",
+      "source_sha256": "3fa636e9b2d1c3bc9f8df30000a7423cd418b7b4d55e0dd3e6d563fda8869680",
       "formula": "Q2 year-to-date - Q1 year-to-date",
       "source_facts": [
         {
@@ -1882,7 +1882,7 @@
       "as_of": "2025-06-26",
       "source_tier": "primary_regulatory",
       "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000723125.json",
-      "source_sha256": "56d14301d93e62b0bef324765be8c70ac7519413b0ba005836886532ceb2aa5f",
+      "source_sha256": "3fa636e9b2d1c3bc9f8df30000a7423cd418b7b4d55e0dd3e6d563fda8869680",
       "formula": "Q3 year-to-date - Q2 year-to-date",
       "source_facts": [
         {
@@ -1925,7 +1925,7 @@
       "as_of": "2025-10-03",
       "source_tier": "primary_regulatory",
       "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000723125.json",
-      "source_sha256": "56d14301d93e62b0bef324765be8c70ac7519413b0ba005836886532ceb2aa5f",
+      "source_sha256": "3fa636e9b2d1c3bc9f8df30000a7423cd418b7b4d55e0dd3e6d563fda8869680",
       "formula": "FY - Q3 year-to-date",
       "source_facts": [
         {
@@ -1968,7 +1968,7 @@
       "as_of": "2025-12-18",
       "source_tier": "primary_regulatory",
       "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000723125.json",
-      "source_sha256": "56d14301d93e62b0bef324765be8c70ac7519413b0ba005836886532ceb2aa5f",
+      "source_sha256": "3fa636e9b2d1c3bc9f8df30000a7423cd418b7b4d55e0dd3e6d563fda8869680",
       "formula": "Q1 year-to-date",
       "source_facts": [
         {
@@ -2001,7 +2001,7 @@
       "as_of": "2026-03-19",
       "source_tier": "primary_regulatory",
       "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000723125.json",
-      "source_sha256": "56d14301d93e62b0bef324765be8c70ac7519413b0ba005836886532ceb2aa5f",
+      "source_sha256": "3fa636e9b2d1c3bc9f8df30000a7423cd418b7b4d55e0dd3e6d563fda8869680",
       "formula": "Q2 year-to-date - Q1 year-to-date",
       "source_facts": [
         {
@@ -2044,7 +2044,7 @@
       "as_of": "2026-06-25",
       "source_tier": "primary_regulatory",
       "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000723125.json",
-      "source_sha256": "56d14301d93e62b0bef324765be8c70ac7519413b0ba005836886532ceb2aa5f",
+      "source_sha256": "3fa636e9b2d1c3bc9f8df30000a7423cd418b7b4d55e0dd3e6d563fda8869680",
       "formula": "Q3 year-to-date - Q2 year-to-date",
       "source_facts": [
         {
@@ -2087,7 +2087,7 @@
       "as_of": "2026-10-09",
       "source_tier": "primary_regulatory",
       "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000723125.json",
-      "source_sha256": "56d14301d93e62b0bef324765be8c70ac7519413b0ba005836886532ceb2aa5f",
+      "source_sha256": "3fa636e9b2d1c3bc9f8df30000a7423cd418b7b4d55e0dd3e6d563fda8869680",
       "formula": "FY - Q3 year-to-date",
       "source_facts": [
         {
@@ -3092,7 +3092,7 @@
     "META": "f8e539cea9d363752df2f9bb33078c19ae897ff7f34d49fe4d9a732d032b94f7",
     "NVDA": "7988499a02062e73c52c5e49154dcd9c69f82a1d0809af3b5432f087e701de66",
     "AVGO": "41cb318ed73daae2eff67e236942c4eaeb39eb8971baa6a3416e8da627967011",
-    "MU": "56d14301d93e62b0bef324765be8c70ac7519413b0ba005836886532ceb2aa5f",
+    "MU": "3fa636e9b2d1c3bc9f8df30000a7423cd418b7b4d55e0dd3e6d563fda8869680",
     "AMD": "dcde3491321ccee802ee64ede0c7253ea4f7e4708709122b685ba2a1d7488be8",
     "INTC": "9c568557a91cfbc234c999183d6434f8bbf7b8ebf2f29577f28d761a9becb59d",
     "ORCL": "715c9a7a161d9f14ee25ac532fc037304b9aa56eb9eb51ec609aa89b6e6fc785"
