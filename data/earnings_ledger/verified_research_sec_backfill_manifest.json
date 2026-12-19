@@ -1,6 +1,6 @@
 {
   "schema_version": "verified-research-sec-backfill.v1",
-  "run_at": "2026-12-18T22:07:50Z",
+  "run_at": "2026-12-19T05:23:29Z",
   "identity_source": "https://data.sec.gov/submissions/CIK{cik:010d}.json",
   "collection_policy": "Historical 10-K/10-Q/20-F/40-F/6-K SEC Company Facts rows are retained with filing date and accession across US GAAP (us-gaap) and IFRS (ifrs-full) in declared reporting currency (USD/EUR/TWD); non-XBRL or 404 foreign issuers (e.g., SKHY ffd-only, KXHCF 404) are explicitly classified out_of_scope.",
   "target_issuer_count": 38,
@@ -2207,7 +2207,7 @@
       "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001097864.json",
       "source_payload_sha256": "034ea39734b6dc0a8ec0d32e5356e54cb827a07e5c6fde67aca515c39a0b6881",
       "identity_source_url": "https://data.sec.gov/submissions/CIK0001097864.json",
-      "identity_payload_sha256": "95ee8bcea9bc5d656291bbbfe25c7767c4d9168ea84cbc644cb9130160a10da3",
+      "identity_payload_sha256": "723bf34a82846d8926607a7d5815720ef6aa677158ff99596745c32eb9c89353",
       "identity_verified": true
     },
     {
@@ -2235,7 +2235,7 @@
       "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000855658.json",
       "source_payload_sha256": "5ba6bd41fa6a23a39590ac39df2c7ec575ac6452aa14df3ae47efa487e2c6bfc",
       "identity_source_url": "https://data.sec.gov/submissions/CIK0000855658.json",
-      "identity_payload_sha256": "763a557eecd6de3c01bba13f3ba242f1fae6796e615689bd5b6bee059008b436",
+      "identity_payload_sha256": "7dfb10ad1da589f4a3969c4551c146f8e5965a7f25ad0cd9907094db834c4245",
       "identity_verified": true
     },
     {
