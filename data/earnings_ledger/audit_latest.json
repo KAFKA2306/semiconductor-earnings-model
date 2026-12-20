@@ -1,6 +1,6 @@
 {
   "schema_version": "earnings-ledger-audit.v1",
-  "run_at": "2026-12-19T21:25:41.445061Z",
+  "run_at": "2026-12-20T03:58:05.912561Z",
   "accepted_events_total": 45,
   "rejected_events_total": 1015,
   "source_status": [
@@ -80,7 +80,7 @@
       "source_id": "synopsys",
       "status": "success",
       "accepted": 0,
-      "rejected": 1
+      "rejected": 0
     },
     {
       "source_id": "cadence",
@@ -140,7 +140,7 @@
       "source_id": "lattice",
       "status": "success",
       "accepted": 0,
-      "rejected": 1
+      "rejected": 0
     },
     {
       "source_id": "microchip",
@@ -176,7 +176,7 @@
       "source_id": "onsemi",
       "status": "success",
       "accepted": 0,
-      "rejected": 1
+      "rejected": 0
     },
     {
       "source_id": "qnity",
@@ -188,7 +188,7 @@
       "source_id": "qualcomm",
       "status": "success",
       "accepted": 0,
-      "rejected": 1
+      "rejected": 0
     },
     {
       "source_id": "sitime",
@@ -206,7 +206,7 @@
       "source_id": "teradyne",
       "status": "success",
       "accepted": 0,
-      "rejected": 2
+      "rejected": 0
     },
     {
       "source_id": "tower-semiconductor",
@@ -344,7 +344,7 @@
       "source_id": "coreweave",
       "status": "success",
       "accepted": 0,
-      "rejected": 4
+      "rejected": 0
     }
   ],
   "unsupported_or_disabled_sources": [
