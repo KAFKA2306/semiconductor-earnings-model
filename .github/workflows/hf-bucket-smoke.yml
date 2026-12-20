@@ -2289,7 +2289,7 @@ jobs:
         public_response="$(mktemp)"
         trap 'rm -f "$public_response"' EXIT
         public_get() {
-          curl -fsS --retry 2 --retry-max-time 12 --output "$1" --write-out '%{http_code}' "${@:2}"
+          curl -fsS --retry 2 --retry-all-errors --retry-max-time 12 --output "$1" --write-out '%{http_code}' "${@:2}"
         }
         read_public() {
           local status
@@ -2405,7 +2405,7 @@ jobs:
         jq -e '.audit.counts.nand_actual_observations >= 8' <<< "$financial_json" >/dev/null
         jq -e '.audit.counts.nand_derived_observations >= 2' <<< "$financial_json" >/dev/null
         jq -e '(.views.nand_kpi_comparisons | length) >= 4' <<< "$financial_json" >/dev/null
-        jq -e 'all(.observations[]; (.source_url | startswith("https://")) and (.value_type | IN("actual","company_guidance","analyst_consensus","internal_estimate","scenario","market_observation")))' <<< "$financial_json" >/dev/null
+        jq -e 'all(.observations[]; (.source_url | startswith("https://")) and (.value_type | IN("actual","reported_accounting_estimate","company_guidance","analyst_consensus","internal_estimate","scenario","market_observation")))' <<< "$financial_json" >/dev/null
         jq -e '[.observations[].id] | length == (unique | length)' <<< "$financial_json" >/dev/null
 
         echo "Published daily AI infrastructure verified: $base/"
