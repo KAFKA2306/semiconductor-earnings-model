@@ -98,3 +98,85 @@ def test_db_keeps_registered_issuer_without_history_and_preserves_existing_metad
         "id": "nvidia", "name": "Existing research record", "type": "issuer"
     }
     assert len(entities) == len(result["entities"])
+
+
+def test_companyfacts_consolidated_asset_and_contract_facts_keep_scope_and_period(tmp_path, monkeypatch) -> None:
+    accession = "0000000001-26-000001"
+    quarter = {"start": "2026-07-01", "end": "2026-09-30", "filed": "2026-10-30",
+               "form": "10-Q", "accn": accession, "fy": 2026, "fp": "Q3", "val": 7}
+    instant = {key: value for key, value in quarter.items() if key != "start"}
+    instant["val"] = 31
+    path = tmp_path / "companyfacts.json"
+    path.write_text(json.dumps({"cik": 1, "facts": {"us-gaap": {
+        "DepreciationDepletionAndAmortization": {"units": {"USD": [quarter]}},
+        "RevenueRemainingPerformanceObligation": {"units": {"USD": [instant]}},
+    }}}), encoding="utf-8")
+    monkeypatch.setattr(api, "companyfacts_file", lambda *args, **kwargs: (path, "2026-11-01T00:00:00Z"))
+    monkeypatch.setattr(api, "sec_submissions", lambda *args, **kwargs: {
+        "form": ["10-Q"], "filingDate": ["2026-10-30"], "reportDate": ["2026-09-30"],
+        "accessionNumber": [accession], "primaryDocument": ["filing.htm"],
+    })
+    companies, _ = api.build_primary_companies([{
+        "id": "sample", "class": "public", "cik": 1,
+        "fact_tags": {"operating_cash_flow": "unused", "capital_expenditures": "unused"},
+    }], "fixture", tmp_path)
+    facts = {fact["kind"]: fact for fact in companies[0]["facts"]}
+    assert set(facts) == {"depreciation_amortization", "remaining_performance_obligations"}
+    assert facts["depreciation_amortization"]["period_start"] == "2026-07-01"
+    assert facts["remaining_performance_obligations"]["period_start"] is None
+    assert all(fact["source_payload_sha256"] == hashlib.sha256(path.read_bytes()).hexdigest() for fact in facts.values())
+    result = run_financial_models({"primary_entity": companies,
+        "audit_context": [{"generated_date": "2026-11-01"}]})
+    observations = {row["concept_id"]: row for row in result["observations"]}
+    assert observations["depreciation_amortization"]["scope"] == "consolidated"
+    assert observations["remaining_performance_obligations"]["scope"] == "consolidated"
+    assert observations["remaining_performance_obligations"]["period_type"] == "instant"
+
+
+def test_primary_filing_updates_tsm_without_labelling_twd_as_usd(tmp_path) -> None:
+    empty = {"companies": [], "content_hash": "fixture"}
+    resilience = tmp_path / "resilience.json"
+    profit = tmp_path / "profit.json"
+    for path in (resilience, profit):
+        path.write_text(json.dumps(empty), encoding="utf-8")
+    result = api.build_comparison(resilience, profit, api.BENCHMARK_PATH)
+    company = next(row for row in result["companies"] if row["id"] == "US:TSM")
+    year = company["annual_history"][0]
+    assert company["latest_annual_period"] == "2025-12-31"
+    assert year["revenue"]["reported_value"] == 3809054300000
+    assert year["cash"]["reported_value"] == 2767856400000
+    assert year["liabilities"]["reported_value"] == 2536623300000
+    assert year["total_debt"]["reported_value"] == 1032987700000
+    assert year["total_debt"]["unit"] == "TWD"
+    assert year["total_debt"]["derivation"] == 'current_borrowings_plus_noncurrent_bonds_plus_noncurrent_borrowings'
+    assert company["metrics"]["total_debt_usd"] is None
+    assert year["cash"]["source_payload_sha256"] == "31f25718d864a2327225c8125ab17eb22a1aaef521f94e219551a14ca6c632cf"
+    micron = [row for row in result["issue_336"]["product_demand_inputs"]
+              if row["entity_id"] == "US:MU" and row["period_end"] == "2026-12-03"]
+    assert len([row for row in micron if row["metric_id"] == "operating_income" and row["metric_value"] is not None]) == 4
+    assert len([row for row in micron if row["metric_id"] == "post_investment_cash"
+                and row["metric_value"] is None and row["null_reason"]]) == 4
+
+
+def test_total_debt_accepts_combined_tag_but_not_long_term_alone(tmp_path, monkeypatch) -> None:
+    accession = "0000000001-26-000001"
+    annual = {"start": "2025-01-01", "end": "2025-12-31", "filed": "2026-02-01",
+              "form": "10-K", "accn": accession, "fy": 2025, "fp": "FY", "val": 100}
+    instant = {key: value for key, value in annual.items() if key != "start"}
+    paths = {}
+    for cik, debt_tag in [(1, "DebtLongtermAndShorttermCombinedAmount"), (2, "LongTermDebt")]:
+        facts = {tag: {"units": {"USD": [value]}} for tag, value in [
+            ("Revenues", annual), ("NetCashProvidedByUsedInOperatingActivities", annual),
+            ("PaymentsToAcquirePropertyPlantAndEquipment", annual),
+            ("CashAndCashEquivalentsAtCarryingValue", instant), (debt_tag, instant),
+        ]}
+        paths[cik] = tmp_path / f"CIK{cik}.json"
+        paths[cik].write_text(json.dumps({"facts": {"us-gaap": facts}}), encoding="utf-8")
+    monkeypatch.setattr(api, "companyfacts_file", lambda cik, *args, **kwargs: (paths[int(cik)], "2026-02-02T00:00:00Z"))
+    companies, _ = api.build_annual_companies([
+        {"id": "combined", "cik": "1", "revenue_tag": "Revenues"},
+        {"id": "long-term-only", "cik": "2", "revenue_tag": "Revenues"},
+    ], "fixture")
+    assert companies[0]["years"][0]["total_debt"]["reported_value"] == 100
+    assert companies[0]["years"][0]["debt_total_reported"]["fact_tag"] == "DebtLongtermAndShorttermCombinedAmount"
+    assert companies[1]["years"][0]["total_debt"] is None

@@ -174,6 +174,7 @@ with supplied as (
         'source_url', record->'source_url',
         'source_api_url', record->'source_api_url',
         'source_payload_sha256', record->'source_payload_sha256',
+        'source_locator', record->'source_locator',
         'document_form', record->'form', 'accession', record->'accession',
         'source_tag', case when is_primary then record->'fact_tag' else record->'xbrl_tag' end,
         'taxonomy', record->'taxonomy'

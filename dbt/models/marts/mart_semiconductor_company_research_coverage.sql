@@ -98,11 +98,16 @@ with registry as (
         case when sec.latest_annual_revenue is not null then sec_tax.accounting_standard
              when ir.revenue is not null then ir.accounting_standard end as accounting_standard
     from scope
-    left join sec_revenue sec using (entity_id)
-    left join sec_revenue_taxonomy sec_tax using (entity_id)
     left join ir_annual ir using (entity_id)
+    left join sec_revenue sec on sec.entity_id = scope.entity_id
+        and (ir.period_end is null or ir.revenue is null or sec.latest_annual_period_end >= ir.period_end)
+    left join sec_revenue_taxonomy sec_tax on sec_tax.entity_id = scope.entity_id
 ), latest_financials as (
-    select * from {{ ref('mart_verified_sec_financial_actuals') }}
+    select sec.* from {{ ref('mart_verified_sec_financial_actuals') }} sec
+    left join ir_annual ir using (entity_id)
+    where ir.period_end is null or sec.period_end >= ir.period_end
+        or case sec.metric when 'operating_income' then ir.operating_income
+            when 'capital_expenditures' then ir.capex when 'free_cash_flow' then ir.fcf end is null
 ), annual_non_disclosure as (
     select entity_id, concept, "end"::date as period_end, source_date::date as filed_date,
         source_id, source_url, source_sha256, update_url as filing_url

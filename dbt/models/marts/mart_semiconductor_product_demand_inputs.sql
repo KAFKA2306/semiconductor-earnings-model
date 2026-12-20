@@ -61,7 +61,9 @@ with registry as (
             then fact.record->>'unit' end as currency,
         try_cast(fact.record->>'period_end' as date) as period_end,
         try_cast(fact.record->>'as_of' as date) as as_of_date,
-        fact.record->>'source_url' as source_url
+        fact.record->>'source_url' as source_url,
+        null::date as period_start, null::varchar as source_form, null::varchar as source_sha256,
+        null::varchar as source_locator, null::varchar as record_id, null::varchar as source_tag
     from source_micron_segment_facts fact
     join source_issuers issuer on issuer.source_entity_id = fact.record->>'entity_id'
     where fact.record->>'value_type' = 'actual'
@@ -82,7 +84,11 @@ with registry as (
         fact.record->>'currency' as currency,
         try_cast(fact.record->>'period_end' as date) as period_end,
         try_cast(fact.record->>'as_of' as date) as as_of_date,
-        fact.record->>'source_url' as source_url
+        fact.record->>'source_url' as source_url,
+        try_cast(fact.record->>'period_start' as date) as period_start,
+        fact.record->>'source_form' as source_form, fact.record->>'source_sha256' as source_sha256,
+        fact.record->>'source_locator' as source_locator, fact.record->>'record_id' as record_id,
+        fact.record->>'source_tag' as source_tag
     from source_primary_segment_facts fact
     where nullif(trim(fact.record->>'entity_id'), '') is not null
       and nullif(trim(fact.record->>'segment'), '') is not null
@@ -109,7 +115,9 @@ with registry as (
         fact.currency as currency,
         fact."end" as period_end,
         fact.source_date as as_of_date,
-        fact.source_url
+        fact.source_url,
+        null::date as period_start, null::varchar as source_form, null::varchar as source_sha256,
+        null::varchar as source_locator, null::varchar as record_id, null::varchar as source_tag
     from {{ ref('stg_earnings_ledger__statement_facts') }} fact
     left join source_issuers issuer on issuer.source_entity_id = fact.company_id
     where fact.statement = 'market_revenue'
@@ -185,15 +193,39 @@ with registry as (
         fact.metric_value,
         fact.unit,
         fact.currency,
-        null::date as period_start,
+        fact.period_start,
         fact.period_end,
         fact.as_of_date,
-        fact.source_url,
+        fact.source_url, fact.source_form, fact.source_sha256, fact.source_locator, fact.record_id, fact.source_tag,
+        'segment'::varchar as scope, 'actual'::varchar as value_type,
         'ai_non_ai_attribution_not_supported_by_disclosed_segment'::varchar as demand_classification_status,
         'covered'::varchar as disclosure_status
     from scope
     join entities entity on entity.record->>'id' = scope.entity_id
     join latest_segment_facts fact on fact.entity_id = scope.entity_id
+), disclosed_segment_absences as (
+    select scope.universe_id, scope.scope_ordinal, scope.entity_id, scope.value_chain_stage,
+        scope.classification_basis, coalesce(entity.record->>'company_name', entity.record->>'name') as company_name,
+        'not_disclosed'::varchar as demand_type, fact.record->>'segment' as product_or_segment,
+        fact.record->>'metric_id' as metric_id, 'reported_currency'::varchar as expected_unit_type,
+        null::decimal(38, 8) as metric_value, fact.record->>'unit' as unit,
+        fact.record->>'currency' as currency, try_cast(fact.record->>'period_start' as date) as period_start,
+        try_cast(fact.record->>'period_end' as date) as period_end,
+        try_cast(fact.record->>'as_of' as date) as as_of_date,
+        fact.record->>'source_url' as source_url, fact.record->>'source_form' as source_form,
+        fact.record->>'source_sha256' as source_sha256, fact.record->>'source_locator' as source_locator,
+        fact.record->>'record_id' as record_id, fact.record->>'null_reason' as null_reason,
+        'segment'::varchar as scope, null::varchar as value_type,
+        'ai_non_ai_attribution_not_supported_by_disclosed_segment'::varchar as demand_classification_status,
+        fact.record->>'disclosure_status' as disclosure_status
+    from scope join entities entity on entity.record->>'id' = scope.entity_id
+    join source_primary_segment_facts fact on fact.record->>'entity_id' = scope.entity_id
+    where json_type(fact.record, '$.value') = 'NULL'
+      and fact.record->>'disclosure_status' in ('not_disclosed', 'not_calculable')
+      and nullif(fact.record->>'null_reason', '') is not null
+      and nullif(fact.record->>'segment', '') is not null
+      and fact.record->>'source_url' like 'https://www.sec.gov/%'
+      and regexp_full_match(fact.record->>'source_sha256', '[a-f0-9]{64}')
 ), company_wide_rows as (
     select
         scope.universe_id,
@@ -222,5 +254,7 @@ with registry as (
 select * from research_rows
 union all by name
 select * from disclosed_segment_rows
+union all by name
+select * from disclosed_segment_absences
 union all by name
 select * from company_wide_rows

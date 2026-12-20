@@ -99,7 +99,7 @@ def build_primary_companies(
                 path, retrieved_at = companyfacts_file(cik, user_agent, work)
                 sources.add(str(path))
                 row.update(source_api_url=SEC_COMPANYFACTS.format(cik=int(cik)),
-                           retrieved_at=retrieved_at, path=str(path))
+                           retrieved_at=retrieved_at, path=str(path), source_sha256=sha256_path(path))
         companies.append(row)
     context.write_text(json.dumps(companies, ensure_ascii=False), encoding="utf-8")
     run_dbt(work, "run", "--select", "int_primary_sec_quarterly_facts", "--vars", json.dumps({

@@ -39,9 +39,13 @@ with expected as (
     from {{ ref('mart_capex_company_coverage') }} capex
     join expected using (entity_id)
 ), expected_financial as (
-    select entity_id, metric, value, period_end, filed_date, source_url
-    from {{ ref('mart_verified_sec_financial_actuals') }}
-    where metric in ('operating_income', 'capital_expenditures', 'free_cash_flow')
+    select sec.entity_id, sec.metric, sec.value, sec.period_end, sec.filed_date, sec.source_url
+    from {{ ref('mart_verified_sec_financial_actuals') }} sec
+    left join expected_ir_annual ir using (entity_id)
+    where sec.metric in ('operating_income', 'capital_expenditures', 'free_cash_flow')
+      and (ir.period_end is null or sec.period_end >= ir.period_end
+        or case sec.metric when 'operating_income' then ir.operating_income
+            when 'capital_expenditures' then ir.capital_expenditures when 'free_cash_flow' then ir.free_cash_flow end is null)
     union all
     select ir.entity_id, m.metric,
         case m.metric
@@ -56,7 +60,7 @@ with expected as (
     cross join (values ('operating_income'), ('capital_expenditures'), ('free_cash_flow')) m(metric)
     where not exists (
         select 1 from {{ ref('mart_verified_sec_financial_actuals') }} sec
-        where sec.entity_id = ir.entity_id and sec.metric = m.metric
+        where sec.entity_id = ir.entity_id and sec.metric = m.metric and sec.period_end >= ir.period_end
     )
       and case m.metric
           when 'operating_income' then ir.operating_income
@@ -111,7 +115,9 @@ with expected as (
         left join {{ ref('mart_company_revenue_latest') }} revenue using (entity_id)
         left join expected_ir_annual ir using (entity_id)
         where coverage.annual_revenue_status = 'covered'
-          and coverage.as_of_date is distinct from coalesce(revenue.latest_annual_filed_date, ir.as_of_date)
+          and coverage.as_of_date is distinct from case
+              when ir.revenue is not null and ir.period_end > revenue.latest_annual_period_end then ir.as_of_date
+              else coalesce(revenue.latest_annual_filed_date, ir.as_of_date) end
     )
     union all
     select 'pending_or_not_disclosed_revenue_must_remain_null'

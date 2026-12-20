@@ -59,7 +59,11 @@ with input as (
         (5, 'retained_earnings', false, ['RetainedEarningsAccumulatedDeficit'], ['RetainedEarnings']),
         (6, 'debt_current', false, ['DebtCurrent', 'LongTermDebtCurrent', 'CurrentPortionOfLongTermDebt'], ['CurrentPortionOfLongtermBorrowings']),
         (7, 'debt_noncurrent', false, ['LongTermDebtNoncurrent', 'LongTermDebtAndFinanceLeaseObligationsNoncurrent'], ['LongtermBorrowings']),
-        (8, 'debt_total_fallback', false, ['DebtAndFinanceLeaseObligations', 'DebtAndCapitalLeaseObligations'], []::varchar[])
+        (8, 'debt_total_fallback', false, ['DebtAndFinanceLeaseObligations', 'DebtAndCapitalLeaseObligations', 'DebtLongtermAndShorttermCombinedAmount'], []::varchar[]),
+        (9, 'depreciation_amortization', true, ['DepreciationDepletionAndAmortization'], []::varchar[]),
+        (10, 'depreciation', true, ['Depreciation'], []::varchar[]),
+        (11, 'asset_impairment_charges', true, ['AssetImpairmentCharges'], []::varchar[]),
+        (12, 'remaining_performance_obligations', false, ['RevenueRemainingPerformanceObligation'], []::varchar[])
 ), source_facts as (
     {{ sec_companyfacts_documents(sec_paths) }}
 ), requests as (
@@ -116,7 +120,10 @@ with input as (
     select entity_id, period_start, period_end,
         any_value(record) filter (where metric = 'revenue') as revenue,
         any_value(record) filter (where metric = 'operating_cash_flow') as operating_cash_flow,
-        any_value(record) filter (where metric = 'capital_expenditures') as capital_expenditures
+        any_value(record) filter (where metric = 'capital_expenditures') as capital_expenditures,
+        any_value(record) filter (where metric = 'depreciation_amortization') as depreciation_amortization,
+        any_value(record) filter (where metric = 'depreciation') as depreciation,
+        any_value(record) filter (where metric = 'asset_impairment_charges') as asset_impairment_charges
     from picked where annual group by entity_id, period_start, period_end
 ), instant as (
     select entity_id, period_end,
@@ -125,10 +132,12 @@ with input as (
         any_value(record) filter (where metric = 'retained_earnings') as retained_earnings,
         any_value(record) filter (where metric = 'debt_current') as debt_current,
         any_value(record) filter (where metric = 'debt_noncurrent') as debt_noncurrent,
-        any_value(record) filter (where metric = 'debt_total_fallback') as debt_total_reported
+        any_value(record) filter (where metric = 'debt_total_fallback') as debt_total_reported,
+        any_value(record) filter (where metric = 'remaining_performance_obligations') as remaining_performance_obligations
     from picked where not annual group by entity_id, period_end
 ), paired as (
     select a.*, cash, short_term_investments, retained_earnings, debt_current, debt_noncurrent, debt_total_reported,
+        remaining_performance_obligations,
         (row_number() over (partition by entity_id order by period_end desc, period_start desc) - 1)::integer as year_ordinal
     from annual a join instant using (entity_id, period_end)
     where revenue is not null and operating_cash_flow is not null and capital_expenditures is not null and cash is not null
@@ -213,7 +222,9 @@ union all
 select 'public_year', p.entity_id, p.year_ordinal, null, json_object(
     'period_start', p.period_start, 'period_end', p.period_end, 'fiscal_year', p.revenue->'fy',
     {% for metric in ['revenue','operating_cash_flow','capital_expenditures','cash','short_term_investments',
-                      'retained_earnings','debt_current','debt_noncurrent','debt_total_reported'] %}
+                      'retained_earnings','debt_current','debt_noncurrent','debt_total_reported',
+                      'depreciation_amortization','depreciation','asset_impairment_charges',
+                      'remaining_performance_obligations'] %}
     '{{ metric }}', case when p.{{ metric }} is not null then json_object(
         'entity_id', p.entity_id, 'kind', '{{ 'debt_total' if metric == 'debt_total_reported' else metric }}',
         'fact_tag', p.{{ metric }}->'tag', 'unit', p.{{ metric }}->'unit',

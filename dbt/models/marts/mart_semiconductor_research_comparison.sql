@@ -147,7 +147,8 @@ with source as materialized (
       and cov.entity_id not in (select id from resilience_entities)
       and cov.entity_id not in (select 'US:' || upper(ticker) from resilience_entities where ticker is not null)
 ), sec_rev_annual as (
-    select entity_id, period_end, period_start, value, unit, concept, document_type, accession_number, source_url
+    select entity_id, period_end, period_start, value, unit, concept, document_type, accession_number, source_url,
+        filed_date, source_payload_sha256, taxonomy
     from {{ ref('mart_verified_revenue_actuals') }}
     where entity_id in (select entity_id from additional_scope)
       and document_type in ('10-K', '20-F', '40-F')
@@ -195,27 +196,30 @@ with source as materialized (
         ('tokyo-electron', 'JP:8035'),
         ('advantest', 'JP:6857'),
         ('disco', 'JP:6146'),
-        ('kioxia-holdings', 'JP:285A')
+        ('kioxia-holdings', 'JP:285A'),
+        ('tsmc', 'US:TSM')
     ) m(company_id, entity_id)
 ), jp_ir_raw as (
     select m.entity_id,
         f."end" as period_end,
         f.start as period_start,
-        f.concept,
+        f.concept, f.source_tag, f.source_locator,
         f.currency as unit,
         f.source_form as form,
         f.source_id as accession,
         f.source_url,
         f.source_sha256,
-        cast(f.value as double) * f.unit_scale as scaled_value,
+        (f.value * f.unit_scale)::decimal(38, 4) as scaled_value,
         f.source_date
     from {{ ref('stg_earnings_ledger__statement_facts') }} f
     join jp_ir_entity_map m using (company_id)
     where m.entity_id in (select entity_id from additional_scope)
       and f."end" in (f.current_end, f.prior_year_end)
-      and date_diff('day', f.start::date, f."end"::date) between 330 and 400
-      and f.statement in ('PL', 'CF')
-      and f.concept in ('revenue', 'operating_income', 'operating_cf', 'property_equipment_purchases')
+      and ((f.statement in ('PL', 'CF') and date_diff('day', f.start::date, f."end"::date) between 330 and 400)
+        or (f.statement = 'BS' and f.start is null))
+      and f.concept in ('revenue', 'operating_income', 'operating_cf', 'property_equipment_purchases',
+          'cash_and_cash_equivalents', 'liabilities', 'current_portion_long_term_borrowings',
+          'noncurrent_bonds', 'long_term_borrowings', 'retained_earnings')
       and f.value is not null
       and f.disclosure_status is distinct from 'not_disclosed'
       and nullif(trim(f.source_id), '') is not null and f.source_url like 'https://%'
@@ -227,25 +231,37 @@ with source as materialized (
 ), jp_ir_years as (
     select entity_id, period_end,
         max(case when concept = 'revenue' then json_object(
-            'reported_value', scaled_value, 'unit', unit, 'fact_tag', 'ir:' || concept,
+            'reported_value', scaled_value, 'unit', unit, 'fact_tag', coalesce(source_tag, 'ir:' || concept),
+            'taxonomy', case when starts_with(source_tag, 'ifrs-full:') then 'ifrs-full' end, 'source_locator', source_locator,
             'period_start', period_start, 'period_end', period_end,
             'form', form, 'accession', accession, 'source_url', source_url,
             'filed', source_date, 'source_payload_sha256', source_sha256) end) as revenue,
         max(case when concept = 'operating_income' then json_object(
-            'reported_value', scaled_value, 'unit', unit, 'fact_tag', 'ir:' || concept,
+            'reported_value', scaled_value, 'unit', unit, 'fact_tag', coalesce(source_tag, 'ir:' || concept),
+            'taxonomy', case when starts_with(source_tag, 'ifrs-full:') then 'ifrs-full' end, 'source_locator', source_locator,
             'period_start', period_start, 'period_end', period_end,
             'form', form, 'accession', accession, 'source_url', source_url,
             'filed', source_date, 'source_payload_sha256', source_sha256) end) as operating_income,
         max(case when concept = 'operating_cf' then json_object(
-            'reported_value', scaled_value, 'unit', unit, 'fact_tag', 'ir:' || concept,
+            'reported_value', scaled_value, 'unit', unit, 'fact_tag', coalesce(source_tag, 'ir:' || concept),
+            'taxonomy', case when starts_with(source_tag, 'ifrs-full:') then 'ifrs-full' end, 'source_locator', source_locator,
             'period_start', period_start, 'period_end', period_end,
             'form', form, 'accession', accession, 'source_url', source_url,
             'filed', source_date, 'source_payload_sha256', source_sha256) end) as operating_cash_flow,
         max(case when concept = 'property_equipment_purchases' then json_object(
-            'reported_value', scaled_value, 'unit', unit, 'fact_tag', 'ir:' || concept,
+            'reported_value', scaled_value, 'unit', unit, 'fact_tag', coalesce(source_tag, 'ir:' || concept),
+            'taxonomy', case when starts_with(source_tag, 'ifrs-full:') then 'ifrs-full' end, 'source_locator', source_locator,
             'period_start', period_start, 'period_end', period_end,
             'form', form, 'accession', accession, 'source_url', source_url,
             'filed', source_date, 'source_payload_sha256', source_sha256) end) as capital_expenditures,
+        {% for concept in ['cash_and_cash_equivalents', 'liabilities', 'current_portion_long_term_borrowings',
+                           'noncurrent_bonds', 'long_term_borrowings', 'retained_earnings'] %}
+        max(case when concept = '{{ concept }}' then json_object(
+            'reported_value', scaled_value, 'unit', unit, 'fact_tag', source_tag,
+            'taxonomy', case when starts_with(source_tag, 'ifrs-full:') then 'ifrs-full' end,
+            'period_end', period_end, 'form', form, 'accession', accession, 'source_url', source_url,
+            'filed', source_date, 'source_payload_sha256', source_sha256, 'source_locator', source_locator) end) as {{ concept }},
+        {% endfor %}
         max(case when concept = 'operating_cf' then scaled_value end) as ocf_val,
         max(case when concept = 'property_equipment_purchases' then scaled_value end) as capex_val
     from jp_ir_raw
@@ -258,7 +274,8 @@ with source as materialized (
             'revenue', json_object(
                 'reported_value', rev.value, 'unit', rev.unit, 'fact_tag', rev.concept,
                 'period_start', rev.period_start, 'period_end', rev.period_end,
-                'form', rev.document_type, 'accession', rev.accession_number, 'source_url', rev.source_url),
+                'form', rev.document_type, 'accession', rev.accession_number, 'source_url', rev.source_url,
+                'filed', rev.filed_date, 'source_payload_sha256', rev.source_payload_sha256, 'taxonomy', rev.taxonomy),
             'operating_income', fin.operating_income,
             'operating_cash_flow', fin.operating_cash_flow,
             'capital_expenditures', fin.capital_expenditures,
@@ -274,6 +291,29 @@ with source as materialized (
             'operating_income', jp.operating_income,
             'operating_cash_flow', jp.operating_cash_flow,
             'capital_expenditures', jp.capital_expenditures,
+            'cash', jp.cash_and_cash_equivalents,
+            'liabilities', jp.liabilities,
+            'debt_current', jp.current_portion_long_term_borrowings,
+            'debt_noncurrent_bonds', jp.noncurrent_bonds,
+            'debt_noncurrent_borrowings', jp.long_term_borrowings,
+            'retained_earnings', jp.retained_earnings,
+            'total_debt', case when jp.current_portion_long_term_borrowings is not null
+                and jp.noncurrent_bonds is not null and jp.long_term_borrowings is not null
+                and (jp.current_portion_long_term_borrowings->>'accession') = (jp.noncurrent_bonds->>'accession')
+                and (jp.noncurrent_bonds->>'accession') = (jp.long_term_borrowings->>'accession')
+                and (jp.current_portion_long_term_borrowings->>'source_url') = (jp.noncurrent_bonds->>'source_url')
+                and (jp.noncurrent_bonds->>'source_url') = (jp.long_term_borrowings->>'source_url')
+                and (jp.current_portion_long_term_borrowings->>'source_payload_sha256') = (jp.noncurrent_bonds->>'source_payload_sha256')
+                and (jp.noncurrent_bonds->>'source_payload_sha256') = (jp.long_term_borrowings->>'source_payload_sha256')
+                and (jp.current_portion_long_term_borrowings->>'unit') = (jp.noncurrent_bonds->>'unit')
+                and (jp.noncurrent_bonds->>'unit') = (jp.long_term_borrowings->>'unit') then json_object(
+                'reported_value', (jp.current_portion_long_term_borrowings->>'reported_value')::decimal(38, 4)
+                    + (jp.noncurrent_bonds->>'reported_value')::decimal(38, 4)
+                    + (jp.long_term_borrowings->>'reported_value')::decimal(38, 4),
+                'unit', jp.current_portion_long_term_borrowings->'unit', 'period_end', jp.period_end,
+                'source_kind', 'derived_from_reported_facts',
+                'definition', 'Bonds and bank borrowings; lease liabilities excluded.',
+                'derivation', 'current_borrowings_plus_noncurrent_bonds_plus_noncurrent_borrowings') end,
             'free_cash_flow', case when jp.ocf_val is not null and jp.capex_val is not null
                 and (jp.operating_cash_flow->>'accession') = (jp.capital_expenditures->>'accession')
                 and (jp.operating_cash_flow->>'source_url') = (jp.capital_expenditures->>'source_url')
@@ -292,7 +332,10 @@ with source as materialized (
         list(year_obj order by period_end desc)::json as years,
         count(*)::integer as history_years,
         max(period_end)::varchar as latest_annual_period
-    from additional_annual_years
+    from (select * from additional_annual_years
+        qualify row_number() over (partition by entity_id, period_end
+            order by try_cast(year_obj->'revenue'->>'filed' as date) desc nulls last,
+                (year_obj->>'cash') is not null desc, year_obj->>'revenue' desc) = 1)
     group by entity_id
 ), registered_entities as (
     select ordinal, id, name, ticker, cik, role from resilience_entities
@@ -400,8 +443,10 @@ with source as materialized (
             'revenue_yoy', latest_q_revenue / nullif(prior_q_revenue, 0) - 1,
             'operating_income_yoy', latest_q_operating_income / nullif(prior_q_operating_income, 0) - 1,
             'operating_margin_delta_bps', round_even((operating_margin - prior_operating_margin) * 10000, 0)::bigint,
-            'liquid_reserve_usd', liquid_reserve, 'retained_earnings_usd', retained_earnings,
-            'total_debt_usd', total_debt, 'net_liquidity_usd', net_liquidity,
+            'liquid_reserve_usd', case when annual_currency = 'USD' then liquid_reserve end,
+            'retained_earnings_usd', case when annual_currency = 'USD' then retained_earnings end,
+            'total_debt_usd', case when annual_currency = 'USD' then total_debt end,
+            'net_liquidity_usd', case when annual_currency = 'USD' then net_liquidity end,
             'liquidity_to_revenue', liquid_reserve::double / nullif(annual_revenue, 0),
             'capex_intensity', capex / nullif(annual_revenue, 0),
             'positive_fcf_ratio', positive_years::double / years,
@@ -486,7 +531,10 @@ with source as materialized (
     from annual_records cross join (values
         (0, 'revenue'), (1, 'operating_cash_flow'), (2, 'capital_expenditures'),
         (3, 'cash'), (4, 'short_term_investments'), (5, 'retained_earnings'),
-        (6, 'debt_current'), (7, 'debt_noncurrent'), (8, 'debt_total_reported')
+        (6, 'debt_current'), (7, 'debt_noncurrent'), (8, 'debt_total_reported'),
+        (9, 'depreciation_amortization'), (10, 'depreciation'),
+        (11, 'asset_impairment_charges'), (12, 'remaining_performance_obligations'),
+        (13, 'liabilities'), (14, 'debt_noncurrent_bonds'), (15, 'debt_noncurrent_borrowings')
     ) f(position, concept)
     where (year->>f.concept) is not null
 ), annual_metrics as (
@@ -503,13 +551,16 @@ with source as materialized (
     join (values ('free_cash_flow', 'operating_cash_flow', 0), ('free_cash_flow','capital_expenditures', 1),
         ('liquid_reserve', 'cash', 2), ('liquid_reserve', 'short_term_investments', 3),
         ('total_debt', 'debt_current', 4), ('total_debt', 'debt_noncurrent', 5),
-        ('total_debt', 'debt_total_reported', 6)
+        ('total_debt', 'debt_total_reported', 6),
+        ('total_debt', 'debt_noncurrent_bonds', 7), ('total_debt', 'debt_noncurrent_borrowings', 8)
     ) m(metric, concept, position) on m.metric = am.metric
     join reported_facts rf on rf.entity_id = am.entity_id and rf.period_end = am.period_end
         and rf.concept = m.concept and rf.ordinal // 100 = am.ordinal // 100
     where (am.metric <> 'total_debt'
         or ((am.fact->>'derivation') = 'current_plus_noncurrent' and rf.concept in ('debt_current', 'debt_noncurrent'))
-        or ((am.fact->>'derivation') = 'single_reported_total' and rf.concept = 'debt_total_reported'))
+        or ((am.fact->>'derivation') = 'single_reported_total' and rf.concept = 'debt_total_reported')
+        or ((am.fact->>'derivation') = 'current_borrowings_plus_noncurrent_bonds_plus_noncurrent_borrowings'
+            and rf.concept in ('debt_current', 'debt_noncurrent_bonds', 'debt_noncurrent_borrowings')))
       and (am.metric <> 'liquid_reserve' or rf.concept <> 'short_term_investments'
         or (am.fact->>'derivation') = 'cash + same-filing short-term investments')
 ), metric_records as (
@@ -571,12 +622,13 @@ select 'db_reported_facts', entity_id, ordinal, json_object(
     'period_type', case when (fact->>'period_start') is null then 'instant' else 'duration' end,
     'form', fact->'form', 'accession', fact->'accession', 'source_url', fact->'source_url',
     'source_api_url', fact->'source_api_url', 'source_payload_sha256', fact->'source_payload_sha256',
-    'filed', fact->'filed', 'retrieved_at', fact->'retrieved_at')
+    'filed', fact->'filed', 'retrieved_at', fact->'retrieved_at', 'source_locator', fact->'source_locator')
 from reported_facts
 union all
 select 'db_derived_metrics', entity_id, ordinal, json_object(
     'id', metric_id, 'issuer_id', entity_id, 'metric_id', metric, 'value', fact->'reported_value',
-    'unit', coalesce(fact->>'unit', 'USD'), 'period_end', period_end, 'formula', fact->'derivation')
+    'unit', coalesce(fact->>'unit', 'USD'), 'period_end', period_end, 'formula', fact->'derivation',
+    'definition', fact->'definition')
 from annual_metrics
 union all
 select 'db_derived_metrics', entity_id, ordinal, json_object(

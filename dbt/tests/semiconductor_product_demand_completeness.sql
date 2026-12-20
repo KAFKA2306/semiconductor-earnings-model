@@ -92,7 +92,7 @@ with demand as (
     ) = 1
 ), segment_facts as (
     select * from demand
-    where demand_type = 'not_disclosed' and product_or_segment is not null
+    where demand_type = 'not_disclosed' and product_or_segment is not null and disclosure_status = 'covered'
 ), company_wide_facts as (
     select * from demand
     where demand_type = 'not_disclosed' and product_or_segment is null and disclosure_status = 'covered'
@@ -171,6 +171,7 @@ with demand as (
     where exists (
         select 1 from segment_facts
         where disclosure_status <> 'covered'
+           or scope <> 'segment' or value_type <> 'actual'
            or demand_classification_status <> 'ai_non_ai_attribution_not_supported_by_disclosed_segment'
            or metric_value is null or nullif(unit, '') is null
            or period_end is null or as_of_date is null or source_url is null
@@ -180,6 +181,13 @@ with demand as (
     union all
     select 'ai_and_non_ai_demand_must_not_be_inferred_from_unmatched_segments'
     where exists (select 1 from demand where demand_type in ('ai','non_ai') and product_or_segment is not null)
+    union all
+    select 'micron_segment_capex_and_invested_cash_must_remain_explicitly_unavailable'
+    where (select count(*) from demand where entity_id = 'US:MU' and period_end = '2026-12-03'
+        and metric_id in ('capex', 'post_investment_cash') and metric_value is null
+        and nullif(null_reason, '') is not null and length(source_sha256) = 64
+        and scope = 'segment' and value_type is null
+        and disclosure_status in ('not_disclosed', 'not_calculable')) <> 8
     union all
     select 'company_wide_financial_facts_must_match_coverage_without_product_attribution'
     where (select count(*) from company_wide_facts) <> (select count(*) from expected_company_facts)

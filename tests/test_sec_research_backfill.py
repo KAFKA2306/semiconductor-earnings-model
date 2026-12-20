@@ -9,6 +9,75 @@ from src.io import get
 from src.io.get import _sec_fact_date, extract_research_sec_company_facts
 
 
+def test_archived_inline_filings_support_tsm_and_micron_values():
+    import gzip
+    from decimal import Decimal
+    from html.parser import HTMLParser
+    from pathlib import Path
+
+    class InlineFacts(HTMLParser):
+        def __init__(self, wanted):
+            super().__init__()
+            self.wanted, self.facts, self.contexts = wanted, {}, {}
+            self.fact = self.context = None
+            self.text = []
+
+        def handle_starttag(self, tag, attrs):
+            attrs = dict(attrs)
+            if tag == 'ix:nonfraction' and attrs.get('id') in self.wanted:
+                self.fact = [attrs, []]
+            elif tag == 'xbrli:context' and attrs.get('id'):
+                self.context = [attrs['id'], []]
+
+        def handle_data(self, data):
+            self.text.append(data)
+            if self.fact is not None:
+                self.fact[1].append(data)
+            if self.context is not None:
+                self.context[1].append(data)
+
+        def handle_endtag(self, tag):
+            if tag == 'ix:nonfraction' and self.fact is not None:
+                self.facts[self.fact[0]['id']] = self.fact
+                self.fact = None
+            elif tag == 'xbrli:context' and self.context is not None:
+                self.contexts[self.context[0]] = ''.join(self.context[1])
+                self.context = None
+
+    root = Path(__file__).resolve().parents[1]
+    ledger = [json.loads(line) for line in (root / 'data/earnings_ledger/financial_statements.jsonl').read_text(encoding='utf-8').splitlines()]
+    tsm = next(row for row in ledger if row['source_id'] == '0001628280-26-025362')
+    segment = json.loads((root / 'data/financial_db/primary_segment_disclosures.json').read_text(encoding='utf-8'))
+    micron = [row for row in segment['observations'] if row.get('source_tag') and row.get('entity_id') == 'US:MU']
+    assert len(tsm['facts']) == 10 and len(micron) == 12
+    for accession, records, digest, multiplier in [
+        (tsm['source_id'], tsm['facts'], tsm['source_sha256'], Decimal(1000000)),
+        ('0000723125-26-000044', micron, micron[0]['source_sha256'], Decimal(1)),
+    ]:
+        raw = gzip.decompress((root / 'data/raw/sec' / f'{accession}.html.gz').read_bytes())
+        assert hashlib.sha256(raw).hexdigest() == digest
+        ids = {row['source_locator'].split()[-1] for row in records}
+        parser = InlineFacts(ids)
+        parser.feed(raw.decode('utf-8'))
+        assert set(parser.facts) == ids
+        for row in records:
+            attrs, text = parser.facts[row['source_locator'].split()[-1]]
+            context = parser.contexts[attrs['contextref']]
+            assert attrs['name'] == row['source_tag']
+            assert attrs['unitref'].lower() == ('twd' if accession == tsm['source_id'] else 'usd')
+            assert row.get('period_end', row.get('end')) in context
+            if accession == tsm['source_id']:
+                assert 'Member' not in context
+            else:
+                assert 'mu:' + row['record_id'].split(':')[-2] + 'Member' in context
+                assert row['period_start'] in context
+            value = Decimal(''.join(text).strip().replace(',', '')) * (Decimal(10) ** int(attrs['scale']))
+            assert value == Decimal(str(row['value'])) * multiplier
+        if accession != tsm['source_id']:
+            text = ' '.join(' '.join(parser.text).split())
+            assert 'capital expenditures by segment' in text
+
+
 def _fact(value, accession, *, concept_form="10-K", start="2020-01-01", end="2020-12-31", filed="2021-02-01"):
     return {
         "accn": accession,
