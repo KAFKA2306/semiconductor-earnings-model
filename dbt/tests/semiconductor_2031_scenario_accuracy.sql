@@ -39,6 +39,23 @@ with scenarios as (
        or exists (select 1 from scenarios where valuation_status not in
         ('not_computable_missing_inputs', 'partially_computable', 'computed'))
     union all
+    select 'missing_implied_growth_requires_a_reason_and_nonpositive_eps_is_not_growth'
+    where exists (select 1 from scenarios
+        where (market_implied_eps_growth_cagr is null and market_implied_eps_growth_reason is null)
+           or (market_implied_eps_growth_cagr is not null and market_implied_eps_growth_reason is not null)
+           or (current_eps <= 0 and market_implied_eps_growth_reason <> 'current_eps_nonpositive'))
+    union all
+    select 'pending_scenarios_must_explain_the_missing_inputs'
+    where exists (select 1 from scenarios
+        where scenario_status = 'inputs_pending' and len(scenario_input_reasons) = 0)
+    union all
+    select 'eps_and_price_calculations_require_matching_currencies'
+    where exists (select 1 from scenarios
+        where (market_implied_eps_growth_cagr is not null or expected_return_cagr is not null)
+          and (market_currency is distinct from eps_currency or eps_unit is distinct from eps_currency))
+       or exists (select 1 from scenarios where eps_2031 is not null
+          and (baseline_revenue_currency is distinct from eps_currency or eps_unit is distinct from eps_currency))
+    union all
     select 'pending_scenarios_must_not_publish_values_or_provenance_placeholders'
     where exists (
         select 1 from scenarios

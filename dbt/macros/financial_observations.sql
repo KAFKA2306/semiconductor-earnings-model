@@ -45,6 +45,26 @@ json_object(
         )
 {% endmacro %}
 
+{% macro sec_companyfacts_documents(sec_paths) %}
+    {% if sec_paths %}
+    select filename as path, content::json as doc from read_text([
+        {% for path in sec_paths %}'{{ path | replace("'", "''") }}'{{ ',' if not loop.last }}{% endfor %}
+    ])
+    {% else %}
+    select null::varchar as path, null::json as doc where false
+    {% endif %}
+{% endmacro %}
+
+{% macro sec_companyfacts_taxonomy(doc, taxonomy, path) %}
+    case
+        when {{ taxonomy }} = 'us-gaap' and json_type({{ doc }}, '$.facts."us-gaap"') = 'OBJECT'
+            then json_extract({{ doc }}, '$.facts."us-gaap"')
+        when {{ taxonomy }} = 'ifrs-full' and json_type({{ doc }}, '$.facts."ifrs-full"') = 'OBJECT'
+            then json_extract({{ doc }}, '$.facts."ifrs-full"')
+        else error('Missing or invalid SEC ' || {{ taxonomy }} || ' facts: ' || {{ path }})
+    end
+{% endmacro %}
+
 {% macro sec_companyfacts_us_gaap(sec_paths, allow_missing=false) %}
     {% if sec_paths %}
     select filename as path,

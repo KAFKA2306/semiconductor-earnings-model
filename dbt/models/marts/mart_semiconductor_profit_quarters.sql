@@ -13,29 +13,32 @@
 
 with source_context as (
     {% if input_path %}
-    select * from read_ndjson('{{ input_path | replace("'", "''") }}',
+    select * replace (coalesce(taxonomy, 'us-gaap') as taxonomy)
+    from read_ndjson('{{ input_path | replace("'", "''") }}',
         columns = {company_ordinal: 'BIGINT', entity_id: 'VARCHAR', cik: 'BIGINT',
-            source_api_url: 'VARCHAR', retrieved_at: 'VARCHAR', forms: 'VARCHAR[]', path: 'VARCHAR',
+            source_api_url: 'VARCHAR', retrieved_at: 'VARCHAR', source_sha256: 'VARCHAR',
+            taxonomy: 'VARCHAR', forms: 'VARCHAR[]', path: 'VARCHAR',
             revenue_tag: 'VARCHAR', operating_income_tag: 'VARCHAR', registry_entity: 'JSON'})
     {% else %}
     select null::bigint as company_ordinal, null::varchar as entity_id, null::bigint as cik,
-        null::varchar as source_api_url, null::varchar as retrieved_at, null::varchar[] as forms,
+        null::varchar as source_api_url, null::varchar as retrieved_at, null::varchar as source_sha256,
+        null::varchar as taxonomy, null::varchar[] as forms,
         null::varchar as path, null::varchar as revenue_tag,
         null::varchar as operating_income_tag, null::json as registry_entity where false
     {% endif %}
 ), source_facts as (
-    {{ sec_companyfacts_us_gaap(sec_paths) }}
+    {{ sec_companyfacts_documents(sec_paths) }}
 ), input as (
-    select company_ordinal, entity_id, metric, f.key::bigint as ordinal,
+    select company_ordinal, entity_id, taxonomy, metric, f.key::bigint as ordinal,
         json_merge_patch(f.value, json_object('tag', tag, 'unit', 'USD')) as record
     from source_context join source_facts using (path),
         lateral (values ('revenue', revenue_tag), ('operating_income', operating_income_tag)) m(metric, tag),
-        lateral json_each(json_extract(facts, tag), '$.units.USD') f
+        lateral json_each(json_extract({{ sec_companyfacts_taxonomy('doc', 'taxonomy', 'path') }}, tag), '$.units.USD') f
 ), direct_quarters as (
     select *, (record->>'start')::date as period_start, (record->>'end')::date as period_end,
         date_diff('day', period_start, period_end) as days
     from input
-    where (record->>'form') = '10-Q'
+    where ((record->>'form') = '10-Q' or (taxonomy = 'ifrs-full' and (record->>'form') = '6-K'))
         and nullif(record->>'start', '') is not null and nullif(record->>'end', '') is not null
 ), latest as (
     select *, min(ordinal) over (
@@ -72,8 +75,10 @@ with source_context as (
     from coverage
 ), disclosures as (
     select p.company_ordinal, p.entity_id, period_start, period_end,
-        {{ sec_quarter_fact('p.revenue', 'p.entity_id', 'c', 'SEC EDGAR Companyfacts / 10-Q', 'revenue') }} as revenue,
-        {{ sec_quarter_fact('p.operating_income', 'p.entity_id', 'c', 'SEC EDGAR Companyfacts / 10-Q', 'operating_income') }} as operating_income
+        json_merge_patch({{ sec_quarter_fact('p.revenue', 'p.entity_id', 'c', 'SEC EDGAR Companyfacts / quarterly filing', 'revenue') }},
+            json_object('taxonomy', c.taxonomy, 'source_payload_sha256', c.source_sha256)) as revenue,
+        json_merge_patch({{ sec_quarter_fact('p.operating_income', 'p.entity_id', 'c', 'SEC EDGAR Companyfacts / quarterly filing', 'operating_income') }},
+            json_object('taxonomy', c.taxonomy, 'source_payload_sha256', c.source_sha256)) as operating_income
     from paired p join source_context c using (company_ordinal, entity_id)
 ), output as (
     select company_ordinal, entity_id,
@@ -90,7 +95,7 @@ with source_context as (
             'availability', 'sec_companyfacts', 'quarters', coalesce(quarters, []), 'facts', coalesce(facts, []),
             'quantitative_status', case
             when quarters is not null then 'reported_profit_facts_same_period'
-            when list_contains(forms, '10-Q') then 'public_no_quarterly_profit_facts'
+            when list_contains(forms, '10-Q') or (taxonomy = 'ifrs-full' and list_contains(forms, '6-K')) then 'public_no_quarterly_profit_facts'
             else 'public_no_10q_facts_yet'
         end)) as record
     from source_context left join output using (company_ordinal, entity_id)

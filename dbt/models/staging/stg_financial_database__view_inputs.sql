@@ -164,14 +164,19 @@ with supplied as (
         end,
         'fiscal_year', case when is_primary then record->'fiscal_year' end,
         'fiscal_period', case when is_primary then record->'fiscal_period' end,
-        'as_of', record->'period_end',
-        'observed_at', case when is_primary then record->'retrieved_at' end,
-        'filed_at', case when is_primary then record->'filed' end,
-        'source_tier', 'primary_regulatory', 'source_name', 'SEC EDGAR',
+        'as_of', coalesce(nullif(record->>'filed', ''), record->>'period_end'),
+        'observed_at', record->'retrieved_at',
+        'filed_at', record->'filed',
+        'source_tier', case when record->>'source_url' like 'https://www.sec.gov/%'
+                or record->>'source_url' like 'https://data.sec.gov/%' then 'primary_regulatory' else 'primary_company' end,
+        'source_name', case when record->>'source_url' like 'https://www.sec.gov/%'
+                or record->>'source_url' like 'https://data.sec.gov/%' then 'SEC EDGAR' else 'Company investor relations' end,
         'source_url', record->'source_url',
-        'source_api_url', case when is_primary then record->'source_api_url' end,
+        'source_api_url', record->'source_api_url',
+        'source_payload_sha256', record->'source_payload_sha256',
         'document_form', record->'form', 'accession', record->'accession',
-        'source_tag', case when is_primary then record->'fact_tag' else record->'xbrl_tag' end
+        'source_tag', case when is_primary then record->'fact_tag' else record->'xbrl_tag' end,
+        'taxonomy', record->'taxonomy'
     ) as fields
     from classified where kind <> 'manual_fact'
     union all

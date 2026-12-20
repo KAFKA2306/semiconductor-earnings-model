@@ -79,13 +79,14 @@ with registry as (
                 * (a.record->>'fcf_margin_2031')::double,
             4
         )::decimal(38, 4) as fcf_2031,
-        round(
+        case when coverage.currency = a.record->>'eps_currency'
+          and a.record->>'eps_currency' = a.record->>'eps_unit' then round(
             (coverage.latest_annual_revenue::double * pow(1 + (a.record->>'blended_revenue_cagr')::double, 5)
                 * (a.record->>'operating_margin_2031')::double
                 * (a.record->>'net_income_retention_factor')::double)
                 / nullif((a.record->>'current_shares')::double, 0),
             8
-        )::decimal(38, 8) as eps_2031,
+        )::decimal(38, 8) end as eps_2031,
         (a.record->>'current_eps')::decimal(38, 8) as current_eps,
         (a.record->>'current_share_price')::decimal(38, 8) as current_share_price,
         (a.record->>'market_exit_pe')::decimal(18, 8) as market_exit_pe,
@@ -134,6 +135,7 @@ with registry as (
 ), growth as (
     select *,
         case when current_share_price > 0 and current_eps > 0 and market_exit_pe > 0
+              and market_currency = eps_currency and eps_unit = eps_currency
               and market_source_url is not null and market_as_of_date is not null
               and eps_source_url is not null and eps_as_of_date is not null
             then pow(current_share_price / nullif(current_eps * market_exit_pe, 0), 1.0 / 5) - 1
@@ -196,9 +198,20 @@ select
     required_return,
     justified_exit_pe,
     market_implied_eps_growth_cagr,
+    case when market_implied_eps_growth_cagr is not null then null
+        when current_eps is null then 'current_eps_unavailable'
+        when current_eps <= 0 then 'current_eps_nonpositive'
+        when current_share_price is null then 'current_share_price_unavailable'
+        when current_share_price <= 0 then 'current_share_price_nonpositive'
+        when market_exit_pe is null then 'market_exit_pe_unavailable'
+        when market_exit_pe <= 0 then 'market_exit_pe_nonpositive'
+        when market_currency is distinct from eps_currency or eps_unit is distinct from eps_currency
+            then 'market_and_eps_currency_mismatch'
+        else 'market_or_eps_provenance_unavailable' end as market_implied_eps_growth_reason,
     projected_eps_growth_cagr,
     projected_eps_growth_cagr - market_implied_eps_growth_cagr as eps_growth_spread,
     case when eps_2031 > 0 and justified_exit_pe > 0 and current_share_price > 0
+          and market_currency = eps_currency and eps_unit = eps_currency
           and market_source_url is not null and market_as_of_date is not null
           and eps_source_url is not null and eps_as_of_date is not null
         then pow(eps_2031 * justified_exit_pe / current_share_price, 1.0 / 5) - 1
@@ -223,6 +236,17 @@ select
     assumption_model_id,
     assumption_source_url,
     assumption_as_of_date,
+    list_filter([
+        case when assumption_model_id is null then 'scenario_assumptions_unavailable' end,
+        case when baseline_annual_revenue is null then 'baseline_revenue_unavailable' end,
+        case when current_eps is null then 'current_eps_unavailable' end,
+        case when current_share_price is null then 'current_share_price_unavailable' end,
+        case when ai_volume_growth_cagr is null then 'ai_volume_growth_cagr_unavailable' end,
+        case when market_exit_pe is null then 'market_exit_pe_unavailable' end,
+        case when market_currency is not null and eps_currency is not null
+            and (market_currency <> eps_currency or eps_unit <> eps_currency)
+            then 'market_and_eps_currency_mismatch' end
+    ], lambda reason: reason is not null) as scenario_input_reasons,
     case when ai_volume_growth_cagr is not null and non_ai_volume_growth_cagr is not null
           and asp_growth_cagr is not null and market_share_change_pp is not null
           and revenue_2031 is not null and gross_margin_2031 is not null
@@ -238,6 +262,8 @@ select
           and eps_unit is not null and eps_currency is not null
           and market_source_url is not null and market_as_of_date is not null
           and market_currency is not null
+          and market_currency = eps_currency and eps_unit = eps_currency
+          and baseline_revenue_currency = eps_currency and financial_currency = eps_currency
           and assumption_model_id is not null and assumption_source_url is not null
           and assumption_as_of_date is not null
         then 'inputs_complete'

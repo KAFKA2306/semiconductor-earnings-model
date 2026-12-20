@@ -39,7 +39,7 @@ from tempfile import NamedTemporaryFile
 from typing import Callable, Iterator, Mapping, Sequence
 from urllib.parse import parse_qs, unquote, urlsplit, urlunsplit
 
-from src.io.get import API_URLS, companyfacts_file, load_json, load_jsonl, project_section, request_json, run_source_dbt
+from src.io.get import API_URLS, companyfacts_file, load_json, load_jsonl, project_section, request_json, run_source_dbt, sha256_path
 
 SEC_COMPANYFACTS = API_URLS["companyfacts"]
 SEC_SUBMISSIONS = API_URLS["submissions"]
@@ -168,6 +168,48 @@ def content_hash(payload: object) -> str:
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
+def research_sec_entities(registered: list[dict[str, Any]], *, include_ifrs: bool = False) -> list[dict[str, Any]]:
+    """Reuse identity-verified USD research issuers in the existing SEC APIs."""
+    manifest = load_json(ROOT / "data/earnings_ledger/verified_research_sec_backfill_manifest.json")
+    registry = load_json(ROOT / "data/registry/entities.json")
+    universe = next(row for row in registry["research_universes"] if row["id"] == "semiconductor-research-50")
+    members = {row["entity_id"]: row for row in universe["members"]}
+    entities = {row["id"]: row for row in registry["entities"]}
+    existing = {int(row["cik"]) for row in registered}
+    existing_ids = {row["id"] for row in registered}
+    additions = []
+    for source in manifest["companies"]:
+        entity_id = source["entity_id"]
+        if (entity_id not in members or source.get("identity_verified") is not True
+                or source.get("taxonomy") not in (("us-gaap", "ifrs-full") if include_ifrs else ("us-gaap",))
+                or source.get("currency") != "USD"
+                or source.get("status") != "covered" or int(source["cik"]) in existing):
+            continue
+        tags = source.get("selected_tags") or {}
+        if not tags.get("revenue"):
+            continue
+        if (source.get("source_url") != SEC_COMPANYFACTS.format(cik=int(source["cik"]))
+                or source.get("identity_source_url") != SEC_SUBMISSIONS.format(cik=int(source["cik"]))
+                or len(source.get("identity_payload_sha256") or "") != 64):
+            raise ValueError(f"Invalid verified SEC research identity: {entity_id}")
+        if source["company_id"] in existing_ids:
+            raise ValueError(f"Duplicate SEC company identifier: {source['company_id']}")
+        entity = entities[entity_id]
+        additions.append({
+            "id": source["company_id"], "research_entity_id": entity_id,
+            "name": entity.get("company_name") or entity.get("name"),
+            "ticker": source["ticker"], "cik": str(source["cik"]),
+            "taxonomy": source["taxonomy"],
+            "role": "semiconductor-equipment" if members[entity_id]["value_chain_stage"]
+                    == "equipment" else "semiconductor",
+            "revenue_tag": tags["revenue"],
+            "operating_income_tag": tags.get("operating_income") or "OperatingIncomeLoss",
+        })
+        existing.add(int(source["cik"]))
+        existing_ids.add(source["company_id"])
+    return [*registered, *additions]
+
+
 def build_profit_companies(
     entities: list[dict[str, Any]], user_agent: str
 ) -> tuple[list[dict[str, Any]], dict[str, Any], list[dict[str, Any]]]:
@@ -185,7 +227,8 @@ def build_profit_companies(
                     "company_ordinal": company_ordinal, "entity_id": entity_id, "cik": int(cik),
                     "registry_entity": entity,
                     "source_api_url": SEC_COMPANYFACTS.format(cik=int(cik)), "retrieved_at": retrieved_at,
-                    "path": str(path), "revenue_tag": entity["revenue_tag"],
+                    "path": str(path), "taxonomy": entity.get("taxonomy", "us-gaap"),
+                    "source_sha256": sha256_path(path), "revenue_tag": entity["revenue_tag"],
                     "operating_income_tag": entity["operating_income_tag"],
                     "forms": sec_submissions(cik, user_agent)["form"],
                 }, ensure_ascii=False) + "\n")
@@ -247,7 +290,8 @@ def publish_primary(args: argparse.Namespace) -> None:
 
 def publish_profit(args: argparse.Namespace) -> None:
     registry = json.loads(args.registry.read_text(encoding="utf-8"))
-    companies, cohort, facts = build_profit_companies(registry["entities"], args.user_agent)
+    entities = research_sec_entities(registry["entities"], include_ifrs=True) if args.registry.resolve() == SEMICONDUCTOR_ENTITIES else registry["entities"]
+    companies, cohort, facts = build_profit_companies(entities, args.user_agent)
     generated_at = datetime.now(timezone.utc).isoformat()
     payload_core = {
         "schema_version": "semiconductor-profit-api.v1",
@@ -295,7 +339,7 @@ def build_annual_companies(
             paths.add(str(path))
             companies.append({
                 "entity": entity, "path": str(path), "retrieved_at": retrieved_at,
-                "url": SEC_COMPANYFACTS.format(cik=cik),
+                "url": SEC_COMPANYFACTS.format(cik=cik), "source_sha256": sha256_path(path),
             })
         source.write_text(json.dumps(companies, ensure_ascii=False), encoding="utf-8")
         run_dbt(work, "run", "--select", "mart_semiconductor_resilience", "--vars", json.dumps({
@@ -350,16 +394,17 @@ def publish_resilience(args: argparse.Namespace) -> None:
         publish_research(args.output / "index.json")
         return
     registry = json.loads(args.registry.read_text(encoding="utf-8"))
-    companies, scenarios = build_annual_companies(registry["entities"], args.user_agent)
+    entities = research_sec_entities(registry["entities"], include_ifrs=True) if args.registry.resolve() == SEMICONDUCTOR_ENTITIES else registry["entities"]
+    companies, scenarios = build_annual_companies(entities, args.user_agent)
     generated_at = datetime.now(timezone.utc).isoformat()
     payload_core = {
         "schema_version": "semiconductor-resilience-api.v1",
         "generated_at": generated_at,
         "target": registry["target"],
-        "source_policy": "Only annual SEC 10-K Companyfacts are used. Liquid reserve is cash plus separately reported current investments. Retained earnings is displayed but never treated as spendable cash.",
+        "source_policy": "Only annual SEC 10-K, 20-F and 40-F USD US-GAAP or IFRS Companyfacts are used. Liquid reserve is cash plus same-filing current investments, or cash only. Retained earnings is displayed but never treated as spendable cash.",
         "calculation_policy": {
             "free_cash_flow": "operating cash flow - absolute capital expenditures",
-            "liquid_reserve": "cash and cash equivalents + short-term investments when separately reported",
+            "liquid_reserve": "cash and cash equivalents plus short-term investments from the same filing, otherwise cash only",
             "runway": "liquid reserve / annual cash burn when stressed free cash flow is negative; otherwise self-funding",
             "warning": "Scenario outputs are deterministic sensitivities, not management guidance, forecasts, credit ratings, or bankruptcy probabilities.",
         },

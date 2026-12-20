@@ -72,7 +72,7 @@ const delta = new Intl.NumberFormat('ja-JP', { signDisplay: 'exceptZero', maximu
   {company.quarters.length ? (
     <section class="history" aria-labelledby="history-heading">
       <h2 id="history-heading">四半期の実績</h2>
-      <p class="muted">単位：100万米ドル（USD M）。各指標の下に提出日を表示しています。「10-Q」からSEC提出書類を開けます。</p>
+      <p class="muted">単位：100万米ドル（USD M）。各指標の下に提出日を表示しています。書類名からSEC提出書類を開けます。</p>
       <div class="table-panel">
         <table class="earnings-table" aria-labelledby="history-heading">
           <thead><tr>
@@ -92,7 +92,7 @@ const delta = new Intl.NumberFormat('ja-JP', { signDisplay: 'exceptZero', maximu
                     <td class="num" data-negative={fact.reported_value < 0 || undefined}>
                       {formatUsdMillions(fact.reported_value)}
                       <small>
-                        <a href={fact.source_url} aria-label={quarter.period_end + '期 ' + label + 'のSEC提出書類 10-Q'}>10-Q</a>
+                        <a href={fact.source_url} aria-label={quarter.period_end + '期 ' + label + 'のSEC提出書類 ' + fact.form}>{fact.form}</a>
                         <time datetime={fact.filed}>{fact.filed}</time>
                       </small>
                     </td>
