@@ -40,8 +40,25 @@ with supplied as (
             when json_type(company.record, '$.facts') = 'ARRAY' then company.record->'facts'
             else error('Primary company facts must be an array')
         end) fact
+), manual_issuer_aliases as (
+    select source.value->>'id' as source_id, issuer.record->>'id' as target_id
+    from read_text('{{ var("repo_root") | replace("'", "''") }}/data/earnings_ledger/source_registry.json') registry,
+        lateral json_each(registry.content::json, '$.sources') source
+    join input issuer on issuer.kind = 'research_entity'
+        and issuer.record->>'id' = 'US:' || upper(source.value->>'ticker')
+        and try_cast(issuer.record->>'cik' as bigint) = try_cast(source.value->>'cik' as bigint)
+    where source.value->>'adapter' = 'sec_edgar'
+      and nullif(source.value->>'id', '') is not null
+      and nullif(source.value->>'ticker', '') is not null
+      and try_cast(source.value->>'cik' as bigint) is not null
+    qualify count(*) over (partition by source_id) = 1
 ), manual_rows as (
-    select ledger.ordinal as ledger_ordinal, item.key::bigint as item_ordinal, item.value as record,
+    select ledger.ordinal as ledger_ordinal, item.key::bigint as item_ordinal,
+        case when alias.target_id is not null and not exists (
+                select 1 from input known where known.kind in ('primary_entity', 'research_entity', 'industry_entity')
+                    and known.record->>'id' = item.value->>'entity_id'
+            ) then json_merge_patch(item.value, json_object('entity_id', alias.target_id,
+                'source_entity_id', item.value->'entity_id')) else item.value end as record,
         (select string_agg(json_extract_string(required.value, '$'), ', ' order by json_extract_string(required.value, '$'))
          from json_each(json_extract(ledger.record, '$.policy.required_fields')) as required
          where coalesce(json_extract_string(item.value, json_extract_string(required.value, '$')), '') = '') as missing_fields
@@ -53,6 +70,7 @@ with supplied as (
             when json_type(ledger.record, '$.observations') = 'ARRAY' then ledger.record->'observations'
             else error('Manual observations must be an array')
         end) item
+    left join manual_issuer_aliases alias on alias.source_id = item.value->>'entity_id'
 ), manual_facts as (
     select 'manual_fact' as kind, row_number() over (order by ledger_ordinal, item_ordinal) - 1 as ordinal,
         case

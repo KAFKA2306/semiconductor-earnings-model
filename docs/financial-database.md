@@ -7,6 +7,7 @@ This repository is the reusable evidence base for recurring earnings, balance-sh
 The database is not a single spreadsheet and does not treat every number as equivalent. It preserves the semantic boundary between:
 
 - reported actuals
+- reported accounting estimates, such as useful lives used for depreciation
 - company guidance
 - analyst consensus
 - internal estimates
@@ -51,6 +52,7 @@ Every observation identifies:
 - source tier and HTTPS source URL
 
 Annual, quarterly, duration, instant, segment, consolidated, actual, estimate, guidance, scenario, and market values are never silently merged.
+`reported_accounting_estimate` records a company's disclosed accounting assumption; it is neither a measured economic life nor an AI-specific asset measure unless the source explicitly supports that scope. Reported ranges retain their endpoints and a null point value.
 
 ## Supported recurring analyses
 

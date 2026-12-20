@@ -180,3 +180,29 @@ def test_total_debt_accepts_combined_tag_but_not_long_term_alone(tmp_path, monke
     assert companies[0]["years"][0]["total_debt"]["reported_value"] == 100
     assert companies[0]["years"][0]["debt_total_reported"]["fact_tag"] == "DebtLongtermAndShorttermCombinedAmount"
     assert companies[1]["years"][0]["total_debt"] is None
+
+
+def test_reported_accounting_life_range_is_not_an_actual_or_midpoint(tmp_path) -> None:
+    catalog = api.load(api.CATALOG_PATH)
+    manual = api.load(api.MANUAL_PATH)
+    manual["observations"] = [row for row in manual["observations"]
+                              if row["id"].startswith("US:TSM:2025-12-31:")]
+    result = run_financial_models({
+        "research_entity": [{"id": "US:TSM", "ticker": "TSM", "cik": "1046179"}], "manual_ledger": [manual],
+        "manual_catalog": [{"value_types": catalog["value_types"], "source_tiers": catalog["source_tiers"]}],
+        "audit_concept": catalog["concepts"], "audit_context": [{"generated_date": "2026-12-20"}],
+    })
+    by_concept = {row["concept_id"]: row for row in result["observations"]}
+    buildings = by_concept["buildings_useful_life_years"]
+    assert buildings["value_type"] == "reported_accounting_estimate" and buildings["value"] is None
+    assert (buildings["value_low"], buildings["value_high"]) == (10, 20)
+    assert buildings["scope"] == "consolidated" and buildings["ai_attribution"] == "not_disclosed"
+    assert buildings["entity_id"] == "US:TSM" and buildings["source_entity_id"] == "tsmc"
+    assert not any(row["concept_id"] == "buildings_useful_life_years" for row in result["views"]["latest_actuals"])
+    path = tmp_path / "financial.json"
+    path.write_text(json.dumps({"schema_version": "financial-database.v3", "content_hash": "fixture",
+        "catalog": catalog, "derived_metrics": [], "evaluations": [], **result}), encoding="utf-8")
+    star = api.build_star(path)
+    value_type = next(row for row in star["dimensions"]["dim_value_type"]
+                      if row["value_type"] == "reported_accounting_estimate")
+    assert value_type["is_reported"] is True and value_type["is_forward_looking"] is True

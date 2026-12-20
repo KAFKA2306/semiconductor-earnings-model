@@ -73,8 +73,21 @@ def test_archived_inline_filings_support_tsm_and_micron_values():
                 assert row['period_start'] in context
             value = Decimal(''.join(text).strip().replace(',', '')) * (Decimal(10) ** int(attrs['scale']))
             assert value == Decimal(str(row['value'])) * multiplier
-        if accession != tsm['source_id']:
-            text = ' '.join(' '.join(parser.text).split())
+        text = ' '.join(' '.join(parser.text).split())
+        if accession == tsm['source_id']:
+            manual = json.loads((root / 'data/financial_db/manual_observations.json').read_text(encoding='utf-8'))
+            policies = {row['concept_id']: row for row in manual['observations']
+                        if row['id'].startswith('US:TSM:2025-12-31:')}
+            equipment = policies['machinery_equipment_useful_life_years']
+            buildings = policies['buildings_useful_life_years']
+            assert equipment['value_type'] == buildings['value_type'] == 'reported_accounting_estimate'
+            assert equipment['value'] == 5 and buildings['value'] is None
+            assert (buildings['value_low'], buildings['value_high']) == (10, 20)
+            assert all(row['ai_attribution'] == 'not_disclosed' and row['source_payload_sha256'] == digest
+                       for row in (equipment, buildings))
+            assert 'buildings (assets used by the Company and assets subject to operating leases) - 10 to 20 years' in text
+            assert 'machinery and equipment (assets used by the Company and assets subject to operating leases) - 5 years' in text
+        else:
             assert 'capital expenditures by segment' in text
 
 

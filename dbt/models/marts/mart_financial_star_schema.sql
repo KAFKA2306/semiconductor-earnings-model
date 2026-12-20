@@ -173,8 +173,8 @@ relations as (
     select 'dim_value_type' as relation, cast('0x' || substr(sha256(concat_ws('|', 'value_type', coalesce(identity, ''))), 1, 15) as bigint) as row_key, 0 as ordinal,
         json_object('value_type_key', row_key,
             'value_type', identity,
-            'is_reported', identity = 'actual',
-            'is_forward_looking', identity in ('company_guidance', 'analyst_consensus', 'internal_estimate', 'scenario')) as record
+            'is_reported', identity in ('actual', 'reported_accounting_estimate'),
+            'is_forward_looking', identity in ('reported_accounting_estimate', 'company_guidance', 'analyst_consensus', 'internal_estimate', 'scenario')) as record
     from value_types
     union all
     select 'dim_period' as relation, row_key, 0 as ordinal,
