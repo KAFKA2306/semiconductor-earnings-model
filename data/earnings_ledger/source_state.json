@@ -1,6 +1,6 @@
 {
   "schema_version": "earnings-source-state.v1",
-  "generated_from_run_at": "2026-12-20T12:53:48.227803Z",
+  "generated_from_run_at": "2026-12-20T13:21:29.785666Z",
   "sources": [
     {
       "source_id": "nvidia",
