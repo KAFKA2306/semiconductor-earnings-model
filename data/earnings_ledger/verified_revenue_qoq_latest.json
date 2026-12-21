@@ -1,8 +1,8 @@
 {
   "schema_version": "verified-revenue-qoq.v1",
-  "run_at": "2026-12-13T12:12:32.285535Z",
-  "eligible_metrics_total": 16,
-  "calculated_qoq_total": 9,
+  "run_at": "2026-12-21T07:40:03.584956Z",
+  "eligible_metrics_total": 20,
+  "calculated_qoq_total": 10,
   "growth": [
     {
       "event_id": "1e2136ff5e98d56c9b84ed7c",
@@ -192,6 +192,27 @@
       "concept": "Revenues",
       "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001045810.json",
       "verification": "current and prior revenue are standalone quarter-duration facts from SEC Company Facts using the same us-gaap concept and USD unit; period ends are 70-110 days apart and durations differ by at most 7 days"
+    },
+    {
+      "event_id": "84b0bc837e06101fe41d1df0",
+      "company_id": "oracle",
+      "ticker": "ORCL",
+      "metric": "revenue",
+      "growth_type": "QoQ",
+      "current_value": 22089000000,
+      "prior_value": 19345000000,
+      "unit": "USD",
+      "current_period_start": "2026-09-01",
+      "current_period_end": "2026-11-30",
+      "prior_period_start": "2026-06-01",
+      "prior_period_end": "2026-08-31",
+      "qoq_percent": 14.1845,
+      "accession_number": "0001193125-26-497485",
+      "document_type": "10-Q",
+      "taxonomy": "us-gaap",
+      "concept": "RevenueFromContractWithCustomerExcludingAssessedTax",
+      "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001341439.json",
+      "verification": "current and prior revenue are standalone quarter-duration facts from SEC Company Facts using the same us-gaap concept and USD unit; period ends are 70-110 days apart and durations differ by at most 7 days"
     }
   ],
   "not_calculated": [
@@ -229,6 +250,21 @@
       "event_id": "8bc8397931119b3beec389e7",
       "growth_type": "QoQ",
       "reason": "CURRENT_FACT_NOT_STANDALONE_QUARTER"
+    },
+    {
+      "event_id": "7b6e00a874466fb00d0c2fba",
+      "growth_type": "QoQ",
+      "reason": "CURRENT_FACT_NOT_STANDALONE_QUARTER"
+    },
+    {
+      "event_id": "fb6ef31b2fe7d0f66c1636e6",
+      "growth_type": "QoQ",
+      "reason": "CURRENT_FACT_NOT_STANDALONE_QUARTER"
+    },
+    {
+      "event_id": "a0e1e9dcaf83c9beba413443",
+      "growth_type": "QoQ",
+      "reason": "NO_COMPARABLE_PRIOR_QUARTER_FACT"
     }
   ],
   "issues": [],

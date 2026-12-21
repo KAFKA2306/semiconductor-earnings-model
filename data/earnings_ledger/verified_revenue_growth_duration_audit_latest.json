@@ -1,8 +1,8 @@
 {
   "schema_version": "verified-revenue-growth-duration-audit.v1",
-  "run_at": "2026-12-13T12:12:32.285153Z",
-  "growth_rows_total": 16,
-  "checked_growth_rows_total": 16,
+  "run_at": "2026-12-21T07:40:03.584508Z",
+  "growth_rows_total": 20,
+  "checked_growth_rows_total": 20,
   "issues": [],
   "status": "PASS",
   "contract": {
