@@ -1,6 +1,6 @@
 {
   "schema_version": "verified-research-sec-backfill.v1",
-  "run_at": "2026-12-20T21:43:43Z",
+  "run_at": "2026-12-21T05:49:44Z",
   "identity_source": "https://data.sec.gov/submissions/CIK{cik:010d}.json",
   "collection_policy": "Historical 10-K/10-Q/20-F/40-F/6-K SEC Company Facts rows are retained with filing date and accession across US GAAP (us-gaap) and IFRS (ifrs-full) in declared reporting currency (USD/EUR/TWD); non-XBRL or 404 foreign issuers (e.g., SKHY ffd-only, KXHCF 404) are explicitly classified out_of_scope.",
   "target_issuer_count": 38,
