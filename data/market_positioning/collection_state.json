@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-18T13:33:06+00:00",
-  "new_observations": 723,
+  "generated_at": "2026-12-21T00:52:13+00:00",
+  "new_observations": 726,
   "schema_version": "1.0.0",
   "sources": [
     {
@@ -23,7 +23,7 @@
     },
     {
       "canonical_source_url": "https://raw.githubusercontent.com/KAFKA2306/investor2/main/data/treasury_rates/latest.json",
-      "observations": 482,
+      "observations": 484,
       "source": "investor2_us_treasury_10y",
       "status": "ok"
     },
@@ -33,9 +33,9 @@
       "observations": 237,
       "snapshot_release_date": "2026-12-14",
       "source": "frb_h10_usdjpy",
-      "source_snapshot_sha256": "912de519cca1043281f2638876698b40ae6de64152c9373c65aa0a0141909cdc",
+      "source_snapshot_sha256": "e38729ed90c31ce4ab5581ac8449a4a068f925317b2b6250ad1fe80dd9fc81a5",
       "status": "ok"
     }
   ],
-  "total_observations": 990
+  "total_observations": 993
 }
