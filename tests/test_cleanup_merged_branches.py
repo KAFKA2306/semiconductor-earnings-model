@@ -1,9 +1,5 @@
 from __future__ import annotations
 
-import importlib.util
-import sys
-from pathlib import Path
-
 from src.io import get as gc
 
 REPO = "KAFKA2306/semiconductor-earnings-model"

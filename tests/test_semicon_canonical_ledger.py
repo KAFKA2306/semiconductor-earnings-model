@@ -4,7 +4,7 @@ from hashlib import sha256
 from pathlib import Path
 from zipfile import ZipFile
 
-from src.io.api import GENERATED_TABS, aggregate_cash, apply_projection, build_project_analysis, build_projection
+from src.io.api import aggregate_cash, build_project_analysis, build_projection
 from src.io.get import (
     DERIVED_METRICS,
     build_import,
@@ -14,7 +14,6 @@ from src.io.get import (
     persist_import,
     validate,
     validate_round_trip,
-    validate_source_round_trip,
     write_json,
 )
 

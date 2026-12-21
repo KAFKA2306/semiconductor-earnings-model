@@ -9,7 +9,6 @@ from src.io import api as publication
 
 from src.io.api import (
     COHERENCE_ARTIFACTS as REQUIRED,
-    MAX_RUN_SKEW_SECONDS,
     RUN_BOUND,
     audit_run_coherence as audit,
 )
