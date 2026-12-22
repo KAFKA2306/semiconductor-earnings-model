@@ -1,6 +1,6 @@
 {
   "schema_version": "verified-research-sec-backfill.v1",
-  "run_at": "2026-12-22T14:14:20Z",
+  "run_at": "2026-12-22T23:16:25Z",
   "identity_source": "https://data.sec.gov/submissions/CIK{cik:010d}.json",
   "collection_policy": "Historical 10-K/10-Q/20-F/40-F/6-K SEC Company Facts rows are retained with filing date and accession across US GAAP (us-gaap) and IFRS (ifrs-full) in declared reporting currency (USD/EUR/TWD); non-XBRL or 404 foreign issuers (e.g., SKHY ffd-only, KXHCF 404) are explicitly classified out_of_scope.",
   "target_issuer_count": 38,
@@ -518,7 +518,7 @@
       "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001835632.json",
       "source_payload_sha256": "c27d48e6c5ded6b8dc1194e893c96061d3dca964f87f7e5227f276a504e2c6fa",
       "identity_source_url": "https://data.sec.gov/submissions/CIK0001835632.json",
-      "identity_payload_sha256": "046797fe0fd330166206b714604fbd298ce13b5214ab51b0154799a10e6d4116",
+      "identity_payload_sha256": "826b884392d74fd5a0b2238887deaf9b7f7e1727068875e290670aba904c6e51",
       "identity_verified": true
     },
     {
@@ -2757,7 +2757,7 @@
       "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000928876.json",
       "source_payload_sha256": "9acd96ea040c1108511eacf4e4cc978509b34bebea25114bbee5e6054f0a5722",
       "identity_source_url": "https://data.sec.gov/submissions/CIK0000928876.json",
-      "identity_payload_sha256": "e58fcb99d71f3036a4687d56cdd2528f622a42e755db019ff682f36906830168",
+      "identity_payload_sha256": "de4c8a6ff6daca9ef3cd609151e7e8be3061583b3cb1bd7c522a3f4e8f898403",
       "identity_verified": true
     },
     {
@@ -3120,7 +3120,7 @@
       "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000006951.json",
       "source_payload_sha256": "7113a5f5e94e1c64fc1e6ce049e0f938af9a6d324bd38b696d460c8ab678eacf",
       "identity_source_url": "https://data.sec.gov/submissions/CIK0000006951.json",
-      "identity_payload_sha256": "6b2f7d45191ee91f590ee3869073242beafe4c3f426f9cc1e7abd32607a37f3f",
+      "identity_payload_sha256": "2f1a2169b861cb10cb86b9c47c1c575b2d7c18edbaff202fe4a60548ce4d1e20",
       "identity_verified": true
     },
     {
@@ -3487,7 +3487,7 @@
       "company_id": "stmicroelectronics",
       "ticker": "STM",
       "cik": 932787,
-      "entity_name": "STMicroelectronics N.V.",
+      "entity_name": "STMICROELECTRONICS N.V.",
       "taxonomy": "us-gaap",
       "currency": "USD",
       "selected_tags": {
@@ -3577,9 +3577,9 @@
       ],
       "revenue_actual_rows": 23,
       "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000932787.json",
-      "source_payload_sha256": "e57b860523ae0e4e5dd3a04453e8d8e08f3374ddeb332b7045af2e40cb172b73",
+      "source_payload_sha256": "9359f7cf257689e2700619622337ae061a370944a3b347426208e9c9448ed0f9",
       "identity_source_url": "https://data.sec.gov/submissions/CIK0000932787.json",
-      "identity_payload_sha256": "460d881529432dc6a46583f80f676ec7db39263e1ba2b342634bbe727c885eb0",
+      "identity_payload_sha256": "061e861491376aa0447bb3cc7da160e32e5e19f384af4fc1a1d3fa9b732c3bd9",
       "identity_verified": true
     },
     {
@@ -3663,7 +3663,7 @@
       "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001047127.json",
       "source_payload_sha256": "42b8b2571d157f6c349ae540c12568040b8d3d96d98c0921da996d87a163544f",
       "identity_source_url": "https://data.sec.gov/submissions/CIK0001047127.json",
-      "identity_payload_sha256": "da265be0505054c5d20fc9a40b02c854280b1db7899b3fe67b32de3c6497ea00",
+      "identity_payload_sha256": "45a059cd0673d06343a6ca5b5da1b325d94e9997b373b33e1167807484374764",
       "identity_verified": true
     }
   ],
