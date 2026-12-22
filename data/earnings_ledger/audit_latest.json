@@ -1,8 +1,8 @@
 {
   "schema_version": "earnings-ledger-audit.v1",
-  "run_at": "2026-12-21T15:35:10.496171Z",
+  "run_at": "2026-12-22T00:43:21.600016Z",
   "accepted_events_total": 45,
-  "rejected_events_total": 1015,
+  "rejected_events_total": 1046,
   "source_status": [
     {
       "source_id": "nvidia",
@@ -20,7 +20,7 @@
       "source_id": "broadcom",
       "status": "success",
       "accepted": 0,
-      "rejected": 0
+      "rejected": 3
     },
     {
       "source_id": "tsmc",
@@ -62,13 +62,13 @@
       "source_id": "western-digital",
       "status": "success",
       "accepted": 0,
-      "rejected": 0
+      "rejected": 15
     },
     {
       "source_id": "seagate",
       "status": "success",
       "accepted": 0,
-      "rejected": 0
+      "rejected": 1
     },
     {
       "source_id": "arm",
@@ -140,13 +140,13 @@
       "source_id": "lattice",
       "status": "success",
       "accepted": 0,
-      "rejected": 0
+      "rejected": 2
     },
     {
       "source_id": "microchip",
       "status": "success",
       "accepted": 0,
-      "rejected": 0
+      "rejected": 1
     },
     {
       "source_id": "monolithic-power",
@@ -158,7 +158,7 @@
       "source_id": "marvell",
       "status": "success",
       "accepted": 0,
-      "rejected": 0
+      "rejected": 1
     },
     {
       "source_id": "macom",
@@ -188,7 +188,7 @@
       "source_id": "qualcomm",
       "status": "success",
       "accepted": 0,
-      "rejected": 0
+      "rejected": 1
     },
     {
       "source_id": "sitime",
@@ -200,7 +200,7 @@
       "source_id": "sandisk",
       "status": "success",
       "accepted": 0,
-      "rejected": 0
+      "rejected": 1
     },
     {
       "source_id": "teradyne",
@@ -242,7 +242,7 @@
       "source_id": "meta",
       "status": "success",
       "accepted": 0,
-      "rejected": 0
+      "rejected": 1
     },
     {
       "source_id": "apple",
@@ -308,7 +308,7 @@
       "source_id": "fermi",
       "status": "success",
       "accepted": 0,
-      "rejected": 0
+      "rejected": 1
     },
     {
       "source_id": "cleanspark",
@@ -338,7 +338,7 @@
       "source_id": "sharon-ai",
       "status": "success",
       "accepted": 0,
-      "rejected": 0
+      "rejected": 4
     },
     {
       "source_id": "coreweave",
