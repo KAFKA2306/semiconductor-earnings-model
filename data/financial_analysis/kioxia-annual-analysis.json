@@ -9,8 +9,8 @@
     "provider": "EDINET DB",
     "source_endpoint": "/v1/companies/E35948/financials",
     "request_fingerprint": "0f4eefa448c82d686bb15db909760186483e13f9d52afd62570a29a1fcd528ad",
-    "response_sha256": "e51a3c095546b9834299813e5ee74c768e381a2e37b7d2d3450a11b99452b27b",
-    "fetched_at": "2026-12-21T07:44:05Z"
+    "response_sha256": "623449ed36d1480c2af88629fcc030dbde580cd933fe98968a162cea4d82e593",
+    "fetched_at": "2026-12-22T07:50:54Z"
   },
   "metric_definitions": {
     "revenue_yoy": "(revenue_t / revenue_t-1) - 1; only when adjacent records share accounting_standard and basis",
