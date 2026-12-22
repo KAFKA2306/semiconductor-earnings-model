@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-21T00:52:13+00:00",
-  "new_observations": 726,
+  "generated_at": "2026-12-22T02:58:06+00:00",
+  "new_observations": 5,
   "schema_version": "1.0.0",
   "sources": [
     {
@@ -28,14 +28,14 @@
       "status": "ok"
     },
     {
-      "latest_observation_date": "2026-12-11",
+      "latest_observation_date": "2026-12-18",
       "missing_dates": 9,
-      "observations": 237,
-      "snapshot_release_date": "2026-12-14",
+      "observations": 242,
+      "snapshot_release_date": "2026-12-21",
       "source": "frb_h10_usdjpy",
-      "source_snapshot_sha256": "e38729ed90c31ce4ab5581ac8449a4a068f925317b2b6250ad1fe80dd9fc81a5",
+      "source_snapshot_sha256": "112bf229cbdae6ab911f7de811dc9346ceadb84a26d7be98abaf0b1760623a1f",
       "status": "ok"
     }
   ],
-  "total_observations": 993
+  "total_observations": 998
 }
