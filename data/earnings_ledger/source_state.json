@@ -1,6 +1,6 @@
 {
   "schema_version": "earnings-source-state.v1",
-  "generated_from_run_at": "2026-12-22T14:12:13.202042Z",
+  "generated_from_run_at": "2026-12-22T23:14:01.667392Z",
   "sources": [
     {
       "source_id": "nvidia",
@@ -52,8 +52,8 @@
       "adapter": "sec_edgar",
       "enabled": true,
       "collection_status": "success",
-      "last_seen_id": "cc0605a78cb9ef2c34b09cb3",
-      "last_seen_published_at": "2026-12-15T00:59:12Z",
+      "last_seen_id": "5dccf0d263f98e2069fccd4f",
+      "last_seen_published_at": "2026-12-22T21:24:37Z",
       "last_seen_disposition": "rejected"
     },
     {
@@ -97,8 +97,8 @@
       "adapter": "sec_edgar",
       "enabled": true,
       "collection_status": "success",
-      "last_seen_id": "2464670235a6f6bba7a2195d",
-      "last_seen_published_at": "2026-12-21T21:27:11Z",
+      "last_seen_id": "1d9216d9665f6f37bf6239cf",
+      "last_seen_published_at": "2026-12-22T21:23:18Z",
       "last_seen_disposition": "rejected"
     },
     {
@@ -151,9 +151,9 @@
       "adapter": "sec_edgar",
       "enabled": true,
       "collection_status": "success",
-      "last_seen_id": null,
-      "last_seen_published_at": null,
-      "last_seen_disposition": null
+      "last_seen_id": "08150fddc48e4572d5989131",
+      "last_seen_published_at": "2026-12-22T21:14:59Z",
+      "last_seen_disposition": "rejected"
     },
     {
       "source_id": "coherent",
@@ -232,8 +232,8 @@
       "adapter": "sec_edgar",
       "enabled": true,
       "collection_status": "success",
-      "last_seen_id": "241d6cae70330093461de93d",
-      "last_seen_published_at": "2026-12-21T20:25:50Z",
+      "last_seen_id": "6a86b3054e894664f921d7c2",
+      "last_seen_published_at": "2026-12-22T21:26:02Z",
       "last_seen_disposition": "rejected"
     },
     {
@@ -313,8 +313,8 @@
       "adapter": "sec_edgar",
       "enabled": true,
       "collection_status": "success",
-      "last_seen_id": "ac9d0a577c1cfd9fc5b63072",
-      "last_seen_published_at": "2026-12-14T16:59:58Z",
+      "last_seen_id": "0994cc706cf580b0bf41aaf0",
+      "last_seen_published_at": "2026-12-22T16:04:57Z",
       "last_seen_disposition": "rejected"
     },
     {
@@ -367,8 +367,8 @@
       "adapter": "sec_edgar",
       "enabled": true,
       "collection_status": "success",
-      "last_seen_id": "e0fd9e5d7f2490700b23f036",
-      "last_seen_published_at": "2026-12-17T23:33:55Z",
+      "last_seen_id": "7bfcc1aa81d1f0d088859195",
+      "last_seen_published_at": "2026-12-22T21:22:05Z",
       "last_seen_disposition": "rejected"
     },
     {
@@ -520,8 +520,8 @@
       "adapter": "sec_edgar",
       "enabled": true,
       "collection_status": "success",
-      "last_seen_id": "c2b3e5111aa14c42ade8b7df",
-      "last_seen_published_at": "2026-12-19T00:49:34Z",
+      "last_seen_id": "3fe02260716556325765ec8f",
+      "last_seen_published_at": "2026-12-22T21:22:21Z",
       "last_seen_disposition": "rejected"
     }
   ],
