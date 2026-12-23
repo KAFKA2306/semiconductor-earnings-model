@@ -1,6 +1,6 @@
 {
   "schema_version": "earnings-ledger-audit.v1",
-  "run_at": "2026-12-22T23:14:01.667392Z",
+  "run_at": "2026-12-23T06:09:05.170490Z",
   "accepted_events_total": 45,
   "rejected_events_total": 1058,
   "source_status": [
@@ -62,7 +62,7 @@
       "source_id": "western-digital",
       "status": "success",
       "accepted": 0,
-      "rejected": 15
+      "rejected": 0
     },
     {
       "source_id": "seagate",
@@ -200,7 +200,7 @@
       "source_id": "sandisk",
       "status": "success",
       "accepted": 0,
-      "rejected": 1
+      "rejected": 0
     },
     {
       "source_id": "teradyne",
