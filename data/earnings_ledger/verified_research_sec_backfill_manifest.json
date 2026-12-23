@@ -1,6 +1,6 @@
 {
   "schema_version": "verified-research-sec-backfill.v1",
-  "run_at": "2026-12-23T13:58:45Z",
+  "run_at": "2026-12-23T23:07:19Z",
   "identity_source": "https://data.sec.gov/submissions/CIK{cik:010d}.json",
   "collection_policy": "Historical 10-K/10-Q/20-F/40-F/6-K SEC Company Facts rows are retained with filing date and accession across US GAAP (us-gaap) and IFRS (ifrs-full) in declared reporting currency (USD/EUR/TWD); non-XBRL or 404 foreign issuers (e.g., SKHY ffd-only, KXHCF 404) are explicitly classified out_of_scope.",
   "target_issuer_count": 38,
@@ -192,7 +192,7 @@
       "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001973239.json",
       "source_payload_sha256": "651fdfaf59d4812668f2a390a44d3a9fb6387f308a4d0aad0436d239455b0935",
       "identity_source_url": "https://data.sec.gov/submissions/CIK0001973239.json",
-      "identity_payload_sha256": "cc00e5668568e42f5c13176c28ef24fdef258a838336b9753e8d922d2758f1ec",
+      "identity_payload_sha256": "9b071d1ac9d635ffee5898a245ddbcca8794240872bdd84132967700d1e48538",
       "identity_verified": true
     },
     {
@@ -389,7 +389,7 @@
       "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001730168.json",
       "source_payload_sha256": "41cb318ed73daae2eff67e236942c4eaeb39eb8971baa6a3416e8da627967011",
       "identity_source_url": "https://data.sec.gov/submissions/CIK0001730168.json",
-      "identity_payload_sha256": "0db859f782d01282d4f18cf373d5e60e70a1678248b31d28ce43c55c578f57bf",
+      "identity_payload_sha256": "eeef626e721cd65a07dbd7491d8cf92499bc3a22ffb88ce3a8afd8067ae2aec2",
       "identity_verified": true
     },
     {
@@ -897,7 +897,7 @@
       "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001807794.json",
       "source_payload_sha256": "295c262664ca3ef3df1f3dad3b4755fd4df321b8da7f0bfe63d632f8aa5fc1ee",
       "identity_source_url": "https://data.sec.gov/submissions/CIK0001807794.json",
-      "identity_payload_sha256": "4fe92ac348c87b0a3467354f8ee830d78fefa400fb5f7c018901a22c636ed9e5",
+      "identity_payload_sha256": "0f92ff8eb2d2ffcb61806b9217862c6f5e4bd826297b4d7c7a64a38f3a04c841",
       "identity_verified": true
     },
     {
@@ -1375,7 +1375,7 @@
       "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000723125.json",
       "source_payload_sha256": "3fa636e9b2d1c3bc9f8df30000a7423cd418b7b4d55e0dd3e6d563fda8869680",
       "identity_source_url": "https://data.sec.gov/submissions/CIK0000723125.json",
-      "identity_payload_sha256": "cdf02c25da25141ddf266c95104060ecad02b8265855e7c4b8b84b5466b59bcf",
+      "identity_payload_sha256": "01401507b2ab04defe8167c40cdba5b9a6e1e7cc5888a349f0f22e10716dfc77",
       "identity_verified": true
     },
     {
@@ -1702,7 +1702,7 @@
       "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000006281.json",
       "source_payload_sha256": "79536334886d063310079ce5b7f391648060e9116e6051de10a3eeeba3609c56",
       "identity_source_url": "https://data.sec.gov/submissions/CIK0000006281.json",
-      "identity_payload_sha256": "33435794c2150f3e9286476cfef7a693e0e7c7aafefbbbfdb4cb904218ac8bb6",
+      "identity_payload_sha256": "83b22ed9fb870238234e3a7fb9ab43dfdb3fd3e3c9d41a79a210c050f42e9789",
       "identity_verified": true
     },
     {
@@ -2456,7 +2456,7 @@
       "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001451809.json",
       "source_payload_sha256": "18be83877b6e1253063b927632c2238a79ad0d6c5cf761a1b23deb968ad2c4ce",
       "identity_source_url": "https://data.sec.gov/submissions/CIK0001451809.json",
-      "identity_payload_sha256": "1a3a6152616fee9faa6f71b7cf1b5b78c5ff7c4743c57eff8e4080573492e916",
+      "identity_payload_sha256": "14a45e1b1c52068270607d2d149c3d7ad1370cf624c811bb54a7ae710d6f5249",
       "identity_verified": true
     },
     {
