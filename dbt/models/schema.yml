@@ -169,24 +169,6 @@ models:
               arguments:
                 values: ["gold"]
 
-  - name: mart_capex_revenue_context
-    description: Publication-safe CapEx projects joined to the latest verified annual and discrete-quarter revenue context by entity_id. This is context, not a causal estimate.
-    columns:
-      - name: project_id
-        data_tests: [not_null, unique]
-      - name: entity_id
-        data_tests: [not_null]
-      - name: capex_source_doc_id
-        data_tests: [not_null]
-      - name: capex_source_url
-        data_tests: [not_null]
-      - name: publication_tier
-        data_tests:
-          - not_null
-          - accepted_values:
-              arguments:
-                values: ["gold"]
-
   - name: stg_openrouter__daily_model_tokens
     description: OpenRouter公開モデル活動。キャッシュと推論は入力・出力の総数に再加算しない。
     config:
@@ -241,6 +223,9 @@ models:
     config:
       meta:
         grain: 設備投資案件IDにつき1行
+    columns:
+      - name: project_id
+        data_tests: [not_null, unique]
 
   - name: stg_equity_brief__facts
     columns:
@@ -322,6 +307,8 @@ models:
       meta:
         grain: Issue #336研究対象の発行体1社
     columns:
+      - name: entity_id
+        data_tests: [not_null, unique]
       - name: capex_coverage_status
         data_tests: [not_null]
       - name: order_coverage_status
@@ -404,6 +391,9 @@ models:
     config:
       meta:
         grain: 企業 × 通期開示
+    columns:
+      - name: fiscal_year
+        data_tests: [not_null, unique]
 
   - name: mart_financial_star_schema
     description: 財務DBから企業・指標・期間・出典などの参照表と、観測・派生指標・評価・来歴の明細表を生成する。配布済みの識別子を引き継ぐ。
