@@ -1,6 +1,6 @@
 {
   "schema_version": "earnings-ledger-audit.v1",
-  "run_at": "2026-12-24T06:15:46.077325Z",
+  "run_at": "2026-12-24T14:05:14.909039Z",
   "accepted_events_total": 45,
   "rejected_events_total": 1081,
   "source_status": [
@@ -26,7 +26,7 @@
       "source_id": "tsmc",
       "status": "success",
       "accepted": 0,
-      "rejected": 3
+      "rejected": 0
     },
     {
       "source_id": "asml",
@@ -56,7 +56,7 @@
       "source_id": "micron",
       "status": "success",
       "accepted": 0,
-      "rejected": 3
+      "rejected": 2
     },
     {
       "source_id": "western-digital",
