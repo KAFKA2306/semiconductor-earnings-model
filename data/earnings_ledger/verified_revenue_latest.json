@@ -1,6 +1,6 @@
 {
   "schema_version": "verified-sec-revenue.v1",
-  "run_at": "2026-12-23T23:06:25.906769Z",
+  "run_at": "2026-12-24T06:17:00.653303Z",
   "eligible_events_total": 20,
   "verified_metrics_total": 20,
   "metrics": [
