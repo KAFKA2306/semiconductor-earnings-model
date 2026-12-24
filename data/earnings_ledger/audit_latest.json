@@ -1,6 +1,6 @@
 {
   "schema_version": "earnings-ledger-audit.v1",
-  "run_at": "2026-12-24T14:05:14.909039Z",
+  "run_at": "2026-12-24T23:00:56.584719Z",
   "accepted_events_total": 45,
   "rejected_events_total": 1081,
   "source_status": [
@@ -20,7 +20,7 @@
       "source_id": "broadcom",
       "status": "success",
       "accepted": 0,
-      "rejected": 6
+      "rejected": 4
     },
     {
       "source_id": "tsmc",
@@ -56,7 +56,7 @@
       "source_id": "micron",
       "status": "success",
       "accepted": 0,
-      "rejected": 2
+      "rejected": 1
     },
     {
       "source_id": "western-digital",
@@ -74,7 +74,7 @@
       "source_id": "arm",
       "status": "success",
       "accepted": 0,
-      "rejected": 1
+      "rejected": 0
     },
     {
       "source_id": "synopsys",
@@ -92,7 +92,7 @@
       "source_id": "analog-devices",
       "status": "success",
       "accepted": 0,
-      "rejected": 1
+      "rejected": 0
     },
     {
       "source_id": "astera-labs",
@@ -116,7 +116,7 @@
       "source_id": "credo",
       "status": "success",
       "accepted": 0,
-      "rejected": 2
+      "rejected": 0
     },
     {
       "source_id": "entegris",
@@ -194,7 +194,7 @@
       "source_id": "sitime",
       "status": "success",
       "accepted": 0,
-      "rejected": 1
+      "rejected": 0
     },
     {
       "source_id": "sandisk",
@@ -326,7 +326,7 @@
       "source_id": "bitdeer",
       "status": "success",
       "accepted": 0,
-      "rejected": 1
+      "rejected": 0
     },
     {
       "source_id": "nebius",
@@ -344,7 +344,7 @@
       "source_id": "coreweave",
       "status": "success",
       "accepted": 0,
-      "rejected": 1
+      "rejected": 0
     }
   ],
   "unsupported_or_disabled_sources": [
