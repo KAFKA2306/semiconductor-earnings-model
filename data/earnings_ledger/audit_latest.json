@@ -1,8 +1,8 @@
 {
   "schema_version": "earnings-ledger-audit.v1",
-  "run_at": "2026-12-23T23:04:56.205443Z",
+  "run_at": "2026-12-24T06:15:46.077325Z",
   "accepted_events_total": 45,
-  "rejected_events_total": 1073,
+  "rejected_events_total": 1081,
   "source_status": [
     {
       "source_id": "nvidia",
@@ -20,7 +20,7 @@
       "source_id": "broadcom",
       "status": "success",
       "accepted": 0,
-      "rejected": 2
+      "rejected": 6
     },
     {
       "source_id": "tsmc",
@@ -56,7 +56,7 @@
       "source_id": "micron",
       "status": "success",
       "accepted": 0,
-      "rejected": 2
+      "rejected": 3
     },
     {
       "source_id": "western-digital",
@@ -80,7 +80,7 @@
       "source_id": "synopsys",
       "status": "success",
       "accepted": 0,
-      "rejected": 0
+      "rejected": 1
     },
     {
       "source_id": "cadence",
@@ -158,7 +158,7 @@
       "source_id": "marvell",
       "status": "success",
       "accepted": 0,
-      "rejected": 1
+      "rejected": 0
     },
     {
       "source_id": "macom",
@@ -242,13 +242,13 @@
       "source_id": "meta",
       "status": "success",
       "accepted": 0,
-      "rejected": 0
+      "rejected": 1
     },
     {
       "source_id": "apple",
       "status": "success",
       "accepted": 0,
-      "rejected": 0
+      "rejected": 1
     },
     {
       "source_id": "oracle",
