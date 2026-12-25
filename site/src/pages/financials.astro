@@ -1,14 +1,107 @@
 ---
-import ResearchWorkbench from '../components/ResearchWorkbench.astro';
+import EarningsLayout from '../components/EarningsLayout.astro';
+import PageHeading from '../components/PageHeading.astro';
+import { annualOnlyEarnings, readEarnings, readPublicData } from '../lib/earnings-pages.ts';
+
+type Row = {
+  entity_id: string; company: string; ticker: string; period_start: string | null; period_end: string | null;
+  currency: string | null; unit_label: string; status: 'short' | 'covered' | 'unverified' | 'conflict' | 'missing' | 'no_annual';
+  operating_cash_flow: number | null; capital_expenditures: number | null; remaining_cash: number | null;
+  capex_to_ocf_pct: number | null; ocf_source_url: string | null; capex_source_url: string | null;
+  ocf_hashed: boolean; capex_hashed: boolean; is_stale: boolean; generated_at: string;
+};
+const rows: Row[] = readPublicData('data/annual-cash-flow.json');
+if (!Array.isArray(rows) || !rows.length) throw new Error('Missing dbt annual cash flow rows');
+const base = import.meta.env.BASE_URL;
+const quarterly = readEarnings().companies.map(company => company.id);
+const companyPages = new Set([...quarterly, ...annualOnlyEarnings(quarterly).map(company => company.id)]);
+const amount = new Intl.NumberFormat('ja-JP');
+const signed = new Intl.NumberFormat('ja-JP', { signDisplay: 'exceptZero' });
+const verdict = {
+  short: '営業CFを超える投資', covered: '営業CFの範囲内', unverified: '出所が不完全なため判定しない',
+  conflict: '資料間で値が食い違う', missing: '片方が未収録', no_annual: '通期の値が未収録',
+};
+const comparable = rows.filter(row => row.status === 'covered' || row.status === 'short');
+const short = comparable.filter(row => row.status === 'short');
+const collected = rows[0].generated_at.slice(0, 10);
+const groups = [
+  { id: 'judged', title: '判定できる企業', rows: comparable },
+  { id: 'unjudged', title: '判定できない企業', rows: rows.filter(row => !comparable.includes(row)) },
+];
 ---
-<!doctype html>
-<html lang="ja">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="description" content="Source-traceable semiconductor financial observations." />
-  <meta name="theme-color" content="#101828" />
-  <title>Financials | Semiconductor Research Workbench</title>
-</head>
-<body><ResearchWorkbench view="financials" /></body>
-</html>
+<EarningsLayout title="営業CFと設備投資 | 半導体決算" description="直近の通期で、営業キャッシュフローが設備投資をまかなえたかを企業ごとに確認できます。">
+  <PageHeading title="設備投資は現金でまかなえたか" description="直近の通期の営業キャッシュフローと設備投資を、同じ期間・同じ通貨で比べる。" />
+  <p class="summary" data-cash-summary>判定できる{comparable.length}社のうち、<strong>{short.length}社</strong>は設備投資が営業CFを上回りました。残り{rows.length - comparable.length}社は判定していません。</p>
+  <p class="muted note">会社ごとに決算期が違います。通貨は換算しません。「差し引き」は営業CF−設備投資の算定値です。データ生成日 <time datetime={collected}>{collected}</time> · <a href={base + 'api/v3/financial-database/index.json'}>元データ（JSON）</a></p>
+  <label class="cash-search" hidden><span>企業名・ティッカーで検索</span><input type="search" placeholder="例：NVIDIA、6857" autocomplete="off" /></label>
+  {groups.map(group => (
+    <section aria-labelledby={'cash-' + group.id}>
+      <h2 id={'cash-' + group.id}>{group.title}（{group.rows.length}社）</h2>
+      {group.id === 'unjudged' && <p class="muted note">† は原本のハッシュが未記録の値です。確定値として扱わず、一次資料で確認してください。「—」は未収録で、ゼロではありません。</p>}
+      <div class="table-panel">
+        <table class="earnings-table" aria-labelledby={'cash-' + group.id}>
+          <colgroup><col class="company-col" /><col /><col /><col /></colgroup>
+          <thead><tr><th scope="col">企業・期末</th><th scope="col" class="num">営業CF</th><th scope="col" class="num">設備投資</th><th scope="col" class="num">差し引き</th></tr></thead>
+          <tbody>
+            {group.rows.map(row => (
+              <tr data-cash-row={row.entity_id} data-status={row.status} data-search={[row.company, row.ticker, row.entity_id].join(' ')}>
+                <th scope="row">
+                  {companyPages.has(row.entity_id) ? <a href={base + 'earnings/' + row.entity_id + '/'}>{row.company}</a> : row.company}
+                  {row.period_end
+                    ? <small><time datetime={row.period_end}>{row.period_end}</time>期 · {row.unit_label}{row.is_stale && <b class="stale"> · 古い期</b>}</small>
+                    : <small>{row.ticker}</small>}
+                </th>
+                {row.status === 'no_annual' ? <td colspan="3" class="muted">{verdict.no_annual}</td> : <>
+                  {([[row.operating_cash_flow, row.ocf_source_url, row.ocf_hashed, '営業CF'],
+                     [row.capital_expenditures, row.capex_source_url, row.capex_hashed, '設備投資']] as const).map(([value, url, hashed, label]) => (
+                    <td class="num">{value === null ? <span class="muted">—</span>
+                      : <a class:list={{ unverified: !hashed }} href={url ?? undefined} aria-label={`${row.company} ${row.period_end}期の${label} ${amount.format(value)}${hashed ? '' : '（未検証）'}の一次資料`}>{amount.format(value)}{!hashed && '†'}</a>}</td>
+                  ))}
+                  <td class="num">
+                    {row.remaining_cash === null ? <span class="muted">—</span>
+                      : <span class:list={{ unverified: row.status === 'unverified' }} data-negative={row.status === 'short' || undefined}>{signed.format(row.remaining_cash)}{row.status === 'unverified' && '†'}</span>}
+                    <small>{verdict[row.status]}{row.status !== 'unverified' && row.capex_to_ocf_pct !== null && `（${row.capex_to_ocf_pct}%を投資）`}</small>
+                  </td>
+                </>}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  ))}
+  <p class="empty-search muted" hidden role="status">一致する企業がありません。</p>
+</EarningsLayout>
+
+<script>
+  const label = document.querySelector('.cash-search') as HTMLLabelElement;
+  const input = label.querySelector('input')!;
+  const rows = Array.from(document.querySelectorAll<HTMLTableRowElement>('[data-cash-row]'));
+  const filter = () => {
+    const query = input.value.normalize('NFKC').trim().toLowerCase();
+    for (const row of rows) row.hidden = !row.dataset.search!.toLowerCase().includes(query);
+    document.querySelector<HTMLElement>('.empty-search')!.hidden = rows.some(row => !row.hidden);
+    const url = new URL(location.href);
+    if (query) url.searchParams.set('q', input.value); else url.searchParams.delete('q');
+    history.replaceState(null, '', url);
+  };
+  label.hidden = false;
+  input.value = new URLSearchParams(location.search).get('q') ?? '';
+  input.addEventListener('input', filter);
+  filter();
+</script>
+
+<style>
+  .summary { font-size: 1.15rem; margin: 1rem 0 .4rem; }
+  .note { font-size: .82rem; margin: .3rem 0 .8rem; }
+  .cash-search { display: grid; gap: .15rem; font-size: .8rem; max-width: 20rem; }
+  .cash-search input { border: 1px solid #8b9caf; border-radius: .42rem; padding: .5rem .7rem; font: inherit; font-size: 1rem; }
+  section { margin-top: 1.4rem; }
+  section h2 { margin-bottom: .5rem; }
+  .company-col { width: 38%; }
+  .unverified { color: var(--muted); font-style: italic; text-decoration-style: dashed; }
+  .stale { color: #8a5300; }
+  [data-negative] { color: #963c37; font-weight: 600; }
+  .empty-search { padding: 1rem 0; }
+  @media (max-width: 540px) { .company-col { width: 32%; } .earnings-table { font-size: .8rem; } }
+</style>

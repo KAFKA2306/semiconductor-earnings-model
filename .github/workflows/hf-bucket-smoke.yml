@@ -2185,7 +2185,6 @@ jobs:
         for page in \
           site/dist/projects/index.html \
           site/dist/companies/index.html \
-          site/dist/financials/index.html \
           site/dist/capacity/index.html \
           site/dist/facilities/index.html \
           site/dist/activity/index.html \

@@ -53,7 +53,7 @@ tags:
 ## 最初に見るページ
 
 - [企業別の四半期決算](https://kafka2306.github.io/semiconductor-earnings-model/earnings/)で企業を選ぶと、売上高・営業利益の実績とSEC提出書類を確認できます。
-- [設備投資・生産計画](https://kafka2306.github.io/semiconductor-earnings-model/projects/)で投資案件を調べ、[財務指標](https://kafka2306.github.io/semiconductor-earnings-model/financials/)でキャッシュフローなどの詳しい項目を確認できます。
+- [設備投資・生産計画](https://kafka2306.github.io/semiconductor-earnings-model/projects/)で投資案件を調べ、[現金と投資](https://kafka2306.github.io/semiconductor-earnings-model/financials/)で、直近の通期の営業CFが設備投資をまかなえたかを企業ごとに確認できます。
 - [直近24時間の決算台帳](https://kafka2306.github.io/semiconductor-earnings-model/ledger/)は公開監査を通過した開示を掲載します。
 
 ### データを再利用する
@@ -93,7 +93,7 @@ SECの10-Qから同じ期間の売上高と営業利益を確認できた四半�
 
 ### `/projects/` と `/financials/`
 
-設備投資案件と財務指標をそれぞれ検索、比較、書き出しできます。`/model/` は設備投資案件、`/resilience/` はデータ品質を表示します。
+`/projects/` は設備投資案件を検索、比較、書き出しできます。`/financials/` は直近の通期の営業CFと設備投資を同じ期間・通貨で比べます。原本のハッシュがない値は判定に使いません。`/model/` は設備投資案件、`/resilience/` はデータ品質を表示します。
 
 ### `/ledger/`
 

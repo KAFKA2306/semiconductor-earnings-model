@@ -8,6 +8,10 @@ function publicDirectory() {
   return basename(cwd) === 'site' ? resolve(cwd, 'public') : resolve(cwd, 'site/public');
 }
 
+export function readPublicData(path: string) {
+  return JSON.parse(readFileSync(resolve(publicDirectory(), path), 'utf8'));
+}
+
 export function readEarnings() {
   const doc = JSON.parse(readFileSync(resolve(publicDirectory(), earningsApi), 'utf8'));
   if (doc.schema_version !== 'semiconductor-profit-api.v1' || !Array.isArray(doc.companies)) {

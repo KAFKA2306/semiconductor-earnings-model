@@ -36,23 +36,9 @@
     data.every(d=>Number.isFinite(Number(d.value)) && Number(d.value)>=0) &&
     data.reduce((sum,d)=>sum+Number(d.value),0)>0;
 
-  const lineFromActive = activeRow => {
-    const history=Array.isArray(activeRow?.history) ? activeRow.history : [];
-    const data=history.map(point=>({
-      label:point.period_end || '',
-      value:finite(point.value),
-      filterKey:'target_date',
-      filterValue:point.period_end || '',
-      recordId:point.id || null,
-      sourceUrl:point.source_url || null,
-    })).filter(point=>point.label && point.value!=null);
-    return data.length ? {type:'line',title:(activeRow.concept_id || 'Financial')+' history',data,valueLabel:activeRow.unit || 'Value'} : null;
-  };
-
   const build = ({view,rows=[],activeRow=null,requestedType='auto'}={}) => {
     let model=null;
-    if(view==='financials') model=lineFromActive(activeRow || rows[0]);
-    else if(view==='projects'){
+    if(view==='projects'){
       const data=grouped(rows,'company',capexValue);
       model={type:'bar',title:'CapEx by company',data:data.length?data:counted(rows,'company'),valueLabel:data.length?'CapEx':'Projects'};
     } else if(view==='capacity'){

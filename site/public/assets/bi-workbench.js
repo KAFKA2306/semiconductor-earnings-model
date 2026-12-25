@@ -137,13 +137,6 @@
   };
 
   const cellValue = dataEngine.cellValue;
-  const financialDisplayCell = (row, key) => {
-    if (row.type !== 'financial' || row.display_value == null) return null;
-    if (key === 'value') return financialAmount.format(row.display_value);
-    if (key === 'unit') return row.display_unit;
-    return null;
-  };
-
   const cellHtml = (row, col) => {
     const key = col.key;
     if (key === 'select') return '<input class="wb-checkbox" type="checkbox" aria-label="Select row" data-select-row="' + escapeHtml(row.id) + '"' + (state.selected.has(row.id) ? ' checked' : '') + '>';
@@ -154,7 +147,7 @@
     if (key === 'capacity') return formatCapacity(row);
     if (key === 'quality') return '<span class="wb-quality ' + escapeHtml(row.quality || '') + '"><i class="wb-source-dot ' + escapeHtml(row.quality || '') + '"></i>' + escapeHtml(row.quality_label || row.quality || 'unknown') + '</span>';
     if (key === 'status') return row.status ? '<span class="wb-status" title="' + escapeHtml(row.status) + '">' + escapeHtml(row.status) + '</span>' : '<span class="wb-null">—</span>';
-    const value = financialDisplayCell(row,key) ?? row[key];
+    const value = row[key];
     return value == null || value === '' ? '<span class="wb-null">—</span>' : escapeHtml(value);
   };
 
@@ -518,7 +511,7 @@
       if (row.capacity_before == null && row.capacity_after == null) return '—';
       return String(row.capacity_before ?? '—') + ' → ' + String(row.capacity_after ?? '—');
     }
-    const v = financialDisplayCell(row,key) ?? cellValue(row,key);
+    const v = cellValue(row,key);
     return v == null || v === '' ? '—' : String(v);
   };
 
@@ -543,46 +536,10 @@
   };
 
   const metric = (label,value) => '<div class="wb-metric"><span>' + escapeHtml(label) + '</span><strong>' + (value || '<span class="wb-null">—</span>') + '</strong></div>';
-  const formatFinancialValue = row => {
-    if (row.display_value != null) return financialAmount.format(row.display_value) + ' ' + escapeHtml(row.display_unit);
-    if (row.value == null) return '<span class="wb-null">—</span>';
-    const n=Number(row.value);
-    if(!Number.isFinite(n)) return escapeHtml(row.value);
-    if(row.unit==='ratio') return (n*100).toFixed(1) + '%';
-    return n.toLocaleString();
-  };
-
-  const financialHistoryHtml = row => {
-    const history = Array.isArray(row.history) ? row.history.filter(p => Number.isFinite(Number(p.value))) : [];
-    if (row.type !== 'financial' || !history.length) return '';
-    const values = history.map(p=>Number(p.value));
-    const min = Math.min(...values), max = Math.max(...values), span = max - min || 1;
-    const width=320, height=86, pad=8;
-    const points = history.map((p,i)=>{
-      const x = history.length === 1 ? width/2 : pad + i * ((width-pad*2)/(history.length-1));
-      const y = height-pad - ((Number(p.value)-min)/span)*(height-pad*2);
-      return x.toFixed(1)+','+y.toFixed(1);
-    }).join(' ');
-    const rowsHtml = [...history].reverse().map(p=>
-      '<tr><td>' + escapeHtml(p.period_end || '—') + '</td><td class="num">' + formatFinancialValue(p) + '</td><td>' +
-      (p.source_url ? '<a href="' + escapeHtml(p.source_url) + '" target="_blank" rel="noreferrer">' + escapeHtml(p.source_tier || 'source') + ' ↗</a>' : escapeHtml(p.source_tier || '—')) +
-      '</td></tr>'
-    ).join('');
-    return '<div class="wb-section wb-history"><h3>History · chart + underlying observations</h3>' +
-      '<svg class="wb-history-chart" viewBox="0 0 ' + width + ' ' + height + '" role="img" aria-label="Financial history chart">' +
-      '<polyline points="' + points + '" vector-effect="non-scaling-stroke"></polyline>' +
-      history.map((p,i)=>{
-        const xy=points.split(' ')[i].split(',');
-        return '<circle cx="'+xy[0]+'" cy="'+xy[1]+'" r="2.5"><title>'+escapeHtml(p.period_end || '') + ' ' + (p.display_value != null ? formatFinancialValue(p) : escapeHtml(String(p.value)+' '+(p.unit||'')))+'</title></circle>';
-      }).join('') + '</svg>' +
-      '<div class="wb-history-table-wrap"><table class="wb-history-table"><thead><tr><th>Period</th><th>Value</th><th>Source</th></tr></thead><tbody>' + rowsHtml + '</tbody></table></div></div>';
-  };
-
   const linkedWorkspaceHtml = row => {
     const linked = linkedByEntity[row.entity_id] || {};
     const specs = [
       ['projects','Projects','projects/'],
-      ['financials','Financials','financials/'],
       ['facilities','Facilities','facilities/'],
       ['evidence','Evidence','evidence/'],
       ['commitments','Commitments','evidence/'],
@@ -590,7 +547,7 @@
     const cards = specs.map(([key,label,route]) => {
       const items = Array.isArray(linked[key]) ? linked[key] : [];
       const preview = items.slice(0,3).map(item => {
-        const name = item.project_name || item.concept_id || item.facility_name || item.customer_name || item.event_type || item.id || item.commitment_id || 'record';
+        const name = item.project_name || item.facility_name || item.customer_name || item.event_type || item.id || item.commitment_id || 'record';
         const meta = item.target_date || item.period_end || item.status || item.quality || '';
         return '<li><strong>' + escapeHtml(name) + '</strong>' + (meta ? '<small>' + escapeHtml(meta) + '</small>' : '') + '</li>';
       }).join('');
@@ -614,7 +571,6 @@
     const linked = linkedByEntity[row.entity_id] || {};
     const specs = [
       ['Projects',linked.projects],
-      ['Financials',linked.financials],
       ['Facilities',linked.facilities],
       ['Evidence',linked.evidence],
       ['Commitments',linked.commitments],
@@ -650,18 +606,15 @@
     if (row.capex && (row.capex.low != null || row.capex.high != null)) active.add('CapEx');
     if (/build|construction|facility|plant/i.test((row.status || '') + ' ' + (row.project_name || ''))) active.add('Build');
     if (row.production_start || /operational|production|realized|ramping/i.test(row.status || '')) active.add('Prod');
-    const metrics = row.type === 'financial'
-      ? metric('Value',formatFinancialValue(row)) + metric('Unit',escapeHtml(row.display_unit || row.unit || '')) + metric('Value type',escapeHtml(row.value_type || '')) + metric('Period',escapeHtml(row.target_date || ''))
-      : metric('CapEx',capex) + metric('Capacity',capacity) + metric('Status',row.status ? escapeHtml(row.status) : '') + metric('Target',escapeHtml(row.target_date || row.period_end || row.production_start || ''));
+    const metrics = metric('CapEx',capex) + metric('Capacity',capacity) + metric('Status',row.status ? escapeHtml(row.status) : '') + metric('Target',escapeHtml(row.target_date || row.period_end || row.production_start || ''));
     const provenance =
       '<div class="wb-section"><h3>Provenance</h3>' + src +
       '<dl class="wb-kv"><dt>Value type</dt><dd>' + escapeHtml(row.value_type || row.event_type || 'record') + '</dd><dt>Quality</dt><dd>' + escapeHtml(row.quality || 'unknown') + '</dd><dt>Document</dt><dd>' + escapeHtml(row.source_doc_id || '—') + '</dd><dt>Imported via</dt><dd>' + escapeHtml(row.import_source || row.source_system || '—') + '</dd><dt>Imported at</dt><dd>' + escapeHtml(row.imported_at || '—') + '</dd><dt>Record ID</dt><dd>' + escapeHtml(row.import_record_id || row.id || '—') + '</dd></dl></div>';
-    return '<div class="wb-inspector-head"><div class="wb-inspector-headline"><div><div class="eyebrow">' + escapeHtml(row.entity_id || row.type || 'record') + '</div><h2>' + escapeHtml(row.project_name || row.concept_id || row.company || row.name || row.id) + '</h2></div><button class="wb-close" type="button" data-close-inspector aria-label="Close inspector">×</button></div>' +
+    return '<div class="wb-inspector-head"><div class="wb-inspector-headline"><div><div class="eyebrow">' + escapeHtml(row.entity_id || row.type || 'record') + '</div><h2>' + escapeHtml(row.project_name || row.company || row.name || row.id) + '</h2></div><button class="wb-close" type="button" data-close-inspector aria-label="Close inspector">×</button></div>' +
       '<div class="wb-tabs" role="tablist" aria-label="Inspector tabs"><button class="active" type="button" role="tab" data-inspector-tab="overview">Overview</button><button type="button" role="tab" data-inspector-tab="evidence">Evidence</button><button type="button" role="tab" data-inspector-tab="raw">Raw</button></div></div>' +
       '<div class="wb-inspector-body">' +
       '<section data-inspector-pane="overview">' +
       '<div class="wb-metric-grid">' + metrics + '</div>' +
-      financialHistoryHtml(row) +
       '<div class="wb-stage">' + stages.map(s => '<span class="' + (active.has(s) ? 'on' : '') + '">' + s + '</span>').join('') + '</div>' +
       '<div class="wb-section"><h3>Company</h3><p><strong>' + escapeHtml(row.company || row.name || row.entity_id || '') + '</strong> · ' + escapeHtml(row.role || '') + (row.country ? ' · ' + escapeHtml(row.country) : '') + '</p></div>' +
       linkedWorkspaceHtml(row) +
@@ -968,7 +921,7 @@
       ['Primary source only', location.pathname + '?quality=primary_source_extracted'],
       ['Japan', location.pathname + '?country=Japan'],
       ['Capacity expansion', base + 'capacity/'],
-      ['Financials', base + 'financials/'],
+      ['Cash flow vs CapEx', base + 'financials/'],
       ['Imported / unverified audit', base + 'quality/?quality=imported_unverified'],
       ['Canonical activity', base + 'activity/'],
     ];

@@ -62,7 +62,7 @@ const cf = (n: number | null) => n === null ? '未収録' : cfFormat.format(n);
 const period = (d: CloudAmounts) => `${d.period_start}〜${d.period_end}`;
 const analysis = [
   ['projects/', '設備投資・生産計画', '企業や工場の投資案件を探す'],
-  ['financials/', '財務指標を詳しく調べる', 'キャッシュフローや設備投資額などを見る'],
+  ['financials/', '設備投資は現金でまかなえたか', '通期の営業CFと設備投資を比べる'],
   ['ledger/', '直近24時間の決算台帳', '公開監査を通った新しい開示を見る'],
   ['quality/', 'データ品質を調べる', '出典の種類や収録状況を確かめる'],
 ];

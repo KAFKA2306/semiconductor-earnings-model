@@ -75,7 +75,7 @@ for (const marker of [
 ]) {
   if (!html.includes(marker)) throw new Error('Projects workbench is missing marker: ' + marker);
 }
-for (const route of ['companies','financials','capacity','facilities','activity','evidence','quality','model','resilience']) {
+for (const route of ['companies','capacity','facilities','activity','evidence','quality','model','resilience']) {
   const file = path.join(dist, route, 'index.html');
   if (!fs.existsSync(file)) throw new Error('Workbench route is missing: ' + route);
   const page = fs.readFileSync(file, 'utf8');
@@ -128,8 +128,6 @@ for (const marker of [
   'copyApiUrl',
   'Built-in screens',
   'data-column-preset',
-  'financialHistoryHtml',
-  'wb-history-chart',
   'VIRTUALIZE_AT = 200',
   "dataset.virtualized = 'true'",
   "params.append('f'",
@@ -200,8 +198,6 @@ for (const marker of [
   'SemiconChartEngine',
   'pieAllowed',
   "view==='projects'",
-  "view==='financials'",
-  "type:'line'",
   "type:'bar'",
   "model.type='pie'",
 ]) {
@@ -238,15 +234,18 @@ for (const marker of [
 for (const [route, apiRoute, key] of [
   ['projects', 'projects', 'projects'], ['companies', 'entities', 'entities'],
   ['evidence', 'events', 'events'], ['facilities', 'facilities', 'facilities'],
-  ['financials', null, null],
 ]) {
   const page = fs.readFileSync(path.join(dist, route, 'index.html'), 'utf8');
   const embedded = page.match(/<script[^>]*id="workbench-data"[^>]*>([\s\S]*?)<\/script>/)?.[1];
-  const expected = apiRoute == null ? financial.views.latest_actuals :
-    JSON.parse(fs.readFileSync(path.join(dist, 'api/v2', apiRoute, 'index.json'), 'utf8'))[key];
+  const expected = JSON.parse(fs.readFileSync(path.join(dist, 'api/v2', apiRoute, 'index.json'), 'utf8'))[key];
   if (!embedded || !isDeepStrictEqual(JSON.parse(embedded).rows.map(row => row.raw), expected)) {
     throw new Error('Workbench raw export does not match its canonical API: ' + route);
   }
+}
+const cashRows = JSON.parse(fs.readFileSync(path.join(dist, 'data/annual-cash-flow.json'), 'utf8'));
+const cashPage = fs.readFileSync(path.join(dist, 'financials/index.html'), 'utf8');
+if (!cashRows.length || (cashPage.match(/data-cash-row=/g) ?? []).length !== cashRows.length) {
+  throw new Error('Cash flow page does not show every dbt row');
 }
 const earningsData = JSON.parse(fs.readFileSync(earningsApiPath, 'utf8'));
 const base = '/' + process.env.GITHUB_REPOSITORY.split('/')[1] + '/';

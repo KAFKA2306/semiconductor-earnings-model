@@ -67,7 +67,6 @@ const projectRows = projectedRows('project_row', summary.projects);
 const evidenceRows = projectedRows('evidence_row', summary.events);
 const companyRows = projectedRows('company_row', summary.entities);
 const facilityRows = projectedRows('facility_row', summary.facilities);
-const financialRows = projectedRows('financial_row');
 const capacityRows = resolveView('capacity_project', projected('capacity_project'));
 const activityProjection = projected('activity');
 const activityRows = resolveView('activity', activityProjection, evidenceRows.length);
@@ -108,13 +107,8 @@ const columns = {
     {key:'country',label:'Country'},{key:'location',label:'Location'},{key:'land_area_m2',label:'Land m²',numeric:true},
     {key:'target_date',label:'FY'},{key:'quality',label:'Evidence'},
   ],
-  financials: [
-    {key:'select',label:'',width:34},{key:'company',label:'Company'},{key:'concept_id',label:'Metric'},
-    {key:'value',label:'Value',numeric:true},{key:'unit',label:'Unit'},{key:'value_type',label:'Value Type'},
-    {key:'target_date',label:'Period'},{key:'source_system',label:'Source Tier'},{key:'quality',label:'Evidence'},
-  ],
 };
-const rowsByView = {projects:projectRows,companies:companyRows,financials:financialRows,capacity:capacityRows,facilities:facilityRows,activity:activityRows,evidence:evidenceRows,quality:qualityRows};
+const rowsByView = {projects:projectRows,companies:companyRows,capacity:capacityRows,facilities:facilityRows,activity:activityRows,evidence:evidenceRows,quality:qualityRows};
 const normalizedView = rowsByView[view] ? view : 'projects';
 const rows = rowsByView[normalizedView];
 const activeColumns = columns[normalizedView];
@@ -126,13 +120,12 @@ const titles = {
   evidence:['出典','案件や開示を探し、根拠資料を開く。'],
   quality:['データ品質','一次資料・取り込み値・欠測・矛盾を区別する。'],
   facilities:['施設','生産・研究開発・増設の拠点を調べる。'],
-  financials:['財務指標','実績・会社予想・算定値を区別し、元の資料に戻る。'],
 };
 const [title, subtitle] = titles[normalizedView];
 const safeJson = (value) => JSON.stringify(value).replaceAll('<','\\u003c').replaceAll('>','\\u003e').replaceAll('&','\\u0026');
 const apiPaths = {
   projects:'api/v2/projects/index.json', companies:'api/v2/entities/index.json',
-  financials:'api/v3/financial-database/index.json', capacity:'api/v2/projects/index.json',
+  capacity:'api/v2/projects/index.json',
   facilities:'api/v2/facilities/index.json', activity:'api/v2/events/index.json',
   evidence:'api/v2/events/index.json', quality:'api/v2/projects/index.json',
 };

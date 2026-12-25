@@ -271,6 +271,12 @@ models:
         data_type: boolean
         description: 企業ごとの最新対象期末ならtrue
 
+  - name: mart_company_annual_cash_flow
+    description: 直近の通期について、同じ期間・通貨の営業CFと設備投資を比べる。原本のハッシュがない値を含む企業は判定しない。
+    config:
+      meta:
+        grain: 企業1社につき1行
+
   - name: stg_financial_database__view_inputs
     description: 財務DBの観測値・派生指標・企業情報を読み込む。
     config:
