@@ -234030,7 +234030,7 @@
   },
   "market_data": {
     "raw_persisted": false,
-    "raw_sha256": "1e4b3a91240e0f80a69875f8fbd15dee7282f569f1777605c752cfbc109497eb",
+    "raw_sha256": "22b3f7dfa7af55c2d434cb180364cba61a5e4a751f0957640d9858ad93a92788",
     "source": "Yahoo Finance via yfinance",
     "symbols": {
       "FR:STMPA": "STM",
