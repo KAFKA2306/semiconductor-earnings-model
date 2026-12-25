@@ -1716,7 +1716,7 @@ jobs:
           exit 1
         fi
 
-        for route in projects model resilience china-ai investment-policy ledger; do
+        for route in projects model resilience china-ai ledger; do
           curl --fail --silent --show-error --location --max-time 20 "$base/$route/?smoke=${GITHUB_SHA}" -o "$tmp/$route.html"
           grep -Fq "data-build-sha=\"${DEPLOYED_SHA}\"" "$tmp/$route.html"
           grep -Fq 'data-workbench' "$tmp/$route.html"
@@ -2207,12 +2207,17 @@ jobs:
         grep -Fq 'data-command' site/dist/projects/index.html
         grep -Fq 'data-inspector' site/dist/projects/index.html
         grep -Fq 'data-compare-bar' site/dist/projects/index.html
-        for page in site/dist/china-ai/index.html site/dist/investment-policy/index.html site/dist/ledger/index.html; do
+        for page in site/dist/china-ai/index.html site/dist/ledger/index.html; do
           test -s "$page"
           grep -Fq 'data-aux-workbench' "$page"
           grep -Fq 'assets/aux-workbench.css' "$page"
           ! grep -Fq 'pastel-watercolor.css' "$page"
         done
+        test -s site/dist/investment-policy/index.html
+        grep -Fq 'data-earnings-page' site/dist/investment-policy/index.html
+        grep -Fq 'data-policy-section="economics"' site/dist/investment-policy/index.html
+        ! grep -Fq 'data-aux-workbench' site/dist/investment-policy/index.html
+        ! grep -Fq 'pastel-watercolor.css' site/dist/investment-policy/index.html
     - name: Capture responsive visual evidence
       if: github.event_name == 'workflow_dispatch' && needs.route.outputs.design-check == 'true'
       working-directory: site

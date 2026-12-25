@@ -186,13 +186,26 @@ for (const marker of [
 ]) {
   if (!auxCss.includes(marker)) throw new Error('Auxiliary workbench CSS is missing: ' + marker);
 }
-for (const route of ['china-ai','investment-policy']) {
+for (const route of ['china-ai']) {
   const file=path.join(dist,route,'index.html');
   if(!fs.existsSync(file)) throw new Error('Auxiliary research route missing: '+route);
   const page=fs.readFileSync(file,'utf8');
   if(!page.includes('data-aux-workbench')) throw new Error(route+' is not using auxiliary research surface');
   if(page.includes('pastel-watercolor.css')) throw new Error(route+' still receives global pastel-watercolor CSS');
   if(!page.includes('assets/aux-workbench.css')) throw new Error(route+' is missing neutral auxiliary CSS');
+}
+{
+  const policyPath = path.join(dist, 'investment-policy/index.html');
+  if (!fs.existsSync(policyPath)) throw new Error('Investment policy route missing: investment-policy/index.html');
+  const policyPage = fs.readFileSync(policyPath, 'utf8');
+  if (!policyPage.includes('data-earnings-page')) throw new Error('Investment policy is not using the earnings page layout');
+  if (policyPage.includes('data-aux-workbench') || policyPage.includes('assets/aux-workbench.css')) {
+    throw new Error('Investment policy still uses the retired auxiliary workbench');
+  }
+  if (!policyPage.includes('data-policy-section="economics"')) throw new Error('Investment policy is missing the economics table');
+  if (!policyPage.includes('未検証')) throw new Error('Investment policy does not mark unverified values');
+  const policyExport = path.join(dist, 'data/sandisk-investment-policy.json');
+  if (!fs.existsSync(policyExport)) throw new Error('Missing dbt Sandisk investment policy export');
 }
 {
   const ledgerPath = path.join(dist, 'ledger/index.html');

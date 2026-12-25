@@ -1,146 +1,194 @@
 ---
+import EarningsLayout from '../components/EarningsLayout.astro';
 import PageHeading from '../components/PageHeading.astro';
-import SiteNav from '../components/SiteNav.astro';
-import fs from 'node:fs';
-import path from 'node:path';
+import { readPublicData } from '../lib/earnings-pages.ts';
 
-const root = process.cwd().endsWith('site') ? path.resolve(process.cwd(), '..') : process.cwd();
-const sandisk = JSON.parse(fs.readFileSync(path.join(root, 'data/financial_analysis/sandisk-long-term-financial-model-2026.json'), 'utf8'));
+type Row = {
+  row_id: string; section_order: number; row_order: number; section: string; metric: string;
+  value_type: 'actual' | 'issuer_target' | 'issuer_qualifier' | 'issuer_fact' | 'disclosure' | 'source';
+  period: string | null; scope: string | null; comparison_basis: string | null; rate_basis: string | null;
+  value_number: number | null; value_text: string | null; unit_label: string | null; approx: boolean;
+  source_wording: string | null; source_url: string | null; verified: boolean; verification_status: string;
+  schema_version: string; as_of: string;
+};
+const rows: Row[] = readPublicData('data/sandisk-investment-policy.json');
+if (!Array.isArray(rows) || !rows.length) throw new Error('Missing dbt Sandisk investment policy rows');
 const base = import.meta.env.BASE_URL;
-const buildSha = import.meta.env.PUBLIC_BUILD_SHA;
-if (!buildSha) throw new Error('PUBLIC_BUILD_SHA is required for provenance');
+const byId = new Map(rows.map(row => [row.row_id, row]));
+const need = (id: string): Row => {
+  const row = byId.get(id);
+  if (!row) throw new Error('Missing dbt Sandisk investment policy row: ' + id);
+  return row;
+};
+const inSection = (order: number) => rows.filter(row => row.section_order === order).sort((a, b) => a.row_order - b.row_order);
 
-const model = sandisk.long_term_financial_model;
-const actual = sandisk.actual_growth_context.q3_fy2026;
-const revenue = model.revenue_growth;
-const bits = model.bit_growth_relation;
-const nbm = sandisk.new_business_model;
-const sources = sandisk.primary_sources;
+const types: Record<Row['value_type'], string> = {
+  actual: '実績', issuer_target: '発行体の目標', issuer_qualifier: '発行体の表現',
+  issuer_fact: '発行体の開示', disclosure: '会社開示の要因', source: '一次資料',
+};
+const metrics: Record<string, string> = {
+  revenue: '売上高', revenue_growth: '売上成長率', bit_growth: 'bit成長', non_gaap_gross_margin: '非GAAP粗利率',
+  non_gaap_operating_margin: '非GAAP営業利益率', operating_expense: '営業費用（売上比）',
+  adjusted_free_cash_flow_margin: '調整後FCFマージン', excess_cash_return_after_business_investment: '事業投資後の超過現金の還元',
+  signed_customers: '契約顧客数', contracted_bit_share: 'bit出荷の契約カバー率',
+};
+const amount = new Intl.NumberFormat('ja-JP', { maximumFractionDigits: 0 });
+const signed = new Intl.NumberFormat('ja-JP', { signDisplay: 'exceptZero', maximumFractionDigits: 0 });
+const shown = (row: Row) => {
+  if (row.value_number === null) return row.value_text ?? '未記載';
+  const unit = row.unit_label ?? '';
+  const sign = row.metric === 'revenue_growth' && row.value_type === 'actual' ? signed.format(row.value_number) : amount.format(row.value_number);
+  return `${row.approx ? '≈' : ''}${sign}${unit.startsWith('%') ? unit.slice(0, 1) : ' ' + unit}${unit.startsWith('%') ? unit.slice(1) : ''}`;
+};
+const basis = (row: Row) => [row.rate_basis, row.value_type === 'issuer_target' ? `比較: ${row.comparison_basis ?? '未記載'}` : null]
+  .filter(Boolean).join(' / ') || '—';
+const scope = (row: Row) => [row.period, row.scope ?? '範囲: 未記載'].filter(Boolean).join(' · ');
+const verification = (row: Row) => row.verified ? '検証済み' : '未検証†';
+
+const revenue = need('actual_revenue');
+const revenueQoq = need('actual_revenue_qoq');
+const revenueYoy = need('actual_revenue_yoy');
+const target = need('issuer_revenue_growth');
+const bits = need('bit_growth_relation');
+const gross = need('gross_margin');
+const operating = need('operating_margin');
+const fcf = need('adjusted_fcf_margin');
+const fy27 = need('fy2027_contracted_share');
+const generatedOn = new Intl.DateTimeFormat('ja-JP', { dateStyle: 'medium', timeZone: 'Asia/Tokyo' }).format(new Date(revenue.as_of));
+const drivers = inSection(2).filter(row => row.value_type === 'disclosure');
+const sources = rows.filter(row => row.value_type === 'source');
 ---
+<EarningsLayout title="SanDiskの成長要因と長期モデル | 半導体決算" description="SanDiskの実績、発行体の長期目標、売上・bit・単価・mixを、値の種別・期間・基準・単位を分けて読むページ。">
+  <PageHeading title="SanDiskの成長要因と長期モデル" description="売上成長、bit出荷、単価、mix、利益率、FCFを、基準と単位を分けて比べる。売買推奨ではなく、投資仮説を更新するための判定規則です。" />
+  <p class="summary" data-policy-summary>最新の実績は売上高 <strong>{shown(revenue)}</strong>（前期比 {shown(revenueQoq)}、前年同期比 {shown(revenueYoy)}）。長期モデルの売上成長は「{target.value_text}」で、実績の前期比・前年比とは基準が違うため並べて比べません。</p>
+  <p class="muted note">データ生成日 <time datetime={revenue.as_of}>{generatedOn}</time> · <a href={base + 'data/sandisk-investment-policy.json'}>元データ（JSON）</a></p>
 
-<!doctype html>
-<html lang="ja">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="Sandiskの売上成長、bit shipment、ASP、mix、利益率、FCFを単位と期間を分離して読む投資方針ページ。" />
-    <title>Sandisk Investment Policy / Growth Quality</title>
-    <link rel="stylesheet" href={base + 'assets/aux-workbench.css'} />
-</head>
-  <body data-workbench data-aux-workbench data-build-sha={buildSha}>
-    <SiteNav />
-    <main>
+  <section aria-labelledby="policy-basis">
+    <h2 id="policy-basis">01 何の成長率か</h2>
+    <p class="muted">実績の前期比・前年同期比、発行体の長期目標、bit成長の表現は別の指標です。同じ系列として外挿しません。</p>
+    <div class="table-panel">
+      <table class="earnings-table" data-policy-section="basis">
+        <colgroup><col class="metric-col" /><col /><col /><col /><col /></colgroup>
+        <thead><tr><th scope="col">指標</th><th scope="col" class="num">値</th><th scope="col">種別・期間・範囲</th><th scope="col">基準</th><th scope="col">検証</th></tr></thead>
+        <tbody>
+          {inSection(1).map(row => (
+            <tr data-policy-row={row.row_id} data-verified={String(row.verified)}>
+              <th scope="row">{metrics[row.metric]}{row.source_wording && <small>原文「{row.source_wording}」</small>}</th>
+              <td class="num">{shown(row)}</td>
+              <td>{types[row.value_type]}<small>{scope(row)}</small></td>
+              <td>{basis(row)}</td>
+              <td><span class:list={{ unverified: !row.verified }}>{verification(row)}</span></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <p class="note">{bits.source_wording && <>会社の表現 「{target.source_wording}」 は原文のまま残します。bit成長は「{bits.value_text}」という定性的な関係で、売上成長率＝bit成長率の数値等式には変換しません。</>}</p>
+  </section>
 
-      <PageHeading title="SanDiskの成長要因" description="出荷数量・単価・製品構成・利益率・キャッシュフローを分けて比較する。">
-        <aside slot="supplement" class="verdict">
-          <span>CURRENT POLICY</span>
-          <strong>QUALITY OVER HEADLINE</strong>
-          <p>売上成長率の大きさではなく、数量・価格・mix・利益率・契約化された需要がどこまで再現可能かで判断します。</p>
-        </aside>
-      </PageHeading>
+  <section aria-labelledby="policy-drivers">
+    <h2 id="policy-drivers">02 成長を数量・価格・mixに分ける</h2>
+    <p class="muted">数量（bit出荷）、単価（ASP）、顧客・用途のmixは別の指標です。売上増を数量だけに帰属させません。</p>
+    <ul class="drivers" data-policy-drivers>
+      {drivers.map(row => <li><span>{types[row.value_type]}</span>{row.value_text}</li>)}
+    </ul>
+  </section>
 
-      <section class="section">
-        <div class="heading">
-          <div><p>01 / RATE BASIS</p><h2>まず、<em>何の成長率か。</em></h2></div>
-          <p>実績四半期と会社の長期モデルは、対象期間もrate basisも異なります。並べて見せますが、同じ系列として外挿しません。</p>
-        </div>
-        <div class="metric-grid">
-          <article class="metric actual">
-            <span>ACTUAL / Q3 FY2026</span>
-            <strong>${actual.revenue_usd_billion.toFixed(2)}B</strong>
-            <dl>
-              <div><dt>Metric</dt><dd>Revenue</dd></div>
-              <div><dt>QoQ</dt><dd>+{actual.revenue_qoq_growth_pct}%</dd></div>
-              <div><dt>YoY</dt><dd>+{actual.revenue_yoy_growth_pct}%</dd></div>
-              <div><dt>Value type</dt><dd>Actual</dd></div>
-            </dl>
-          </article>
-          <article class="metric target">
-            <span>ISSUER TARGET / {revenue.period}</span>
-            <strong>{revenue.value}</strong>
-            <dl>
-              <div><dt>Metric</dt><dd>{revenue.metric}</dd></div>
-              <div><dt>Scope</dt><dd>{revenue.scope}</dd></div>
-              <div><dt>Unit</dt><dd>{revenue.unit}</dd></div>
-              <div><dt>Rate basis</dt><dd>{revenue.rate_basis}</dd></div>
-              <div><dt>Comparison</dt><dd>{revenue.comparison_basis ?? 'not stated'}</dd></div>
-            </dl>
-          </article>
-          <article class="metric boundary">
-            <span>BIT GROWTH / QUALIFIER</span>
-            <strong>{bits.relation_to_revenue_growth.replace('_', ' ')}</strong>
-            <dl>
-              <div><dt>Metric</dt><dd>{bits.metric}</dd></div>
-              <div><dt>Scope</dt><dd>未確認</dd></div>
-              <div><dt>Rate basis</dt><dd>未確認</dd></div>
-              <div><dt>Numeric value</dt><dd>未開示</dd></div>
-            </dl>
-          </article>
-        </div>
-        <p class="boundary-note">会社表現 <code>“{revenue.source_wording}”</code> は保持しますが、売上成長率 = bit成長率という数値等式には変換しません。</p>
-      </section>
+  <section aria-labelledby="policy-economics">
+    <h2 id="policy-economics">03 長期モデルの経済性</h2>
+    <p class="muted">利益率とFCFは発行体の長期目標で、実績ではありません。「≈」は発行体の概算値です。</p>
+    <div class="table-panel">
+      <table class="earnings-table" data-policy-section="economics">
+        <colgroup><col class="metric-col" /><col /><col /><col /><col /></colgroup>
+        <thead><tr><th scope="col">指標</th><th scope="col" class="num">値</th><th scope="col">種別・期間・範囲</th><th scope="col">基準</th><th scope="col">検証</th></tr></thead>
+        <tbody>
+          {inSection(3).map(row => (
+            <tr data-policy-row={row.row_id} data-verified={String(row.verified)}>
+              <th scope="row">{metrics[row.metric]}</th>
+              <td class="num">{shown(row)}</td>
+              <td>{types[row.value_type]}<small>{scope(row)}</small></td>
+              <td>{basis(row)}</td>
+              <td><span class:list={{ unverified: !row.verified }}>{verification(row)}</span></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
 
-      <section class="section">
-        <div class="heading">
-          <div><p>02 / GROWTH DRIVERS</p><h2>売上成長を、<em>数量・価格・mixへ分解する。</em></h2></div>
-          <p>Q3 FY2026では会社が高付加価値顧客へのmix shiftとhigher pricingを明示しています。したがって、売上成長をbit数量だけに帰属させません。</p>
-        </div>
-        <div class="driver-grid">
-          <article><span>VOLUME</span><h3>Bit shipments</h3><p>物量。生産bit、市場需要bit、出荷bitは別概念。sourceが明示しないscopeは推測しません。</p></article>
-          <article><span>PRICE</span><h3>ASP</h3><p>単価。売上は数量だけでなく価格変動の影響を受けるため、bit growthと分離します。</p></article>
-          <article><span>MIX</span><h3>Customer / end-market mix</h3><p>高付加価値顧客やDatacenter比率の上昇は、同じbit数量でも売上と粗利を変えます。</p></article>
-        </div>
-        <div class="evidence-callout">
-          <span>Q3 FY2026 DISCLOSED DRIVERS</span>
-          <ul>{actual.driver_disclosure.map((item) => <li>{item}</li>)}</ul>
-        </div>
-      </section>
+  <section aria-labelledby="policy-durability">
+    <h2 id="policy-durability">04 契約化された持続性</h2>
+    <p class="muted">契約カバー率は売上成長率ではありません。将来のbit出荷のうち契約枠に入った比率として別に扱います。</p>
+    <div class="table-panel">
+      <table class="earnings-table" data-policy-section="durability">
+        <colgroup><col class="metric-col" /><col /><col /><col /><col /></colgroup>
+        <thead><tr><th scope="col">指標</th><th scope="col" class="num">値</th><th scope="col">種別・期間・範囲</th><th scope="col">基準</th><th scope="col">検証</th></tr></thead>
+        <tbody>
+          {inSection(4).map(row => (
+            <tr data-policy-row={row.row_id} data-verified={String(row.verified)}>
+              <th scope="row">{metrics[row.metric]}</th>
+              <td class="num">{shown(row)}</td>
+              <td>{types[row.value_type]}<small>{scope(row)}</small></td>
+              <td>{basis(row)}</td>
+              <td><span class:list={{ unverified: !row.verified }}>{verification(row)}</span></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  </section>
 
-      <section class="section">
-        <div class="heading">
-          <div><p>03 / ECONOMICS</p><h2>低く見える成長率より、<em>経済性を見る。</em></h2></div>
-          <p>FY2028–FY2030の長期モデルはトップライン成長だけではなく、粗利率・営業利益率・調整後FCFマージン・株主還元を同時に示しています。</p>
-        </div>
-        <div class="economics-grid">
-          <article><span>NON-GAAP GROSS MARGIN</span><strong>≈{model.non_gaap_gross_margin.approx_value}%</strong><small>{model.non_gaap_gross_margin.unit}</small></article>
-          <article><span>NON-GAAP OPERATING MARGIN</span><strong>≈{model.non_gaap_operating_margin.approx_value}%</strong><small>{model.non_gaap_operating_margin.unit}</small></article>
-          <article><span>ADJUSTED FCF MARGIN</span><strong>≈{model.adjusted_free_cash_flow_margin.approx_value}%</strong><small>{model.adjusted_free_cash_flow_margin.unit}</small></article>
-          <article><span>EXCESS CASH RETURN</span><strong>{model.excess_cash_return_after_business_investment.value}%</strong><small>{model.excess_cash_return_after_business_investment.unit}</small></article>
-        </div>
-      </section>
+  <section aria-labelledby="policy-rules" class="policy">
+    <h2 id="policy-rules">05 投資仮説の更新ルール</h2>
+    <div class="policy-grid">
+      <article class="positive">
+        <h3>強気方向</h3>
+        <ul>
+          <li>bit数量成長とASP・mixの改善が同時に確認できる</li>
+          <li>≈{gross.value_number}%粗利率・≈{operating.value_number}%営業利益率・≈{fcf.value_number}%調整後FCFマージンの持続性が実績で確認できる</li>
+          <li>契約カバー率（{fy27.period}、≈{fy27.value_number}%）が拡大し、最低金融保証付き契約が収益の安定性につながる</li>
+        </ul>
+      </article>
+      <article class="negative">
+        <h3>反証条件</h3>
+        <ul>
+          <li>売上成長が価格上昇だけで、bit出荷が停滞・減少する</li>
+          <li>高付加価値mixの反転で粗利率・営業利益率が長期モデルから大きく乖離する</li>
+          <li>契約が増えても価格条件や顧客集中でFCFの質が悪化する</li>
+        </ul>
+      </article>
+    </div>
+  </section>
 
-      <section class="section">
-        <div class="heading">
-          <div><p>04 / DURABILITY</p><h2>成長の持続性を、<em>契約化されたbitで見る。</em></h2></div>
-          <p>NBMのcoverageは「売上成長率」ではありません。将来のbit shipmentのうち、契約枠に入った比率として別KPIで扱います。</p>
-        </div>
-        <div class="nbm-grid">
-          <article><span>SIGNED CUSTOMERS</span><strong>{nbm.customers_signed}</strong><small>customers</small></article>
-          <article><span>FY2027 COVERAGE</span><strong>≈{nbm.fy2027_bit_shipments_covered.approx_value}%</strong><small>{nbm.fy2027_bit_shipments_covered.scope}</small></article>
-          <article><span>FY2028 COVERAGE</span><strong>{nbm.fy2028_bit_shipments_covered.value}</strong><small>{nbm.fy2028_bit_shipments_covered.scope}</small></article>
-        </div>
-      </section>
+  <section aria-labelledby="policy-sources">
+    <h2 id="policy-sources">06 一次資料</h2>
+    <p class="muted">値ごとの出典URLと原本ハッシュは未記録です。下の資料で数字を確認してください。</p>
+    <ul class="sources">
+      {sources.map(row => <li><a href={row.source_url ?? undefined} rel="noreferrer">{row.value_text}</a><small>{row.period}</small></li>)}
+    </ul>
+  </section>
 
-      <section class="section policy">
-        <div class="heading">
-          <div><p>05 / INVESTMENT POLICY</p><h2>投資判断の、<em>更新ルール。</em></h2></div>
-        </div>
-        <div class="policy-grid">
-          <article class="positive"><span>強気方向</span><ul><li>bit数量成長とASP/mix改善が同時に確認できる</li><li>≈80%粗利率・≈75%営業利益率・≈50%調整後FCFマージンの持続性が実績で確認できる</li><li>NBM coverageが拡大し、最低金融保証付き契約が収益安定性へ接続する</li></ul></article>
-          <article class="negative"><span>反証条件</span><ul><li>売上成長が価格上昇だけで、bit shipmentが停滞・減少する</li><li>高付加価値mixの反転で粗利率・営業利益率が長期モデルから大きく乖離する</li><li>契約coverageが増えても価格条件や顧客集中でFCF品質が悪化する</li></ul></article>
-        </div>
-        <p class="rule">このページは売買推奨ではなく、一次情報から投資仮説を更新するための判定規則です。未開示値は補完せず、独自scenarioはissuer guidanceと分離します。</p>
-      </section>
+  <p class="note muted" data-policy-legend>† 値ごとの出典URLと原本ハッシュが未記録です。確定値として扱わず、一次資料で確認してください。「≈」は発行体の概算値です。「未記載」は原本が範囲・基準を示していない項目で、推測で補っていません。金額は米ドル表示で100万米ドル単位です。</p>
+</EarningsLayout>
 
-      <section class="section sources">
-        <div class="heading"><div><p>06 / PRIMARY SOURCES</p><h2>数字から、<em>一次情報へ戻れる。</em></h2></div></div>
-        <div class="source-list">
-          {sources.map((source) => <a href={source.url} target="_blank" rel="noreferrer"><span>{source.publisher}</span><strong>{source.type}</strong><small>{source.date}</small></a>)}
-        </div>
-      </section>
-
-      <footer><span>BUILD SHA</span><code>{buildSha}</code><span>SCHEMA</span><code>{sandisk.schema_version}</code></footer>
-    </main>
-  </body>
-</html>
-
+<style>
+  .summary { font-size: 1.15rem; margin: 1rem 0 .4rem; }
+  .note { font-size: .82rem; margin: .3rem 0 .8rem; }
+  section { margin-top: 1.4rem; }
+  section h2 { margin-bottom: .5rem; }
+  section > p { margin: .2rem 0 .6rem; }
+  .table-panel { overflow-x: auto; }
+  .earnings-table { min-width: 42rem; }
+  .metric-col { width: 26%; }
+  .earnings-table small { display: block; }
+  .unverified { color: var(--muted); font-style: italic; text-decoration: underline dashed; }
+  .drivers, .sources { padding-left: 1.2rem; }
+  .drivers li, .sources li { margin: .3rem 0; }
+  .drivers span { display: inline-block; min-width: 6rem; color: var(--muted); font-size: .85rem; }
+  .sources small { display: block; color: var(--muted); font-size: .78rem; }
+  .policy-grid { display: grid; gap: .8rem; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
+  .policy-grid article { background: var(--surface); border: 1px solid var(--line); border-radius: .75rem; padding: .9rem 1rem; }
+  .policy-grid h3 { margin: 0 0 .4rem; font-size: 1rem; }
+  .policy-grid ul { margin: 0; padding-left: 1.1rem; }
+  @media (max-width: 540px) { .metric-col { width: 32%; } .earnings-table { font-size: .8rem; } }
+</style>

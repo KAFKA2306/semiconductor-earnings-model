@@ -18,6 +18,7 @@ uv.lock
 /site/public/data/workbench-projection.json
 /site/public/data/annual-cash-flow.json
 /site/public/data/earnings-ledger.json
+/site/public/data/sandisk-investment-policy.json
 
 # API copies are generated from canonical inputs before site builds.
 site/public/api/v1/companies/

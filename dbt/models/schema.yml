@@ -277,6 +277,28 @@ models:
       meta:
         grain: 企業1社につき1行
 
+  - name: stg_sandisk__long_term_model
+    description: SanDiskのInvestor Day長期モデル原本を1行に読み込む。数値は発行体の表現と単位のまま保つ。
+    config:
+      meta:
+        grain: 原本ファイル1件につき1行
+
+  - name: mart_sandisk_investment_policy
+    description: SanDiskの成長要因と長期モデルの表示行を、値の種別・期間・基準・単位を分けて作る。出典URLと原本ハッシュが未記録の値はすべて未検証とする。
+    config:
+      meta:
+        grain: 表示値1件につき1行
+    columns:
+      - name: row_id
+        data_tests: [not_null, unique]
+        description: 表示行の一意の名前。
+      - name: value_type
+        data_tests: [not_null]
+        description: 実績・発行体の目標・発行体の定性表現・概算・一次資料リンクを区別する。
+      - name: verified
+        data_tests: [not_null]
+        description: 現在の原本は値ごとの出典URLと原本ハッシュを持たないため、全行false。確定値として表示しない。
+
   - name: stg_financial_database__view_inputs
     description: 財務DBの観測値・派生指標・企業情報を読み込む。
     config:
