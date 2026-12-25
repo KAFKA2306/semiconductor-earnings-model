@@ -1,168 +1,117 @@
 ---
+import EarningsLayout from '../components/EarningsLayout.astro';
 import PageHeading from '../components/PageHeading.astro';
-import SiteNav from '../components/SiteNav.astro';
-import fs from 'node:fs';
-import path from 'node:path';
+import { readPublicData } from '../lib/earnings-pages.ts';
 
-const root = process.cwd().endsWith('site') ? path.resolve(process.cwd(), '..') : process.cwd();
-const revenuePath = path.join(root, 'data/earnings_ledger/verified_revenue_latest.json');
-const lineagePath = path.join(root, 'data/earnings_ledger/verified_revenue_lineage_audit_latest.json');
-const publicationPath = path.join(root, 'data/earnings_ledger/publication_latest.json');
-const revenue = JSON.parse(fs.readFileSync(revenuePath, 'utf8'));
-const lineage = JSON.parse(fs.readFileSync(lineagePath, 'utf8'));
-const publication = JSON.parse(fs.readFileSync(publicationPath, 'utf8'));
+type Metric = {
+  event_id: string; company_id: string; company_name: string; ticker: string; document_type: string;
+  published_at: string; metric: string; period_end: string; fiscal_year: number; fiscal_period: string;
+  value_usd: number; display_value: number; display_unit: string; taxonomy: string; concept: string;
+  accession_number: string; source_url: string;
+};
+type Ledger = {
+  gate_status: string; freshness_gate_hours: number; run_at: string; publication_generated_at: string;
+  publication_audit_status: string; revenue_audit_status: string; lineage_audit_status: string;
+  ledger_accepted_events_total: number; accepted_events_total: number; expired_events_total: number;
+  rejected_events_total: number; metrics_total: number; visible_metrics_total: number;
+  hidden_by_freshness_total: number; unsupported_or_disabled_sources: string[]; metrics: Metric[];
+};
 
-if (revenue.status !== 'PASS' || revenue.issues?.length) {
-  throw new Error('Verified revenue artifact is not publishable');
+const rows: Ledger[] = readPublicData('data/earnings-ledger.json');
+if (!Array.isArray(rows) || rows.length !== 1 || rows[0].gate_status !== 'PASS') {
+  throw new Error('Missing passed dbt earnings ledger page row');
 }
-if (lineage.status !== 'PASS' || lineage.issues?.length) {
-  throw new Error('Verified revenue lineage audit is not publishable');
-}
-if (lineage.checked_metrics_total !== revenue.verified_metrics_total) {
-  throw new Error('Verified revenue and lineage counts differ');
-}
-if (publication.schema_version !== 'earnings-ledger-publication.v1' || publication.audit_status !== 'PASS') {
-  throw new Error('Earnings publication artifact is not publishable');
-}
-if (
-  publication.contract?.primary_sources_only !== true ||
-  publication.contract?.freshness_gate_hours !== 24 ||
-  publication.contract?.publication_rechecks_freshness !== true ||
-  publication.contract?.fail_closed !== true ||
-  publication.contract?.unverified_values_published !== false
-) {
-  throw new Error('Earnings publication safety contract is incomplete');
-}
-if (!Array.isArray(publication.events) || publication.accepted_events_total !== publication.events.length) {
-  throw new Error('Earnings publication event count is inconsistent');
-}
-if (
-  !Number.isInteger(publication.ledger_accepted_events_total) ||
-  !Number.isInteger(publication.expired_events_total) ||
-  publication.ledger_accepted_events_total !== publication.accepted_events_total + publication.expired_events_total
-) {
-  throw new Error('Earnings publication freshness accounting is inconsistent');
-}
-
-if (publication.events.some((event) => !event?.event_id)) {
-  throw new Error('Published earnings event is missing event_id');
-}
-const projectionPath = path.join(root, 'dbt/target/earnings-ledger-metrics.json');
-const [{ metrics, hidden_by_freshness: hiddenByFreshness }] = JSON.parse(
-  fs.readFileSync(projectionPath, 'utf8'),
-);
-const disabledSources = publication.unsupported_or_disabled_sources || [];
-
+const ledger = rows[0];
 const base = import.meta.env.BASE_URL;
+const amount = new Intl.NumberFormat('ja-JP');
+const collected = ledger.publication_generated_at.slice(0, 10);
 const buildSha = import.meta.env.PUBLIC_BUILD_SHA;
 if (!buildSha) throw new Error('PUBLIC_BUILD_SHA is required for provenance');
-
-const amount = new Intl.NumberFormat('ja-JP', { maximumFractionDigits: 20 });
-const dateJP = (value) => {
-  const [year, month, day] = String(value).slice(0, 10).split('-').map(Number);
-  return `${year}年${month}月${day}日`;
-};
+const metricLabel: Record<string, string> = { revenue: '売上高' };
 ---
+<EarningsLayout title="監査済み決算台帳 | 半導体決算" description="24時間の鮮度ゲートと一次資料の照合を通過した決算指標だけを、出典つきで表示します。">
+  <PageHeading title="監査済み決算台帳" description="一次資料と照合した直近24時間の決算開示を確認する。" />
+  <p class="summary" data-ledger-summary>
+    24時間以内に公開され、一次資料と照合できた指標は<strong>{ledger.visible_metrics_total}件</strong>です。
+    {ledger.hidden_by_freshness_total}件は鮮度で非表示にしています。
+  </p>
+  <p class="muted note">
+    公開データ生成 <time datetime={ledger.publication_generated_at}>{collected}</time> · 集計 <time datetime={ledger.run_at}>{ledger.run_at.slice(0, 10)}</time> · <a href={base + 'data/earnings-ledger.json'}>元データ（JSON）</a>
+  </p>
 
-<!doctype html>
-<html lang="ja">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="24時間鮮度ゲートと一次情報監査を通過した決算指標だけを表示する監査済み決算台帳。" />
-    <title>監査済み決算台帳 / Verified Earnings Ledger</title>
-    <link rel="stylesheet" href={base + 'assets/aux-workbench.css'} />
-</head>
-  <body data-workbench data-aux-workbench
-    data-build-sha={buildSha}
-    data-ledger-status={revenue.status}
-    data-lineage-status={lineage.status}
-    data-publication-status={publication.audit_status}
-    data-fresh-event-count={publication.accepted_events_total}
-    data-expired-event-count={publication.expired_events_total}
-    data-visible-metric-count={metrics.length}
-    data-hidden-by-freshness-count={hiddenByFreshness}
-  >
-    <SiteNav />
-    <main>
+  <section aria-labelledby="ledger-gate">
+    <h2 id="ledger-gate">公開ゲート</h2>
+    <dl class="gate-grid" data-ledger-gate>
+      <div><dt>履歴台帳で受理</dt><dd>{ledger.ledger_accepted_events_total}</dd></div>
+      <div><dt>現在24時間以内</dt><dd>{ledger.accepted_events_total}</dd></div>
+      <div><dt>期限切れ</dt><dd>{ledger.expired_events_total}</dd></div>
+      <div><dt>却下</dt><dd>{ledger.rejected_events_total}</dd></div>
+    </dl>
+    {ledger.unsupported_or_disabled_sources.length > 0 && (
+      <p class="muted note" data-ledger-gaps>安全に検証できないため公開対象にしない出典: {ledger.unsupported_or_disabled_sources.join(', ')}</p>
+    )}
+  </section>
 
-      <PageHeading title="決算台帳" description="一次資料と照合した直近24時間の決算開示を確認する。">
-        <aside slot="supplement">
-          <span>PUBLICATION STATUS</span>
-          <strong>{publication.audit_status}</strong>
-          <dl>
-            <div><dt>24時間内イベント</dt><dd>{publication.accepted_events_total}</dd></div>
-            <div><dt>期限切れイベント</dt><dd>{publication.expired_events_total}</dd></div>
-            <div><dt>表示中の指標</dt><dd>{metrics.length}</dd></div>
-            <div><dt>鮮度で非表示</dt><dd>{hiddenByFreshness}</dd></div>
-          </dl>
-        </aside>
-      </PageHeading>
-
-      <section class="section trust" aria-labelledby="trust-title">
-        <div class="heading">
-          <div><p>01 / LIVE PUBLICATION GATE</p><h2 id="trust-title">収集済みと、<br /><em>公開可能は別。</em></h2></div>
-          <p>履歴台帳に残る監査済みイベントでも、公開時点で24時間を超えたものは画面から除外します。表示対象は公開APIのfresh event IDと一致する指標だけです。</p>
-        </div>
-        <dl class="trust-grid">
-          <div><dt>履歴台帳 accepted</dt><dd>{publication.ledger_accepted_events_total}</dd></div>
-          <div><dt>現在 fresh</dt><dd>{publication.accepted_events_total}</dd></div>
-          <div><dt>現在 expired</dt><dd>{publication.expired_events_total}</dd></div>
-          <div><dt>rejected</dt><dd>{publication.rejected_events_total}</dd></div>
-        </dl>
-        {disabledSources.length > 0 && (
-          <div class="gap-box">
-            <strong>FAIL-CLOSED SOURCE GAPS</strong>
-            <p>安全に検証できないため公開対象にしないsource: {disabledSources.join(', ')}</p>
-          </div>
-        )}
-      </section>
-
-      <section class="section" aria-labelledby="verified-title">
-        <div class="heading">
-          <div><p>02 / VERIFIED METRICS</p><h2 id="verified-title">監査済みの、<br /><em>決算指標。</em></h2></div>
-          <p>SEC Company Factsの標準us-gaap factを、同一accession・form・period end・USDで照合し、さらに公開時点の24時間鮮度ゲートを通過した値だけを掲載します。</p>
-        </div>
-
-        {metrics.length ? (
-          <div class="cards">
-            {metrics.map((metric) => (
-              <article class="metric-card" data-event-id={metric.event_id}>
-                <div class="metric-head"><span>{metric.ticker}</span><small>{metric.document_type}</small></div>
-                <h3>{metric.metric === 'revenue' ? '売上高' : metric.metric}</h3>
-                <strong>{amount.format(metric.display_value)} {metric.display_unit}</strong>
-                <dl>
-                  <div><dt>対象期末</dt><dd>{dateJP(metric.period_end)}</dd></div>
-                  <div><dt>Taxonomy</dt><dd>{metric.taxonomy}</dd></div>
-                  <div><dt>Concept</dt><dd><code>{metric.concept}</code></dd></div>
-                  <div><dt>Accession</dt><dd><code>{metric.accession_number}</code></dd></div>
-                </dl>
-                <a href={metric.source_url} rel="noreferrer">SEC一次情報を開く ↗</a>
-              </article>
+  <section aria-labelledby="ledger-metrics">
+    <h2 id="ledger-metrics">監査済みの決算指標</h2>
+    <p class="muted note">金額は100万米ドル。SEC Company Factsの標準us-gaap factを、同一accession・form・期末・USDで照合したものだけを掲載します。</p>
+    {ledger.metrics.length ? (
+      <div class="table-panel">
+        <table class="earnings-table" aria-labelledby="ledger-metrics">
+          <colgroup><col class="company-col" /><col /><col /></colgroup>
+          <thead><tr><th scope="col">企業・提出書類</th><th scope="col" class="num">指標</th><th scope="col">出典</th></tr></thead>
+          <tbody>
+            {ledger.metrics.map(metric => (
+              <tr data-ledger-row={metric.event_id}>
+                <th scope="row">
+                  {metric.company_name}
+                  <small>{metric.ticker} · {metric.document_type} · 期末 <time datetime={metric.period_end}>{metric.period_end}</time></small>
+                </th>
+                <td class="num">
+                  {metricLabel[metric.metric] ?? metric.metric} {amount.format(metric.display_value)}
+                  <small>100万米ドル · 公開 <time datetime={metric.published_at}>{metric.published_at.slice(0, 10)}</time></small>
+                </td>
+                <td>
+                  <a href={metric.source_url} rel="noreferrer">SEC Company Facts ↗</a>
+                  <small><code>{metric.accession_number}</code> · <code>{metric.concept}</code></small>
+                </td>
+              </tr>
             ))}
-          </div>
-        ) : (
-          <p class="empty">現在、公開時点の24時間鮮度ゲートまで満たす決算指標はありません。履歴値を古いまま表示することはしません。</p>
-        )}
-      </section>
+          </tbody>
+        </table>
+      </div>
+    ) : (
+      <p class="empty">現在、24時間の鮮度ゲートと一次資料照合の両方を通過する決算指標はありません。古い値を最新として表示することはしません。</p>
+    )}
+  </section>
 
-      <section class="section boundary" aria-labelledby="boundary-title">
-        <div class="heading"><div><p>03 / PUBLICATION BOUNDARY</p><h2 id="boundary-title">表示しないもの。</h2></div></div>
-        <ul>
-          <li>公開時点で24時間鮮度ゲートを通過していない決算</li>
-          <li>一次情報と完全一致しない数値</li>
-          <li>GAAP / non-GAAPの根拠が未確認の指標</li>
-          <li>イベントと一次証拠へ系譜を辿れない指標</li>
-          <li>コンセンサスや会社予想と混同された値</li>
-        </ul>
-      </section>
+  <section aria-labelledby="ledger-boundary">
+    <h2 id="ledger-boundary">表示しないもの</h2>
+    <ul class="boundary-list">
+      <li>公開時点で24時間の鮮度ゲートを通過していない決算</li>
+      <li>一次資料と完全一致しない数値、または出典の欠けた数値</li>
+      <li>GAAP / non-GAAPの根拠が未確認の指標</li>
+      <li>イベントと一次資料の証拠へ系譜を辿れない指標</li>
+      <li>コンセンサスや会社予想と混同された値</li>
+    </ul>
+  </section>
 
-      <footer>
-        <span>BUILD SHA</span><code>{buildSha}</code>
-        <span>METRIC RUN</span><code>{revenue.run_at}</code>
-        <span>PUBLICATION RUN</span><code>{publication.generated_from_run_at}</code>
-      </footer>
-    </main>
-  </body>
-</html>
+  <p class="muted note">
+    監査 {ledger.publication_audit_status} · 売上高 {ledger.revenue_audit_status} · 系譜 {ledger.lineage_audit_status} · 鮮度 {ledger.freshness_gate_hours}時間 · 集計 {ledger.run_at} · BUILD SHA <code>{buildSha}</code>
+  </p>
+</EarningsLayout>
 
+<style>
+  .summary { font-size: 1.15rem; margin: 1rem 0 .4rem; }
+  .note { font-size: .82rem; margin: .3rem 0 .8rem; }
+  section { margin-top: 1.4rem; }
+  section h2 { margin-bottom: .5rem; }
+  .gate-grid { display: flex; flex-wrap: wrap; gap: .5rem 1.2rem; margin: 0; }
+  .gate-grid dt { font-size: .8rem; color: var(--muted); }
+  .gate-grid dd { margin: 0; font-size: 1.1rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .company-col { width: 40%; }
+  .empty { padding: 1rem; border: 1px solid var(--line); border-radius: .75rem; background: var(--surface); }
+  .boundary-list { margin: 0; padding-left: 1.2rem; }
+  .boundary-list li { margin: .25rem 0; }
+  @media (max-width: 540px) { .company-col { width: 34%; } .earnings-table { font-size: .8rem; } }
+</style>

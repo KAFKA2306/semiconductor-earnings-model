@@ -17,6 +17,7 @@ uv.lock
 /site/public/data/ai-demand-monthly.json
 /site/public/data/workbench-projection.json
 /site/public/data/annual-cash-flow.json
+/site/public/data/earnings-ledger.json
 
 # API copies are generated from canonical inputs before site builds.
 site/public/api/v1/companies/

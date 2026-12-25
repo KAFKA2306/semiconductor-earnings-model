@@ -186,13 +186,23 @@ for (const marker of [
 ]) {
   if (!auxCss.includes(marker)) throw new Error('Auxiliary workbench CSS is missing: ' + marker);
 }
-for (const route of ['china-ai','investment-policy','ledger']) {
+for (const route of ['china-ai','investment-policy']) {
   const file=path.join(dist,route,'index.html');
   if(!fs.existsSync(file)) throw new Error('Auxiliary research route missing: '+route);
   const page=fs.readFileSync(file,'utf8');
   if(!page.includes('data-aux-workbench')) throw new Error(route+' is not using auxiliary research surface');
   if(page.includes('pastel-watercolor.css')) throw new Error(route+' still receives global pastel-watercolor CSS');
   if(!page.includes('assets/aux-workbench.css')) throw new Error(route+' is missing neutral auxiliary CSS');
+}
+{
+  const ledgerPath = path.join(dist, 'ledger/index.html');
+  if (!fs.existsSync(ledgerPath)) throw new Error('Ledger route missing: ledger/index.html');
+  const ledgerPage = fs.readFileSync(ledgerPath, 'utf8');
+  if (!ledgerPage.includes('data-earnings-page')) throw new Error('Ledger is not using the earnings page layout');
+  if (!ledgerPage.includes('data-ledger-gate')) throw new Error('Ledger page is missing the publication gate summary');
+  if (ledgerPage.includes('data-aux-workbench') || ledgerPage.includes('assets/aux-workbench.css')) {
+    throw new Error('Ledger page still uses the retired auxiliary workbench');
+  }
 }
 for (const marker of [
   'SemiconChartEngine',
