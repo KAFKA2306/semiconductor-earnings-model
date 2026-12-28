@@ -1,0 +1,13 @@
+version: 2
+
+sources:
+  - name: canonical
+    description: Canonical project inputs stored under data/canonical.
+    config:
+      meta:
+        external_location: "{{ var('repo_root') }}/data/canonical/{name}.jsonl"
+    tables:
+      - name: capex_projects
+        description: Canonical capital expenditure projects.
+      - name: customer_commitments
+        description: Canonical customer commitments.

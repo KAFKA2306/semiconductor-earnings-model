@@ -9,4 +9,4 @@
 - [EDINET DBの取得枠と配布](edinetdb-quota-owner.md)
 - 調査記録は同じフォルダの `report-*.md`。
 
-データモデルの仕様はdbtに定義する。`mise run docs` はその定義から `docs/specification.html` と `docs/catalog.json` を生成する。生成物はコミットしない。MISSION.mdなど共通の文書の役割は[Kafstyler](https://github.com/KAFKA2306/kafstyler/blob/main/AGENTS.md#文書の役割と構成)に従う。
+データモデルの仕様はdbtに定義する。`mise run docs` はその定義から `docs/specification.html`、`docs/catalog.json`、`docs/model-er-diagram.md` を生成する。ER図はdbtモデル間の依存関係を示し、物理的な外部キーを表すものではない。MISSION.mdなど共通の文書の役割は[Kafstyler](https://github.com/KAFKA2306/kafstyler/blob/main/AGENTS.md#文書の役割と構成)に従う。
