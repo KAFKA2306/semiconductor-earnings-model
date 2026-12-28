@@ -1,14 +1,14 @@
 {
   "schema_version": "earnings-ledger-audit.v1",
-  "run_at": "2026-12-28T06:47:22.787272Z",
+  "run_at": "2026-12-28T22:35:17.953982Z",
   "accepted_events_total": 45,
-  "rejected_events_total": 1081,
+  "rejected_events_total": 1089,
   "source_status": [
     {
       "source_id": "nvidia",
       "status": "success",
       "accepted": 0,
-      "rejected": 0
+      "rejected": 2
     },
     {
       "source_id": "amd",
@@ -26,7 +26,7 @@
       "source_id": "tsmc",
       "status": "success",
       "accepted": 0,
-      "rejected": 0
+      "rejected": 1
     },
     {
       "source_id": "asml",
@@ -116,7 +116,7 @@
       "source_id": "credo",
       "status": "success",
       "accepted": 0,
-      "rejected": 0
+      "rejected": 1
     },
     {
       "source_id": "entegris",
@@ -128,7 +128,7 @@
       "source_id": "globalfoundries",
       "status": "success",
       "accepted": 0,
-      "rejected": 0
+      "rejected": 1
     },
     {
       "source_id": "intel",
@@ -194,7 +194,7 @@
       "source_id": "sitime",
       "status": "success",
       "accepted": 0,
-      "rejected": 0
+      "rejected": 1
     },
     {
       "source_id": "sandisk",
@@ -242,7 +242,7 @@
       "source_id": "meta",
       "status": "success",
       "accepted": 0,
-      "rejected": 0
+      "rejected": 1
     },
     {
       "source_id": "apple",
@@ -308,7 +308,7 @@
       "source_id": "fermi",
       "status": "success",
       "accepted": 0,
-      "rejected": 0
+      "rejected": 1
     },
     {
       "source_id": "cleanspark",
