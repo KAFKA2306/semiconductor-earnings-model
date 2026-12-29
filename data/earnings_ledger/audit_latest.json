@@ -1,8 +1,8 @@
 {
   "schema_version": "earnings-ledger-audit.v1",
-  "run_at": "2026-12-29T07:17:08.252160Z",
+  "run_at": "2026-12-29T20:03:09.525930Z",
   "accepted_events_total": 45,
-  "rejected_events_total": 1089,
+  "rejected_events_total": 1095,
   "source_status": [
     {
       "source_id": "nvidia",
@@ -26,7 +26,7 @@
       "source_id": "tsmc",
       "status": "success",
       "accepted": 0,
-      "rejected": 1
+      "rejected": 0
     },
     {
       "source_id": "asml",
@@ -92,7 +92,7 @@
       "source_id": "analog-devices",
       "status": "success",
       "accepted": 0,
-      "rejected": 0
+      "rejected": 1
     },
     {
       "source_id": "astera-labs",
@@ -230,7 +230,7 @@
       "source_id": "alphabet",
       "status": "success",
       "accepted": 0,
-      "rejected": 0
+      "rejected": 1
     },
     {
       "source_id": "amazon",
@@ -332,7 +332,7 @@
       "source_id": "nebius",
       "status": "success",
       "accepted": 0,
-      "rejected": 0
+      "rejected": 4
     },
     {
       "source_id": "sharon-ai",
