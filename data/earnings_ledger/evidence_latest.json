@@ -1,8 +1,8 @@
 {
   "schema_version": "earnings-evidence-audit.v1",
-  "verified_at": "2026-12-28T22:37:01.741735Z",
-  "window_start": "2026-12-27T22:35:17.953982Z",
-  "window_end": "2026-12-28T22:35:17.953982Z",
+  "verified_at": "2026-12-29T07:17:26.630587Z",
+  "window_start": "2026-12-28T07:17:08.252160Z",
+  "window_end": "2026-12-29T07:17:08.252160Z",
   "verified_events": 20,
   "required_metric_events": 20,
   "reused_evidence_events": 20,
