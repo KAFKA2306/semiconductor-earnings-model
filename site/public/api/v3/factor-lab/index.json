@@ -3,11 +3,11 @@
     "attached_row_count": 11002,
     "factor_count": 57,
     "factor_row_count": 11002,
-    "rows_with_any_forward_return": 10146,
-    "rows_without_start_price": 495,
+    "rows_with_any_forward_return": 10128,
+    "rows_without_start_price": 518,
     "test_count": 228
   },
-  "content_hash": "5c5fab134181597811e190a55700f34b3d66cd925fa9d4a204f4e7cf43b7913c",
+  "content_hash": "0b1d0c2fc6755cb8b8c9745a0ac8221ca2e2ac76895b5911c32a9ad6eaab995d",
   "factor_observations": [
     {
       "age_days": 11,
@@ -6141,7 +6141,7 @@
         "12m": null,
         "1m": -0.36167856263844445,
         "3m": -0.3024858478956436,
-        "6m": null
+        "6m": -0.42677824267782427
       },
       "known_at": "2026-04-22",
       "raw_value": -35143000000.0,
@@ -6161,7 +6161,7 @@
         "12m": null,
         "1m": -0.13620902906617194,
         "3m": 0.048546691403834163,
-        "6m": null
+        "6m": -0.16589363017934444
       },
       "known_at": "2026-04-27",
       "raw_value": -33012000000.0,
@@ -6181,7 +6181,7 @@
         "12m": null,
         "1m": -0.3228775113415424,
         "3m": -0.25437459494491255,
-        "6m": null
+        "6m": -0.4729747245625405
       },
       "known_at": "2026-04-30",
       "raw_value": -208984000000.0,
@@ -24847,12 +24847,7 @@
         "observation:70e5f3bef8234157b6f3e9a8"
       ],
       "factor_name": "actual:capital_expenditures:USD:quarter:consolidated:all_segments",
-      "forward_returns": {
-        "12m": null,
-        "1m": -0.20253163628508752,
-        "3m": -0.31990066017306296,
-        "6m": -0.6157667104491961
-      },
+      "forward_returns": {},
       "known_at": "2026-05-08",
       "raw_value": 7695000000.0,
       "source_type": "actual",
@@ -24927,12 +24922,7 @@
         "observation:70e5f3bef8234157b6f3e9a8"
       ],
       "factor_name": "actual:capital_expenditures:USD:quarter:consolidated:all_segments",
-      "forward_returns": {
-        "12m": null,
-        "1m": -0.2575848819954032,
-        "3m": -0.13672895805879504,
-        "6m": null
-      },
+      "forward_returns": {},
       "known_at": "2026-05-08",
       "raw_value": 7695000000.0,
       "source_type": "actual",
@@ -25007,12 +24997,7 @@
         "observation:70e5f3bef8234157b6f3e9a8"
       ],
       "factor_name": "actual:capital_expenditures:USD:quarter:consolidated:all_segments",
-      "forward_returns": {
-        "12m": null,
-        "1m": 0.1828062332485776,
-        "3m": -0.2354744113369598,
-        "6m": null
-      },
+      "forward_returns": {},
       "known_at": "2026-05-08",
       "raw_value": 7695000000.0,
       "source_type": "actual",
@@ -25087,12 +25072,7 @@
         "observation:70e5f3bef8234157b6f3e9a8"
       ],
       "factor_name": "actual:capital_expenditures:USD:quarter:consolidated:all_segments",
-      "forward_returns": {
-        "12m": null,
-        "1m": 0.026269329402369257,
-        "3m": -0.43503357958180244,
-        "6m": null
-      },
+      "forward_returns": {},
       "known_at": "2026-05-08",
       "raw_value": 7695000000.0,
       "source_type": "actual",
@@ -25167,12 +25147,7 @@
         "observation:70e5f3bef8234157b6f3e9a8"
       ],
       "factor_name": "actual:capital_expenditures:USD:quarter:consolidated:all_segments",
-      "forward_returns": {
-        "12m": null,
-        "1m": -0.3701790954771581,
-        "3m": null,
-        "6m": null
-      },
+      "forward_returns": {},
       "known_at": "2026-05-08",
       "raw_value": 7695000000.0,
       "source_type": "actual",
@@ -25287,12 +25262,7 @@
         "observation:70e5f3bef8234157b6f3e9a8"
       ],
       "factor_name": "actual:capital_expenditures:USD:quarter:consolidated:all_segments",
-      "forward_returns": {
-        "12m": null,
-        "1m": -0.043669040374328616,
-        "3m": null,
-        "6m": null
-      },
+      "forward_returns": {},
       "known_at": "2026-05-08",
       "raw_value": 7695000000.0,
       "source_type": "actual",
@@ -25427,12 +25397,7 @@
         "observation:70e5f3bef8234157b6f3e9a8"
       ],
       "factor_name": "actual:capital_expenditures:USD:quarter:consolidated:all_segments",
-      "forward_returns": {
-        "12m": null,
-        "1m": null,
-        "3m": null,
-        "6m": null
-      },
+      "forward_returns": {},
       "known_at": "2026-05-08",
       "raw_value": 7695000000.0,
       "source_type": "actual",
@@ -105557,12 +105522,7 @@
         "observation:a3abb76958ee91124908de53"
       ],
       "factor_name": "actual:depreciation:USD:quarter:consolidated:all_segments",
-      "forward_returns": {
-        "12m": null,
-        "1m": null,
-        "3m": null,
-        "6m": null
-      },
+      "forward_returns": {},
       "known_at": "2026-11-12",
       "raw_value": 1900000000.0,
       "source_type": "actual",
@@ -116832,12 +116792,7 @@
         "observation:6f1267b120ea2210f81eb461"
       ],
       "factor_name": "actual:depreciation_amortization:USD:quarter:consolidated:all_segments",
-      "forward_returns": {
-        "12m": null,
-        "1m": -0.20253163628508752,
-        "3m": -0.31990066017306296,
-        "6m": -0.6157667104491961
-      },
+      "forward_returns": {},
       "known_at": "2026-05-08",
       "raw_value": 1147000000.0,
       "source_type": "actual",
@@ -116872,12 +116827,7 @@
         "observation:6f1267b120ea2210f81eb461"
       ],
       "factor_name": "actual:depreciation_amortization:USD:quarter:consolidated:all_segments",
-      "forward_returns": {
-        "12m": null,
-        "1m": -0.2575848819954032,
-        "3m": -0.13672895805879504,
-        "6m": null
-      },
+      "forward_returns": {},
       "known_at": "2026-05-08",
       "raw_value": 1147000000.0,
       "source_type": "actual",
@@ -116912,12 +116862,7 @@
         "observation:6f1267b120ea2210f81eb461"
       ],
       "factor_name": "actual:depreciation_amortization:USD:quarter:consolidated:all_segments",
-      "forward_returns": {
-        "12m": null,
-        "1m": 0.1828062332485776,
-        "3m": -0.2354744113369598,
-        "6m": null
-      },
+      "forward_returns": {},
       "known_at": "2026-05-08",
       "raw_value": 1147000000.0,
       "source_type": "actual",
@@ -116952,12 +116897,7 @@
         "observation:6f1267b120ea2210f81eb461"
       ],
       "factor_name": "actual:depreciation_amortization:USD:quarter:consolidated:all_segments",
-      "forward_returns": {
-        "12m": null,
-        "1m": 0.026269329402369257,
-        "3m": -0.43503357958180244,
-        "6m": null
-      },
+      "forward_returns": {},
       "known_at": "2026-05-08",
       "raw_value": 1147000000.0,
       "source_type": "actual",
@@ -116992,12 +116932,7 @@
         "observation:6f1267b120ea2210f81eb461"
       ],
       "factor_name": "actual:depreciation_amortization:USD:quarter:consolidated:all_segments",
-      "forward_returns": {
-        "12m": null,
-        "1m": -0.3701790954771581,
-        "3m": null,
-        "6m": null
-      },
+      "forward_returns": {},
       "known_at": "2026-05-08",
       "raw_value": 1147000000.0,
       "source_type": "actual",
@@ -117052,12 +116987,7 @@
         "observation:6f1267b120ea2210f81eb461"
       ],
       "factor_name": "actual:depreciation_amortization:USD:quarter:consolidated:all_segments",
-      "forward_returns": {
-        "12m": null,
-        "1m": -0.043669040374328616,
-        "3m": null,
-        "6m": null
-      },
+      "forward_returns": {},
       "known_at": "2026-05-08",
       "raw_value": 1147000000.0,
       "source_type": "actual",
@@ -117132,12 +117062,7 @@
         "observation:6f1267b120ea2210f81eb461"
       ],
       "factor_name": "actual:depreciation_amortization:USD:quarter:consolidated:all_segments",
-      "forward_returns": {
-        "12m": null,
-        "1m": null,
-        "3m": null,
-        "6m": null
-      },
+      "forward_returns": {},
       "known_at": "2026-05-08",
       "raw_value": 1147000000.0,
       "source_type": "actual",
@@ -117431,7 +117356,7 @@
         "12m": null,
         "1m": -0.36167856263844445,
         "3m": -0.3024858478956436,
-        "6m": null
+        "6m": -0.42677824267782427
       },
       "known_at": "2026-04-22",
       "raw_value": 155285000000.0,
@@ -117991,7 +117916,7 @@
         "12m": null,
         "1m": -0.36167856263844445,
         "3m": -0.3024858478956436,
-        "6m": null
+        "6m": -0.42677824267782427
       },
       "known_at": "2026-04-22",
       "raw_value": 133543000000.0,
@@ -118011,7 +117936,7 @@
         "12m": null,
         "1m": -0.13620902906617194,
         "3m": 0.048546691403834163,
-        "6m": null
+        "6m": -0.16589363017934444
       },
       "known_at": "2026-04-27",
       "raw_value": 335182000000.0,
@@ -118031,7 +117956,7 @@
         "12m": null,
         "1m": -0.3228775113415424,
         "3m": -0.25437459494491255,
-        "6m": null
+        "6m": -0.4729747245625405
       },
       "known_at": "2026-04-30",
       "raw_value": 539732000000.0,
@@ -136712,12 +136637,7 @@
         "observation:bdcb44a9b2dc6d5421d33e45"
       ],
       "factor_name": "actual:operating_cash_flow:USD:quarter:consolidated:all_segments",
-      "forward_returns": {
-        "12m": null,
-        "1m": -0.20253163628508752,
-        "3m": -0.31990066017306296,
-        "6m": -0.6157667104491961
-      },
+      "forward_returns": {},
       "known_at": "2026-05-08",
       "raw_value": 2984000000.0,
       "source_type": "actual",
@@ -136812,12 +136732,7 @@
         "observation:bdcb44a9b2dc6d5421d33e45"
       ],
       "factor_name": "actual:operating_cash_flow:USD:quarter:consolidated:all_segments",
-      "forward_returns": {
-        "12m": null,
-        "1m": -0.2575848819954032,
-        "3m": -0.13672895805879504,
-        "6m": null
-      },
+      "forward_returns": {},
       "known_at": "2026-05-08",
       "raw_value": 2984000000.0,
       "source_type": "actual",
@@ -136912,12 +136827,7 @@
         "observation:bdcb44a9b2dc6d5421d33e45"
       ],
       "factor_name": "actual:operating_cash_flow:USD:quarter:consolidated:all_segments",
-      "forward_returns": {
-        "12m": null,
-        "1m": 0.1828062332485776,
-        "3m": -0.2354744113369598,
-        "6m": null
-      },
+      "forward_returns": {},
       "known_at": "2026-05-08",
       "raw_value": 2984000000.0,
       "source_type": "actual",
@@ -137012,12 +136922,7 @@
         "observation:bdcb44a9b2dc6d5421d33e45"
       ],
       "factor_name": "actual:operating_cash_flow:USD:quarter:consolidated:all_segments",
-      "forward_returns": {
-        "12m": null,
-        "1m": 0.026269329402369257,
-        "3m": -0.43503357958180244,
-        "6m": null
-      },
+      "forward_returns": {},
       "known_at": "2026-05-08",
       "raw_value": 2984000000.0,
       "source_type": "actual",
@@ -137112,12 +137017,7 @@
         "observation:bdcb44a9b2dc6d5421d33e45"
       ],
       "factor_name": "actual:operating_cash_flow:USD:quarter:consolidated:all_segments",
-      "forward_returns": {
-        "12m": null,
-        "1m": -0.3701790954771581,
-        "3m": null,
-        "6m": null
-      },
+      "forward_returns": {},
       "known_at": "2026-05-08",
       "raw_value": 2984000000.0,
       "source_type": "actual",
@@ -137252,12 +137152,7 @@
         "observation:bdcb44a9b2dc6d5421d33e45"
       ],
       "factor_name": "actual:operating_cash_flow:USD:quarter:consolidated:all_segments",
-      "forward_returns": {
-        "12m": null,
-        "1m": -0.043669040374328616,
-        "3m": null,
-        "6m": null
-      },
+      "forward_returns": {},
       "known_at": "2026-05-08",
       "raw_value": 2984000000.0,
       "source_type": "actual",
@@ -137412,12 +137307,7 @@
         "observation:bdcb44a9b2dc6d5421d33e45"
       ],
       "factor_name": "actual:operating_cash_flow:USD:quarter:consolidated:all_segments",
-      "forward_returns": {
-        "12m": null,
-        "1m": null,
-        "3m": null,
-        "6m": null
-      },
+      "forward_returns": {},
       "known_at": "2026-05-08",
       "raw_value": 2984000000.0,
       "source_type": "actual",
@@ -150112,12 +150002,7 @@
         "observation:67ea06ad65f935f3418589f1"
       ],
       "factor_name": "actual:remaining_performance_obligations:USD:instant:consolidated:all_segments",
-      "forward_returns": {
-        "12m": null,
-        "1m": null,
-        "3m": null,
-        "6m": null
-      },
+      "forward_returns": {},
       "known_at": "2026-11-12",
       "raw_value": 132300000000.0,
       "source_type": "actual",
@@ -177511,7 +177396,7 @@
         "12m": null,
         "1m": -0.36167856263844445,
         "3m": -0.3024858478956436,
-        "6m": null
+        "6m": -0.42677824267782427
       },
       "known_at": "2026-04-22",
       "raw_value": 436889000000.0,
@@ -177531,7 +177416,7 @@
         "12m": null,
         "1m": -0.13620902906617194,
         "3m": 0.048546691403834163,
-        "6m": null
+        "6m": -0.16589363017934444
       },
       "known_at": "2026-04-27",
       "raw_value": 1128610000000.0,
@@ -177551,7 +177436,7 @@
         "12m": null,
         "1m": -0.3228775113415424,
         "3m": -0.25437459494491255,
-        "6m": null
+        "6m": -0.4729747245625405
       },
       "known_at": "2026-04-30",
       "raw_value": 2443533000000.0,
@@ -181941,7 +181826,7 @@
         "12m": null,
         "1m": -0.25735294117647056,
         "3m": 0.010294117647058787,
-        "6m": null
+        "6m": -0.23529411764705888
       },
       "known_at": "2026-04-01",
       "raw_value": 645387710000.0,
@@ -218581,7 +218466,7 @@
       "top_minus_bottom": 0.12844598325930065
     },
     {
-      "cross_section_count": 2,
+      "cross_section_count": 3,
       "cross_sections": [
         {
           "as_of": "2026-04-30",
@@ -218594,25 +218479,31 @@
           "ic": 0.24095780564576955,
           "rank_ic": 0.5,
           "sample_size": 3
+        },
+        {
+          "as_of": "2026-06-30",
+          "ic": 0.6242007121359859,
+          "rank_ic": 1.0,
+          "sample_size": 3
         }
       ],
       "factor_name": "actual:capital_expenditures:JPY:duration:consolidated:all_segments",
       "horizon": "6m",
-      "pooled_ic": -0.0331628156652541,
-      "pooled_rank_ic": 0.23904572186687875,
+      "pooled_ic": 0.09121155995762367,
+      "pooled_rank_ic": 0.42163702135578396,
       "quantile_mean_returns": {
-        "1": -0.02384194314061866,
-        "2": -0.29309949679559394,
-        "3": 0.20394917551653824
+        "1": -0.1735528702812593,
+        "2": -0.3376590787563374,
+        "3": 0.08066824028457735
       },
       "quantile_monotonicity": 0.5,
-      "rank_ic_ir": null,
-      "rank_ic_mean": 0.5,
+      "rank_ic_ir": 2.3094010767585025,
+      "rank_ic_mean": 0.6666666666666666,
       "rank_ic_positive_ratio": 1.0,
-      "rank_ic_std": 0.0,
-      "rank_ic_tstat": null,
-      "sample_size": 6,
-      "top_minus_bottom": 0.2277911186571569
+      "rank_ic_std": 0.2886751345948129,
+      "rank_ic_tstat": 3.9999999999999996,
+      "sample_size": 9,
+      "top_minus_bottom": 0.2542211105658366
     },
     {
       "cross_section_count": 0,
@@ -219490,60 +219381,60 @@
         },
         {
           "as_of": "2026-05-31",
-          "ic": 0.15449254367338405,
-          "rank_ic": -0.2,
-          "sample_size": 4
+          "ic": -0.7594674343624569,
+          "rank_ic": -0.5,
+          "sample_size": 3
         },
         {
           "as_of": "2026-06-30",
-          "ic": 0.11465882440147515,
-          "rank_ic": -0.4,
-          "sample_size": 4
+          "ic": -0.9838813796728401,
+          "rank_ic": -1.0,
+          "sample_size": 3
         },
         {
           "as_of": "2026-07-31",
-          "ic": -0.6261555134013626,
-          "rank_ic": -0.4,
-          "sample_size": 4
+          "ic": -0.849981060264969,
+          "rank_ic": -0.5,
+          "sample_size": 3
         },
         {
           "as_of": "2026-08-31",
-          "ic": 0.22563396533236146,
-          "rank_ic": 0.4,
-          "sample_size": 4
+          "ic": 0.16462550496630135,
+          "rank_ic": 0.5,
+          "sample_size": 3
         },
         {
           "as_of": "2026-09-30",
-          "ic": 0.017253778392479817,
-          "rank_ic": -0.3,
-          "sample_size": 5
+          "ic": -0.7112538314663223,
+          "rank_ic": -0.8,
+          "sample_size": 4
         },
         {
           "as_of": "2026-10-31",
-          "ic": 0.41929431721324284,
-          "rank_ic": 0.35714285714285715,
-          "sample_size": 7
+          "ic": 0.32945381772149085,
+          "rank_ic": 0.2571428571428571,
+          "sample_size": 6
         }
       ],
       "factor_name": "actual:capital_expenditures:USD:quarter:consolidated:all_segments",
       "horizon": "1m",
-      "pooled_ic": 0.08705888111886737,
-      "pooled_rank_ic": -0.09059222269354007,
+      "pooled_ic": -0.045265344307419526,
+      "pooled_rank_ic": -0.19172020505969173,
       "quantile_mean_returns": {
-        "1": -0.011416444749735119,
-        "2": -0.08512047261116064,
-        "3": 7.387564395587576e-05,
-        "4": -0.039596058652215604,
-        "5": -0.06666392376784497
+        "1": -0.00044877627251324603,
+        "2": -0.007736601455198278,
+        "3": -0.02317772726815332,
+        "4": -0.11299067824032022,
+        "5": 0.053372898631896204
       },
-      "quantile_monotonicity": -0.2,
-      "rank_ic_ir": -0.01509310982399445,
-      "rank_ic_mean": -0.006122448979591839,
+      "quantile_monotonicity": 0.0,
+      "rank_ic_ir": -0.35098620212613807,
+      "rank_ic_mean": -0.22040816326530613,
       "rank_ic_positive_ratio": 0.42857142857142855,
-      "rank_ic_std": 0.40564529450773645,
-      "rank_ic_tstat": -0.03993261510487517,
-      "sample_size": 31,
-      "top_minus_bottom": -0.05524747901810985
+      "rank_ic_std": 0.627968170629384,
+      "rank_ic_tstat": -0.9286222044408112,
+      "sample_size": 25,
+      "top_minus_bottom": 0.05382167490440945
     },
     {
       "cross_section_count": 5,
@@ -219556,47 +219447,46 @@
         },
         {
           "as_of": "2026-05-31",
-          "ic": 0.09338593657899272,
-          "rank_ic": -0.4,
-          "sample_size": 4
+          "ic": -0.997560733244907,
+          "rank_ic": -1.0,
+          "sample_size": 3
         },
         {
           "as_of": "2026-06-30",
-          "ic": 0.17506332596703444,
-          "rank_ic": 0.0,
-          "sample_size": 4
+          "ic": -0.03197149524729077,
+          "rank_ic": -0.5,
+          "sample_size": 3
         },
         {
           "as_of": "2026-07-31",
-          "ic": -0.2542736732690034,
-          "rank_ic": 0.0,
-          "sample_size": 4
+          "ic": -0.6306345019115516,
+          "rank_ic": -0.5,
+          "sample_size": 3
         },
         {
           "as_of": "2026-08-31",
-          "ic": 0.216154347534941,
-          "rank_ic": 0.0,
-          "sample_size": 4
+          "ic": -0.2686276278188256,
+          "rank_ic": -0.5,
+          "sample_size": 3
         }
       ],
       "factor_name": "actual:capital_expenditures:USD:quarter:consolidated:all_segments",
       "horizon": "3m",
-      "pooled_ic": 0.01521034360724309,
-      "pooled_rank_ic": -0.16569399728966006,
+      "pooled_ic": -0.31991655415181036,
+      "pooled_rank_ic": -0.5480484858633795,
       "quantile_mean_returns": {
         "1": -0.025706982139295655,
-        "2": -0.24924800100065791,
-        "3": 0.06866183269196,
-        "4": -0.12220759787798074
+        "2": 0.07142138769667347,
+        "3": -0.12434611247763194
       },
-      "quantile_monotonicity": 0.0,
-      "rank_ic_ir": -0.6390096504226938,
-      "rank_ic_mean": -0.27999999999999997,
+      "quantile_monotonicity": -0.5,
+      "rank_ic_ir": -2.556038601690775,
+      "rank_ic_mean": -0.7,
       "rank_ic_positive_ratio": 0.0,
-      "rank_ic_std": 0.43817804600413285,
-      "rank_ic_tstat": -1.4288690166235205,
-      "sample_size": 19,
-      "top_minus_bottom": -0.0965006157386851
+      "rank_ic_std": 0.27386127875258304,
+      "rank_ic_tstat": -5.715476066494083,
+      "sample_size": 15,
+      "top_minus_bottom": -0.0986391303383363
     },
     {
       "cross_section_count": 2,
@@ -219609,29 +219499,28 @@
         },
         {
           "as_of": "2026-05-31",
-          "ic": 0.14377839461084632,
-          "rank_ic": 0.0,
-          "sample_size": 4
+          "ic": -0.5436055289789088,
+          "rank_ic": -0.5,
+          "sample_size": 3
         }
       ],
       "factor_name": "actual:capital_expenditures:USD:quarter:consolidated:all_segments",
       "horizon": "6m",
-      "pooled_ic": -0.06269696165405005,
-      "pooled_rank_ic": -0.16520019709822928,
+      "pooled_ic": -0.6368233615921117,
+      "pooled_rank_ic": -0.4780914437337575,
       "quantile_mean_returns": {
         "1": -0.05341952096625796,
-        "2": -0.2975795140223398,
-        "3": -0.10373252095988567,
-        "4": -0.21577169410062136
+        "2": 0.037782317737361515,
+        "3": -0.2390968445452996
       },
-      "quantile_monotonicity": -0.4,
-      "rank_ic_ir": -0.7071067811865475,
-      "rank_ic_mean": -0.25,
+      "quantile_monotonicity": -0.5,
+      "rank_ic_ir": null,
+      "rank_ic_mean": -0.5,
       "rank_ic_positive_ratio": 0.0,
-      "rank_ic_std": 0.3535533905932738,
-      "rank_ic_tstat": -1.0,
-      "sample_size": 7,
-      "top_minus_bottom": -0.1623521731343634
+      "rank_ic_std": 0.0,
+      "rank_ic_tstat": null,
+      "sample_size": 6,
+      "top_minus_bottom": -0.18567732357904165
     },
     {
       "cross_section_count": 0,
@@ -226044,28 +225933,27 @@
       "cross_sections": [
         {
           "as_of": "2026-10-31",
-          "ic": 0.7750614205900522,
-          "rank_ic": 0.8,
-          "sample_size": 4
+          "ic": 0.7956092985136417,
+          "rank_ic": 1.0,
+          "sample_size": 3
         }
       ],
       "factor_name": "actual:depreciation_amortization:USD:quarter:consolidated:all_segments",
       "horizon": "1m",
-      "pooled_ic": 0.7750614205900522,
-      "pooled_rank_ic": 0.8,
+      "pooled_ic": 0.7956092985136417,
+      "pooled_rank_ic": 1.0,
       "quantile_mean_returns": {
         "1": -0.010455991932001085,
-        "2": -0.043669040374328616,
-        "3": 0.04407230744344637,
-        "4": 0.053372898631896204
+        "2": 0.04407230744344637,
+        "3": 0.053372898631896204
       },
-      "quantile_monotonicity": 0.8,
+      "quantile_monotonicity": 1.0,
       "rank_ic_ir": null,
-      "rank_ic_mean": 0.8,
+      "rank_ic_mean": 1.0,
       "rank_ic_positive_ratio": 1.0,
       "rank_ic_std": null,
       "rank_ic_tstat": null,
-      "sample_size": 4,
+      "sample_size": 3,
       "top_minus_bottom": 0.06382889056389729
     },
     {
@@ -226576,7 +226464,7 @@
       "top_minus_bottom": 0.13671054182620557
     },
     {
-      "cross_section_count": 2,
+      "cross_section_count": 3,
       "cross_sections": [
         {
           "as_of": "2026-04-30",
@@ -226589,25 +226477,31 @@
           "ic": 0.28274962136784954,
           "rank_ic": 0.5,
           "sample_size": 3
+        },
+        {
+          "as_of": "2026-06-30",
+          "ic": -0.14359778902901607,
+          "rank_ic": -0.5,
+          "sample_size": 3
         }
       ],
       "factor_name": "actual:operating_cash_flow:JPY:duration:consolidated:all_segments",
       "horizon": "6m",
-      "pooled_ic": 0.47455475709091566,
-      "pooled_rank_ic": 0.5976143046671969,
+      "pooled_ic": 0.26261640796287117,
+      "pooled_rank_ic": 0.26352313834736496,
       "quantile_mean_returns": {
-        "1": -0.29309949679559394,
-        "2": 0.20394917551653824,
-        "3": -0.02384194314061866
+        "1": -0.3376590787563374,
+        "2": 0.08066824028457735,
+        "3": -0.1735528702812593
       },
       "quantile_monotonicity": 0.5,
-      "rank_ic_ir": null,
-      "rank_ic_mean": 0.5,
-      "rank_ic_positive_ratio": 1.0,
-      "rank_ic_std": 0.0,
-      "rank_ic_tstat": null,
-      "sample_size": 6,
-      "top_minus_bottom": 0.2692575536549753
+      "rank_ic_ir": 0.2886751345948128,
+      "rank_ic_mean": 0.16666666666666666,
+      "rank_ic_positive_ratio": 0.6666666666666666,
+      "rank_ic_std": 0.5773502691896258,
+      "rank_ic_tstat": 0.49999999999999994,
+      "sample_size": 9,
+      "top_minus_bottom": 0.1641062084750781
     },
     {
       "cross_section_count": 0,
@@ -227485,60 +227379,60 @@
         },
         {
           "as_of": "2026-05-31",
-          "ic": 0.13265622927305276,
-          "rank_ic": -0.5,
-          "sample_size": 5
+          "ic": -0.834204975501239,
+          "rank_ic": -0.6,
+          "sample_size": 4
         },
         {
           "as_of": "2026-06-30",
-          "ic": -0.041879186665087394,
-          "rank_ic": -0.7,
-          "sample_size": 5
+          "ic": -0.8865917845251996,
+          "rank_ic": -1.0,
+          "sample_size": 4
         },
         {
           "as_of": "2026-07-31",
-          "ic": -0.47798629975150697,
-          "rank_ic": -0.1,
-          "sample_size": 5
+          "ic": -0.4377564673569571,
+          "rank_ic": -0.2,
+          "sample_size": 4
         },
         {
           "as_of": "2026-08-31",
-          "ic": 0.517913131237321,
-          "rank_ic": 0.7,
-          "sample_size": 5
+          "ic": 0.5266300743778611,
+          "rank_ic": 0.8,
+          "sample_size": 4
         },
         {
           "as_of": "2026-09-30",
-          "ic": -0.20466767642541245,
-          "rank_ic": -0.6571428571428571,
-          "sample_size": 6
+          "ic": -0.9670388631466146,
+          "rank_ic": -1.0,
+          "sample_size": 5
         },
         {
           "as_of": "2026-10-31",
-          "ic": 0.48991236770087837,
-          "rank_ic": 0.5476190476190477,
-          "sample_size": 8
+          "ic": 0.4388931973807873,
+          "rank_ic": 0.5,
+          "sample_size": 7
         }
       ],
       "factor_name": "actual:operating_cash_flow:USD:quarter:consolidated:all_segments",
       "horizon": "1m",
-      "pooled_ic": 0.06569999722364053,
-      "pooled_rank_ic": -0.09933088256587061,
+      "pooled_ic": -0.093757848953193,
+      "pooled_rank_ic": -0.13218228856648348,
       "quantile_mean_returns": {
-        "1": -0.011025941730872112,
-        "2": -0.06448546979587896,
-        "3": -0.039594938323401344,
-        "4": 0.021359531482221455,
-        "5": -0.06266477401196524
+        "1": -0.012666150268195842,
+        "2": -0.014277127992546752,
+        "3": 0.02717280970087857,
+        "4": -0.040666109576149155,
+        "5": -0.11299067824032022
       },
-      "quantile_monotonicity": 0.0,
-      "rank_ic_ir": -0.04925834369947583,
-      "rank_ic_mean": -0.02993197278911564,
+      "quantile_monotonicity": -0.7,
+      "rank_ic_ir": -0.18985440585439065,
+      "rank_ic_mean": -0.14285714285714285,
       "rank_ic_positive_ratio": 0.42857142857142855,
-      "rank_ic_std": 0.6076528470329821,
-      "rank_ic_tstat": -0.13032532742375838,
-      "sample_size": 37,
-      "top_minus_bottom": -0.05163883228109313
+      "rank_ic_std": 0.7524562952029016,
+      "rank_ic_tstat": -0.502307543200643,
+      "sample_size": 31,
+      "top_minus_bottom": -0.10032452797212438
     },
     {
       "cross_section_count": 5,
@@ -227551,47 +227445,46 @@
         },
         {
           "as_of": "2026-05-31",
-          "ic": 0.061476329261064666,
-          "rank_ic": -0.7,
-          "sample_size": 5
+          "ic": -0.9738161504399537,
+          "rank_ic": -1.0,
+          "sample_size": 4
         },
         {
           "as_of": "2026-06-30",
-          "ic": 0.4194451205217749,
-          "rank_ic": -0.2,
-          "sample_size": 5
+          "ic": 0.29795567614370044,
+          "rank_ic": -0.4,
+          "sample_size": 4
         },
         {
           "as_of": "2026-07-31",
-          "ic": -0.058630068563126206,
-          "rank_ic": -0.1,
-          "sample_size": 5
+          "ic": -0.37077899194290936,
+          "rank_ic": -0.2,
+          "sample_size": 4
         },
         {
           "as_of": "2026-08-31",
-          "ic": 0.3923988641258307,
-          "rank_ic": -0.1,
-          "sample_size": 5
+          "ic": 0.17919674601400343,
+          "rank_ic": -0.2,
+          "sample_size": 4
         }
       ],
       "factor_name": "actual:operating_cash_flow:USD:quarter:consolidated:all_segments",
       "horizon": "3m",
-      "pooled_ic": 0.14686528904108007,
-      "pooled_rank_ic": -0.2687038101426768,
+      "pooled_ic": -0.1297457780446951,
+      "pooled_rank_ic": -0.41287684570538247,
       "quantile_mean_returns": {
         "1": -0.04072184578009164,
         "2": -0.043007522226055285,
-        "3": -0.2520075560053714,
-        "4": 0.11905233358400918,
-        "5": -0.12220759787798074
+        "3": 0.06866183269196,
+        "4": -0.12220759787798074
       },
-      "quantile_monotonicity": -0.2,
-      "rank_ic_ir": -1.0277584468880325,
-      "rank_ic_mean": -0.42000000000000004,
+      "quantile_monotonicity": -0.4,
+      "rank_ic_ir": -1.3662601021279461,
+      "rank_ic_mean": -0.5599999999999999,
       "rank_ic_positive_ratio": 0.0,
-      "rank_ic_std": 0.408656334834051,
-      "rank_ic_tstat": -2.298137751691248,
-      "sample_size": 23,
+      "rank_ic_std": 0.40987803063838396,
+      "rank_ic_tstat": -3.055050463303893,
+      "sample_size": 19,
       "top_minus_bottom": -0.08148575209788911
     },
     {
@@ -227605,29 +227498,28 @@
         },
         {
           "as_of": "2026-05-31",
-          "ic": 0.2593833056718921,
-          "rank_ic": -0.1,
-          "sample_size": 5
+          "ic": -0.19671984638822582,
+          "rank_ic": -0.2,
+          "sample_size": 4
         }
       ],
       "factor_name": "actual:operating_cash_flow:USD:quarter:consolidated:all_segments",
       "horizon": "6m",
-      "pooled_ic": 0.11076430800288148,
-      "pooled_rank_ic": -0.15760180961488338,
+      "pooled_ic": -0.37185698723481886,
+      "pooled_rank_ic": -0.31204481674109974,
       "quantile_mean_returns": {
         "1": -0.07785501431080333,
         "2": -0.021801201044940488,
-        "3": -0.43909435271958697,
-        "4": 0.05495695307020654,
-        "5": -0.21577169410062136
+        "3": -0.10373252095988567,
+        "4": -0.21577169410062136
       },
-      "quantile_monotonicity": -0.1,
-      "rank_ic_ir": -1.0606601717798212,
-      "rank_ic_mean": -0.3,
+      "quantile_monotonicity": -0.8,
+      "rank_ic_ir": -1.649915822768611,
+      "rank_ic_mean": -0.35,
       "rank_ic_positive_ratio": 0.0,
-      "rank_ic_std": 0.282842712474619,
-      "rank_ic_tstat": -1.5,
-      "sample_size": 8,
+      "rank_ic_std": 0.21213203435596423,
+      "rank_ic_tstat": -2.333333333333334,
+      "sample_size": 7,
       "top_minus_bottom": -0.13791667978981803
     },
     {
@@ -230732,7 +230624,7 @@
       "top_minus_bottom": 0.13671054182620557
     },
     {
-      "cross_section_count": 2,
+      "cross_section_count": 3,
       "cross_sections": [
         {
           "as_of": "2026-04-30",
@@ -230745,25 +230637,31 @@
           "ic": 0.11313253194393384,
           "rank_ic": 0.5,
           "sample_size": 3
+        },
+        {
+          "as_of": "2026-06-30",
+          "ic": -0.31207864635535876,
+          "rank_ic": -0.5,
+          "sample_size": 3
         }
       ],
       "factor_name": "actual:revenue:JPY:duration:consolidated:all_segments",
       "horizon": "6m",
-      "pooled_ic": 0.33911431255616514,
-      "pooled_rank_ic": 0.5976143046671969,
+      "pooled_ic": 0.15029702287492874,
+      "pooled_rank_ic": 0.26352313834736496,
       "quantile_mean_returns": {
-        "1": -0.29309949679559394,
-        "2": 0.20394917551653824,
-        "3": -0.02384194314061866
+        "1": -0.3376590787563374,
+        "2": 0.08066824028457735,
+        "3": -0.1735528702812593
       },
       "quantile_monotonicity": 0.5,
-      "rank_ic_ir": null,
-      "rank_ic_mean": 0.5,
-      "rank_ic_positive_ratio": 1.0,
-      "rank_ic_std": 0.0,
-      "rank_ic_tstat": null,
-      "sample_size": 6,
-      "top_minus_bottom": 0.2692575536549753
+      "rank_ic_ir": 0.2886751345948128,
+      "rank_ic_mean": 0.16666666666666666,
+      "rank_ic_positive_ratio": 0.6666666666666666,
+      "rank_ic_std": 0.5773502691896258,
+      "rank_ic_tstat": 0.49999999999999994,
+      "sample_size": 9,
+      "top_minus_bottom": 0.1641062084750781
     },
     {
       "cross_section_count": 0,
@@ -234030,7 +233928,7 @@
   },
   "market_data": {
     "raw_persisted": false,
-    "raw_sha256": "6bf8bc284bb53399d9801f29e9c59dc8b96fad8cd07c5c4004f655f9ef5d86e5",
+    "raw_sha256": "ab099f83f3e323620905d5d5d83cc7363f271140e1f1ff6727146d34cafedab2",
     "source": "Yahoo Finance via yfinance",
     "symbols": {
       "FR:STMPA": "STM",
