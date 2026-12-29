@@ -1,6 +1,6 @@
 {
   "schema_version": "verified-research-sec-backfill.v1",
-  "run_at": "2026-12-29T07:18:45Z",
+  "run_at": "2026-12-29T20:05:07Z",
   "identity_source": "https://data.sec.gov/submissions/CIK{cik:010d}.json",
   "collection_policy": "Historical 10-K/10-Q/20-F/40-F/6-K SEC Company Facts rows are retained with filing date and accession across US GAAP (us-gaap) and IFRS (ifrs-full) in declared reporting currency (USD/EUR/TWD); non-XBRL or 404 foreign issuers (e.g., SKHY ffd-only, KXHCF 404) are explicitly classified out_of_scope.",
   "target_issuer_count": 38,
@@ -53,7 +53,7 @@
       "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001045810.json",
       "source_payload_sha256": "7988499a02062e73c52c5e49154dcd9c69f82a1d0809af3b5432f087e701de66",
       "identity_source_url": "https://data.sec.gov/submissions/CIK0001045810.json",
-      "identity_payload_sha256": "9a1463ce21ca9cd0275d89a329cdf2b4a4d9098b0c0131742235e2988592e18b",
+      "identity_payload_sha256": "eb8fee5ad3a03994d7bab7b41140ed84d7a3db7ba2887be2b3d6363b7dccde71",
       "identity_verified": true
     },
     {
@@ -1702,7 +1702,7 @@
       "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000006281.json",
       "source_payload_sha256": "79536334886d063310079ce5b7f391648060e9116e6051de10a3eeeba3609c56",
       "identity_source_url": "https://data.sec.gov/submissions/CIK0000006281.json",
-      "identity_payload_sha256": "5b38fcbeab6ee6b44b12a79df96d4078d36bf5a96cf856656017c4dea8d5feba",
+      "identity_payload_sha256": "1c20ba9d106fd9ecf8e63d0d13b083853308dce2167b83c5e8126cea079e68a2",
       "identity_verified": true
     },
     {
@@ -2484,7 +2484,7 @@
       "source_url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001046179.json",
       "source_payload_sha256": "d3ebb91e3ad78c9482e238c4db36df60b295a3b49ca137774706f4f5e526044a",
       "identity_source_url": "https://data.sec.gov/submissions/CIK0001046179.json",
-      "identity_payload_sha256": "975523e68dd1348e488fbcf57ba6f67405f3fde658a6157b9ba7e005ae4263f3",
+      "identity_payload_sha256": "ca0df0bc1905e45d0e29f9fc30a56536de3979a77399c369b5511aa4e93b05d0",
       "identity_verified": true
     },
     {
