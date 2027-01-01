@@ -1,6 +1,6 @@
 {
   "schema_version": "earnings-published-at-audit.v1",
-  "run_at": "2027-01-01T07:03:27.902823Z",
+  "run_at": "2027-01-01T19:56:53.514930Z",
   "events_total": 45,
   "sec_events_total": 39,
   "non_sec_events_not_independently_reverified": 6,
