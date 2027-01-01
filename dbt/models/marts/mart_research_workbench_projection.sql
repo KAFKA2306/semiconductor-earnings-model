@@ -290,6 +290,9 @@ with canonical_rows as (
         union all
         select 'facility_row', id, record from facility_workbench
     )
+    qualify row_number() over (partition by id order by
+        case kind when 'project_row' then 0 when 'evidence_row' then 1 else 2 end,
+        (record->>'order')::bigint) = 1
 ), earnings_index as (
     select c.value->>'id' as id, json_object(
         'source_order', c.key::bigint,

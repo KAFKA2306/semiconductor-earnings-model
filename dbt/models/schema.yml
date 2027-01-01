@@ -21,10 +21,13 @@ models:
     columns:
       - name: kind
         description: 企業集計、開示順、生産能力の対象、行に付与する企業情報を区別。
+        data_tests: [not_null]
       - name: id
         description: 企業・開示・案件・施設・財務行の識別子。
+        data_tests: [not_null]
       - name: record
         description: 企業の集計値、企業情報、または開示の分類と順序。生産能力一覧の対象はIDで示す。
+        data_tests: [not_null]
 
   - name: mart_verified_metric_accounting_basis
     description: SECの財務項目と派生FCFを、出典の会計区分と一意の項目IDに結びつける。
@@ -126,15 +129,28 @@ models:
         data_tests: [not_null]
 
   - name: mart_verified_revenue_actuals
-    description: Publication-safe SEC revenue actuals with explicit filing lineage.
+    description: Publication-safe SEC revenue actuals with explicit filing lineage. Only rows carrying evidence_id and the SHA-256 of the original CompanyFacts payload enter gold; unprovenanced legacy rows remain in silver.
+    config:
+      meta:
+        grain: 提出書類 × 期間開始・終了 × 指標
     columns:
       - name: accession_number
+        description: SEC 提出書類の受理番号。
         data_tests: [not_null]
       - name: entity_id
+        description: 企業識別子（US:ティッカー等）。
         data_tests: [not_null]
       - name: source_url
+        description: SEC Company Facts の出典URL。
         data_tests: [not_null]
       - name: value
+        description: 売上高の数値（単位は unit / 税区）。
+        data_tests: [not_null]
+      - name: evidence_id
+        description: 元データ行を特定する証拠識別子。gold は欠落を許容しない。
+        data_tests: [not_null]
+      - name: source_payload_sha256
+        description: 取得した CompanyFacts ペイロードの SHA-256。64文字必須。
         data_tests: [not_null]
       - name: publication_tier
         data_tests:

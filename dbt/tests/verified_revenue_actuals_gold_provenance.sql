@@ -1,7 +1,8 @@
-{{ config(severity='warn') }}
--- 既知の未解消（Issue #376）: gold の売上実績は証拠IDと payload hash を必ず持つ。
--- 欠落行は公開対象から外すか補完するまで warn で件数を出す。持ち主の判断後に error へ上げる。
+-- Gold revenue actuals must carry evidence_id and a 64-char payload hash.
+-- Unprovenanced legacy rows are excluded in mart_verified_revenue_actuals
+-- (see its header comment); this test now enforces the contract.
 select entity_id, metric, accession_number, period_end, 'missing_evidence_or_payload_hash' as issue
 from {{ ref('mart_verified_revenue_actuals') }}
 where nullif(trim(evidence_id), '') is null
    or source_payload_sha256 is null
+   or length(source_payload_sha256) <> 64
