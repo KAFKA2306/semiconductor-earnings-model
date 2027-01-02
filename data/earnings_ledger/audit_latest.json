@@ -1,6 +1,6 @@
 {
   "schema_version": "earnings-ledger-audit.v1",
-  "run_at": "2027-01-01T19:56:39.653927Z",
+  "run_at": "2027-01-02T06:33:53.903010Z",
   "accepted_events_total": 45,
   "rejected_events_total": 1143,
   "source_status": [
@@ -56,7 +56,7 @@
       "source_id": "micron",
       "status": "success",
       "accepted": 0,
-      "rejected": 2
+      "rejected": 0
     },
     {
       "source_id": "western-digital",
@@ -92,7 +92,7 @@
       "source_id": "analog-devices",
       "status": "success",
       "accepted": 0,
-      "rejected": 2
+      "rejected": 0
     },
     {
       "source_id": "astera-labs",
@@ -104,7 +104,7 @@
       "source_id": "amkor",
       "status": "success",
       "accepted": 0,
-      "rejected": 10
+      "rejected": 0
     },
     {
       "source_id": "coherent",
@@ -134,7 +134,7 @@
       "source_id": "intel",
       "status": "success",
       "accepted": 0,
-      "rejected": 1
+      "rejected": 0
     },
     {
       "source_id": "lattice",
@@ -230,7 +230,7 @@
       "source_id": "alphabet",
       "status": "success",
       "accepted": 0,
-      "rejected": 2
+      "rejected": 0
     },
     {
       "source_id": "amazon",
@@ -314,7 +314,7 @@
       "source_id": "cleanspark",
       "status": "success",
       "accepted": 0,
-      "rejected": 4
+      "rejected": 0
     },
     {
       "source_id": "iren",
@@ -338,13 +338,13 @@
       "source_id": "sharon-ai",
       "status": "success",
       "accepted": 0,
-      "rejected": 3
+      "rejected": 0
     },
     {
       "source_id": "coreweave",
       "status": "success",
       "accepted": 0,
-      "rejected": 7
+      "rejected": 0
     }
   ],
   "unsupported_or_disabled_sources": [
